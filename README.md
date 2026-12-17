@@ -2,32 +2,52 @@
 
 Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via **UniFFI** as vendored native artifacts (`BitChatCoreFFI.xcframework` + `libbitchat_core.so`) with deterministic build provenance.
 
-## Current Scope (Slice 1)
+## Current Scope (Slices 1 & 2)
 
-- `crates/bitchat-wire`: Pure, synchronous, Sans-I/O implementation of:
-  - Canonical `MessageType` registry (`0x01`–`0x2C`)
-  - Outer v1/v2 `BinaryProtocol` framing, `WirePayloadEncoding` preservation, and `expected_frame_length`
-  - PKCS#7 block padding (256-byte wire stride + legacy signing block sizes + dual verification preimages)
-  - Raw-DEFLATE compression + strict exact-length decompression (with RFC 1950 zlib fallback)
-  - Per-type payload & expansion-ratio admission limits (`DecodeLimits::canonical()` + `DecodeLimits::android_compat()`)
-  - Deterministic 16-byte sync packet IDs (`SHA-256`)
-- `crates/bitchat-ffi`: Thin UniFFI facade exporting Swift and Kotlin bindings.
-- `spec/wire-format-test-vectors.json`: Shared cross-platform golden vectors replayed by `cargo test`.
+- `crates/bitchat-wire` — Pure, synchronous, Sans-I/O protocol & wire layer:
+  - **Slice 1 (Outer Framing & Limits):**
+    - Canonical 17-type `MessageType` registry (`0x01`–`0x2C`)
+    - Outer v1/v2 `BinaryProtocol` framing, `WirePayloadEncoding` preservation, and `expected_frame_length`
+    - PKCS#7 block padding (256-byte wire stride + legacy signing block sizes + dual verification preimages)
+    - Raw-DEFLATE compression + strict exact-length decompression (with RFC 1950 zlib fallback)
+    - Per-type payload & expansion-ratio admission limits (`DecodeLimits::canonical()` + `DecodeLimits::android_compat()`)
+    - Deterministic 16-byte sync packet IDs (`SHA-256`)
+  - **Slice 2 (Inner Codecs, Fragmentation & Sync Primitives):**
+    - `PeerCapabilities` (minimal little-endian + canonical validation) & `PeerID` fingerprint/short routing ID derivation
+    - `AnnouncementPacket` (with `unknown_tlvs` preservation) & `AuthenticatedPeerStatePacket`
+    - `NoisePayload` (including legacy `0x09` → canonical `0x20` private-file upgrade) & `PrivateMessagePacket` (`0x01` + extended `0x02`)
+    - `ChatMessagePayload` (flags, timestamps, UTF-8 byte lengths, encrypted content substitution)
+    - `FilePacket` (mixed-width v2 TLV + legacy 8-byte size / 2-byte content decode + 1 MiB ceiling)
+    - `FragmentPayload`, `split_frame_into_fragments`, and stateful Sans-I/O `FragmentReassembler` (bounded by per-type frame caps & explicit-clock TTL expiry)
+    - `GcsFilter` (Golomb-Coded Set build/trim/decode/contains) + `SyncTypeFlags` + `RequestSyncPacket` (with `fragment_id_filter`)
+- `crates/bitchat-ffi` — Thin UniFFI facade exporting all Slice 1 & 2 value types, functions, and stateful `FragmentReassembler` object to Swift, Kotlin, and Python.
+- `spec/wire-format-test-vectors.json` — Shared cross-platform golden vectors replayed in both Rust and foreign-language FFI E2E tests.
 
-See [docs/SLICE_1_DESIGN.md](docs/SLICE_1_DESIGN.md) for the full design and reconciled iOS/Android divergences.
+See [docs/SLICE_1_DESIGN.md](docs/SLICE_1_DESIGN.md) for the design and reconciled iOS/Android divergences.
 
-## Quickstart
+## Isolated Testing & Standalone E2E
+
+Run the full isolated verification suite (zero dependency on `bitchat-ios` or `bitchat-android`):
 
 ```sh
-# Run all unit tests + iOS & Android golden vector suites
-cargo test
+./scripts/test-all.sh
+```
 
-# Generate Swift & Kotlin bindings from the local host library
+This runs:
+1. `crates/bitchat-wire/tests/golden_vectors.rs` — 100% of `spec/wire-format-test-vectors.json` (with real Ed25519 signature verification) + 100% of Android's `ClientRewriteWireContractTest` & `PacketPayloadLimitsWireContractTest` vectors.
+2. `crates/bitchat-wire/tests/exhaustive_negative_tests.rs` — Exhaustive prefix-truncation sweeps across every codec, 2,000 deterministic fuzz/corruption iterations, decompression bomb & trailing-byte checks, TLV duplicate/non-canonical rejections, fragment DoS/TTL bounds, and GCS edge cases.
+3. `crates/bitchat-wire/tests/e2e_mesh_scenarios.rs` — Standalone multi-node Alice ↔ Relay ↔ Bob E2E scenarios (announce relay + Ed25519 verify, fragmented 6 KiB private file over scrambled/duplicating BLE link, 50-packet GCS gossip sync diff + targeted fragment resync, private DM + receipt + authenticated peer state).
+4. `tests/e2e_ffi_python.py` — Real C-ABI foreign-language E2E test executing UniFFI-generated Python bindings against the compiled `libbitchat_core.so`.
+
+## Vendored Artifact Builds
+
+```sh
+# Regenerate Swift & Kotlin UniFFI bindings
 ./scripts/generate-bindings.sh
 
 # Build vendored Apple XCFramework (macOS + Xcode)
 ./scripts/build-apple.sh
 
-# Build vendored Android JNI libraries (requires cargo-ndk + Android NDK)
+# Build vendored Android JNI libraries (4 ABIs + 16 KiB alignment check)
 ./scripts/build-android.sh
 ```

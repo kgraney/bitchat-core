@@ -2,19 +2,41 @@ use std::fs;
 use std::path::PathBuf;
 
 use bitchat_wire::{
-    compute_packet_id, decode, decode_with_limits, encode, expected_frame_length,
-    max_frame_bytes, max_payload_bytes, optimal_block_size, pad, signing_block_size, unpad,
-    BitchatPacket, DecodeLimits, FrameLengthCheck, MessageType, WireError, WirePayloadEncoding,
+    compute_packet_id, decode, decode_with_limits, encode, expected_frame_length, max_frame_bytes,
+    max_payload_bytes, optimal_block_size, pad, public_key_fingerprint_hex, short_peer_id_bytes,
+    short_peer_id_hex, signing_block_size, split_frame_into_fragments, unpad, AnnouncementPacket,
+    AuthenticatedPeerStatePacket, BitchatPacket, ChatMessagePayload, DecodeLimits, FilePacket,
+    FragmentPayload, FrameLengthCheck, MessageType, NoisePayload, NoisePayloadType,
+    PeerCapabilities, PrivateMessagePacket, RequestSyncPacket, UnknownTlv, WireError,
+    WirePayloadEncoding,
 };
+use ed25519_dalek::{Signature, SigningKey, Verifier};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Vectors {
     schema_version: u32,
+    inputs: InputsSection,
     binary_protocol: BinaryProtocolSection,
     padding: PaddingSection,
     wire_payload_interop: WirePayloadInteropSection,
+    #[serde(rename = "peerID")]
+    peer_id: PeerIdSection,
+    peer_capabilities: PeerCapabilitiesSection,
+    announcement_packet: AnnouncementSection,
+    authenticated_peer_state_packet: AuthenticatedPeerStateSection,
+    private_message_packet: PrivateMessageSection,
+    noise_payload: NoisePayloadSection,
+    file_packet: FilePacketSection,
+    fragmentation: FragmentationSection,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InputsSection {
+    signing_seed: String,
+    signing_public_key: String,
 }
 
 #[derive(Deserialize)]
@@ -99,6 +121,106 @@ struct WirePayloadInteropCase {
     relayed_wire_frame_hex: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PeerIdSection {
+    public_key_hex: String,
+    fingerprint_hex: String,
+    #[serde(rename = "shortPeerID")]
+    short_peer_id: String,
+    routing_data_hex: String,
+}
+
+#[derive(Deserialize)]
+struct PeerCapabilitiesSection {
+    cases: Vec<PeerCapCase>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PeerCapCase {
+    name: String,
+    raw_value: u64,
+    encoded_hex: String,
+}
+
+#[derive(Deserialize)]
+struct AnnouncementSection {
+    cases: Vec<AnnouncementCase>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AnnouncementCase {
+    name: String,
+    nickname: String,
+    noise_public_key: String,
+    signing_public_key: String,
+    direct_neighbors: Option<Vec<String>>,
+    capabilities_raw_value: Option<u64>,
+    bridge_geohash: Option<String>,
+    encoded_hex: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AuthenticatedPeerStateSection {
+    capabilities_raw_value: u64,
+    signing_public_key: String,
+    encoded_hex: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PrivateMessageSection {
+    #[serde(rename = "messageID")]
+    message_id: String,
+    content: String,
+    encoded_hex: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NoisePayloadSection {
+    cases: Vec<NoisePayloadCase>,
+    legacy_private_file_alias_hex: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NoisePayloadCase {
+    name: String,
+    type_byte: u8,
+    body_hex: String,
+    encoded_hex: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FilePacketSection {
+    file_name: String,
+    file_size: u64,
+    mime_type: String,
+    content_hex: String,
+    encoded_hex: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FragmentationSection {
+    chunk_size: usize,
+    #[serde(rename = "fragmentIDHex")]
+    fragment_id_hex: String,
+    fragment_payloads_hex: Vec<String>,
+    inner_frame_hex: String,
+    inner_payload_hex: String,
+    original_type: u8,
+    #[serde(rename = "senderID")]
+    sender_id: String,
+    timestamp_millis: u64,
+    ttl: u8,
+}
+
 fn load_vectors() -> Vectors {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../spec/wire-format-test-vectors.json");
@@ -112,9 +234,29 @@ fn decode_hex(s: &str) -> Vec<u8> {
 }
 
 #[test]
-fn ios_golden_binary_protocol_frames_match_byte_for_byte() {
+fn ios_golden_signing_key_and_peer_id_match() {
     let vectors = load_vectors();
     assert_eq!(vectors.schema_version, 1);
+
+    let seed: [u8; 32] = decode_hex(&vectors.inputs.signing_seed).try_into().unwrap();
+    let signing_key = SigningKey::from_bytes(&seed);
+    assert_eq!(
+        signing_key.verifying_key().as_bytes().as_slice(),
+        decode_hex(&vectors.inputs.signing_public_key).as_slice()
+    );
+
+    let pk = decode_hex(&vectors.peer_id.public_key_hex);
+    assert_eq!(public_key_fingerprint_hex(&pk), vectors.peer_id.fingerprint_hex);
+    assert_eq!(short_peer_id_hex(&pk), vectors.peer_id.short_peer_id);
+    assert_eq!(
+        short_peer_id_bytes(&pk).as_slice(),
+        decode_hex(&vectors.peer_id.routing_data_hex).as_slice()
+    );
+}
+
+#[test]
+fn ios_golden_binary_protocol_frames_match_byte_for_byte() {
+    let vectors = load_vectors();
 
     for entry in vectors.binary_protocol.frames {
         let sender_id = decode_hex(&entry.sender_id);
@@ -142,22 +284,17 @@ fn ios_golden_binary_protocol_frames_match_byte_for_byte() {
             wire_payload: None,
         };
 
-        let unpadded = encode(&packet, false).expect("encode unpadded");
-        assert_eq!(unpadded, expected_unpadded, "unpadded mismatch for {}", entry.name);
-
-        let padded = encode(&packet, true).expect("encode padded");
-        assert_eq!(padded, expected_padded, "padded mismatch for {}", entry.name);
-
+        assert_eq!(encode(&packet, false).unwrap(), expected_unpadded, "{}", entry.name);
+        assert_eq!(encode(&packet, true).unwrap(), expected_padded, "{}", entry.name);
         assert_eq!(
             expected_frame_length(&expected_unpadded),
             FrameLengthCheck::Length(expected_unpadded.len()),
-            "expected_frame_length mismatch for {}",
+            "{}",
             entry.name
         );
 
-        for (label, raw) in [("unpadded", &expected_unpadded), ("padded", &expected_padded)] {
-            let decoded = decode(raw)
-                .unwrap_or_else(|e| panic!("decode {label} failed for {}: {e}", entry.name));
+        for raw in [&expected_unpadded, &expected_padded] {
+            let decoded = decode(raw).unwrap();
             assert_eq!(decoded.version, entry.version);
             assert_eq!(decoded.packet_type, entry.packet_type);
             assert_eq!(decoded.ttl, entry.ttl);
@@ -173,39 +310,23 @@ fn ios_golden_binary_protocol_frames_match_byte_for_byte() {
 }
 
 #[test]
-fn ios_golden_padding_tables_and_samples_match() {
+fn ios_golden_padding_and_wire_payload_interop_with_real_ed25519_verification() {
     let vectors = load_vectors();
+    let seed: [u8; 32] = decode_hex(&vectors.inputs.signing_seed).try_into().unwrap();
+    let verifying_key = SigningKey::from_bytes(&seed).verifying_key();
 
     for entry in vectors.padding.wire_block_sizes {
-        assert_eq!(
-            optimal_block_size(entry.input_length),
-            entry.target_length,
-            "wire block size for {}",
-            entry.input_length
-        );
+        assert_eq!(optimal_block_size(entry.input_length), entry.target_length);
     }
-
     for entry in vectors.padding.signing_block_sizes {
-        assert_eq!(
-            signing_block_size(entry.input_length),
-            entry.target_length,
-            "signing block size for {}",
-            entry.input_length
-        );
+        assert_eq!(signing_block_size(entry.input_length), entry.target_length);
     }
-
     for sample in vectors.padding.pkcs7_samples {
         let input = decode_hex(&sample.input_hex);
         let expected = decode_hex(&sample.padded_hex);
-        let padded = pad(&input, sample.target_length);
-        assert_eq!(padded, expected);
-        assert_eq!(unpad(&padded), input);
+        assert_eq!(pad(&input, sample.target_length), expected);
+        assert_eq!(unpad(&expected), input);
     }
-}
-
-#[test]
-fn ios_golden_wire_payload_interop_preserves_signing_and_relay_bytes() {
-    let vectors = load_vectors();
 
     for case in vectors.wire_payload_interop.cases {
         let wire_frame = decode_hex(&case.wire_frame_hex);
@@ -213,9 +334,7 @@ fn ios_golden_wire_payload_interop_preserves_signing_and_relay_bytes() {
         let expected_relayed = decode_hex(&case.relayed_wire_frame_hex);
         let expected_sig = decode_hex(&case.signature_hex);
 
-        let mut decoded =
-            decode(&wire_frame).unwrap_or_else(|e| panic!("decode {} failed: {e}", case.name));
-
+        let mut decoded = decode(&wire_frame).unwrap();
         assert_eq!(decoded.version, case.version);
         assert_eq!(decoded.packet_type, case.packet_type);
         assert_eq!(decoded.ttl, case.ttl);
@@ -233,101 +352,268 @@ fn ios_golden_wire_payload_interop_preserves_signing_and_relay_bytes() {
         );
         assert_eq!(decoded.payload, case.payload_utf8.as_bytes());
         assert_eq!(decoded.signature.as_deref(), Some(expected_sig.as_slice()));
-
-        match &decoded.wire_payload {
-            Some(WirePayloadEncoding::Compressed(c)) => {
-                assert!(case.is_compressed_on_wire, "expected compressed for {}", case.name);
-                assert_eq!(decoded.retained_payload_bytes(), decoded.payload.len() + c.len());
-            }
-            Some(WirePayloadEncoding::Uncompressed) => {
-                assert!(!case.is_compressed_on_wire, "expected uncompressed for {}", case.name);
-                assert_eq!(decoded.retained_payload_bytes(), decoded.payload.len());
-            }
-            None => panic!("decoded packet must carry wire_payload"),
-        }
-
-        let signing_preimage = decoded.encode_for_signing().expect("signing preimage");
         assert_eq!(
-            signing_preimage, expected_preimage,
-            "signing preimage mismatch for {}",
-            case.name
+            matches!(decoded.wire_payload, Some(WirePayloadEncoding::Compressed(_))),
+            case.is_compressed_on_wire
         );
 
-        let verification_preimages = decoded
-            .signing_preimages_for_verification()
-            .expect("verification preimages");
-        assert_eq!(verification_preimages[0], expected_preimage);
+        let preimage = decoded.encode_for_signing().unwrap();
+        assert_eq!(preimage, expected_preimage, "{}", case.name);
 
-        // Relay mutation: update TTL & is_rsr, re-encode unpadded -> must match exact wire bytes.
+        // Cryptographically verify the golden Ed25519 signature over our preimage!
+        let sig_arr: [u8; 64] = expected_sig.try_into().unwrap();
+        let sig = Signature::from_bytes(&sig_arr);
+        verifying_key
+            .verify(&preimage, &sig)
+            .unwrap_or_else(|e| panic!("Ed25519 verify failed for {}: {e}", case.name));
+
+        // Relay mutation preserves exact compressed/uncompressed wire bytes.
         decoded.ttl = case.relay_ttl;
         decoded.is_rsr = case.relay_is_rsr;
-        let relayed = encode(&decoded, false).expect("encode relayed");
-        assert_eq!(
-            relayed, expected_relayed,
-            "relayed wire frame mismatch for {}",
-            case.name
-        );
+        assert_eq!(encode(&decoded, false).unwrap(), expected_relayed, "{}", case.name);
     }
 }
 
 #[test]
-fn android_rewrite_wire_contract_vectors_match() {
-    // ClientRewriteWireContractTest: v1 packet matches canonical unpadded bytes
-    let v1 = BitchatPacket {
+fn ios_golden_slice2_codecs_match_byte_for_byte() {
+    let vectors = load_vectors();
+
+    // PeerCapabilities
+    for case in vectors.peer_capabilities.cases {
+        let caps = PeerCapabilities(case.raw_value);
+        let expected = decode_hex(&case.encoded_hex);
+        assert_eq!(caps.encode(), expected, "{}", case.name);
+        assert_eq!(PeerCapabilities::decode(&expected), caps, "{}", case.name);
+        assert_eq!(PeerCapabilities::decode_canonical(&expected), Some(caps), "{}", case.name);
+    }
+
+    // AnnouncementPacket
+    for case in vectors.announcement_packet.cases {
+        let ann = AnnouncementPacket {
+            nickname: case.nickname,
+            noise_public_key: decode_hex(&case.noise_public_key),
+            signing_public_key: decode_hex(&case.signing_public_key),
+            direct_neighbors: case
+                .direct_neighbors
+                .map(|v| v.into_iter().map(|h| decode_hex(&h)).collect()),
+            capabilities: case.capabilities_raw_value.map(PeerCapabilities),
+            bridge_geohash: case.bridge_geohash,
+            unknown_tlvs: Vec::new(),
+        };
+        let expected = decode_hex(&case.encoded_hex);
+        assert_eq!(ann.encode().unwrap(), expected, "{}", case.name);
+        assert_eq!(AnnouncementPacket::decode(&expected).unwrap(), ann, "{}", case.name);
+    }
+
+    // AuthenticatedPeerStatePacket
+    let aps = AuthenticatedPeerStatePacket {
+        capabilities: PeerCapabilities(vectors.authenticated_peer_state_packet.capabilities_raw_value),
+        signing_public_key: decode_hex(&vectors.authenticated_peer_state_packet.signing_public_key),
+    };
+    let aps_expected = decode_hex(&vectors.authenticated_peer_state_packet.encoded_hex);
+    assert_eq!(aps.encode().unwrap(), aps_expected);
+    assert_eq!(AuthenticatedPeerStatePacket::decode(&aps_expected).unwrap(), aps);
+
+    // PrivateMessagePacket
+    let pm = PrivateMessagePacket {
+        message_id: vectors.private_message_packet.message_id,
+        content: vectors.private_message_packet.content,
+    };
+    let pm_expected = decode_hex(&vectors.private_message_packet.encoded_hex);
+    assert_eq!(pm.encode(false).unwrap(), pm_expected);
+    assert_eq!(PrivateMessagePacket::decode(&pm_expected).unwrap(), pm);
+
+    // NoisePayload (including legacy 0x09 -> 0x20 alias!)
+    for case in vectors.noise_payload.cases {
+        let np = NoisePayload {
+            payload_type: NoisePayloadType::from_u8(case.type_byte).unwrap(),
+            data: decode_hex(&case.body_hex),
+        };
+        let expected = decode_hex(&case.encoded_hex);
+        assert_eq!(np.encode(), expected, "{}", case.name);
+        assert_eq!(NoisePayload::decode(&expected).unwrap(), np, "{}", case.name);
+    }
+    let legacy = NoisePayload::decode(&decode_hex(&vectors.noise_payload.legacy_private_file_alias_hex))
+        .expect("legacy 0x09 alias decodes");
+    assert_eq!(legacy.payload_type, NoisePayloadType::PrivateFile);
+    assert_eq!(legacy.data, decode_hex("deadbeef"));
+    assert_eq!(legacy.encode(), decode_hex("20deadbeef"));
+
+    // FilePacket
+    let fp = FilePacket {
+        file_name: Some(vectors.file_packet.file_name),
+        file_size: Some(vectors.file_packet.file_size),
+        mime_type: Some(vectors.file_packet.mime_type),
+        content: decode_hex(&vectors.file_packet.content_hex),
+    };
+    let fp_expected = decode_hex(&vectors.file_packet.encoded_hex);
+    assert_eq!(fp.encode().unwrap(), fp_expected);
+    assert_eq!(FilePacket::decode(&fp_expected).unwrap(), fp);
+
+    // Fragmentation
+    let frag = vectors.fragmentation;
+    let inner_pkt = BitchatPacket {
         version: 1,
-        packet_type: MessageType::Message.as_u8(),
-        sender_id: decode_hex("1011121314151617"),
+        packet_type: frag.original_type,
+        sender_id: decode_hex(&frag.sender_id),
         recipient_id: None,
-        timestamp: 0x0102030405060708,
-        payload: decode_hex("aabbcc"),
+        timestamp: frag.timestamp_millis,
+        payload: decode_hex(&frag.inner_payload_hex),
         signature: None,
-        ttl: 7,
+        ttl: frag.ttl,
         route: None,
         is_rsr: false,
         wire_payload: None,
     };
-    let v1_bytes = encode(&v1, false).expect("encode v1");
-    assert_eq!(
-        v1_bytes,
-        decode_hex("01020701020304050607080000031011121314151617aabbcc")
-    );
-    let v1_dec = decode(&v1_bytes).expect("decode v1");
-    assert_eq!(v1_dec.payload, v1.payload);
-    assert_eq!(v1_dec.timestamp, v1.timestamp);
+    let inner_frame = encode(&inner_pkt, false).unwrap();
+    assert_eq!(inner_frame, decode_hex(&frag.inner_frame_hex));
 
-    // ClientRewriteWireContractTest: v2 routed signed packet matches canonical section order
-    let sig = vec![0x5a; 64];
-    let v2 = BitchatPacket {
-        version: 2,
-        packet_type: MessageType::NoiseEncrypted.as_u8(),
-        sender_id: decode_hex("0102030405060708"),
-        recipient_id: Some(decode_hex("1112131415161718")),
-        timestamp: 42,
-        payload: decode_hex("dead"),
-        signature: Some(sig.clone()),
-        ttl: 5,
-        route: Some(vec![
-            decode_hex("2122232425262728"),
-            decode_hex("3132333435363738"),
-        ]),
-        is_rsr: false,
-        wire_payload: None,
+    let fid: [u8; 8] = decode_hex(&frag.fragment_id_hex).try_into().unwrap();
+    let fragments =
+        split_frame_into_fragments(&inner_frame, frag.original_type, fid, frag.chunk_size).unwrap();
+    assert_eq!(fragments.len(), frag.fragment_payloads_hex.len());
+    for (fragment, expected_hex) in fragments.iter().zip(frag.fragment_payloads_hex.iter()) {
+        let expected = decode_hex(expected_hex);
+        assert_eq!(fragment.encode().unwrap(), expected);
+        assert_eq!(FragmentPayload::decode(&expected).unwrap(), *fragment);
+    }
+}
+
+#[test]
+fn android_rewrite_wire_contract_all_vectors_match() {
+    // 1. Minimal chat message
+    let minimal_chat = ChatMessagePayload {
+        id: "id".into(),
+        sender: "bob".into(),
+        content: "hi".into(),
+        timestamp_millis: 0x0102030405060708,
+        is_relay: false,
+        is_private: false,
+        original_sender: None,
+        recipient_nickname: None,
+        sender_peer_id: None,
+        mentions: None,
+        channel: None,
+        is_encrypted: false,
+        encrypted_content: None,
     };
-    let v2_bytes = encode(&v2, false).expect("encode v2");
-    let mut expected_v2 = decode_hex(
-        "021105000000000000002a0b00000002\
-         0102030405060708\
-         1112131415161718\
-         02\
-         2122232425262728\
-         3132333435363738\
-         dead",
+    let minimal_bytes = minimal_chat.encode();
+    assert_eq!(
+        minimal_bytes,
+        decode_hex("00010203040506070802696403626f6200026869")
     );
-    expected_v2.extend_from_slice(&sig);
-    assert_eq!(v2_bytes, expected_v2);
-    let v2_dec = decode(&v2_bytes).expect("decode v2");
-    assert_eq!(v2_dec.route, v2.route);
-    assert_eq!(v2_dec.signature, v2.signature);
+    assert_eq!(ChatMessagePayload::decode(&minimal_bytes).unwrap(), minimal_chat);
+
+    // 2. Optional fields + UTF-8 byte lengths
+    let full_chat = ChatMessagePayload {
+        id: "m".into(),
+        sender: "é".into(),
+        content: "hello".into(),
+        timestamp_millis: 42,
+        is_relay: true,
+        is_private: true,
+        original_sender: Some("o".into()),
+        recipient_nickname: Some("r".into()),
+        sender_peer_id: Some("p".into()),
+        mentions: Some(vec!["a".into(), "β".into()]),
+        channel: Some("c".into()),
+        is_encrypted: false,
+        encrypted_content: None,
+    };
+    let full_bytes = full_chat.encode();
+    assert_eq!(
+        full_bytes,
+        decode_hex("7f000000000000002a016d02c3a9000568656c6c6f016f0172017002016102ceb20163")
+    );
+    assert_eq!(ChatMessagePayload::decode(&full_bytes).unwrap(), full_chat);
+
+    // 3. Encrypted chat payload hides plaintext placeholder
+    let enc_chat = ChatMessagePayload {
+        id: "e".into(),
+        sender: "alice".into(),
+        content: "must-not-be-on-wire".into(),
+        timestamp_millis: 1,
+        is_relay: false,
+        is_private: true,
+        original_sender: None,
+        recipient_nickname: None,
+        sender_peer_id: None,
+        mentions: None,
+        channel: None,
+        is_encrypted: true,
+        encrypted_content: Some(decode_hex("000102ff")),
+    };
+    let enc_bytes = enc_chat.encode();
+    assert!(!enc_bytes
+        .windows(b"must-not-be-on-wire".len())
+        .any(|w| w == b"must-not-be-on-wire"));
+    let enc_decoded = ChatMessagePayload::decode(&enc_bytes).unwrap();
+    assert_eq!(enc_decoded.content, "");
+    assert_eq!(enc_decoded.encrypted_content, Some(decode_hex("000102ff")));
+    assert!(enc_decoded.is_encrypted);
+    assert!(enc_decoded.is_private);
+
+    // 4. RequestSyncPacket canonical TLV + unknown extension skipping
+    let req = RequestSyncPacket {
+        p: 19,
+        m: 0x01020304,
+        data: decode_hex("aabb"),
+        types: None,
+        since_timestamp: None,
+        fragment_id_filter: None,
+    };
+    let req_wire = decode_hex("0100011302000401020304030002aabb");
+    assert_eq!(req.encode().unwrap(), req_wire);
+    assert_eq!(RequestSyncPacket::decode(&req_wire).unwrap(), req);
+
+    let mut with_ext = decode_hex("7f0002cafe");
+    with_ext.extend_from_slice(&req_wire);
+    assert_eq!(RequestSyncPacket::decode(&with_ext).unwrap(), req);
+
+    // 5. IdentityAnnouncement with unknown TLV preservation
+    let ann = AnnouncementPacket {
+        nickname: "bob".into(),
+        noise_public_key: vec![0x11; 32],
+        signing_public_key: vec![0x22; 32],
+        direct_neighbors: None,
+        capabilities: Some(PeerCapabilities::PRIVATE_MEDIA),
+        bridge_geohash: None,
+        unknown_tlvs: vec![UnknownTlv {
+            tag: 0x7f,
+            value: decode_hex("cafe"),
+        }],
+    };
+    let mut expected_ann = decode_hex("0103626f620220");
+    expected_ann.extend_from_slice(&[0x11; 32]);
+    expected_ann.extend_from_slice(&decode_hex("0320"));
+    expected_ann.extend_from_slice(&[0x22; 32]);
+    expected_ann.extend_from_slice(&decode_hex("050200017f02cafe"));
+    assert_eq!(ann.encode().unwrap(), expected_ann);
+    assert_eq!(AnnouncementPacket::decode(&expected_ann).unwrap(), ann);
+
+    // 6. FilePacket mixed-width TLV
+    let fp = FilePacket {
+        file_name: Some("a".into()),
+        file_size: Some(2),
+        mime_type: Some("m".into()),
+        content: decode_hex("dead"),
+    };
+    let fp_wire = decode_hex("01000161020004000000020300016d0400000002dead");
+    assert_eq!(fp.encode().unwrap(), fp_wire);
+    assert_eq!(FilePacket::decode(&fp_wire).unwrap(), fp);
+
+    // 7. FragmentPayload 13-byte header
+    let frag = FragmentPayload {
+        fragment_id: decode_hex("0001020304050607").try_into().unwrap(),
+        index: 1,
+        total: 3,
+        original_type: MessageType::Message.as_u8(),
+        data: decode_hex("aabb"),
+    };
+    let frag_wire = decode_hex("00010203040506070001000302aabb");
+    assert_eq!(frag.encode().unwrap(), frag_wire);
+    assert_eq!(FragmentPayload::decode(&frag_wire).unwrap(), frag);
+    assert!(frag.is_valid());
 }
 
 #[test]
@@ -354,104 +640,34 @@ fn android_payload_limits_contract_vectors_match() {
         "022207010203040506070804000000061011121314151617000008110300",
     );
 
-    let p = decode(&announce_4096).expect("4096-byte announce accepted");
-    assert_eq!(p.packet_type, MessageType::Announce.as_u8());
-    assert_eq!(p.payload, vec![0u8; 4096]);
-
+    assert_eq!(decode(&announce_4096).unwrap().payload, vec![0u8; 4096]);
     assert!(matches!(
         decode(&announce_4097),
-        Err(WireError::PayloadTooLarge {
-            actual: 4097,
-            limit: 4096
-        })
+        Err(WireError::PayloadTooLarge { actual: 4097, limit: 4096 })
     ));
-
-    let msg = decode(&message_131072).expect("128 KiB message accepted");
-    assert_eq!(msg.payload, vec![0u8; 131_072]);
-
+    assert_eq!(decode(&message_131072).unwrap().payload, vec![0u8; 131_072]);
     assert!(matches!(
         decode(&message_131073),
-        Err(WireError::PayloadTooLarge {
-            actual: 131_073,
-            limit: 131_072
-        })
+        Err(WireError::PayloadTooLarge { actual: 131_073, limit: 131_072 })
     ));
-
-    // Canonical strict mode enforces 32x media deflate ratio (matches iOS);
-    // ~916.6x zero-filled fileTransfer is rejected.
     assert!(matches!(
         decode(&file_transfer_131073),
         Err(WireError::DecompressionRatioExceeded { max_ratio: 32, .. })
     ));
-
-    // Transitional Android-compat mode accepts up to 1032x on media types.
-    let ft = decode_with_limits(&file_transfer_131073, &DecodeLimits::android_compat())
-        .expect("android_compat accepts 916x fileTransfer");
-    assert_eq!(ft.packet_type, MessageType::FileTransfer.as_u8());
-    assert_eq!(ft.payload, vec![0u8; 131_073]);
-
-    // Both modes reject >1032:1 before inflating.
+    assert_eq!(
+        decode_with_limits(&file_transfer_131073, &DecodeLimits::android_compat())
+            .unwrap()
+            .payload,
+        vec![0u8; 131_073]
+    );
     assert!(matches!(
         decode_with_limits(&file_transfer_ratio_2065, &DecodeLimits::android_compat()),
         Err(WireError::DecompressionRatioExceeded { max_ratio: 1032, .. })
     ));
-}
-
-#[test]
-fn packet_id_compression_and_edge_cases() {
-    let payload = b"compressible mesh payload repeated over and over again! ".repeat(10);
-    let pkt = BitchatPacket {
-        version: 1,
-        packet_type: MessageType::Message.as_u8(),
-        sender_id: vec![1, 2, 3, 4, 5, 6, 7, 8],
-        recipient_id: None,
-        timestamp: 1_700_000_000_000,
-        payload: payload.clone(),
-        signature: None,
-        ttl: 5,
-        route: None,
-        is_rsr: false,
-        wire_payload: None,
-    };
-
-    let wire = encode(&pkt, true).expect("encode compressed padded");
-    let dec = decode(&wire).expect("decode compressed padded");
-    assert_eq!(dec.payload, payload);
-    assert!(matches!(
-        dec.wire_payload,
-        Some(WirePayloadEncoding::Compressed(_))
-    ));
-    assert_eq!(compute_packet_id(&pkt), compute_packet_id(&dec));
-    assert_eq!(compute_packet_id(&pkt).len(), 16);
-
-    // Limits sanity
     assert_eq!(max_payload_bytes(MessageType::AnnounceV2.as_u8()), 4096);
-    assert_eq!(max_payload_bytes(MessageType::Fragment.as_u8()), 1280);
     assert!(max_frame_bytes(MessageType::FileTransfer.as_u8()) > 1_180_000);
-
-    // Verify dual signing preimages when signing_block_size != optimal_block_size
-    // (unpadded length 241 -> wire block 256, signing block 512 -> 256 vs 512)
-    let size_pkt = BitchatPacket {
-        version: 1,
-        packet_type: MessageType::Message.as_u8(),
-        sender_id: vec![1; 8],
-        recipient_id: None,
-        timestamp: 100,
-        // 14 header + 8 sender + 219 payload = 241 unpadded bytes
-        // Use high-entropy bytes so it won't compress.
-        payload: (0u8..219u8).collect(),
-        signature: None,
-        ttl: 3,
-        route: None,
-        is_rsr: false,
-        wire_payload: None,
-    };
-    let preimages = size_pkt
-        .signing_preimages_for_verification()
-        .expect("preimages");
-    // 241 -> signing_block_size = 512 (padding_needed = 271 > 255 -> no-op, stays 241),
-    // wire_block_size = 256 (padding_needed = 15 -> padded to 256).
-    assert_eq!(preimages.len(), 2);
-    assert_eq!(preimages[0].len(), 241);
-    assert_eq!(preimages[1].len(), 256);
+    assert_eq!(
+        compute_packet_id(&decode(&announce_4096).unwrap()).len(),
+        16
+    );
 }

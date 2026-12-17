@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-/// Errors produced while encoding, decoding, or validating BitChat wire frames.
+/// Errors produced while encoding, decoding, or validating BitChat wire frames and inner payloads.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum WireError {
     #[error("unsupported packet version: {0}")]
@@ -35,4 +35,22 @@ pub enum WireError {
 
     #[error("decompressed size {actual} did not match declared size {declared}")]
     DecompressionSizeMismatch { declared: usize, actual: usize },
+
+    #[error("malformed TLV stream")]
+    MalformedTlv,
+
+    #[error("duplicate TLV tag: 0x{0:02x}")]
+    DuplicateTlv(u8),
+
+    #[error("missing required field: {0}")]
+    MissingRequiredField(&'static str),
+
+    #[error("unknown type byte: 0x{0:02x}")]
+    UnknownType(u8),
+
+    #[error("invalid fragment metadata or bounds")]
+    InvalidFragment,
+
+    #[error("invalid payload: {0}")]
+    InvalidPayload(&'static str),
 }

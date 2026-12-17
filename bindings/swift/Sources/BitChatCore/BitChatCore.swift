@@ -416,6 +416,38 @@ fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
+    typealias FfiType = UInt16
+    typealias SwiftType = UInt16
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt16 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -426,6 +458,22 @@ fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
 
     public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
+    typealias FfiType = Double
+    typealias SwiftType = Double
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Double {
+        return try lift(readDouble(&buf))
+    }
+
+    public static func write(_ value: Double, into buf: inout [UInt8]) {
+        writeDouble(&buf, lower(value))
     }
 }
 
@@ -513,9 +561,361 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 }
 
 
+
+
 /**
- * Canonical outer BitChat wire packet.
+ * Thread-safe stateful fragment reassembler exported to Swift, Kotlin, and Python.
  */
+public protocol FragmentReassemblerProtocol: AnyObject, Sendable {
+    
+    func activeFragmentIds()  -> [Data]
+    
+    func activeStreamCount()  -> UInt64
+    
+    func insert(fragment: FragmentPayload, nowMs: UInt64) throws  -> ReassemblyStatus
+    
+    func pruneExpired(nowMs: UInt64)  -> UInt64
+    
+}
+/**
+ * Thread-safe stateful fragment reassembler exported to Swift, Kotlin, and Python.
+ */
+open class FragmentReassembler: FragmentReassemblerProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_fragmentreassembler(self.pointer, $0) }
+    }
+public convenience init(limits: DecodeLimits, maxStreams: UInt32, streamTtlMs: UInt64) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_fragmentreassembler_new(
+        FfiConverterTypeDecodeLimits_lower(limits),
+        FfiConverterUInt32.lower(maxStreams),
+        FfiConverterUInt64.lower(streamTtlMs),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_fragmentreassembler(pointer, $0) }
+    }
+
+    
+public static func canonical() -> FragmentReassembler  {
+    return try!  FfiConverterTypeFragmentReassembler_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_fragmentreassembler_canonical($0
+    )
+})
+}
+    
+
+    
+open func activeFragmentIds() -> [Data]  {
+    return try!  FfiConverterSequenceData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_active_fragment_ids(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func activeStreamCount() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_active_stream_count(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func insert(fragment: FragmentPayload, nowMs: UInt64)throws  -> ReassemblyStatus  {
+    return try  FfiConverterTypeReassemblyStatus_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_insert(self.uniffiClonePointer(),
+        FfiConverterTypeFragmentPayload_lower(fragment),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func pruneExpired(nowMs: UInt64) -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_prune_expired(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFragmentReassembler: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = FragmentReassembler
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> FragmentReassembler {
+        return FragmentReassembler(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: FragmentReassembler) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FragmentReassembler {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: FragmentReassembler, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFragmentReassembler_lift(_ pointer: UnsafeMutableRawPointer) throws -> FragmentReassembler {
+    return try FfiConverterTypeFragmentReassembler.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFragmentReassembler_lower(_ value: FragmentReassembler) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeFragmentReassembler.lower(value)
+}
+
+
+
+
+public struct AnnouncementPacket {
+    public var nickname: String
+    public var noisePublicKey: Data
+    public var signingPublicKey: Data
+    public var directNeighbors: [Data]?
+    public var capabilitiesRaw: UInt64?
+    public var bridgeGeohash: String?
+    public var unknownTlvs: [UnknownTlv]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(nickname: String, noisePublicKey: Data, signingPublicKey: Data, directNeighbors: [Data]?, capabilitiesRaw: UInt64?, bridgeGeohash: String?, unknownTlvs: [UnknownTlv]) {
+        self.nickname = nickname
+        self.noisePublicKey = noisePublicKey
+        self.signingPublicKey = signingPublicKey
+        self.directNeighbors = directNeighbors
+        self.capabilitiesRaw = capabilitiesRaw
+        self.bridgeGeohash = bridgeGeohash
+        self.unknownTlvs = unknownTlvs
+    }
+}
+
+#if compiler(>=6)
+extension AnnouncementPacket: Sendable {}
+#endif
+
+
+extension AnnouncementPacket: Equatable, Hashable {
+    public static func ==(lhs: AnnouncementPacket, rhs: AnnouncementPacket) -> Bool {
+        if lhs.nickname != rhs.nickname {
+            return false
+        }
+        if lhs.noisePublicKey != rhs.noisePublicKey {
+            return false
+        }
+        if lhs.signingPublicKey != rhs.signingPublicKey {
+            return false
+        }
+        if lhs.directNeighbors != rhs.directNeighbors {
+            return false
+        }
+        if lhs.capabilitiesRaw != rhs.capabilitiesRaw {
+            return false
+        }
+        if lhs.bridgeGeohash != rhs.bridgeGeohash {
+            return false
+        }
+        if lhs.unknownTlvs != rhs.unknownTlvs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(nickname)
+        hasher.combine(noisePublicKey)
+        hasher.combine(signingPublicKey)
+        hasher.combine(directNeighbors)
+        hasher.combine(capabilitiesRaw)
+        hasher.combine(bridgeGeohash)
+        hasher.combine(unknownTlvs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAnnouncementPacket: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AnnouncementPacket {
+        return
+            try AnnouncementPacket(
+                nickname: FfiConverterString.read(from: &buf), 
+                noisePublicKey: FfiConverterData.read(from: &buf), 
+                signingPublicKey: FfiConverterData.read(from: &buf), 
+                directNeighbors: FfiConverterOptionSequenceData.read(from: &buf), 
+                capabilitiesRaw: FfiConverterOptionUInt64.read(from: &buf), 
+                bridgeGeohash: FfiConverterOptionString.read(from: &buf), 
+                unknownTlvs: FfiConverterSequenceTypeUnknownTlv.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AnnouncementPacket, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.nickname, into: &buf)
+        FfiConverterData.write(value.noisePublicKey, into: &buf)
+        FfiConverterData.write(value.signingPublicKey, into: &buf)
+        FfiConverterOptionSequenceData.write(value.directNeighbors, into: &buf)
+        FfiConverterOptionUInt64.write(value.capabilitiesRaw, into: &buf)
+        FfiConverterOptionString.write(value.bridgeGeohash, into: &buf)
+        FfiConverterSequenceTypeUnknownTlv.write(value.unknownTlvs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAnnouncementPacket_lift(_ buf: RustBuffer) throws -> AnnouncementPacket {
+    return try FfiConverterTypeAnnouncementPacket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAnnouncementPacket_lower(_ value: AnnouncementPacket) -> RustBuffer {
+    return FfiConverterTypeAnnouncementPacket.lower(value)
+}
+
+
+public struct AuthenticatedPeerStatePacket {
+    public var capabilitiesRaw: UInt64
+    public var signingPublicKey: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(capabilitiesRaw: UInt64, signingPublicKey: Data) {
+        self.capabilitiesRaw = capabilitiesRaw
+        self.signingPublicKey = signingPublicKey
+    }
+}
+
+#if compiler(>=6)
+extension AuthenticatedPeerStatePacket: Sendable {}
+#endif
+
+
+extension AuthenticatedPeerStatePacket: Equatable, Hashable {
+    public static func ==(lhs: AuthenticatedPeerStatePacket, rhs: AuthenticatedPeerStatePacket) -> Bool {
+        if lhs.capabilitiesRaw != rhs.capabilitiesRaw {
+            return false
+        }
+        if lhs.signingPublicKey != rhs.signingPublicKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(capabilitiesRaw)
+        hasher.combine(signingPublicKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAuthenticatedPeerStatePacket: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AuthenticatedPeerStatePacket {
+        return
+            try AuthenticatedPeerStatePacket(
+                capabilitiesRaw: FfiConverterUInt64.read(from: &buf), 
+                signingPublicKey: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AuthenticatedPeerStatePacket, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.capabilitiesRaw, into: &buf)
+        FfiConverterData.write(value.signingPublicKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAuthenticatedPeerStatePacket_lift(_ buf: RustBuffer) throws -> AuthenticatedPeerStatePacket {
+    return try FfiConverterTypeAuthenticatedPeerStatePacket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAuthenticatedPeerStatePacket_lower(_ value: AuthenticatedPeerStatePacket) -> RustBuffer {
+    return FfiConverterTypeAuthenticatedPeerStatePacket.lower(value)
+}
+
+
 public struct BitchatPacket {
     public var version: UInt8
     public var packetType: UInt8
@@ -658,9 +1058,164 @@ public func FfiConverterTypeBitchatPacket_lower(_ value: BitchatPacket) -> RustB
 }
 
 
-/**
- * Configurable receive-side admission limits for `decode_packet_with_limits`.
- */
+public struct ChatMessagePayload {
+    public var id: String
+    public var sender: String
+    public var content: String
+    public var timestampMillis: UInt64
+    public var isRelay: Bool
+    public var isPrivate: Bool
+    public var originalSender: String?
+    public var recipientNickname: String?
+    public var senderPeerId: String?
+    public var mentions: [String]?
+    public var channel: String?
+    public var isEncrypted: Bool
+    public var encryptedContent: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, sender: String, content: String, timestampMillis: UInt64, isRelay: Bool, isPrivate: Bool, originalSender: String?, recipientNickname: String?, senderPeerId: String?, mentions: [String]?, channel: String?, isEncrypted: Bool, encryptedContent: Data?) {
+        self.id = id
+        self.sender = sender
+        self.content = content
+        self.timestampMillis = timestampMillis
+        self.isRelay = isRelay
+        self.isPrivate = isPrivate
+        self.originalSender = originalSender
+        self.recipientNickname = recipientNickname
+        self.senderPeerId = senderPeerId
+        self.mentions = mentions
+        self.channel = channel
+        self.isEncrypted = isEncrypted
+        self.encryptedContent = encryptedContent
+    }
+}
+
+#if compiler(>=6)
+extension ChatMessagePayload: Sendable {}
+#endif
+
+
+extension ChatMessagePayload: Equatable, Hashable {
+    public static func ==(lhs: ChatMessagePayload, rhs: ChatMessagePayload) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.sender != rhs.sender {
+            return false
+        }
+        if lhs.content != rhs.content {
+            return false
+        }
+        if lhs.timestampMillis != rhs.timestampMillis {
+            return false
+        }
+        if lhs.isRelay != rhs.isRelay {
+            return false
+        }
+        if lhs.isPrivate != rhs.isPrivate {
+            return false
+        }
+        if lhs.originalSender != rhs.originalSender {
+            return false
+        }
+        if lhs.recipientNickname != rhs.recipientNickname {
+            return false
+        }
+        if lhs.senderPeerId != rhs.senderPeerId {
+            return false
+        }
+        if lhs.mentions != rhs.mentions {
+            return false
+        }
+        if lhs.channel != rhs.channel {
+            return false
+        }
+        if lhs.isEncrypted != rhs.isEncrypted {
+            return false
+        }
+        if lhs.encryptedContent != rhs.encryptedContent {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(sender)
+        hasher.combine(content)
+        hasher.combine(timestampMillis)
+        hasher.combine(isRelay)
+        hasher.combine(isPrivate)
+        hasher.combine(originalSender)
+        hasher.combine(recipientNickname)
+        hasher.combine(senderPeerId)
+        hasher.combine(mentions)
+        hasher.combine(channel)
+        hasher.combine(isEncrypted)
+        hasher.combine(encryptedContent)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChatMessagePayload: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChatMessagePayload {
+        return
+            try ChatMessagePayload(
+                id: FfiConverterString.read(from: &buf), 
+                sender: FfiConverterString.read(from: &buf), 
+                content: FfiConverterString.read(from: &buf), 
+                timestampMillis: FfiConverterUInt64.read(from: &buf), 
+                isRelay: FfiConverterBool.read(from: &buf), 
+                isPrivate: FfiConverterBool.read(from: &buf), 
+                originalSender: FfiConverterOptionString.read(from: &buf), 
+                recipientNickname: FfiConverterOptionString.read(from: &buf), 
+                senderPeerId: FfiConverterOptionString.read(from: &buf), 
+                mentions: FfiConverterOptionSequenceString.read(from: &buf), 
+                channel: FfiConverterOptionString.read(from: &buf), 
+                isEncrypted: FfiConverterBool.read(from: &buf), 
+                encryptedContent: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChatMessagePayload, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.sender, into: &buf)
+        FfiConverterString.write(value.content, into: &buf)
+        FfiConverterUInt64.write(value.timestampMillis, into: &buf)
+        FfiConverterBool.write(value.isRelay, into: &buf)
+        FfiConverterBool.write(value.isPrivate, into: &buf)
+        FfiConverterOptionString.write(value.originalSender, into: &buf)
+        FfiConverterOptionString.write(value.recipientNickname, into: &buf)
+        FfiConverterOptionString.write(value.senderPeerId, into: &buf)
+        FfiConverterOptionSequenceString.write(value.mentions, into: &buf)
+        FfiConverterOptionString.write(value.channel, into: &buf)
+        FfiConverterBool.write(value.isEncrypted, into: &buf)
+        FfiConverterOptionData.write(value.encryptedContent, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChatMessagePayload_lift(_ buf: RustBuffer) throws -> ChatMessagePayload {
+    return try FfiConverterTypeChatMessagePayload.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChatMessagePayload_lower(_ value: ChatMessagePayload) -> RustBuffer {
+    return FfiConverterTypeChatMessagePayload.lower(value)
+}
+
+
 public struct DecodeLimits {
     public var maxMediaPayloadBytes: UInt64
     public var maxMediaDeflateRatio: UInt64
@@ -730,11 +1285,586 @@ public func FfiConverterTypeDecodeLimits_lower(_ value: DecodeLimits) -> RustBuf
     return FfiConverterTypeDecodeLimits.lower(value)
 }
 
+
+public struct FilePacket {
+    public var fileName: String?
+    public var fileSize: UInt64?
+    public var mimeType: String?
+    public var content: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fileName: String?, fileSize: UInt64?, mimeType: String?, content: Data) {
+        self.fileName = fileName
+        self.fileSize = fileSize
+        self.mimeType = mimeType
+        self.content = content
+    }
+}
+
+#if compiler(>=6)
+extension FilePacket: Sendable {}
+#endif
+
+
+extension FilePacket: Equatable, Hashable {
+    public static func ==(lhs: FilePacket, rhs: FilePacket) -> Bool {
+        if lhs.fileName != rhs.fileName {
+            return false
+        }
+        if lhs.fileSize != rhs.fileSize {
+            return false
+        }
+        if lhs.mimeType != rhs.mimeType {
+            return false
+        }
+        if lhs.content != rhs.content {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fileName)
+        hasher.combine(fileSize)
+        hasher.combine(mimeType)
+        hasher.combine(content)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFilePacket: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FilePacket {
+        return
+            try FilePacket(
+                fileName: FfiConverterOptionString.read(from: &buf), 
+                fileSize: FfiConverterOptionUInt64.read(from: &buf), 
+                mimeType: FfiConverterOptionString.read(from: &buf), 
+                content: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FilePacket, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.fileName, into: &buf)
+        FfiConverterOptionUInt64.write(value.fileSize, into: &buf)
+        FfiConverterOptionString.write(value.mimeType, into: &buf)
+        FfiConverterData.write(value.content, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFilePacket_lift(_ buf: RustBuffer) throws -> FilePacket {
+    return try FfiConverterTypeFilePacket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFilePacket_lower(_ value: FilePacket) -> RustBuffer {
+    return FfiConverterTypeFilePacket.lower(value)
+}
+
+
+public struct FragmentPayload {
+    public var fragmentId: Data
+    public var index: UInt16
+    public var total: UInt16
+    public var originalType: UInt8
+    public var data: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fragmentId: Data, index: UInt16, total: UInt16, originalType: UInt8, data: Data) {
+        self.fragmentId = fragmentId
+        self.index = index
+        self.total = total
+        self.originalType = originalType
+        self.data = data
+    }
+}
+
+#if compiler(>=6)
+extension FragmentPayload: Sendable {}
+#endif
+
+
+extension FragmentPayload: Equatable, Hashable {
+    public static func ==(lhs: FragmentPayload, rhs: FragmentPayload) -> Bool {
+        if lhs.fragmentId != rhs.fragmentId {
+            return false
+        }
+        if lhs.index != rhs.index {
+            return false
+        }
+        if lhs.total != rhs.total {
+            return false
+        }
+        if lhs.originalType != rhs.originalType {
+            return false
+        }
+        if lhs.data != rhs.data {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fragmentId)
+        hasher.combine(index)
+        hasher.combine(total)
+        hasher.combine(originalType)
+        hasher.combine(data)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFragmentPayload: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FragmentPayload {
+        return
+            try FragmentPayload(
+                fragmentId: FfiConverterData.read(from: &buf), 
+                index: FfiConverterUInt16.read(from: &buf), 
+                total: FfiConverterUInt16.read(from: &buf), 
+                originalType: FfiConverterUInt8.read(from: &buf), 
+                data: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FragmentPayload, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.fragmentId, into: &buf)
+        FfiConverterUInt16.write(value.index, into: &buf)
+        FfiConverterUInt16.write(value.total, into: &buf)
+        FfiConverterUInt8.write(value.originalType, into: &buf)
+        FfiConverterData.write(value.data, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFragmentPayload_lift(_ buf: RustBuffer) throws -> FragmentPayload {
+    return try FfiConverterTypeFragmentPayload.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFragmentPayload_lower(_ value: FragmentPayload) -> RustBuffer {
+    return FfiConverterTypeFragmentPayload.lower(value)
+}
+
+
+public struct GcsFilterParams {
+    public var p: UInt8
+    public var m: UInt32
+    public var data: Data
+    public var includedCount: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(p: UInt8, m: UInt32, data: Data, includedCount: UInt64) {
+        self.p = p
+        self.m = m
+        self.data = data
+        self.includedCount = includedCount
+    }
+}
+
+#if compiler(>=6)
+extension GcsFilterParams: Sendable {}
+#endif
+
+
+extension GcsFilterParams: Equatable, Hashable {
+    public static func ==(lhs: GcsFilterParams, rhs: GcsFilterParams) -> Bool {
+        if lhs.p != rhs.p {
+            return false
+        }
+        if lhs.m != rhs.m {
+            return false
+        }
+        if lhs.data != rhs.data {
+            return false
+        }
+        if lhs.includedCount != rhs.includedCount {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(p)
+        hasher.combine(m)
+        hasher.combine(data)
+        hasher.combine(includedCount)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGcsFilterParams: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GcsFilterParams {
+        return
+            try GcsFilterParams(
+                p: FfiConverterUInt8.read(from: &buf), 
+                m: FfiConverterUInt32.read(from: &buf), 
+                data: FfiConverterData.read(from: &buf), 
+                includedCount: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GcsFilterParams, into buf: inout [UInt8]) {
+        FfiConverterUInt8.write(value.p, into: &buf)
+        FfiConverterUInt32.write(value.m, into: &buf)
+        FfiConverterData.write(value.data, into: &buf)
+        FfiConverterUInt64.write(value.includedCount, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGcsFilterParams_lift(_ buf: RustBuffer) throws -> GcsFilterParams {
+    return try FfiConverterTypeGcsFilterParams.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGcsFilterParams_lower(_ value: GcsFilterParams) -> RustBuffer {
+    return FfiConverterTypeGcsFilterParams.lower(value)
+}
+
+
+public struct NoisePayload {
+    public var payloadType: NoisePayloadType
+    public var data: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(payloadType: NoisePayloadType, data: Data) {
+        self.payloadType = payloadType
+        self.data = data
+    }
+}
+
+#if compiler(>=6)
+extension NoisePayload: Sendable {}
+#endif
+
+
+extension NoisePayload: Equatable, Hashable {
+    public static func ==(lhs: NoisePayload, rhs: NoisePayload) -> Bool {
+        if lhs.payloadType != rhs.payloadType {
+            return false
+        }
+        if lhs.data != rhs.data {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(payloadType)
+        hasher.combine(data)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoisePayload: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoisePayload {
+        return
+            try NoisePayload(
+                payloadType: FfiConverterTypeNoisePayloadType.read(from: &buf), 
+                data: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoisePayload, into buf: inout [UInt8]) {
+        FfiConverterTypeNoisePayloadType.write(value.payloadType, into: &buf)
+        FfiConverterData.write(value.data, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoisePayload_lift(_ buf: RustBuffer) throws -> NoisePayload {
+    return try FfiConverterTypeNoisePayload.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoisePayload_lower(_ value: NoisePayload) -> RustBuffer {
+    return FfiConverterTypeNoisePayload.lower(value)
+}
+
+
+public struct PrivateMessagePacket {
+    public var messageId: String
+    public var content: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(messageId: String, content: String) {
+        self.messageId = messageId
+        self.content = content
+    }
+}
+
+#if compiler(>=6)
+extension PrivateMessagePacket: Sendable {}
+#endif
+
+
+extension PrivateMessagePacket: Equatable, Hashable {
+    public static func ==(lhs: PrivateMessagePacket, rhs: PrivateMessagePacket) -> Bool {
+        if lhs.messageId != rhs.messageId {
+            return false
+        }
+        if lhs.content != rhs.content {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(messageId)
+        hasher.combine(content)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePrivateMessagePacket: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PrivateMessagePacket {
+        return
+            try PrivateMessagePacket(
+                messageId: FfiConverterString.read(from: &buf), 
+                content: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PrivateMessagePacket, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.messageId, into: &buf)
+        FfiConverterString.write(value.content, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivateMessagePacket_lift(_ buf: RustBuffer) throws -> PrivateMessagePacket {
+    return try FfiConverterTypePrivateMessagePacket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivateMessagePacket_lower(_ value: PrivateMessagePacket) -> RustBuffer {
+    return FfiConverterTypePrivateMessagePacket.lower(value)
+}
+
+
+public struct RequestSyncPacket {
+    public var p: UInt8
+    public var m: UInt32
+    public var data: Data
+    public var typesRaw: UInt64?
+    public var sinceTimestamp: UInt64?
+    public var fragmentIdFilter: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(p: UInt8, m: UInt32, data: Data, typesRaw: UInt64?, sinceTimestamp: UInt64?, fragmentIdFilter: String?) {
+        self.p = p
+        self.m = m
+        self.data = data
+        self.typesRaw = typesRaw
+        self.sinceTimestamp = sinceTimestamp
+        self.fragmentIdFilter = fragmentIdFilter
+    }
+}
+
+#if compiler(>=6)
+extension RequestSyncPacket: Sendable {}
+#endif
+
+
+extension RequestSyncPacket: Equatable, Hashable {
+    public static func ==(lhs: RequestSyncPacket, rhs: RequestSyncPacket) -> Bool {
+        if lhs.p != rhs.p {
+            return false
+        }
+        if lhs.m != rhs.m {
+            return false
+        }
+        if lhs.data != rhs.data {
+            return false
+        }
+        if lhs.typesRaw != rhs.typesRaw {
+            return false
+        }
+        if lhs.sinceTimestamp != rhs.sinceTimestamp {
+            return false
+        }
+        if lhs.fragmentIdFilter != rhs.fragmentIdFilter {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(p)
+        hasher.combine(m)
+        hasher.combine(data)
+        hasher.combine(typesRaw)
+        hasher.combine(sinceTimestamp)
+        hasher.combine(fragmentIdFilter)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRequestSyncPacket: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RequestSyncPacket {
+        return
+            try RequestSyncPacket(
+                p: FfiConverterUInt8.read(from: &buf), 
+                m: FfiConverterUInt32.read(from: &buf), 
+                data: FfiConverterData.read(from: &buf), 
+                typesRaw: FfiConverterOptionUInt64.read(from: &buf), 
+                sinceTimestamp: FfiConverterOptionUInt64.read(from: &buf), 
+                fragmentIdFilter: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RequestSyncPacket, into buf: inout [UInt8]) {
+        FfiConverterUInt8.write(value.p, into: &buf)
+        FfiConverterUInt32.write(value.m, into: &buf)
+        FfiConverterData.write(value.data, into: &buf)
+        FfiConverterOptionUInt64.write(value.typesRaw, into: &buf)
+        FfiConverterOptionUInt64.write(value.sinceTimestamp, into: &buf)
+        FfiConverterOptionString.write(value.fragmentIdFilter, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRequestSyncPacket_lift(_ buf: RustBuffer) throws -> RequestSyncPacket {
+    return try FfiConverterTypeRequestSyncPacket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRequestSyncPacket_lower(_ value: RequestSyncPacket) -> RustBuffer {
+    return FfiConverterTypeRequestSyncPacket.lower(value)
+}
+
+
+public struct UnknownTlv {
+    public var tag: UInt8
+    public var value: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tag: UInt8, value: Data) {
+        self.tag = tag
+        self.value = value
+    }
+}
+
+#if compiler(>=6)
+extension UnknownTlv: Sendable {}
+#endif
+
+
+extension UnknownTlv: Equatable, Hashable {
+    public static func ==(lhs: UnknownTlv, rhs: UnknownTlv) -> Bool {
+        if lhs.tag != rhs.tag {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(tag)
+        hasher.combine(value)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUnknownTlv: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UnknownTlv {
+        return
+            try UnknownTlv(
+                tag: FfiConverterUInt8.read(from: &buf), 
+                value: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: UnknownTlv, into buf: inout [UInt8]) {
+        FfiConverterUInt8.write(value.tag, into: &buf)
+        FfiConverterData.write(value.value, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUnknownTlv_lift(_ buf: RustBuffer) throws -> UnknownTlv {
+    return try FfiConverterTypeUnknownTlv.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUnknownTlv_lower(_ value: UnknownTlv) -> RustBuffer {
+    return FfiConverterTypeUnknownTlv.lower(value)
+}
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-/**
- * Result of inspecting a buffered wire prefix without decoding or decompressing.
- */
 
 public enum FrameLengthCheck {
     
@@ -813,9 +1943,260 @@ extension FrameLengthCheck: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum NoisePayloadType {
+    
+    case privateMessage
+    case readReceipt
+    case delivered
+    case groupInvite
+    case groupKeyUpdate
+    case voiceFrame
+    case verifyChallenge
+    case verifyResponse
+    case vouch
+    case privateFile
+    case authenticatedPeerState
+    case nostrRouteExchange
+    case uwbHandshake
+    case wifiBulkOffer
+    case wifiBulkAccept
+}
+
+
+#if compiler(>=6)
+extension NoisePayloadType: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoisePayloadType: FfiConverterRustBuffer {
+    typealias SwiftType = NoisePayloadType
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoisePayloadType {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .privateMessage
+        
+        case 2: return .readReceipt
+        
+        case 3: return .delivered
+        
+        case 4: return .groupInvite
+        
+        case 5: return .groupKeyUpdate
+        
+        case 6: return .voiceFrame
+        
+        case 7: return .verifyChallenge
+        
+        case 8: return .verifyResponse
+        
+        case 9: return .vouch
+        
+        case 10: return .privateFile
+        
+        case 11: return .authenticatedPeerState
+        
+        case 12: return .nostrRouteExchange
+        
+        case 13: return .uwbHandshake
+        
+        case 14: return .wifiBulkOffer
+        
+        case 15: return .wifiBulkAccept
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NoisePayloadType, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .privateMessage:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .readReceipt:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .delivered:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .groupInvite:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .groupKeyUpdate:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .voiceFrame:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .verifyChallenge:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .verifyResponse:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .vouch:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .privateFile:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .authenticatedPeerState:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .nostrRouteExchange:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .uwbHandshake:
+            writeInt(&buf, Int32(13))
+        
+        
+        case .wifiBulkOffer:
+            writeInt(&buf, Int32(14))
+        
+        
+        case .wifiBulkAccept:
+            writeInt(&buf, Int32(15))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoisePayloadType_lift(_ buf: RustBuffer) throws -> NoisePayloadType {
+    return try FfiConverterTypeNoisePayloadType.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoisePayloadType_lower(_ value: NoisePayloadType) -> RustBuffer {
+    return FfiConverterTypeNoisePayloadType.lower(value)
+}
+
+
+extension NoisePayloadType: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum ReassemblyStatus {
+    
+    case inProgress(fragmentId: Data, received: UInt16, total: UInt16
+    )
+    case duplicate(fragmentId: Data
+    )
+    case completed(fragmentId: Data, originalType: UInt8, frameBytes: Data
+    )
+}
+
+
+#if compiler(>=6)
+extension ReassemblyStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReassemblyStatus: FfiConverterRustBuffer {
+    typealias SwiftType = ReassemblyStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ReassemblyStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .inProgress(fragmentId: try FfiConverterData.read(from: &buf), received: try FfiConverterUInt16.read(from: &buf), total: try FfiConverterUInt16.read(from: &buf)
+        )
+        
+        case 2: return .duplicate(fragmentId: try FfiConverterData.read(from: &buf)
+        )
+        
+        case 3: return .completed(fragmentId: try FfiConverterData.read(from: &buf), originalType: try FfiConverterUInt8.read(from: &buf), frameBytes: try FfiConverterData.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ReassemblyStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .inProgress(fragmentId,received,total):
+            writeInt(&buf, Int32(1))
+            FfiConverterData.write(fragmentId, into: &buf)
+            FfiConverterUInt16.write(received, into: &buf)
+            FfiConverterUInt16.write(total, into: &buf)
+            
+        
+        case let .duplicate(fragmentId):
+            writeInt(&buf, Int32(2))
+            FfiConverterData.write(fragmentId, into: &buf)
+            
+        
+        case let .completed(fragmentId,originalType,frameBytes):
+            writeInt(&buf, Int32(3))
+            FfiConverterData.write(fragmentId, into: &buf)
+            FfiConverterUInt8.write(originalType, into: &buf)
+            FfiConverterData.write(frameBytes, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReassemblyStatus_lift(_ buf: RustBuffer) throws -> ReassemblyStatus {
+    return try FfiConverterTypeReassemblyStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReassemblyStatus_lower(_ value: ReassemblyStatus) -> RustBuffer {
+    return FfiConverterTypeReassemblyStatus.lower(value)
+}
+
+
+extension ReassemblyStatus: Equatable, Hashable {}
+
+
+
+
+
+
 
 /**
- * Wire-level encoding errors surfaced cleanly to Swift and Kotlin callers.
+ * Wire-level encoding/decoding errors surfaced cleanly to Swift, Kotlin, and Python callers.
  */
 public enum WireError: Swift.Error {
 
@@ -833,6 +2214,16 @@ public enum WireError: Swift.Error {
     case DecompressionRatioExceeded(declared: UInt64, compressed: UInt64, maxRatio: UInt64
     )
     case DecompressionSizeMismatch(declared: UInt64, actual: UInt64
+    )
+    case MalformedTlv
+    case DuplicateTlv(tag: UInt8
+    )
+    case MissingRequiredField(field: String
+    )
+    case UnknownType(rawType: UInt8
+    )
+    case InvalidFragment
+    case InvalidPayload(reason: String
     )
 }
 
@@ -870,6 +2261,20 @@ public struct FfiConverterTypeWireError: FfiConverterRustBuffer {
         case 9: return .DecompressionSizeMismatch(
             declared: try FfiConverterUInt64.read(from: &buf), 
             actual: try FfiConverterUInt64.read(from: &buf)
+            )
+        case 10: return .MalformedTlv
+        case 11: return .DuplicateTlv(
+            tag: try FfiConverterUInt8.read(from: &buf)
+            )
+        case 12: return .MissingRequiredField(
+            field: try FfiConverterString.read(from: &buf)
+            )
+        case 13: return .UnknownType(
+            rawType: try FfiConverterUInt8.read(from: &buf)
+            )
+        case 14: return .InvalidFragment
+        case 15: return .InvalidPayload(
+            reason: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -926,6 +2331,34 @@ public struct FfiConverterTypeWireError: FfiConverterRustBuffer {
             FfiConverterUInt64.write(declared, into: &buf)
             FfiConverterUInt64.write(actual, into: &buf)
             
+        
+        case .MalformedTlv:
+            writeInt(&buf, Int32(10))
+        
+        
+        case let .DuplicateTlv(tag):
+            writeInt(&buf, Int32(11))
+            FfiConverterUInt8.write(tag, into: &buf)
+            
+        
+        case let .MissingRequiredField(field):
+            writeInt(&buf, Int32(12))
+            FfiConverterString.write(field, into: &buf)
+            
+        
+        case let .UnknownType(rawType):
+            writeInt(&buf, Int32(13))
+            FfiConverterUInt8.write(rawType, into: &buf)
+            
+        
+        case .InvalidFragment:
+            writeInt(&buf, Int32(14))
+        
+        
+        case let .InvalidPayload(reason):
+            writeInt(&buf, Int32(15))
+            FfiConverterString.write(reason, into: &buf)
+            
         }
     }
 }
@@ -962,10 +2395,6 @@ extension WireError: Foundation.LocalizedError {
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-/**
- * Preserved wire encoding for decoded packets so signature verification and
- * relay re-encoding reproduce the originator's exact preimage.
- */
 
 public enum WirePayloadEncoding {
     
@@ -1036,6 +2465,30 @@ extension WirePayloadEncoding: Equatable, Hashable {}
 
 
 
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
+    typealias SwiftType = UInt64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -1112,6 +2565,30 @@ fileprivate struct FfiConverterOptionTypeWirePayloadEncoding: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceData: FfiConverterRustBuffer {
     typealias SwiftType = [Data]?
 
@@ -1130,6 +2607,56 @@ fileprivate struct FfiConverterOptionSequenceData: FfiConverterRustBuffer {
         case 1: return try FfiConverterSequenceData.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceUInt64: FfiConverterRustBuffer {
+    typealias SwiftType = [UInt64]
+
+    public static func write(_ value: [UInt64], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterUInt64.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UInt64] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [UInt64]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterUInt64.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -1157,27 +2684,68 @@ fileprivate struct FfiConverterSequenceData: FfiConverterRustBuffer {
         return seq
     }
 }
-/**
- * Transitional receive-side limits matching legacy `bitchat-android` contract tests.
- */
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFragmentPayload: FfiConverterRustBuffer {
+    typealias SwiftType = [FragmentPayload]
+
+    public static func write(_ value: [FragmentPayload], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFragmentPayload.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FragmentPayload] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FragmentPayload]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFragmentPayload.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeUnknownTlv: FfiConverterRustBuffer {
+    typealias SwiftType = [UnknownTlv]
+
+    public static func write(_ value: [UnknownTlv], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeUnknownTlv.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UnknownTlv] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [UnknownTlv]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeUnknownTlv.read(from: &buf))
+        }
+        return seq
+    }
+}
 public func androidCompatDecodeLimits() -> DecodeLimits  {
     return try!  FfiConverterTypeDecodeLimits_lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_android_compat_decode_limits($0
     )
 })
 }
-/**
- * Canonical strict receive-side limits (matches iOS `PacketPayloadLimits`).
- */
 public func canonicalDecodeLimits() -> DecodeLimits  {
     return try!  FfiConverterTypeDecodeLimits_lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_canonical_decode_limits($0
     )
 })
 }
-/**
- * Deterministic 16-byte sync packet ID: `SHA-256(type | sender_id | timestamp_be | payload)[..16]`.
- */
 public func computePacketId(packet: BitchatPacket) -> Data  {
     return try!  FfiConverterData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_compute_packet_id(
@@ -1185,18 +2753,61 @@ public func computePacketId(packet: BitchatPacket) -> Data  {
     )
 })
 }
-/**
- * Version string of the compiled `bitchat-core` crate.
- */
 public func coreVersion() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_core_version($0
     )
 })
 }
-/**
- * Decode a wire frame using canonical strict limits.
- */
+public func decodeAnnouncement(data: Data)throws  -> AnnouncementPacket  {
+    return try  FfiConverterTypeAnnouncementPacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_announcement(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodeAuthenticatedPeerState(data: Data)throws  -> AuthenticatedPeerStatePacket  {
+    return try  FfiConverterTypeAuthenticatedPeerStatePacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_authenticated_peer_state(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodeChatMessage(data: Data)throws  -> ChatMessagePayload  {
+    return try  FfiConverterTypeChatMessagePayload_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_chat_message(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodeFilePacket(data: Data)throws  -> FilePacket  {
+    return try  FfiConverterTypeFilePacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_file_packet(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodeFragmentIdFilter(filter: String) -> [Data]  {
+    return try!  FfiConverterSequenceData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_decode_fragment_id_filter(
+        FfiConverterString.lower(filter),$0
+    )
+})
+}
+public func decodeFragmentPayload(data: Data)throws  -> FragmentPayload  {
+    return try  FfiConverterTypeFragmentPayload_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_fragment_payload(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodeNoisePayload(data: Data)throws  -> NoisePayload  {
+    return try  FfiConverterTypeNoisePayload_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_noise_payload(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
 public func decodePacket(data: Data)throws  -> BitchatPacket  {
     return try  FfiConverterTypeBitchatPacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_decode_packet(
@@ -1204,9 +2815,6 @@ public func decodePacket(data: Data)throws  -> BitchatPacket  {
     )
 })
 }
-/**
- * Decode a wire frame using explicit `DecodeLimits`.
- */
 public func decodePacketWithLimits(data: Data, limits: DecodeLimits)throws  -> BitchatPacket  {
     return try  FfiConverterTypeBitchatPacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_decode_packet_with_limits(
@@ -1215,9 +2823,83 @@ public func decodePacketWithLimits(data: Data, limits: DecodeLimits)throws  -> B
     )
 })
 }
-/**
- * Encode a `BitchatPacket` to canonical wire bytes (optionally PKCS#7 padded).
- */
+public func decodePeerCapabilities(data: Data) -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_decode_peer_capabilities(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodePeerCapabilitiesCanonical(data: Data) -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_decode_peer_capabilities_canonical(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodePrivateMessage(data: Data)throws  -> PrivateMessagePacket  {
+    return try  FfiConverterTypePrivateMessagePacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_private_message(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func decodeRequestSync(data: Data)throws  -> RequestSyncPacket  {
+    return try  FfiConverterTypeRequestSyncPacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_decode_request_sync(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func encodeAnnouncement(packet: AnnouncementPacket)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_encode_announcement(
+        FfiConverterTypeAnnouncementPacket_lower(packet),$0
+    )
+})
+}
+public func encodeAuthenticatedPeerState(packet: AuthenticatedPeerStatePacket)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_encode_authenticated_peer_state(
+        FfiConverterTypeAuthenticatedPeerStatePacket_lower(packet),$0
+    )
+})
+}
+public func encodeChatMessage(payload: ChatMessagePayload) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_encode_chat_message(
+        FfiConverterTypeChatMessagePayload_lower(payload),$0
+    )
+})
+}
+public func encodeFilePacket(packet: FilePacket)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_encode_file_packet(
+        FfiConverterTypeFilePacket_lower(packet),$0
+    )
+})
+}
+public func encodeFragmentIdFilter(fragmentIds: [Data]) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_encode_fragment_id_filter(
+        FfiConverterSequenceData.lower(fragmentIds),$0
+    )
+})
+}
+public func encodeFragmentPayload(fragment: FragmentPayload)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_encode_fragment_payload(
+        FfiConverterTypeFragmentPayload_lower(fragment),$0
+    )
+})
+}
+public func encodeNoisePayload(payload: NoisePayload) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_encode_noise_payload(
+        FfiConverterTypeNoisePayload_lower(payload),$0
+    )
+})
+}
 public func encodePacket(packet: BitchatPacket, padding: Bool)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_encode_packet(
@@ -1226,9 +2908,6 @@ public func encodePacket(packet: BitchatPacket, padding: Bool)throws  -> Data  {
     )
 })
 }
-/**
- * Canonical Ed25519 signing preimage (no signature, TTL=0, isRSR=false, legacy block padding).
- */
 public func encodePacketForSigning(packet: BitchatPacket)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_encode_packet_for_signing(
@@ -1236,9 +2915,28 @@ public func encodePacketForSigning(packet: BitchatPacket)throws  -> Data  {
     )
 })
 }
-/**
- * Compute the expected unpadded frame length from a wire buffer prefix.
- */
+public func encodePeerCapabilities(rawValue: UInt64) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_encode_peer_capabilities(
+        FfiConverterUInt64.lower(rawValue),$0
+    )
+})
+}
+public func encodePrivateMessage(packet: PrivateMessagePacket, allowExtendedContent: Bool)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_encode_private_message(
+        FfiConverterTypePrivateMessagePacket_lower(packet),
+        FfiConverterBool.lower(allowExtendedContent),$0
+    )
+})
+}
+public func encodeRequestSync(packet: RequestSyncPacket)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_encode_request_sync(
+        FfiConverterTypeRequestSyncPacket_lower(packet),$0
+    )
+})
+}
 public func expectedFrameLength(data: Data) -> FrameLengthCheck  {
     return try!  FfiConverterTypeFrameLengthCheck_lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_expected_frame_length(
@@ -1246,9 +2944,40 @@ public func expectedFrameLength(data: Data) -> FrameLengthCheck  {
     )
 })
 }
-/**
- * Canonical per-type max DEFLATE expansion ratio.
- */
+public func gcsBuildFilter(ids: [Data], maxBytes: UInt32, targetFpr: Double) -> GcsFilterParams  {
+    return try!  FfiConverterTypeGcsFilterParams_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_gcs_build_filter(
+        FfiConverterSequenceData.lower(ids),
+        FfiConverterUInt32.lower(maxBytes),
+        FfiConverterDouble.lower(targetFpr),$0
+    )
+})
+}
+public func gcsContainsId(sortedValues: [UInt64], m: UInt32, id: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_gcs_contains_id(
+        FfiConverterSequenceUInt64.lower(sortedValues),
+        FfiConverterUInt32.lower(m),
+        FfiConverterData.lower(id),$0
+    )
+})
+}
+public func gcsDecodeToSortedSet(p: UInt8, m: UInt32, data: Data) -> [UInt64]  {
+    return try!  FfiConverterSequenceUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_gcs_decode_to_sorted_set(
+        FfiConverterUInt8.lower(p),
+        FfiConverterUInt32.lower(m),
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func gcsDeriveP(targetFpr: Double) -> UInt8  {
+    return try!  FfiConverterUInt8.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_gcs_derive_p(
+        FfiConverterDouble.lower(targetFpr),$0
+    )
+})
+}
 public func maxDeflateRatioForType(packetType: UInt8) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_max_deflate_ratio_for_type(
@@ -1256,9 +2985,6 @@ public func maxDeflateRatioForType(packetType: UInt8) -> UInt64  {
     )
 })
 }
-/**
- * Canonical per-type encoded frame cap (including padding and overhead) in bytes.
- */
 public func maxFrameBytesForType(packetType: UInt8) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_max_frame_bytes_for_type(
@@ -1266,9 +2992,6 @@ public func maxFrameBytesForType(packetType: UInt8) -> UInt64  {
     )
 })
 }
-/**
- * Canonical per-type decoded payload cap in bytes.
- */
 public func maxPayloadBytesForType(packetType: UInt8) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_max_payload_bytes_for_type(
@@ -1276,9 +2999,6 @@ public func maxPayloadBytesForType(packetType: UInt8) -> UInt64  {
     )
 })
 }
-/**
- * Human-readable canonical name for a known `MessageType` byte, if registered.
- */
 public func messageTypeDescription(packetType: UInt8) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_message_type_description(
@@ -1286,9 +3006,6 @@ public func messageTypeDescription(packetType: UInt8) -> String?  {
     )
 })
 }
-/**
- * Optimal wire block size for PKCS#7 padding (256-byte stride up to 2048).
- */
 public func optimalWireBlockSize(dataSize: UInt64) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_optimal_wire_block_size(
@@ -1296,9 +3013,6 @@ public func optimalWireBlockSize(dataSize: UInt64) -> UInt64  {
     )
 })
 }
-/**
- * Pad bytes with PKCS#7-style padding to `target_size`.
- */
 public func padPkcs7(data: Data, targetSize: UInt64) -> Data  {
     return try!  FfiConverterData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_pad_pkcs7(
@@ -1307,9 +3021,20 @@ public func padPkcs7(data: Data, targetSize: UInt64) -> Data  {
     )
 })
 }
-/**
- * Total payload bytes retained in memory by a decoded packet (payload + preserved compressed wire bytes).
- */
+public func publicKeyFingerprint(publicKey: Data) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_public_key_fingerprint(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
+public func publicKeyFingerprintHex(publicKey: Data) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_public_key_fingerprint_hex(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
 public func retainedPayloadBytes(packet: BitchatPacket) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_retained_payload_bytes(
@@ -1317,9 +3042,20 @@ public func retainedPayloadBytes(packet: BitchatPacket) -> UInt64  {
     )
 })
 }
-/**
- * Legacy block size for Ed25519 signing preimages.
- */
+public func shortPeerIdBytes(publicKey: Data) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_short_peer_id_bytes(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
+public func shortPeerIdHex(publicKey: Data) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_short_peer_id_hex(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
 public func signingBlockSize(dataSize: UInt64) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_signing_block_size(
@@ -1327,9 +3063,6 @@ public func signingBlockSize(dataSize: UInt64) -> UInt64  {
     )
 })
 }
-/**
- * Preimages accepted when verifying a packet signature (canonical first, plus legacy iOS 2.0/2.1 wire-padded variant when distinct).
- */
 public func signingPreimagesForVerification(packet: BitchatPacket)throws  -> [Data]  {
     return try  FfiConverterSequenceData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_signing_preimages_for_verification(
@@ -1337,9 +3070,16 @@ public func signingPreimagesForVerification(packet: BitchatPacket)throws  -> [Da
     )
 })
 }
-/**
- * Strip valid PKCS#7-style padding (or return `data` unchanged).
- */
+public func splitFrameIntoFragments(frameBytes: Data, originalType: UInt8, fragmentId: Data, chunkSize: UInt32)throws  -> [FragmentPayload]  {
+    return try  FfiConverterSequenceTypeFragmentPayload.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_split_frame_into_fragments(
+        FfiConverterData.lower(frameBytes),
+        FfiConverterUInt8.lower(originalType),
+        FfiConverterData.lower(fragmentId),
+        FfiConverterUInt32.lower(chunkSize),$0
+    )
+})
+}
 public func unpadPkcs7(data: Data) -> Data  {
     return try!  FfiConverterData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_unpad_pkcs7(
@@ -1363,61 +3103,169 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_android_compat_decode_limits() != 22955) {
+    if (uniffi_bitchat_core_checksum_func_android_compat_decode_limits() != 34001) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_canonical_decode_limits() != 10585) {
+    if (uniffi_bitchat_core_checksum_func_canonical_decode_limits() != 36420) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_compute_packet_id() != 55496) {
+    if (uniffi_bitchat_core_checksum_func_compute_packet_id() != 11907) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_core_version() != 1293) {
+    if (uniffi_bitchat_core_checksum_func_core_version() != 60372) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_decode_packet() != 63125) {
+    if (uniffi_bitchat_core_checksum_func_decode_announcement() != 47885) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_decode_packet_with_limits() != 41127) {
+    if (uniffi_bitchat_core_checksum_func_decode_authenticated_peer_state() != 50409) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_encode_packet() != 31888) {
+    if (uniffi_bitchat_core_checksum_func_decode_chat_message() != 28304) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_encode_packet_for_signing() != 63348) {
+    if (uniffi_bitchat_core_checksum_func_decode_file_packet() != 43999) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_expected_frame_length() != 21524) {
+    if (uniffi_bitchat_core_checksum_func_decode_fragment_id_filter() != 14616) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_max_deflate_ratio_for_type() != 46732) {
+    if (uniffi_bitchat_core_checksum_func_decode_fragment_payload() != 60481) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_max_frame_bytes_for_type() != 44731) {
+    if (uniffi_bitchat_core_checksum_func_decode_noise_payload() != 28414) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_max_payload_bytes_for_type() != 56906) {
+    if (uniffi_bitchat_core_checksum_func_decode_packet() != 8435) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_message_type_description() != 56933) {
+    if (uniffi_bitchat_core_checksum_func_decode_packet_with_limits() != 18253) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_optimal_wire_block_size() != 57258) {
+    if (uniffi_bitchat_core_checksum_func_decode_peer_capabilities() != 567) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_pad_pkcs7() != 38391) {
+    if (uniffi_bitchat_core_checksum_func_decode_peer_capabilities_canonical() != 50718) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_retained_payload_bytes() != 24430) {
+    if (uniffi_bitchat_core_checksum_func_decode_private_message() != 18104) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_signing_block_size() != 3401) {
+    if (uniffi_bitchat_core_checksum_func_decode_request_sync() != 15677) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_signing_preimages_for_verification() != 14381) {
+    if (uniffi_bitchat_core_checksum_func_encode_announcement() != 28558) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 30050) {
+    if (uniffi_bitchat_core_checksum_func_encode_authenticated_peer_state() != 975) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_chat_message() != 48354) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_file_packet() != 46868) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_fragment_id_filter() != 30528) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_fragment_payload() != 9727) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_noise_payload() != 57684) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_packet() != 41724) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_packet_for_signing() != 22454) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_peer_capabilities() != 50425) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_private_message() != 59919) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_encode_request_sync() != 46429) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_expected_frame_length() != 32900) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_gcs_build_filter() != 45950) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_gcs_contains_id() != 14387) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_gcs_decode_to_sorted_set() != 52615) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_gcs_derive_p() != 40327) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_max_deflate_ratio_for_type() != 3221) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_max_frame_bytes_for_type() != 34231) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_max_payload_bytes_for_type() != 11780) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_message_type_description() != 16997) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_optimal_wire_block_size() != 22579) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_pad_pkcs7() != 38495) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_public_key_fingerprint() != 62958) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_public_key_fingerprint_hex() != 13871) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_retained_payload_bytes() != 5506) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_short_peer_id_bytes() != 19671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_short_peer_id_hex() != 4932) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_signing_block_size() != 1547) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_signing_preimages_for_verification() != 13172) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_split_frame_into_fragments() != 45780) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 51578) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_active_fragment_ids() != 24743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_active_stream_count() != 14864) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_insert() != 6603) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired() != 8496) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical() != 22936) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new() != 17155) {
         return InitializationResult.apiChecksumMismatch
     }
 

@@ -1,0 +1,516 @@
+use std::io::Write;
+
+use bitchat_wire::{
+    compression, decode, encode, expected_frame_length, gcs_build_filter, gcs_contains_id,
+    gcs_decode_to_sorted_set, pad, split_frame_into_fragments, unpad, AnnouncementPacket,
+    AuthenticatedPeerStatePacket, BitchatPacket, ChatMessagePayload, DecodeLimits, FilePacket,
+    FragmentPayload, FragmentReassembler, FrameLengthCheck, MessageType, NoisePayload,
+    PeerCapabilities, PrivateMessagePacket, RequestSyncPacket, SyncTypeFlags,
+    WireError,
+};
+use flate2::write::ZlibEncoder;
+use flate2::Compression;
+
+/// Deterministic xorshift64* PRNG for reproducible fuzz/corruption tests without external deps.
+struct Rng(u64);
+impl Rng {
+    fn next_u64(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.0 = x;
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+    fn next_bytes(&mut self, len: usize) -> Vec<u8> {
+        (0..len).map(|_| (self.next_u64() & 0xFF) as u8).collect()
+    }
+}
+
+#[test]
+fn every_prefix_truncation_rejected_across_all_codecs() {
+    // 1. Outer v1 and v2 routed signed packets
+    let v2 = BitchatPacket {
+        version: 2,
+        packet_type: MessageType::NoiseEncrypted.as_u8(),
+        sender_id: vec![0x11; 8],
+        recipient_id: Some(vec![0x22; 8]),
+        timestamp: 1_764_460_800_000,
+        payload: b"payload bytes".to_vec(),
+        signature: Some(vec![0xab; 64]),
+        ttl: 5,
+        route: Some(vec![vec![0x33; 8], vec![0x44; 8]]),
+        is_rsr: true,
+        wire_payload: None,
+    };
+    let v2_bytes = encode(&v2, false).unwrap();
+    for cut in 0..v2_bytes.len() {
+        assert!(
+            decode(&v2_bytes[..cut]).is_err(),
+            "v2 packet accepted truncated prefix {cut}/{}",
+            v2_bytes.len()
+        );
+    }
+
+    // 2. ChatMessagePayload (required fields)
+    let chat = ChatMessagePayload {
+        id: "id-1".into(),
+        sender: "alice".into(),
+        content: "hello mesh".into(),
+        timestamp_millis: 123456,
+        is_relay: false,
+        is_private: false,
+        original_sender: None,
+        recipient_nickname: None,
+        sender_peer_id: None,
+        mentions: None,
+        channel: None,
+        is_encrypted: false,
+        encrypted_content: None,
+    };
+    let chat_bytes = chat.encode();
+    for cut in 0..chat_bytes.len() {
+        assert!(
+            ChatMessagePayload::decode(&chat_bytes[..cut]).is_err(),
+            "ChatMessagePayload accepted truncated prefix {cut}/{}",
+            chat_bytes.len()
+        );
+    }
+
+    // 3. AnnouncementPacket (required TLVs only)
+    let ann = AnnouncementPacket {
+        nickname: "alice".into(),
+        noise_public_key: vec![0xaa; 32],
+        signing_public_key: vec![0xbb; 32],
+        direct_neighbors: None,
+        capabilities: None,
+        bridge_geohash: None,
+        unknown_tlvs: Vec::new(),
+    };
+    let ann_bytes = ann.encode().unwrap();
+    for cut in 0..ann_bytes.len() {
+        assert!(
+            AnnouncementPacket::decode(&ann_bytes[..cut]).is_err(),
+            "AnnouncementPacket accepted truncated prefix {cut}/{}",
+            ann_bytes.len()
+        );
+    }
+
+    // 4. AuthenticatedPeerStatePacket
+    let aps = AuthenticatedPeerStatePacket {
+        capabilities: PeerCapabilities::PRIVATE_MEDIA.union(PeerCapabilities::BRIDGE),
+        signing_public_key: vec![0x55; 32],
+    };
+    let aps_bytes = aps.encode().unwrap();
+    for cut in 0..aps_bytes.len() {
+        assert!(
+            AuthenticatedPeerStatePacket::decode(&aps_bytes[..cut]).is_err(),
+            "AuthenticatedPeerStatePacket accepted truncated prefix {cut}/{}",
+            aps_bytes.len()
+        );
+    }
+
+    // 5. PrivateMessagePacket (standard and extended)
+    for (allow_ext, content) in [(false, "hello".to_string()), (true, "x".repeat(300))] {
+        let pm = PrivateMessagePacket {
+            message_id: "msg-1".into(),
+            content,
+        };
+        let pm_bytes = pm.encode(allow_ext).unwrap();
+        for cut in 0..pm_bytes.len() {
+            assert!(
+                PrivateMessagePacket::decode(&pm_bytes[..cut]).is_err(),
+                "PrivateMessagePacket(ext={allow_ext}) accepted truncated prefix {cut}/{}",
+                pm_bytes.len()
+            );
+        }
+    }
+
+    // 6. FilePacket
+    let fp = FilePacket {
+        file_name: Some("pic.jpg".into()),
+        file_size: Some(16),
+        mime_type: Some("image/jpeg".into()),
+        content: vec![0xde; 16],
+    };
+    let fp_bytes = fp.encode().unwrap();
+    for cut in 0..fp_bytes.len() {
+        assert!(
+            FilePacket::decode(&fp_bytes[..cut]).is_err(),
+            "FilePacket accepted truncated prefix {cut}/{}",
+            fp_bytes.len()
+        );
+    }
+
+    // 7. RequestSyncPacket (required TLVs)
+    let req = RequestSyncPacket {
+        p: 19,
+        m: 1024,
+        data: vec![0xaa, 0xbb, 0xcc],
+        types: None,
+        since_timestamp: None,
+        fragment_id_filter: None,
+    };
+    let req_bytes = req.encode().unwrap();
+    for cut in 0..req_bytes.len() {
+        assert!(
+            RequestSyncPacket::decode(&req_bytes[..cut]).is_err(),
+            "RequestSyncPacket accepted truncated prefix {cut}/{}",
+            req_bytes.len()
+        );
+    }
+
+    // 8. FragmentPayload header
+    for cut in 0..bitchat_wire::FRAGMENT_HEADER_SIZE {
+        assert!(FragmentPayload::decode(&vec![0u8; cut]).is_err());
+    }
+}
+
+#[test]
+fn deterministic_fuzz_and_bitflip_never_panics() {
+    let mut rng = Rng(0xB17C_4A70_CAFE_BABE);
+
+    for _ in 0..2_000 {
+        let len = (rng.next_u64() % 512) as usize;
+        let buf = rng.next_bytes(len);
+
+        let _ = decode(&buf);
+        let _ = expected_frame_length(&buf);
+        let _ = AnnouncementPacket::decode(&buf);
+        let _ = AuthenticatedPeerStatePacket::decode(&buf);
+        let _ = PrivateMessagePacket::decode(&buf);
+        let _ = NoisePayload::decode(&buf);
+        let _ = ChatMessagePayload::decode(&buf);
+        let _ = FilePacket::decode(&buf);
+        let _ = FragmentPayload::decode(&buf);
+        let _ = RequestSyncPacket::decode(&buf);
+        let _ = unpad(&buf);
+        let p = (rng.next_u64() % 40) as u8;
+        let m = rng.next_u64() as u32;
+        let _ = gcs_decode_to_sorted_set(p, m, &buf);
+    }
+}
+
+#[test]
+fn compression_strict_eof_trailing_bytes_and_zlib_fallback() {
+    let payload = b"repeated mesh payload for compression test!! ".repeat(20);
+    assert!(compression::should_compress(&payload));
+
+    let raw_deflate = compression::compress(&payload).expect("compresses");
+    assert_eq!(
+        compression::decompress_exact(&raw_deflate, payload.len()).unwrap(),
+        payload
+    );
+
+    // Under-declared original size must be rejected (prevents truncation spoofing).
+    assert!(compression::decompress_exact(&raw_deflate, payload.len() - 1).is_err());
+
+    // Over-declared original size must be rejected.
+    assert!(compression::decompress_exact(&raw_deflate, payload.len() + 1).is_err());
+
+    // Trailing garbage byte after valid raw-DEFLATE stream must be rejected.
+    let mut with_trailing = raw_deflate.clone();
+    with_trailing.push(0x00);
+    assert!(compression::decompress_exact(&with_trailing, payload.len()).is_err());
+
+    // Legacy RFC 1950 zlib-wrapped stream is accepted via fallback.
+    let mut zenc = ZlibEncoder::new(Vec::new(), Compression::default());
+    zenc.write_all(&payload).unwrap();
+    let zlib_bytes = zenc.finish().unwrap();
+    assert_eq!(
+        compression::decompress_exact(&zlib_bytes, payload.len()).unwrap(),
+        payload
+    );
+
+    // High-entropy random payload skips compression.
+    let mut rng = Rng(0xDEAD_BEEF_1234_5678);
+    let random_200 = rng.next_bytes(200);
+    assert!(!compression::should_compress(&random_200));
+    let random_1024 = rng.next_bytes(1024);
+    assert!(!compression::should_compress(&random_1024));
+}
+
+#[test]
+fn authenticated_peer_state_rejects_duplicates_bad_version_and_non_canonical_caps() {
+    let good_key = vec![0x42; 32];
+
+    // Wrong version (0x02)
+    let mut bad_ver = AuthenticatedPeerStatePacket {
+        capabilities: PeerCapabilities::PRIVATE_MEDIA,
+        signing_public_key: good_key.clone(),
+    }
+    .encode()
+    .unwrap();
+    bad_ver[0] = 0x02;
+    assert_eq!(
+        AuthenticatedPeerStatePacket::decode(&bad_ver),
+        Err(WireError::InvalidVersion(0x02))
+    );
+
+    // Non-canonical capabilities (trailing 0x00 byte: [0x01, 0x00] instead of [0x01])
+    let mut non_canon = vec![0x01, 0x01, 0x02, 0x01, 0x00, 0x02, 0x20];
+    non_canon.extend_from_slice(&good_key);
+    assert!(AuthenticatedPeerStatePacket::decode(&non_canon).is_err());
+
+    // Duplicate capabilities TLV
+    let mut dup_caps = vec![0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x02, 0x20];
+    dup_caps.extend_from_slice(&good_key);
+    assert_eq!(
+        AuthenticatedPeerStatePacket::decode(&dup_caps),
+        Err(WireError::DuplicateTlv(0x01))
+    );
+
+    // Unknown TLV is skipped cleanly
+    let mut with_unknown = vec![0x01, 0x7f, 0x02, 0xca, 0xfe, 0x01, 0x01, 0x00, 0x02, 0x20];
+    with_unknown.extend_from_slice(&good_key);
+    let decoded = AuthenticatedPeerStatePacket::decode(&with_unknown).unwrap();
+    assert_eq!(decoded.capabilities, PeerCapabilities::EMPTY);
+    assert_eq!(decoded.signing_public_key, good_key);
+}
+
+#[test]
+fn private_message_bounds_extended_tlv_and_duplicates() {
+    // 255-byte content fits standard 0x01
+    let pm255 = PrivateMessagePacket {
+        message_id: "m1".into(),
+        content: "a".repeat(255),
+    };
+    let wire255 = pm255.encode(false).unwrap();
+    assert_eq!(PrivateMessagePacket::decode(&wire255).unwrap(), pm255);
+
+    // 256-byte content rejected without allow_extended_content, accepted with it (0x02)
+    let pm256 = PrivateMessagePacket {
+        message_id: "m1".into(),
+        content: "a".repeat(256),
+    };
+    assert!(pm256.encode(false).is_err());
+    let wire256 = pm256.encode(true).unwrap();
+    assert_eq!(PrivateMessagePacket::decode(&wire256).unwrap(), pm256);
+
+    // 16_001-byte content rejected even with extended
+    let pm_huge = PrivateMessagePacket {
+        message_id: "m1".into(),
+        content: "a".repeat(16_001),
+    };
+    assert!(pm_huge.encode(true).is_err());
+
+    // Duplicate content TLV (0x01 then 0x02) rejected
+    let dup = hex::decode("00026d3101016102000162").unwrap();
+    assert!(matches!(
+        PrivateMessagePacket::decode(&dup),
+        Err(WireError::DuplicateTlv(_))
+    ));
+}
+
+#[test]
+fn file_packet_legacy_encodings_and_1mib_limit() {
+    // Legacy 8-byte fileSize + legacy 2-byte content length
+    let legacy = hex::decode(
+        "01000474657374\
+         0200080000000000000003\
+         03000a746578742f706c61696e\
+         040003616263",
+    )
+    .unwrap();
+    let decoded = FilePacket::decode(&legacy).unwrap();
+    assert_eq!(decoded.file_name.as_deref(), Some("test"));
+    assert_eq!(decoded.file_size, Some(3));
+    assert_eq!(decoded.mime_type.as_deref(), Some("text/plain"));
+    assert_eq!(decoded.content, b"abc");
+
+    // 1 MiB + 1 rejected on encode
+    let oversized = FilePacket {
+        file_name: Some("big.bin".into()),
+        file_size: None,
+        mime_type: None,
+        content: vec![0u8; 1024 * 1024 + 1],
+    };
+    assert!(!oversized.can_encode());
+    assert!(oversized.encode().is_err());
+}
+
+#[test]
+fn fragment_reassembler_enforces_security_bounds_and_ttl() {
+    let mut reassembler = FragmentReassembler::new(DecodeLimits::canonical(), 2, 10_000);
+
+    // 1. Reject nested fragmentation (original_type == Fragment)
+    let nested = FragmentPayload {
+        fragment_id: [1; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Fragment.as_u8(),
+        data: vec![0xaa; 10],
+    };
+    assert_eq!(reassembler.insert(nested, 1000), Err(WireError::InvalidFragment));
+
+    // 2. Reject mismatched total or original_type on same fragment_id
+    let f0 = FragmentPayload {
+        fragment_id: [2; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Announce.as_u8(),
+        data: vec![0x11; 100],
+    };
+    assert!(reassembler.insert(f0, 1000).is_ok());
+
+    let mismatched_total = FragmentPayload {
+        fragment_id: [2; 8],
+        index: 1,
+        total: 3,
+        original_type: MessageType::Announce.as_u8(),
+        data: vec![0x22; 100],
+    };
+    assert_eq!(
+        reassembler.insert(mismatched_total, 1001),
+        Err(WireError::InvalidFragment)
+    );
+
+    // 3. Reject oversized assembly exceeding max_frame_bytes(Announce)
+    let announce_cap = DecodeLimits::canonical().max_frame_bytes(MessageType::Announce.as_u8());
+    let big_f0 = FragmentPayload {
+        fragment_id: [3; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Announce.as_u8(),
+        data: vec![0xaa; announce_cap - 10],
+    };
+    assert!(reassembler.insert(big_f0, 1002).is_ok());
+    let big_f1 = FragmentPayload {
+        fragment_id: [3; 8],
+        index: 1,
+        total: 2,
+        original_type: MessageType::Announce.as_u8(),
+        data: vec![0xbb; 11],
+    };
+    assert!(matches!(
+        reassembler.insert(big_f1, 1003),
+        Err(WireError::PayloadTooLarge { .. })
+    ));
+    // Oversized stream was purged from buffer
+    assert_eq!(reassembler.active_stream_count(), 1);
+
+    // 4. TTL expiration clears stale stream
+    assert_eq!(reassembler.prune_expired(12_000), 1);
+    assert_eq!(reassembler.active_stream_count(), 0);
+}
+
+#[test]
+fn gcs_filter_zero_false_negatives_trimming_and_edge_cases() {
+    // Out-of-range params decode safely to empty
+    assert!(gcs_decode_to_sorted_set(0, 100, &[0xaa]).is_empty());
+    assert!(gcs_decode_to_sorted_set(33, 100, &[0xaa]).is_empty());
+    assert!(gcs_decode_to_sorted_set(10, 0, &[0xaa]).is_empty());
+    assert!(gcs_decode_to_sorted_set(10, 1, &[0xaa]).is_empty());
+    assert!(gcs_decode_to_sorted_set(10, 100, &[]).is_empty());
+
+    // Build filter over 40 distinct 16-byte IDs
+    let ids: Vec<[u8; 16]> = (0u8..40)
+        .map(|i| {
+            let mut id = [0u8; 16];
+            id[0] = i;
+            id[15] = i.wrapping_mul(37);
+            id
+        })
+        .collect();
+    let id_refs: Vec<&[u8]> = ids.iter().map(|id| id.as_slice()).collect();
+
+    let params = gcs_build_filter(&id_refs, 512, 0.01);
+    assert_eq!(params.included_count, 40);
+    assert!(params.data.len() <= 512);
+
+    let decoded = gcs_decode_to_sorted_set(params.p, params.m, &params.data);
+    // Strict zero false negatives for every included ID
+    for id in &ids {
+        assert!(gcs_contains_id(&decoded, params.m, id));
+    }
+
+    // Tight byte budget forces tail trimming; every prefix ID up to included_count is still present
+    let trimmed = gcs_build_filter(&id_refs, 16, 0.01);
+    assert!(trimmed.data.len() <= 16);
+    assert!(trimmed.included_count > 0 && trimmed.included_count < 40);
+    let trimmed_set = gcs_decode_to_sorted_set(trimmed.p, trimmed.m, &trimmed.data);
+    for id in &ids[..trimmed.included_count] {
+        assert!(gcs_contains_id(&trimmed_set, trimmed.m, id));
+    }
+
+    // SyncTypeFlags roundtrip + unknown high bit masking
+    let flags = SyncTypeFlags::ANNOUNCE
+        .union(SyncTypeFlags::MESSAGE)
+        .union(SyncTypeFlags::GROUP_MESSAGE);
+    let encoded = flags.encode();
+    assert_eq!(encoded.len(), 2); // bit 10 widens to 2 bytes
+    assert_eq!(SyncTypeFlags::decode(&encoded), Some(flags));
+    assert!(flags.contains_type(MessageType::GroupMessage));
+    assert!(!flags.contains_type(MessageType::VoiceFrame));
+
+    // Unknown high bits are masked off cleanly
+    let with_unknown = SyncTypeFlags::decode(&[0x03, 0x80]).unwrap();
+    assert_eq!(
+        with_unknown,
+        SyncTypeFlags::ANNOUNCE.union(SyncTypeFlags::MESSAGE)
+    );
+}
+
+#[test]
+fn outer_packet_rejects_bad_version_route_and_trailing_garbage() {
+    // Bad version
+    let bad_ver = BitchatPacket {
+        version: 3,
+        packet_type: MessageType::Message.as_u8(),
+        sender_id: vec![1; 8],
+        recipient_id: None,
+        timestamp: 1,
+        payload: vec![1, 2, 3],
+        signature: None,
+        ttl: 1,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    assert_eq!(encode(&bad_ver, false), Err(WireError::InvalidVersion(3)));
+
+    // Empty hop in route rejected
+    let bad_route = BitchatPacket {
+        version: 2,
+        packet_type: MessageType::Message.as_u8(),
+        sender_id: vec![1; 8],
+        recipient_id: Some(vec![2; 8]),
+        timestamp: 1,
+        payload: vec![1, 2, 3],
+        signature: None,
+        ttl: 1,
+        route: Some(vec![vec![]]),
+        is_rsr: false,
+        wire_payload: None,
+    };
+    assert_eq!(encode(&bad_route, false), Err(WireError::InvalidRoute));
+
+    // Trailing non-PKCS#7 garbage rejected
+    let good = BitchatPacket {
+        version: 1,
+        packet_type: MessageType::Message.as_u8(),
+        sender_id: vec![1; 8],
+        recipient_id: None,
+        timestamp: 1,
+        payload: b"ok".to_vec(),
+        signature: None,
+        ttl: 3,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    let mut corrupted = encode(&good, false).unwrap();
+    corrupted.extend_from_slice(&[0xde, 0xad, 0xbe, 0xef]);
+    assert!(decode(&corrupted).is_err());
+
+    // FrameLengthCheck handles incomplete & invalid prefixes
+    assert_eq!(expected_frame_length(&[1, 2, 3]), FrameLengthCheck::Incomplete);
+    assert_eq!(expected_frame_length(&[99; 30]), FrameLengthCheck::Invalid);
+
+    // PKCS#7 pad no-ops when >255 needed
+    assert_eq!(pad(&[1, 2, 3], 300), vec![1, 2, 3]);
+
+    // split_frame_into_fragments rejects empty/zero chunk
+    assert!(split_frame_into_fragments(&[], 0x02, [0; 8], 64).is_err());
+    assert!(split_frame_into_fragments(&[1, 2, 3], 0x02, [0; 8], 0).is_err());
+}

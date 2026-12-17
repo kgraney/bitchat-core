@@ -1,11 +1,34 @@
+pub mod announcement;
+pub mod chat_message;
 pub mod compression;
 pub mod error;
+pub mod file_packet;
+pub mod fragment;
+pub mod gcs;
 pub mod limits;
 pub mod message_type;
+pub mod noise_payload;
 pub mod packet;
 pub mod padding;
+pub mod peer;
+pub mod sync;
+pub mod tlv;
 
+pub use announcement::{AnnouncementPacket, AuthenticatedPeerStatePacket};
+pub use chat_message::ChatMessagePayload;
 pub use error::WireError;
+pub use file_packet::FilePacket;
+pub use fragment::{
+    split_frame_into_fragments, FragmentPayload, FragmentReassembler, ReassemblyStatus,
+    FRAGMENT_HEADER_SIZE, FRAGMENT_ID_SIZE,
+};
+pub use gcs::{
+    bucket as gcs_bucket, bucket_for_hash64 as gcs_bucket_for_hash64, build_filter as gcs_build_filter,
+    contains as gcs_contains, contains_id as gcs_contains_id,
+    decode_to_sorted_set as gcs_decode_to_sorted_set, derive_p as gcs_derive_p,
+    estimate_max_elements as gcs_estimate_max_elements, hash64 as gcs_hash64, GcsFilterParams,
+    GCS_MAX_P,
+};
 pub use limits::{
     file_transfer_limits, max_deflate_ratio, max_frame_bytes, max_payload_bytes, DecodeLimits,
     BROADCAST_RECIPIENT_ID, FLAGS_OFFSET, MAX_DEFLATE_RATIO, MAX_FRAME_OVERHEAD_BYTES,
@@ -13,6 +36,7 @@ pub use limits::{
     V2_HEADER_SIZE,
 };
 pub use message_type::MessageType;
+pub use noise_payload::{NoisePayload, NoisePayloadType, PrivateMessagePacket};
 pub use packet::{
     compute_packet_id, decode, decode_with_limits, encode, expected_frame_length, flags,
     header_size, BitchatPacket, FrameLengthCheck, WirePayloadEncoding,
@@ -21,3 +45,9 @@ pub use padding::{
     optimal_block_size, pad, pad_in_place, signing_block_size, unpad, unpadded_count,
     SIGNING_BLOCK_SIZES, WIRE_BLOCK_SIZES,
 };
+pub use peer::{
+    public_key_fingerprint, public_key_fingerprint_hex, short_peer_id_bytes, short_peer_id_hex,
+    PeerCapabilities,
+};
+pub use sync::{RequestSyncPacket, SyncTypeFlags};
+pub use tlv::UnknownTlv;

@@ -1,0 +1,9 @@
+[bindings.swift]
+module_name = "BitChatCore"
+ffi_module_name = "BitChatCoreFFI"
+ffi_module_filename = "BitChatCoreFFI"
+cdylib_name = "bitchat_core"
+
+[bindings.kotlin]
+package_name = "com.bitchat.core"
+cdylib_name = "bitchat_core"

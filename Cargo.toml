@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/bitchat-wire",
+    "crates/bitchat-ffi",
+    "tools/uniffi-bindgen",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Unlicense OR MIT"
+repository = "https://github.com/permissionlesstech/bitchat-core"
+
+[workspace.dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+sha2 = "0.10"
+thiserror = "2.0"
+uniffi = "0.29"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+hex = "0.4"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

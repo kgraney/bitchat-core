@@ -1,0 +1,7 @@
+target/
+.build/
+.swiftpm/
+.gradle/
+bindings/swift/Frameworks/*.xcframework
+bindings/android/jniLibs/
+*.DS_Store

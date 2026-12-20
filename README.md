@@ -2,7 +2,7 @@
 
 Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via **UniFFI** as vendored native artifacts (`BitChatCoreFFI.xcframework` + `libbitchat_core.so`) with deterministic build provenance.
 
-## Current Scope (Slices 1 & 2)
+## Current Scope (Slices 1, 2 & 3)
 
 - `crates/bitchat-wire` — Pure, synchronous, Sans-I/O protocol & wire layer:
   - **Slice 1 (Outer Framing & Limits):**
@@ -20,8 +20,16 @@ Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via 
     - `FilePacket` (mixed-width v2 TLV + legacy 8-byte size / 2-byte content decode + 1 MiB ceiling)
     - `FragmentPayload`, `split_frame_into_fragments`, and stateful Sans-I/O `FragmentReassembler` (bounded by per-type frame caps & explicit-clock TTL expiry)
     - `GcsFilter` (Golomb-Coded Set build/trim/decode/contains) + `SyncTypeFlags` + `RequestSyncPacket` (with `fragment_id_filter`)
-- `crates/bitchat-ffi` — Thin UniFFI facade exporting all Slice 1 & 2 value types, functions, and stateful `FragmentReassembler` object to Swift, Kotlin, and Python.
-- `spec/wire-format-test-vectors.json` — Shared cross-platform golden vectors replayed in both Rust and foreign-language FFI E2E tests.
+- `crates/bitchat-nostr` — **Slice 3 (Nostr Crypto, Private Envelopes, Geohash & Relays):**
+  - Pure-Rust secp256k1 (`k256`): keypair gen, x-only pubkey derivation, BIP-340 Schnorr signing & strict lowercase-hex verification, x-only & compressed-point ECDH
+  - Strict BIP-173 Bech32 (`npub`/`nsec` + canonical zero-padding & extended Nostr payload support)
+  - NIP-01 canonical event ID/JSON & inbound tag safety bounds, plus NIP-13 Proof-of-Work mining & validation
+  - Full spec-compliant NIP-44 v2 authenticated encryption AND BitChat legacy `v2:` (XChaCha20-Poly1305) backward-compatible encryption
+  - NIP-17 / NIP-59 gift-wrap/seal/rumor creation (with 22h max outbound randomization slack inside iOS's 24h lookback), multi-device self-copies, strict decryption (anti-forgery & anti-downgrade), kind-10050 DM relay lists, and kind-20000/20001 geohash events
+  - `bitchat1:` base64url embedded packets (with fresh random 8-byte unlinkable sender IDs for recipient-less geohash DMs/acks)
+  - Geohash encode/decode/neighbors (integer bit-grid) and canonical built-in DM relays + security-hardened relay URL normalization
+- `crates/bitchat-ffi` — Thin UniFFI facade exporting Slices 1–3 to Swift, Kotlin, and Python.
+- `spec/` — Shared cross-platform golden vectors (`wire-format-test-vectors.json`) and frozen released iOS (`733098bb`) & Android (`b7f0b33d`) Nostr DM fixtures.
 
 See [docs/SLICE_1_DESIGN.md](docs/SLICE_1_DESIGN.md) for the design and reconciled iOS/Android divergences.
 

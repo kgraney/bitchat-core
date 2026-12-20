@@ -196,7 +196,107 @@ def test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi():
         assert err.version == 0x99
 
 
+def test_nostr_slice3_fixtures_and_e2e_across_ffi():
+    fixtures_dir = ROOT / "spec" / "nostr-fixtures"
+
+    # 1. Decrypt frozen released Android b7f0b33d DM envelope across FFI
+    android_evt = core.nostr_event_from_json(
+        (fixtures_dir / "AndroidLegacyPrivateEnvelopeB7f0b33d.json").read_text()
+    )
+    android_meta = json.loads(
+        (fixtures_dir / "AndroidLegacyPrivateEnvelopeB7f0b33dMetadata.json").read_text()
+    )
+    assert core.nostr_verify_event_signature(android_evt)
+    dec_android = core.nostr_decrypt_private_message(
+        android_evt, android_meta["recipient_private_key"]
+    )
+    assert dec_android.content == "legacy fixture from Android b7f0b33d"
+    assert dec_android.sender_pubkey == android_meta["sender_public_key"]
+    assert dec_android.format == core.EnvelopeFormat.LEGACY_V2
+
+    # 2. Decrypt frozen released iOS 733098bb DM envelope across FFI
+    ios_evt = core.nostr_event_from_json(
+        (fixtures_dir / "LegacyPrivateEnvelope733098bb.json").read_text()
+    )
+    ios_key = json.loads(
+        (fixtures_dir / "LegacyPrivateEnvelope733098bbRecipientKey.json").read_text()
+    )["recipient_private_key"]
+    assert core.nostr_verify_event_signature(ios_evt)
+    dec_ios = core.nostr_decrypt_private_message(ios_evt, ios_key)
+    assert dec_ios.format == core.EnvelopeFormat.LEGACY_V2
+    assert len(dec_ios.rumor_id) == 64
+
+    # 3. Official NIP-44 v2 spec vector across FFI
+    sec1 = bytes.fromhex("00" * 31 + "01")
+    sec2 = bytes.fromhex("00" * 31 + "02")
+    pub2 = bytes.fromhex(core.nostr_derive_public_key_hex(sec2.hex()))
+    conv = core.nostr_nip44_conversation_key(sec1, pub2)
+    assert conv.hex() == "c41c775356fd92eadc63ff5a0dc1da211b268cbea22316767095b2871ea1412d"
+    nonce = bytes.fromhex("00" * 31 + "01")
+    expected = "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABee0G5VSK0/9YypIObAtDKfYEAjD35uVkHyB0F4DwrcNaCXlCWZKaArsGrY6M9wnuTMxWfp1RTN9Xga8no+kF5Vsb"
+    assert core.nostr_nip44_encrypt_with_nonce("a", conv, nonce) == expected
+    assert core.nostr_nip44_decrypt(expected, conv) == "a"
+
+    # 4. Strict Bech32 padding rejection across FFI
+    assert core.nostr_decode_npub(
+        "npub1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzqujme"
+    ) == (b"\x00" * 32)
+    try:
+        core.nostr_bech32_decode(
+            "npub1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqplkg8xt"
+        )
+        raise AssertionError("expected NostrError.InvalidBech32")
+    except core.NostrError.InvalidBech32:
+        pass
+
+    # 5. Full Alice <-> Bob NIP-17 DM + bitchat1: embedded PM + self-copy + PoW + geohash + relays
+    alice = core.nostr_generate_keypair()
+    bob = core.nostr_generate_keypair()
+    now = 1_764_460_800
+
+    embedded = core.nostr_encode_pm_embedded_no_recipient(
+        "hello from python ffi", "ffi-msg-1", now * 1000, False
+    )
+    wrap = core.nostr_create_private_message(
+        embedded, bob.public_key_hex, alice.private_key_hex, core.EnvelopeFormat.NIP44_V2, now
+    )
+    dec = core.nostr_decrypt_private_message(wrap, bob.private_key_hex)
+    assert dec.sender_pubkey == alice.public_key_hex
+    assert dec.format == core.EnvelopeFormat.NIP44_V2
+    pkt = core.nostr_decode_embedded_bitchat(dec.content)
+    assert pkt.recipient_id is None
+    noise = core.decode_noise_payload(pkt.payload)
+    pm = core.decode_private_message(noise.data)
+    assert pm.message_id == "ffi-msg-1"
+    assert pm.content == "hello from python ffi"
+
+    # NIP-13 PoW mining + validation across FFI
+    geo = core.nostr_create_ephemeral_geohash_event(
+        "hi u4pru", "u4pru", alice.private_key_hex, "alice", False, now
+    )
+    mined = core.nostr_pow_mine_event(geo, 8, 0, 50_000)
+    assert mined is not None
+    signed_mined = core.nostr_sign_event(mined, alice.private_key_hex)
+    assert core.nostr_verify_event_signature(signed_mined)
+    assert core.nostr_pow_validate_difficulty(signed_mined, 8)
+
+    # Geohash & default relays across FFI
+    assert core.geohash_encode(57.64911, 10.40744, 11) == "u4pruydqqvj"
+    assert len(core.geohash_neighbors("u4pru")) == 8
+    assert core.nostr_default_dm_relays() == [
+        "wss://relay.damus.io",
+        "wss://nos.lol",
+        "wss://relay.primal.net",
+        "wss://offchain.pub",
+    ]
+    assert core.nostr_normalize_relay_url("ws://relay.damus.io", None) is None
+    assert (
+        core.nostr_normalize_relay_url("ws://abc.onion:80/", None) == "ws://abc.onion"
+    )
+
+
 if __name__ == "__main__":
     test_golden_vectors_across_real_ffi()
     test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi()
+    test_nostr_slice3_fixtures_and_e2e_across_ffi()
     print(f"OK: all standalone FFI E2E tests passed against bitchat_core v{core.core_version()}")

@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/bitchat-wire",
+    "crates/bitchat-nostr",
     "crates/bitchat-ffi",
     "tools/uniffi-bindgen",
 ]
@@ -13,14 +14,24 @@ license = "Unlicense OR MIT"
 repository = "https://github.com/permissionlesstech/bitchat-core"
 
 [workspace.dependencies]
+base64 = "0.22"
+chacha20 = "0.9"
+chacha20poly1305 = "0.10"
+ed25519-dalek = "2.1"
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
-sha2 = "0.10"
-thiserror = "2.0"
-uniffi = "0.29"
+getrandom = "0.2"
+hex = "0.4"
+hkdf = "0.12"
+hmac = "0.12"
+k256 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdh", "schnorr", "std"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-hex = "0.4"
-ed25519-dalek = "2.1"
+sha2 = "0.10"
+subtle = "2.6"
+thiserror = "2.0"
+uniffi = "0.29"
+url = "2.5"
+zeroize = "1.8"
 
 [profile.release]
 opt-level = "z"

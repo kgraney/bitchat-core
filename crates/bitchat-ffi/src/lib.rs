@@ -2,6 +2,8 @@ use std::sync::Mutex;
 
 use bitchat_wire as wire;
 
+pub mod nostr;
+
 uniffi::setup_scaffolding!();
 
 /// Wire-level encoding/decoding errors surfaced cleanly to Swift, Kotlin, and Python callers.

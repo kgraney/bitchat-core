@@ -1,0 +1,574 @@
+use bitchat_nostr as nostr;
+
+use crate::{BitchatPacket, NoisePayloadType};
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum NostrError {
+    #[error("invalid bech32 format: {reason}")]
+    InvalidBech32 { reason: String },
+    #[error("invalid hex string")]
+    InvalidHex,
+    #[error("invalid private key")]
+    InvalidPrivateKey,
+    #[error("invalid public key")]
+    InvalidPublicKey,
+    #[error("invalid signature")]
+    InvalidSignature,
+    #[error("invalid nonce length")]
+    InvalidNonceLength,
+    #[error("invalid plaintext length")]
+    InvalidPlaintextLength,
+    #[error("unsupported NIP-44 version: {version}")]
+    UnsupportedNip44Version { version: u8 },
+    #[error("invalid ciphertext or payload")]
+    InvalidCiphertext,
+    #[error("invalid MAC")]
+    InvalidMac,
+    #[error("invalid NIP-44 padding")]
+    InvalidPadding,
+    #[error("invalid UTF-8")]
+    InvalidUtf8,
+    #[error("invalid Nostr event: {reason}")]
+    InvalidEvent { reason: String },
+    #[error("invalid JSON: {reason}")]
+    InvalidJson { reason: String },
+    #[error("cryptographic failure")]
+    CryptographicFailure,
+    #[error("invalid embedded bitchat1 payload: {reason}")]
+    InvalidEmbeddedPayload { reason: String },
+    #[error("invalid geohash")]
+    InvalidGeohash,
+    #[error("invalid relay URL")]
+    InvalidRelayUrl,
+}
+
+impl From<nostr::NostrError> for NostrError {
+    fn from(err: nostr::NostrError) -> Self {
+        match err {
+            nostr::NostrError::InvalidBech32(r) => Self::InvalidBech32 {
+                reason: r.to_string(),
+            },
+            nostr::NostrError::InvalidHex => Self::InvalidHex,
+            nostr::NostrError::InvalidPrivateKey => Self::InvalidPrivateKey,
+            nostr::NostrError::InvalidPublicKey => Self::InvalidPublicKey,
+            nostr::NostrError::InvalidSignature => Self::InvalidSignature,
+            nostr::NostrError::InvalidNonceLength => Self::InvalidNonceLength,
+            nostr::NostrError::InvalidPlaintextLength => Self::InvalidPlaintextLength,
+            nostr::NostrError::UnsupportedNip44Version(version) => {
+                Self::UnsupportedNip44Version { version }
+            }
+            nostr::NostrError::InvalidCiphertext => Self::InvalidCiphertext,
+            nostr::NostrError::InvalidMac => Self::InvalidMac,
+            nostr::NostrError::InvalidPadding => Self::InvalidPadding,
+            nostr::NostrError::InvalidUtf8 => Self::InvalidUtf8,
+            nostr::NostrError::InvalidEvent(r) => Self::InvalidEvent {
+                reason: r.to_string(),
+            },
+            nostr::NostrError::InvalidJson(reason) => Self::InvalidJson { reason },
+            nostr::NostrError::CryptographicFailure => Self::CryptographicFailure,
+            nostr::NostrError::InvalidEmbeddedPayload(r) => Self::InvalidEmbeddedPayload {
+                reason: r.to_string(),
+            },
+            nostr::NostrError::InvalidGeohash => Self::InvalidGeohash,
+            nostr::NostrError::InvalidRelayUrl => Self::InvalidRelayUrl,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Bech32Decoded {
+    pub hrp: String,
+    pub data: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NostrKeypair {
+    pub private_key_hex: String,
+    pub public_key_hex: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NostrEvent {
+    pub id: String,
+    pub pubkey: String,
+    pub created_at: i64,
+    pub kind: u32,
+    pub tags: Vec<Vec<String>>,
+    pub content: String,
+    pub sig: Option<String>,
+}
+
+impl From<nostr::NostrEvent> for NostrEvent {
+    fn from(e: nostr::NostrEvent) -> Self {
+        Self {
+            id: e.id,
+            pubkey: e.pubkey,
+            created_at: e.created_at,
+            kind: e.kind,
+            tags: e.tags,
+            content: e.content,
+            sig: e.sig,
+        }
+    }
+}
+
+impl From<NostrEvent> for nostr::NostrEvent {
+    fn from(e: NostrEvent) -> Self {
+        Self {
+            id: e.id,
+            pubkey: e.pubkey,
+            created_at: e.created_at,
+            kind: e.kind,
+            tags: e.tags,
+            content: e.content,
+            sig: e.sig,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum EnvelopeFormat {
+    LegacyV2,
+    Nip44V2,
+}
+
+impl From<nostr::EnvelopeFormat> for EnvelopeFormat {
+    fn from(f: nostr::EnvelopeFormat) -> Self {
+        match f {
+            nostr::EnvelopeFormat::LegacyV2 => Self::LegacyV2,
+            nostr::EnvelopeFormat::Nip44V2 => Self::Nip44V2,
+        }
+    }
+}
+
+impl From<EnvelopeFormat> for nostr::EnvelopeFormat {
+    fn from(f: EnvelopeFormat) -> Self {
+        match f {
+            EnvelopeFormat::LegacyV2 => Self::LegacyV2,
+            EnvelopeFormat::Nip44V2 => Self::Nip44V2,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DecryptedPrivateMessage {
+    pub content: String,
+    pub sender_pubkey: String,
+    pub timestamp: i64,
+    pub format: EnvelopeFormat,
+    pub rumor_id: String,
+    pub rumor_tags: Vec<Vec<String>>,
+}
+
+impl From<nostr::DecryptedPrivateMessage> for DecryptedPrivateMessage {
+    fn from(m: nostr::DecryptedPrivateMessage) -> Self {
+        Self {
+            content: m.content,
+            sender_pubkey: m.sender_pubkey,
+            timestamp: m.timestamp,
+            format: m.format.into(),
+            rumor_id: m.rumor_id,
+            rumor_tags: m.rumor_tags,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct GeohashBounds {
+    pub lat_min: f64,
+    pub lat_max: f64,
+    pub lon_min: f64,
+    pub lon_max: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct GeohashCenter {
+    pub lat: f64,
+    pub lon: f64,
+}
+
+// --- Bech32 ---
+
+#[uniffi::export]
+pub fn nostr_bech32_encode(hrp: String, data: Vec<u8>) -> Result<String, NostrError> {
+    nostr::bech32_encode(&hrp, &data).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_bech32_decode(encoded: String) -> Result<Bech32Decoded, NostrError> {
+    let (hrp, data) = nostr::bech32_decode(&encoded)?;
+    Ok(Bech32Decoded { hrp, data })
+}
+
+#[uniffi::export]
+pub fn nostr_encode_npub(pubkey_bytes: Vec<u8>) -> Result<String, NostrError> {
+    nostr::encode_npub(&pubkey_bytes).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decode_npub(npub: String) -> Result<Vec<u8>, NostrError> {
+    nostr::decode_npub(&npub)
+        .map(|k| k.to_vec())
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_encode_nsec(privkey_bytes: Vec<u8>) -> Result<String, NostrError> {
+    nostr::encode_nsec(&privkey_bytes).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decode_nsec(nsec: String) -> Result<Vec<u8>, NostrError> {
+    nostr::decode_nsec(&nsec)
+        .map(|k| k.to_vec())
+        .map_err(Into::into)
+}
+
+// --- Keys & NIP-01 Events ---
+
+#[uniffi::export]
+pub fn nostr_generate_keypair() -> Result<NostrKeypair, NostrError> {
+    let kp = nostr::generate_keypair()?;
+    Ok(NostrKeypair {
+        private_key_hex: kp.private_key_hex,
+        public_key_hex: kp.public_key_hex,
+    })
+}
+
+#[uniffi::export]
+pub fn nostr_derive_public_key_hex(private_key_hex: String) -> Result<String, NostrError> {
+    nostr::derive_xonly_public_key_hex(&private_key_hex).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_is_valid_private_key_hex(private_key_hex: String) -> bool {
+    nostr::is_valid_private_key_hex(&private_key_hex)
+}
+
+#[uniffi::export]
+pub fn nostr_compute_event_id(event: NostrEvent) -> Result<String, NostrError> {
+    let inner: nostr::NostrEvent = event.into();
+    inner.compute_event_id_hex().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_sign_event(
+    event: NostrEvent,
+    private_key_hex: String,
+) -> Result<NostrEvent, NostrError> {
+    let priv_bytes = hex::decode(&private_key_hex).map_err(|_| NostrError::InvalidPrivateKey)?;
+    let inner: nostr::NostrEvent = event.into();
+    inner.sign(&priv_bytes).map(Into::into).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_verify_event_signature(event: NostrEvent) -> bool {
+    let inner: nostr::NostrEvent = event.into();
+    inner.verify_signature()
+}
+
+#[uniffi::export]
+pub fn nostr_event_to_json(event: NostrEvent) -> Result<String, NostrError> {
+    let inner: nostr::NostrEvent = event.into();
+    inner.to_json().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_event_from_json(json: String) -> Result<NostrEvent, NostrError> {
+    nostr::NostrEvent::from_json(&json)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+// --- NIP-13 PoW ---
+
+#[uniffi::export]
+pub fn nostr_pow_calculate_difficulty(event_id_hex: String) -> u32 {
+    nostr::pow_calculate_difficulty(&event_id_hex)
+}
+
+#[uniffi::export]
+pub fn nostr_pow_validate_difficulty(event: NostrEvent, minimum_difficulty: u32) -> bool {
+    let inner: nostr::NostrEvent = event.into();
+    nostr::pow_validate_difficulty(&inner, minimum_difficulty)
+}
+
+#[uniffi::export]
+pub fn nostr_pow_mine_event(
+    event: NostrEvent,
+    target_difficulty: u32,
+    start_nonce: u64,
+    max_iterations: u64,
+) -> Result<Option<NostrEvent>, NostrError> {
+    let inner: nostr::NostrEvent = event.into();
+    nostr::pow_mine_event(&inner, target_difficulty, start_nonce, max_iterations)
+        .map(|opt| opt.map(Into::into))
+        .map_err(Into::into)
+}
+
+// --- NIP-44 v2 & NIP-17 / Legacy v2 Private Messaging ---
+
+#[uniffi::export]
+pub fn nostr_nip44_conversation_key(
+    private_key: Vec<u8>,
+    peer_xonly_pubkey: Vec<u8>,
+) -> Result<Vec<u8>, NostrError> {
+    nostr::nip44_conversation_key(&private_key, &peer_xonly_pubkey)
+        .map(|k| k.to_vec())
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_nip44_encrypt(
+    plaintext: String,
+    conversation_key: Vec<u8>,
+) -> Result<String, NostrError> {
+    let key: [u8; 32] = conversation_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPrivateKey)?;
+    nostr::nip44_encrypt(&plaintext, &key).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_nip44_encrypt_with_nonce(
+    plaintext: String,
+    conversation_key: Vec<u8>,
+    nonce: Vec<u8>,
+) -> Result<String, NostrError> {
+    let key: [u8; 32] = conversation_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPrivateKey)?;
+    let n: [u8; 32] = nonce
+        .try_into()
+        .map_err(|_| NostrError::InvalidNonceLength)?;
+    nostr::nip44_encrypt_with_nonce(&plaintext, &key, &n).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_nip44_decrypt(
+    payload: String,
+    conversation_key: Vec<u8>,
+) -> Result<String, NostrError> {
+    let key: [u8; 32] = conversation_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPrivateKey)?;
+    nostr::nip44_decrypt(&payload, &key).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_private_message(
+    content: String,
+    recipient_pubkey_hex: String,
+    sender_private_key_hex: String,
+    format: EnvelopeFormat,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_private_message(
+        &content,
+        &recipient_pubkey_hex,
+        &sender_private_key_hex,
+        format.into(),
+        now_unix_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_nip17_self_copy(
+    content: String,
+    peer_recipient_pubkey_hex: String,
+    sender_private_key_hex: String,
+    original_message_id: Option<String>,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_nip17_self_copy(
+        &content,
+        &peer_recipient_pubkey_hex,
+        &sender_private_key_hex,
+        original_message_id.as_deref(),
+        now_unix_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decrypt_private_message(
+    gift_wrap: NostrEvent,
+    recipient_private_key_hex: String,
+) -> Result<DecryptedPrivateMessage, NostrError> {
+    let inner: nostr::NostrEvent = gift_wrap.into();
+    nostr::decrypt_private_message(&inner, &recipient_private_key_hex)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_dm_relay_list_event(
+    relay_urls: Vec<String>,
+    sender_private_key_hex: String,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_dm_relay_list_event(&relay_urls, &sender_private_key_hex, now_unix_secs)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_parse_dm_relay_list(event: NostrEvent) -> Vec<String> {
+    let inner: nostr::NostrEvent = event.into();
+    nostr::parse_dm_relay_list(&inner)
+}
+
+#[uniffi::export]
+pub fn nostr_create_ephemeral_geohash_event(
+    content: String,
+    geohash: String,
+    sender_private_key_hex: String,
+    nickname: Option<String>,
+    teleported: bool,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_ephemeral_geohash_event(
+        &content,
+        &geohash,
+        &sender_private_key_hex,
+        nickname.as_deref(),
+        teleported,
+        now_unix_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_geohash_presence_event(
+    geohash: String,
+    sender_private_key_hex: String,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_geohash_presence_event(&geohash, &sender_private_key_hex, now_unix_secs)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+// --- Embedded bitchat1: Envelopes ---
+
+#[uniffi::export]
+pub fn nostr_encode_pm_embedded(
+    content: String,
+    message_id: String,
+    recipient_peer_id_hex: String,
+    sender_peer_id_hex: String,
+    timestamp_millis: u64,
+    allow_extended_content: bool,
+) -> Result<String, NostrError> {
+    nostr::encode_pm_for_nostr(
+        &content,
+        &message_id,
+        &recipient_peer_id_hex,
+        &sender_peer_id_hex,
+        timestamp_millis,
+        allow_extended_content,
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_encode_pm_embedded_no_recipient(
+    content: String,
+    message_id: String,
+    timestamp_millis: u64,
+    allow_extended_content: bool,
+) -> Result<String, NostrError> {
+    nostr::encode_pm_for_nostr_no_recipient(
+        &content,
+        &message_id,
+        timestamp_millis,
+        allow_extended_content,
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_encode_ack_embedded(
+    ack_type: NoisePayloadType,
+    message_id: String,
+    recipient_peer_id_hex: String,
+    sender_peer_id_hex: String,
+    timestamp_millis: u64,
+) -> Result<String, NostrError> {
+    nostr::encode_ack_for_nostr(
+        ack_type.into(),
+        &message_id,
+        &recipient_peer_id_hex,
+        &sender_peer_id_hex,
+        timestamp_millis,
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_encode_ack_embedded_no_recipient(
+    ack_type: NoisePayloadType,
+    message_id: String,
+    timestamp_millis: u64,
+) -> Result<String, NostrError> {
+    nostr::encode_ack_for_nostr_no_recipient(ack_type.into(), &message_id, timestamp_millis)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decode_embedded_bitchat(embedded: String) -> Result<BitchatPacket, NostrError> {
+    nostr::decode_embedded_bitchat(&embedded)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+// --- Geohash & Relays ---
+
+#[uniffi::export]
+pub fn geohash_is_valid(geohash: String) -> bool {
+    nostr::is_valid_geohash(&geohash)
+}
+
+#[uniffi::export]
+pub fn geohash_encode(latitude: f64, longitude: f64, precision: u32) -> String {
+    nostr::geohash_encode(latitude, longitude, precision as usize)
+}
+
+#[uniffi::export]
+pub fn geohash_decode_bounds(geohash: String) -> GeohashBounds {
+    let b = nostr::geohash_decode_bounds(&geohash);
+    GeohashBounds {
+        lat_min: b.lat_min,
+        lat_max: b.lat_max,
+        lon_min: b.lon_min,
+        lon_max: b.lon_max,
+    }
+}
+
+#[uniffi::export]
+pub fn geohash_decode_center(geohash: String) -> GeohashCenter {
+    let c = nostr::geohash_decode_center(&geohash);
+    GeohashCenter {
+        lat: c.lat,
+        lon: c.lon,
+    }
+}
+
+#[uniffi::export]
+pub fn geohash_neighbors(geohash: String) -> Vec<String> {
+    nostr::geohash_neighbors(&geohash)
+}
+
+#[uniffi::export]
+pub fn nostr_default_dm_relays() -> Vec<String> {
+    nostr::default_dm_relays()
+}
+
+#[uniffi::export]
+pub fn nostr_normalize_relay_url(raw: String, default_scheme: Option<String>) -> Option<String> {
+    nostr::normalize_relay_url(&raw, default_scheme.as_deref())
+}

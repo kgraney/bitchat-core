@@ -16,3 +16,6 @@ bitchat-wire = { path = "../bitchat-wire" }
 hex.workspace = true
 thiserror.workspace = true
 uniffi = { workspace = true }
+
+[lints]
+workspace = true

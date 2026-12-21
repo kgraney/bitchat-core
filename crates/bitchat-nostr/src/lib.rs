@@ -10,6 +10,9 @@ pub mod pow;
 pub mod protocol;
 pub mod relays;
 
+#[cfg(kani)]
+mod kani_proofs;
+
 pub use bech32::{
     decode as bech32_decode, decode_npub, decode_nsec, encode as bech32_encode, encode_npub,
     encode_nsec,

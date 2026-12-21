@@ -14,6 +14,9 @@ pub mod peer;
 pub mod sync;
 pub mod tlv;
 
+#[cfg(kani)]
+mod kani_proofs;
+
 pub use announcement::{AnnouncementPacket, AuthenticatedPeerStatePacket};
 pub use chat_message::ChatMessagePayload;
 pub use error::WireError;

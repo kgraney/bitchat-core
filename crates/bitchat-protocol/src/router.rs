@@ -239,7 +239,9 @@ impl MessageRouter {
         } else if transport == TransportKind::BridgeCourier {
             entry.bridge_deposited = true;
         } else if transport == TransportKind::Courier {
-            entry.courier_deposits += 1;
+            if entry.courier_deposits == 0 {
+                entry.courier_deposits = 1;
+            }
             if entry.state < DeliveryState::Carried {
                 entry.state = DeliveryState::Carried;
                 return vec![RouterCommand::UpdateStatus {
@@ -377,6 +379,7 @@ impl MessageRouter {
                     via_bridge: true,
                 });
             } else if entry.courier_deposits < DEFAULT_MAX_COURIERS_PER_MESSAGE {
+                entry.courier_deposits += 1;
                 cmds.push(RouterCommand::DepositToCourier {
                     peer_key: entry.peer_key.clone(),
                     message_id: entry.message_id.clone(),

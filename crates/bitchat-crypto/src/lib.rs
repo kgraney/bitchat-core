@@ -5,6 +5,9 @@ pub mod keys;
 pub mod session;
 pub mod symmetric;
 
+#[cfg(kani)]
+mod kani_proofs;
+
 pub use cipher::{
     NoiseCipherState, POLY1305_TAG_BYTES, REPLAY_WINDOW_SIZE, TRANSPORT_CIPHERTEXT_OVERHEAD,
     TRANSPORT_NONCE_BYTES,

@@ -1,0 +1,136 @@
+//! Kani bounded model-checking proof harnesses for `bitchat-crypto`.
+//!
+//! Run locally with: `cargo kani -p bitchat-crypto`
+
+use crate::cipher::{make_chacha_nonce, NoiseCipherState, REPLAY_WINDOW_SIZE};
+use crate::keys::is_qr_timestamp_fresh;
+
+/// Idealized mathematical RFC 6479 sliding-window specification over up to 3 seen nonces.
+fn spec_is_valid_after_seen(seen: &[u64], received: u64) -> bool {
+    if seen.is_empty() {
+        return true;
+    }
+    let mut highest = seen[0];
+    let mut i = 1;
+    while i < seen.len() {
+        if seen[i] > highest {
+            highest = seen[i];
+        }
+        i += 1;
+    }
+    if highest >= REPLAY_WINDOW_SIZE && received <= highest - REPLAY_WINDOW_SIZE {
+        return false;
+    }
+    let mut j = 0;
+    while j < seen.len() {
+        if seen[j] == received {
+            return false;
+        }
+        j += 1;
+    }
+    true
+}
+
+/// Exhaustive symbolic proof over ALL `(n1, n2, n3) ∈ [0, u64::MAX]^3`:
+/// Proves the 32-word circular replay bitmap in `NoiseCipherState` matches the exact
+/// idealized set-based RFC 6479 specification with zero replays, zero false evictions,
+/// zero OOB accesses, and zero arithmetic overflows (including across ring wraparounds
+/// and `u64::MAX`).
+#[kani::proof]
+#[kani::unwind(35)]
+fn proof_replay_window_exact_rfc6479_equivalence() {
+    let mut cipher = NoiseCipherState::with_key([0u8; 32], true);
+
+    let n1: u64 = kani::any();
+    let n2: u64 = kani::any();
+    let n3: u64 = kani::any();
+
+    // Step 1: First nonce is always valid, and replaying it immediately fails.
+    assert!(cipher.is_valid_nonce(n1));
+    cipher.mark_nonce_as_seen(n1);
+    assert!(!cipher.is_valid_nonce(n1));
+
+    // Step 2: Arbitrary second nonce `n2` matches exact specification.
+    let expected2 = spec_is_valid_after_seen(&[n1], n2);
+    let actual2 = cipher.is_valid_nonce(n2);
+    assert_eq!(actual2, expected2);
+
+    if actual2 {
+        cipher.mark_nonce_as_seen(n2);
+        // Replaying either n1 or n2 must now be rejected.
+        assert!(!cipher.is_valid_nonce(n1));
+        assert!(!cipher.is_valid_nonce(n2));
+
+        // Step 3: Arbitrary third nonce `n3` matches exact specification.
+        let expected3 = spec_is_valid_after_seen(&[n1, n2], n3);
+        let actual3 = cipher.is_valid_nonce(n3);
+        assert_eq!(actual3, expected3);
+    }
+}
+
+/// Focused proof for multi-advance circular-ring slot clearing when `highest` jumps
+/// forward across word boundaries and wraps modulo 32 words (2048 nonces).
+#[kani::proof]
+#[kani::unwind(35)]
+fn proof_replay_window_ring_wraparound_clears_stale_bits() {
+    let mut cipher = NoiseCipherState::with_key([0u8; 32], true);
+
+    let base: u64 = kani::any();
+    kani::assume(base <= u64::MAX - 4096);
+    let jump: u64 = kani::any();
+    kani::assume(jump >= 1 && jump <= 4096);
+
+    cipher.mark_nonce_as_seen(base);
+    let next = base + jump;
+    assert!(cipher.is_valid_nonce(next));
+    cipher.mark_nonce_as_seen(next);
+
+    // Every nonce strictly greater than `next` must remain valid, even at `base + 2048`
+    // which aliases the same `(word_idx, bit)` slot in the 2048-bit circular ring!
+    if next < base + 2048 {
+        assert!(cipher.is_valid_nonce(base + 2048));
+    }
+    // Lower window boundary check: `next - 1024` is rejected, `next - 1023` (if unseen) is accepted.
+    if next >= REPLAY_WINDOW_SIZE {
+        let boundary_out = next - REPLAY_WINDOW_SIZE;
+        assert!(!cipher.is_valid_nonce(boundary_out));
+        let boundary_in = next - REPLAY_WINDOW_SIZE + 1;
+        if boundary_in != base && boundary_in != next {
+            assert!(cipher.is_valid_nonce(boundary_in));
+        }
+    }
+}
+
+/// Exhaustive symbolic proof over ALL 2^192 triples `(qr, now, skew) ∈ i64^3`
+/// verifying `NOISE_PEER_ID_BINDING.md` overflow-safe QR timestamp freshness.
+#[kani::proof]
+fn proof_qr_timestamp_freshness_matches_exact_i128_spec() {
+    let qr: i64 = kani::any();
+    let now: i64 = kani::any();
+    let max_skew: i64 = kani::any();
+
+    let actual = is_qr_timestamp_fresh(qr, now, max_skew);
+
+    let expected = if max_skew < 0 {
+        false
+    } else {
+        let diff_i128 = (qr as i128 - now as i128).unsigned_abs();
+        diff_i128 <= (max_skew as u128)
+    };
+
+    assert_eq!(actual, expected);
+}
+
+/// Noise Rev 34 §4.1: ChaCha20 96-bit nonce is 4 zero bytes followed by 64-bit LE counter.
+#[kani::proof]
+fn proof_chacha_nonce_injective_and_zero_prefixed() {
+    let n1: u64 = kani::any();
+    let n2: u64 = kani::any();
+
+    let c1 = make_chacha_nonce(n1);
+    let c2 = make_chacha_nonce(n2);
+
+    assert_eq!(&c1[0..4], &[0u8; 4]);
+    assert_eq!(&c2[0..4], &[0u8; 4]);
+    assert_eq!(c1 == c2, n1 == n2);
+}

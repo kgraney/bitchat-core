@@ -4,6 +4,9 @@ pub mod relay;
 pub mod router;
 pub mod sync_engine;
 
+#[cfg(kani)]
+mod kani_proofs;
+
 pub use error::ProtocolError;
 pub use graph::{
     GraphEdge, GraphNode, GraphSnapshot, MeshTopologyGraph, PeerIdBytes,

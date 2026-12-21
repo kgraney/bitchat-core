@@ -1,0 +1,110 @@
+name: Formal Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "formal/**"
+      - "scripts/verify-*.sh"
+      - ".github/workflows/formal-verification.yml"
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "formal/**"
+      - "scripts/verify-*.sh"
+      - ".github/workflows/formal-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  kani-proofs:
+    name: Layer 1 — Kani Bounded Model Checking (CBMC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Verify bitchat-wire proofs
+        uses: model-checking/kani-github-action@v1
+        with:
+          args: "-p bitchat-wire -j 4 --output-format=terse --solver cadical"
+
+      - name: Verify bitchat-crypto proofs
+        uses: model-checking/kani-github-action@v1
+        with:
+          args: "-p bitchat-crypto -j 4 --output-format=terse --solver cadical"
+
+      - name: Verify bitchat-nostr proofs
+        uses: model-checking/kani-github-action@v1
+        with:
+          args: "-p bitchat-nostr -j 4 --output-format=terse --solver cadical"
+
+      - name: Verify bitchat-protocol proofs
+        uses: model-checking/kani-github-action@v1
+        with:
+          args: "-p bitchat-protocol -j 4 --output-format=terse --solver cadical"
+
+      - name: Publish Kani summary
+        run: |
+          {
+            echo "### Layer 1: Kani Bounded Model Checking"
+            echo "| Crate | Status |"
+            echo "|---|---|"
+            echo "| \`bitchat-wire\` | PASS |"
+            echo "| \`bitchat-crypto\` | PASS |"
+            echo "| \`bitchat-nostr\` | PASS |"
+            echo "| \`bitchat-protocol\` | PASS |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  tla-model-check:
+    name: Layer 2 — TLA+ / TLC Exhaustive Model Checking
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache tla2tools.jar
+        uses: actions/cache@v4
+        with:
+          path: target/formal-tools/tla2tools.jar
+          key: tla2tools-v1.8.0
+
+      - name: Run TLC model checker across all protocol specs
+        run: ./scripts/verify-tla.sh
+
+  proptest-refinement:
+    name: Layer 3 — Proptest Refinement & Differential Oracles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run spec-to-code refinement and differential oracle suites
+        env:
+          PROPTEST_CASES: 1000
+        run: |
+          cargo test --workspace --test 'formal_*'
+          cargo test -p bitchat-crypto --lib replay_oracle_tests
+          {
+            echo "### Layer 3: Proptest Refinement & Differential Oracles"
+            echo "- Cases per property: **1000**"
+            echo "- Suites: \`bitchat-wire\`, \`bitchat-crypto\`, \`bitchat-nostr\`, \`bitchat-protocol\` — **PASS**"
+          } >> "$GITHUB_STEP_SUMMARY"

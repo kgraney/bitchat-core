@@ -1,0 +1,180 @@
+//! Kani bounded model-checking proof harnesses for `bitchat-wire`.
+//!
+//! Run locally with: `cargo kani -p bitchat-wire`
+
+use crate::fragment::{FragmentPayload, FRAGMENT_HEADER_SIZE};
+use crate::limits::{DecodeLimits, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO};
+use crate::packet::{expected_frame_length, flags, FrameLengthCheck};
+use crate::padding::{optimal_block_size, pad, signing_block_size, unpad, unpadded_count};
+use crate::peer::PeerCapabilities;
+use crate::tlv::{TlvLengthWidth, TlvReader, TlvStep};
+
+#[kani::proof]
+fn proof_padding_bucket_stride_invariants() {
+    let data_size: usize = kani::any();
+    let block = optimal_block_size(data_size);
+    assert!(block >= data_size);
+    if data_size >= 1 && data_size <= 2048 {
+        assert!(block - data_size <= 255);
+        assert!(block % 256 == 0);
+        assert!(block <= 2048);
+    } else if data_size == 0 {
+        assert_eq!(block, 256);
+    } else {
+        assert_eq!(block, data_size);
+    }
+
+    let sig_block = signing_block_size(data_size);
+    assert!(sig_block >= data_size);
+}
+
+#[kani::proof]
+#[kani::unwind(16)]
+fn proof_padding_pad_unpad_safety() {
+    let raw: [u8; 8] = kani::any();
+
+    // Concrete target > len: pad appends exact PKCS#7 run and unpad recovers original bytes
+    let padded = pad(&raw, 12);
+    assert_eq!(padded.len(), 12);
+    let unpadded = unpad(&padded);
+    assert_eq!(unpadded.as_slice(), &raw);
+
+    // Target <= len: pad is a strict no-op
+    let noop = pad(&raw, 8);
+    assert_eq!(noop.as_slice(), &raw);
+
+    // Arbitrary 8-byte buffer never panics unpadded_count and always returns < len
+    if let Some(count) = unpadded_count(&raw) {
+        assert!(count < raw.len());
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn proof_peer_capabilities_canonical_bijection() {
+    let raw: u64 = kani::any();
+    let caps = PeerCapabilities(raw);
+    let encoded = caps.encode();
+
+    assert!(encoded.len() <= 8);
+    assert_eq!(PeerCapabilities::decode(&encoded), caps);
+    assert_eq!(PeerCapabilities::decode_canonical(&encoded), Some(caps));
+
+    // Appending a trailing zero byte to any encoding must be rejected as non-canonical.
+    let mut non_canonical = encoded.clone();
+    non_canonical.push(0u8);
+    assert_eq!(PeerCapabilities::decode_canonical(&non_canonical), None);
+}
+
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_tlv_reader_monotonic_and_panic_free() {
+    let buf: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len());
+    let two_byte: bool = kani::any();
+    let allow_trailing: bool = kani::any();
+
+    let width = if two_byte {
+        TlvLengthWidth::TwoBytes
+    } else {
+        TlvLengthWidth::OneByte
+    };
+    let mut reader = TlvReader::new(&buf[..len], width);
+
+    let mut steps = 0usize;
+    let mut total_bytes_consumed = 0usize;
+    loop {
+        steps += 1;
+        assert!(steps <= len + 1);
+        match reader.next(allow_trailing) {
+            TlvStep::Entry { value, .. } => {
+                let header = if two_byte { 3 } else { 2 };
+                total_bytes_consumed += header + value.len();
+                assert!(total_bytes_consumed <= len);
+            }
+            TlvStep::End | TlvStep::Malformed => break,
+        }
+    }
+}
+
+#[kani::proof]
+fn proof_expected_frame_length_panic_free_and_version_rules() {
+    let buf: [u8; 40] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len());
+    let slice = &buf[..len];
+
+    let check = expected_frame_length(slice);
+
+    if len < 22 {
+        assert_eq!(check, FrameLengthCheck::Incomplete);
+    } else {
+        let ver = slice[0];
+        if ver != 1 && ver != 2 {
+            assert_eq!(check, FrameLengthCheck::Invalid);
+        }
+    }
+
+    // SOURCE_ROUTING.md §1: HAS_ROUTE (0x08) MUST be ignored on v1 frames.
+    if len >= 22 && slice[0] == 1 {
+        let mut with_route_flag = buf;
+        let mut without_route_flag = buf;
+        with_route_flag[11] |= flags::HAS_ROUTE;
+        without_route_flag[11] &= !flags::HAS_ROUTE;
+        assert_eq!(
+            expected_frame_length(&with_route_flag[..len]),
+            expected_frame_length(&without_route_flag[..len])
+        );
+    }
+}
+
+#[kani::proof]
+fn proof_decode_limits_overflow_safe_and_consistent() {
+    let packet_type: u8 = kani::any();
+    let canonical = DecodeLimits::canonical();
+    let android = DecodeLimits::android_compat();
+
+    let cap_c = canonical.max_payload_bytes(packet_type);
+    let cap_a = android.max_payload_bytes(packet_type);
+    assert!(cap_c > 0);
+    assert!(cap_a >= cap_c);
+
+    let ratio_c = canonical.max_deflate_ratio(packet_type);
+    let ratio_a = android.max_deflate_ratio(packet_type);
+    assert!(ratio_c == MAX_DEFLATE_RATIO || ratio_c == MAX_MEDIA_DEFLATE_RATIO);
+    assert!(ratio_a >= ratio_c);
+
+    let frame_cap = canonical.max_frame_bytes(packet_type);
+    assert!(frame_cap > cap_c);
+}
+
+#[kani::proof]
+#[kani::unwind(20)]
+fn proof_fragment_payload_roundtrip_and_bounds() {
+    let fragment_id: [u8; 8] = kani::any();
+    let index: u16 = kani::any();
+    let total: u16 = kani::any();
+    let original_type: u8 = kani::any();
+    let chunk: [u8; 4] = kani::any();
+
+    let frag = FragmentPayload {
+        fragment_id,
+        index,
+        total,
+        original_type,
+        data: chunk.to_vec(),
+    };
+
+    match frag.encode() {
+        Ok(encoded) => {
+            assert!(total > 0 && index < total);
+            assert_eq!(encoded.len(), FRAGMENT_HEADER_SIZE + chunk.len());
+            let decoded = FragmentPayload::decode(&encoded).unwrap();
+            assert_eq!(decoded, frag);
+        }
+        Err(_) => {
+            assert!(total == 0 || index >= total);
+        }
+    }
+}

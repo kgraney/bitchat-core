@@ -11,3 +11,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 bitchat-crypto = { path = "../bitchat-crypto" }
+proptest.workspace = true
+
+[lints]
+workspace = true

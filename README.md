@@ -51,14 +51,19 @@ Run the full isolated verification suite (zero dependency on `bitchat-ios` or `b
 ./scripts/test-all.sh
 ./scripts/check-invariants.sh
 ./scripts/coverage.sh
+./scripts/verify-formal.sh
 ```
 
-This runs (and is enforced automatically in [ci.yml](.github/workflows/ci.yml) + [security-audit.yml](.github/workflows/security-audit.yml)):
+This runs (and is enforced automatically in [ci.yml](.github/workflows/ci.yml), [formal-verification.yml](.github/workflows/formal-verification.yml), and [security-audit.yml](.github/workflows/security-audit.yml)):
 1. **Lint & Architectural Invariants** — `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and dependency-tree verification ensuring zero Tokio/async runtimes and zero C crypto library conflicts (`secp256k1-sys`, `openssl-sys`).
-2. **Rust Unit, Golden, Negative/Fuzz & Multi-Node E2E Tests (Linux + macOS)** — 43 test suites across `bitchat-wire`, `bitchat-nostr`, `bitchat-crypto`, `bitchat-protocol`, and `bitchat-ffi`, including 100% of `spec/wire-format-test-vectors.json`, `spec/noise-test-vectors.json`, frozen released iOS/Android Nostr DM fixtures, prefix-truncation/fuzz sweeps, and multi-node mesh/gossip/Noise simulations.
+2. **Rust Unit, Golden, Negative/Fuzz & Multi-Node E2E Tests (Linux + macOS)** — Full test suites across `bitchat-wire`, `bitchat-nostr`, `bitchat-crypto`, `bitchat-protocol`, and `bitchat-ffi`, including 100% of `spec/wire-format-test-vectors.json`, `spec/noise-test-vectors.json`, frozen released iOS/Android Nostr DM fixtures, prefix-truncation/fuzz sweeps, and multi-node mesh/gossip/Noise simulations.
 3. **LLVM Code Coverage Gate** — Source-based coverage across all 4 core crates generating `lcov.info` + HTML reports and enforcing a `>= 85%` line-coverage floor.
-4. **Foreign-Language C-ABI FFI E2E (Python, Swift 6 `-strict-concurrency=complete`, Kotlin/JVM)** — Binding freshness check (`git diff --exit-code bindings/`), Python C-ABI E2E on Linux & macOS, Swift 6 compile + runtime smoke test on macOS, Kotlin/JVM compile + runtime smoke test on Linux, plus a 5 MiB release binary size ceiling.
-5. **Security Audit** — Weekly and push/PR `cargo audit` checks via RustSec.
+4. **3-Layer Formal Verification** —
+   - *Layer 1 (Kani CBMC)*: Bounded model checking directly on production Rust (`#[cfg(kani)]`) proving replay-window equivalence, QR timestamp overflow-freedom, TLV/framing panic-freedom, `PeerCapabilities` canonical bijection, NIP-44 length math, and protocol allowlist/policy invariants (`./scripts/verify-kani.sh`).
+   - *Layer 2 (TLA+ / TLC)*: Exhaustive distributed model checking over `formal/tla/{SourceRouting,RequestSyncRSR,MessageRouter,NoiseSessionLifecycle}.tla` (`./scripts/verify-tla.sh`).
+   - *Layer 3 (`proptest` Refinement & Oracles)*: Stateful spec-to-code refinement and differential oracle suites binding every TLA+ invariant and crypto/codec property directly to the Rust implementation.
+5. **Foreign-Language C-ABI FFI E2E (Python, Swift 6 `-strict-concurrency=complete`, Kotlin/JVM)** — Binding freshness check (`git diff --exit-code bindings/`), Python C-ABI E2E on Linux & macOS, Swift 6 compile + runtime smoke test on macOS, Kotlin/JVM compile + runtime smoke test on Linux, plus a 5 MiB release binary size ceiling.
+6. **Security Audit** — Weekly and push/PR `cargo audit` checks via RustSec.
 
 ## Vendored Artifact Builds
 

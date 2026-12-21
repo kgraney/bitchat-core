@@ -198,13 +198,12 @@ pub fn verify_announcement_binding(
 }
 
 /// Overflow-safe QR timestamp freshness check per `NOISE_PEER_ID_BINDING.md`:
-/// accepts iff `|qr_timestamp_secs - now_secs| <= max_skew_secs` using `u128` difference
-/// saturated to `i64::MAX` so signed subtraction overflow can never accept stale/extreme values.
+/// accepts iff `max_skew_secs >= 0 && |qr_timestamp_secs - now_secs| <= max_skew_secs`
+/// using exact unsigned `abs_diff` (`u64`) so signed subtraction overflow or saturation
+/// can never accept stale/extreme values even when `max_skew_secs == i64::MAX`.
 pub fn is_qr_timestamp_fresh(qr_timestamp_secs: i64, now_secs: i64, max_skew_secs: i64) -> bool {
     if max_skew_secs < 0 {
         return false;
     }
-    let abs_diff: u64 = qr_timestamp_secs.abs_diff(now_secs);
-    let saturated: i64 = i64::try_from(abs_diff).unwrap_or(i64::MAX);
-    saturated <= max_skew_secs
+    qr_timestamp_secs.abs_diff(now_secs) <= (max_skew_secs as u64)
 }

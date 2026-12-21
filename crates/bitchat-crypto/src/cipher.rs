@@ -196,7 +196,7 @@ impl NoiseCipherState {
         Ok(plaintext)
     }
 
-    fn is_valid_nonce(&self, received: u64) -> bool {
+    pub(crate) fn is_valid_nonce(&self, received: u64) -> bool {
         if self.highest_received_nonce >= REPLAY_WINDOW_SIZE
             && received <= self.highest_received_nonce - REPLAY_WINDOW_SIZE
         {
@@ -210,7 +210,7 @@ impl NoiseCipherState {
         (self.replay_ring[word_idx] & bit_mask) == 0
     }
 
-    fn mark_nonce_as_seen(&mut self, received: u64) {
+    pub(crate) fn mark_nonce_as_seen(&mut self, received: u64) {
         if received > self.highest_received_nonce {
             let old_word = self.highest_received_nonce >> 6;
             let new_word = received >> 6;
@@ -218,8 +218,8 @@ impl NoiseCipherState {
             if word_delta >= REPLAY_RING_WORDS as u64 {
                 self.replay_ring = [0u64; REPLAY_RING_WORDS];
             } else if word_delta > 0 {
-                for w in (old_word + 1)..=new_word {
-                    self.replay_ring[(w & REPLAY_RING_MASK) as usize] = 0;
+                for step in 1..=word_delta {
+                    self.replay_ring[((old_word + step) & REPLAY_RING_MASK) as usize] = 0;
                 }
             }
             self.highest_received_nonce = received;
@@ -237,8 +237,87 @@ impl NoiseCipherState {
     }
 }
 
-fn make_chacha_nonce(n: u64) -> [u8; 12] {
+pub(crate) fn make_chacha_nonce(n: u64) -> [u8; 12] {
     let mut out = [0u8; 12];
     out[4..12].copy_from_slice(&n.to_le_bytes());
     out
+}
+
+#[cfg(test)]
+mod replay_oracle_tests {
+    use std::collections::HashSet;
+
+    use proptest::prelude::*;
+
+    use super::{NoiseCipherState, REPLAY_WINDOW_SIZE};
+
+    /// Idealized mathematical RFC 6479 sliding-window reference oracle backed by `HashSet<u64>`.
+    struct ReferenceReplayOracle {
+        highest: Option<u64>,
+        seen: HashSet<u64>,
+    }
+
+    impl ReferenceReplayOracle {
+        fn new() -> Self {
+            Self {
+                highest: None,
+                seen: HashSet::new(),
+            }
+        }
+
+        fn is_valid(&self, received: u64) -> bool {
+            if let Some(h) = self.highest {
+                if h >= REPLAY_WINDOW_SIZE && received <= h - REPLAY_WINDOW_SIZE {
+                    return false;
+                }
+            }
+            !self.seen.contains(&received)
+        }
+
+        fn mark_seen(&mut self, received: u64) {
+            if let Some(h) = self.highest {
+                if h >= REPLAY_WINDOW_SIZE && received <= h - REPLAY_WINDOW_SIZE {
+                    return;
+                }
+                if received > h {
+                    self.highest = Some(received);
+                }
+            } else {
+                self.highest = Some(received);
+            }
+            self.seen.insert(received);
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn differential_replay_ring_matches_ideal_hashset_oracle(
+            start in 0u64..10_000,
+            deltas in prop::collection::vec(-1200i64..2500i64, 1..250)
+        ) {
+            let mut cipher = NoiseCipherState::with_key([0u8; 32], true);
+            let mut oracle = ReferenceReplayOracle::new();
+
+            let mut cursor = start;
+            for delta in deltas {
+                let candidate = if delta >= 0 {
+                    cursor.saturating_add(delta as u64)
+                } else {
+                    cursor.saturating_sub(delta.unsigned_abs())
+                };
+                cursor = candidate;
+
+                let expected = oracle.is_valid(candidate);
+                let actual = cipher.is_valid_nonce(candidate);
+                prop_assert_eq!(actual, expected, "mismatch at nonce {}", candidate);
+
+                if actual {
+                    cipher.mark_nonce_as_seen(candidate);
+                    oracle.mark_seen(candidate);
+                    // Immediate replay must ALWAYS fail
+                    prop_assert!(!cipher.is_valid_nonce(candidate));
+                }
+            }
+        }
+    }
 }

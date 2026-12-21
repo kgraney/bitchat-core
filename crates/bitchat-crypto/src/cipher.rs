@@ -149,7 +149,11 @@ impl NoiseCipherState {
     /// In extracted-nonce transport mode, validates the 4-byte BE nonce against the
     /// 1024-packet sliding replay window, authenticates AEAD, and ONLY marks the nonce
     /// as seen after Poly1305 succeeds.
-    pub fn decrypt_with_ad(&mut self, ad: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    pub fn decrypt_with_ad(
+        &mut self,
+        ad: &[u8],
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, CryptoError> {
         let Some(key) = self.key else {
             return Ok(ciphertext.to_vec());
         };

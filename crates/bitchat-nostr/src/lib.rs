@@ -39,14 +39,14 @@ pub use legacy_v2::{
 };
 pub use nip44::{
     calc_padded_length as nip44_calc_padded_length, conversation_key as nip44_conversation_key,
-    decrypt as nip44_decrypt, encrypt as nip44_encrypt, encrypt_with_nonce as nip44_encrypt_with_nonce,
-    is_likely_nip44_v2_payload, message_keys as nip44_message_keys, pad as nip44_pad,
-    unpad as nip44_unpad, NIP44_VERSION,
+    decrypt as nip44_decrypt, encrypt as nip44_encrypt,
+    encrypt_with_nonce as nip44_encrypt_with_nonce, is_likely_nip44_v2_payload,
+    message_keys as nip44_message_keys, pad as nip44_pad, unpad as nip44_unpad, NIP44_VERSION,
 };
 pub use pow::{
-    calculate_difficulty as pow_calculate_difficulty, get_committed_difficulty as pow_committed_difficulty,
-    has_nonce as pow_has_nonce, mine_event as pow_mine_event,
-    validate_difficulty as pow_validate_difficulty,
+    calculate_difficulty as pow_calculate_difficulty,
+    get_committed_difficulty as pow_committed_difficulty, has_nonce as pow_has_nonce,
+    mine_event as pow_mine_event, validate_difficulty as pow_validate_difficulty,
 };
 pub use protocol::{
     create_dm_relay_list_event, create_ephemeral_geohash_event, create_geohash_presence_event,

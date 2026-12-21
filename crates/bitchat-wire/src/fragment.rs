@@ -105,9 +105,7 @@ pub enum ReassemblyStatus {
         total: u16,
     },
     /// Fragment was already received for this stream (no state change).
-    Duplicate {
-        fragment_id: [u8; FRAGMENT_ID_SIZE],
-    },
+    Duplicate { fragment_id: [u8; FRAGMENT_ID_SIZE] },
     /// All fragments received and concatenated into the complete outer frame.
     Completed {
         fragment_id: [u8; FRAGMENT_ID_SIZE],

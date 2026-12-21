@@ -2,11 +2,10 @@ use bitchat_protocol::{
     adaptive_relay_probability, is_gossip_syncable_type, is_timestamp_within_standard_skew,
     select_receipt_transport, transport_can_carry_content, DeliveryState, DropReason,
     FailureReason, GossipSyncEngine, MeshTopologyGraph, MessageRouter, PacketDeduplicator,
-    PeerReachability, RelayDecision, RelayEngine, RequestSyncTracker, RouterCommand,
-    RsrValidation, SyncConfig, TransportKind, DEFAULT_FAILOVER_DELAY_MS,
-    DEFAULT_ROUTE_FAILURE_COOLDOWN_MS, DEFAULT_TOPOLOGY_ENTRY_TTL_MS, RSR_ACTIVITY_WINDOW_MS,
-    RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS, STANDARD_TIMESTAMP_SKEW_MS,
-    SYNC_RESPONSE_MAX_PER_WINDOW,
+    PeerReachability, RelayDecision, RelayEngine, RequestSyncTracker, RouterCommand, RsrValidation,
+    SyncConfig, TransportKind, DEFAULT_FAILOVER_DELAY_MS, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
+    DEFAULT_TOPOLOGY_ENTRY_TTL_MS, RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS,
+    RSR_MAX_RESPONSE_LIFETIME_MS, STANDARD_TIMESTAMP_SKEW_MS, SYNC_RESPONSE_MAX_PER_WINDOW,
 };
 use bitchat_wire::{
     BitchatPacket, MessageType, RequestSyncPacket, SyncTypeFlags, BROADCAST_RECIPIENT_ID,
@@ -105,7 +104,10 @@ fn mesh_graph_confirmed_edges_v2_gating_origination_policy_and_expiry() {
     g.update_from_announcement(D, Some("dave"), Some(&[C, E]), true, t0 + 1, t0);
     g.update_from_announcement(E, Some("eve"), Some(&[D, F]), true, t0, t0);
     g.update_from_announcement(F, Some("frank"), Some(&[E]), true, t0, t0);
-    assert_eq!(g.find_source_route(A, F, 4, true, t0), Some(vec![B, C, D, E]));
+    assert_eq!(
+        g.find_source_route(A, F, 4, true, t0),
+        Some(vec![B, C, D, E])
+    );
     assert_eq!(g.find_source_route(A, F, 3, true, t0), None);
 
     // Expiry removes stale topology claims
@@ -120,8 +122,8 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     let mut relay = RelayEngine::new(B);
     let t0 = 500_000u64;
 
-    let mk_pkt = |sender: [u8; 8], recipient: Option<[u8; 8]>, ptype: u8, ttl: u8, ts: u64| {
-        BitchatPacket {
+    let mk_pkt =
+        |sender: [u8; 8], recipient: Option<[u8; 8]>, ptype: u8, ttl: u8, ts: u64| BitchatPacket {
             version: 1,
             packet_type: ptype,
             sender_id: sender.to_vec(),
@@ -133,8 +135,7 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
             route: None,
             is_rsr: false,
             wire_payload: None,
-        }
-    };
+        };
 
     // Addressed to self -> drop
     assert_eq!(
@@ -148,11 +149,21 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     );
     // Link-local RequestSync & AnnounceV2 -> drop
     assert_eq!(
-        relay.evaluate_relay(&mk_pkt(A, None, MessageType::RequestSync.as_u8(), 1, t0), 5, t0, 0.0),
+        relay.evaluate_relay(
+            &mk_pkt(A, None, MessageType::RequestSync.as_u8(), 1, t0),
+            5,
+            t0,
+            0.0
+        ),
         RelayDecision::Drop(DropReason::LinkLocalType)
     );
     assert_eq!(
-        relay.evaluate_relay(&mk_pkt(A, None, MessageType::AnnounceV2.as_u8(), 1, t0), 5, t0, 0.0),
+        relay.evaluate_relay(
+            &mk_pkt(A, None, MessageType::AnnounceV2.as_u8(), 1, t0),
+            5,
+            t0,
+            0.0
+        ),
         RelayDecision::Drop(DropReason::LinkLocalType)
     );
     // Unknown type -> drop
@@ -202,7 +213,10 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
         relay.evaluate_relay(&routed, 5, t0, 0.0),
         RelayDecision::ForwardUnicast {
             next_hop: C,
-            packet: BitchatPacket { ttl: 4, ..routed.clone() },
+            packet: BitchatPacket {
+                ttl: 4,
+                ..routed.clone()
+            },
             fallback_flood: true,
         }
     );
@@ -227,10 +241,22 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     );
 
     // Timestamp skew check (±2 minutes)
-    assert!(is_timestamp_within_standard_skew(t0 - STANDARD_TIMESTAMP_SKEW_MS, t0));
-    assert!(is_timestamp_within_standard_skew(t0 + STANDARD_TIMESTAMP_SKEW_MS, t0));
-    assert!(!is_timestamp_within_standard_skew(t0 - STANDARD_TIMESTAMP_SKEW_MS - 1, t0));
-    assert!(!is_timestamp_within_standard_skew(t0 + STANDARD_TIMESTAMP_SKEW_MS + 1, t0));
+    assert!(is_timestamp_within_standard_skew(
+        t0 - STANDARD_TIMESTAMP_SKEW_MS,
+        t0
+    ));
+    assert!(is_timestamp_within_standard_skew(
+        t0 + STANDARD_TIMESTAMP_SKEW_MS,
+        t0
+    ));
+    assert!(!is_timestamp_within_standard_skew(
+        t0 - STANDARD_TIMESTAMP_SKEW_MS - 1,
+        t0
+    ));
+    assert!(!is_timestamp_within_standard_skew(
+        t0 + STANDARD_TIMESTAMP_SKEW_MS + 1,
+        t0
+    ));
 
     // Deduplicator capacity & TTL expiry
     let mut dedup = PacketDeduplicator::new(2, 1_000);
@@ -296,8 +322,15 @@ fn rsr_tracker_allowlist_windows_and_sync_rate_limit() {
         MessageType::CourierEnvelope.as_u8(),
     ] {
         assert!(!is_gossip_syncable_type(bad_type));
-        let p = BitchatPacket { packet_type: bad_type, timestamp: t1, ..msg_pkt.clone() };
-        assert_eq!(tracker.validate_rsr(C, &p, None, t1), RsrValidation::DisallowedType);
+        let p = BitchatPacket {
+            packet_type: bad_type,
+            timestamp: t1,
+            ..msg_pkt.clone()
+        };
+        assert_eq!(
+            tracker.validate_rsr(C, &p, None, t1),
+            RsrValidation::DisallowedType
+        );
     }
     // Nested fragment (Fragment wrapping Fragment) rejected
     let frag_pkt = BitchatPacket {
@@ -326,7 +359,12 @@ fn rsr_tracker_allowlist_windows_and_sync_rate_limit() {
 
     // Broadcast window expires strictly after 30s
     assert_eq!(
-        tracker.validate_rsr(C, &msg_pkt, None, t0 + 400_000 + RSR_BROADCAST_WINDOW_MS + 1),
+        tracker.validate_rsr(
+            C,
+            &msg_pkt,
+            None,
+            t0 + 400_000 + RSR_BROADCAST_WINDOW_MS + 1
+        ),
         RsrValidation::Unsolicited
     );
 
@@ -352,7 +390,9 @@ fn rsr_tracker_allowlist_windows_and_sync_rate_limit() {
         assert_eq!(out[0].ttl, 0);
     }
     // 9th request within 30s is rate-limited
-    assert!(engine.handle_sync_request(B, &empty_req, t1 + 5_000).is_empty());
+    assert!(engine
+        .handle_sync_request(B, &empty_req, t1 + 5_000)
+        .is_empty());
     // After 30s window passes, responses resume
     assert_eq!(
         engine
@@ -369,8 +409,14 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
 
     // Content limits: 300B fits Nostr (0x02) but NOT BLE/Courier (255B 0x01)
     let long_content = "x".repeat(300);
-    assert!(!transport_can_carry_content(TransportKind::BleMesh, &long_content));
-    assert!(transport_can_carry_content(TransportKind::Nostr, &long_content));
+    assert!(!transport_can_carry_content(
+        TransportKind::BleMesh,
+        &long_content
+    ));
+    assert!(transport_can_carry_content(
+        TransportKind::Nostr,
+        &long_content
+    ));
 
     // Peer reachable over BLE (connected, secure) and Nostr (prompt, secure)
     let reach = vec![
@@ -390,7 +436,10 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
         },
     ];
     router.update_peer_reachability("bob", reach.clone(), t0);
-    assert_eq!(select_receipt_transport(&reach, true), Some(TransportKind::BleMesh));
+    assert_eq!(
+        select_receipt_transport(&reach, true),
+        Some(TransportKind::BleMesh)
+    );
 
     // 1. Send short DM -> picks connected BLE first
     let cmds = router.send_private("bob", "m1", "hi bob", t0).unwrap();
@@ -426,7 +475,9 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
             state: DeliveryState::Sent,
         }]
     );
-    assert!(router.update_peer_reachability("bob", vec![], t0 + 5_000).is_empty());
+    assert!(router
+        .update_peer_reachability("bob", vec![], t0 + 5_000)
+        .is_empty());
 
     // 4. Delivery receipt retires outbox entry and sets Delivered
     let ack_cmds = router.on_receipt("bob", "m1", false);
@@ -442,7 +493,9 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
 
     // 5. Offline peer with bridge courier enabled deposits to bridge courier, then expires past TTL
     router.set_bridge_courier_enabled(true);
-    let off_cmds = router.send_private("bob", "m2", "offline msg", t0 + 10_000).unwrap();
+    let off_cmds = router
+        .send_private("bob", "m2", "offline msg", t0 + 10_000)
+        .unwrap();
     assert_eq!(
         off_cmds,
         vec![RouterCommand::DepositToCourier {

@@ -199,10 +199,7 @@ impl RelayEngine {
         let Some(msg_type) = MessageType::from_u8(packet.packet_type) else {
             return RelayDecision::Drop(DropReason::UnknownType);
         };
-        if matches!(
-            msg_type,
-            MessageType::RequestSync | MessageType::AnnounceV2
-        ) {
+        if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) {
             return RelayDecision::Drop(DropReason::LinkLocalType);
         }
 

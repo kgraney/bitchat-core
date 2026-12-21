@@ -112,7 +112,7 @@ pub(crate) fn bytes_to_lower_hex(bytes: &[u8]) -> String {
 }
 
 pub(crate) fn parse_hex_bytes(hex_str: &str) -> Option<Vec<u8>> {
-    if hex_str.len() % 2 != 0 {
+    if !hex_str.len().is_multiple_of(2) {
         return None;
     }
     let bytes = hex_str.as_bytes();

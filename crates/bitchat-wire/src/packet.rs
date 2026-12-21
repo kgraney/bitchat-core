@@ -490,7 +490,10 @@ fn decode_core(raw: &[u8], limits: &DecodeLimits) -> Result<BitchatPacket, WireE
             let route_bytes = route_count
                 .checked_mul(SENDER_ID_SIZE)
                 .ok_or(WireError::InvalidRoute)?;
-            if offset.checked_add(route_bytes).map_or(true, |end| end > valid_len) {
+            if offset
+                .checked_add(route_bytes)
+                .is_none_or(|end| end > valid_len)
+            {
                 return Err(WireError::TruncatedFrame);
             }
             let mut hops = Vec::with_capacity(route_count);
@@ -513,7 +516,7 @@ fn decode_core(raw: &[u8], limits: &DecodeLimits) -> Result<BitchatPacket, WireE
         }
         if offset
             .checked_add(payload_length)
-            .map_or(true, |end| end > valid_len)
+            .is_none_or(|end| end > valid_len)
         {
             return Err(WireError::TruncatedFrame);
         }
@@ -561,7 +564,10 @@ fn decode_core(raw: &[u8], limits: &DecodeLimits) -> Result<BitchatPacket, WireE
         let compressed_bytes = compressed_slice.to_vec();
         offset += compressed_size;
 
-        (decompressed, WirePayloadEncoding::Compressed(compressed_bytes))
+        (
+            decompressed,
+            WirePayloadEncoding::Compressed(compressed_bytes),
+        )
     } else {
         if payload_length > max_payload_size {
             return Err(WireError::PayloadTooLarge {
@@ -571,7 +577,7 @@ fn decode_core(raw: &[u8], limits: &DecodeLimits) -> Result<BitchatPacket, WireE
         }
         if offset
             .checked_add(payload_length)
-            .map_or(true, |end| end > valid_len)
+            .is_none_or(|end| end > valid_len)
         {
             return Err(WireError::TruncatedFrame);
         }
@@ -583,7 +589,7 @@ fn decode_core(raw: &[u8], limits: &DecodeLimits) -> Result<BitchatPacket, WireE
     let signature = if has_signature {
         if offset
             .checked_add(SIGNATURE_SIZE)
-            .map_or(true, |end| end > valid_len)
+            .is_none_or(|end| end > valid_len)
         {
             return Err(WireError::TruncatedFrame);
         }

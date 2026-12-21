@@ -75,7 +75,10 @@ impl NoiseSymmetricState {
         self.h
     }
 
-    pub fn split(self, use_extracted_nonce: bool) -> (NoiseCipherState, NoiseCipherState, [u8; 32]) {
+    pub fn split(
+        self,
+        use_extracted_nonce: bool,
+    ) -> (NoiseCipherState, NoiseCipherState, [u8; 32]) {
         let (mut k1, mut k2) = hkdf2(&self.ck, &[]);
         let h = self.h;
         let c1 = NoiseCipherState::with_key(k1, use_extracted_nonce);

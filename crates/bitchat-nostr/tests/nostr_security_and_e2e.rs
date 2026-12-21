@@ -129,7 +129,12 @@ fn security_rejects_forged_seal_signer_downgrade_and_tampering() {
         now,
         EventKind::Seal.as_u32(),
         vec![],
-        encrypt_legacy_v2(&valid_rumor.to_json().unwrap(), &attacker_priv, &recipient_pub).unwrap(),
+        encrypt_legacy_v2(
+            &valid_rumor.to_json().unwrap(),
+            &attacker_priv,
+            &recipient_pub,
+        )
+        .unwrap(),
     )
     .sign(&attacker_priv)
     .unwrap();
@@ -274,7 +279,10 @@ fn embedded_bitchat1_unlinkability_and_routing_contracts() {
     .unwrap();
     let dp = decode_embedded_bitchat(&directed).unwrap();
     assert_eq!(hex::encode(&dp.sender_id), "0011223344556677");
-    assert_eq!(dp.recipient_id.as_deref(), Some(short_peer_id_bytes(&full_noise_pk).as_slice()));
+    assert_eq!(
+        dp.recipient_id.as_deref(),
+        Some(short_peer_id_bytes(&full_noise_pk).as_slice())
+    );
 }
 
 #[test]
@@ -338,7 +346,10 @@ fn e2e_nostr_relay_dm_acks_self_copy_relay_list_and_geohash_pow() {
             .as_deref(),
         Some(bob.public_key_hex.as_str())
     );
-    assert_eq!(linked_dec.original_message_id().as_deref(), Some("msg-e2e-42"));
+    assert_eq!(
+        linked_dec.original_message_id().as_deref(),
+        Some("msg-e2e-42")
+    );
 
     // 4. Bob decrypts Alice's DM, extracts the PrivateMessagePacket, and replies with a NIP-17 Delivered ack.
     let bob_dec = decrypt_private_message(&gift_wrap_for_bob, &bob.private_key_hex).unwrap();
@@ -394,6 +405,9 @@ fn e2e_nostr_relay_dm_acks_self_copy_relay_list_and_geohash_pow() {
     let presence = create_geohash_presence_event("u4pru", &bob.private_key_hex, now).unwrap();
     assert_eq!(presence.kind, EventKind::GeohashPresence.as_u32());
     assert_eq!(presence.content, "");
-    assert_eq!(presence.tags, vec![vec!["g".to_string(), "u4pru".to_string()]]);
+    assert_eq!(
+        presence.tags,
+        vec![vec!["g".to_string(), "u4pru".to_string()]]
+    );
     assert!(presence.verify_signature());
 }

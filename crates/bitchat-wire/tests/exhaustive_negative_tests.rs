@@ -5,8 +5,7 @@ use bitchat_wire::{
     gcs_decode_to_sorted_set, pad, split_frame_into_fragments, unpad, AnnouncementPacket,
     AuthenticatedPeerStatePacket, BitchatPacket, ChatMessagePayload, DecodeLimits, FilePacket,
     FragmentPayload, FragmentReassembler, FrameLengthCheck, MessageType, NoisePayload,
-    PeerCapabilities, PrivateMessagePacket, RequestSyncPacket, SyncTypeFlags,
-    WireError,
+    PeerCapabilities, PrivateMessagePacket, RequestSyncPacket, SyncTypeFlags, WireError,
 };
 use flate2::write::ZlibEncoder;
 use flate2::Compression;
@@ -341,7 +340,10 @@ fn fragment_reassembler_enforces_security_bounds_and_ttl() {
         original_type: MessageType::Fragment.as_u8(),
         data: vec![0xaa; 10],
     };
-    assert_eq!(reassembler.insert(nested, 1000), Err(WireError::InvalidFragment));
+    assert_eq!(
+        reassembler.insert(nested, 1000),
+        Err(WireError::InvalidFragment)
+    );
 
     // 2. Reject mismatched total or original_type on same fragment_id
     let f0 = FragmentPayload {
@@ -504,7 +506,10 @@ fn outer_packet_rejects_bad_version_route_and_trailing_garbage() {
     assert!(decode(&corrupted).is_err());
 
     // FrameLengthCheck handles incomplete & invalid prefixes
-    assert_eq!(expected_frame_length(&[1, 2, 3]), FrameLengthCheck::Incomplete);
+    assert_eq!(
+        expected_frame_length(&[1, 2, 3]),
+        FrameLengthCheck::Incomplete
+    );
     assert_eq!(expected_frame_length(&[99; 30]), FrameLengthCheck::Invalid);
 
     // PKCS#7 pad no-ops when >255 needed

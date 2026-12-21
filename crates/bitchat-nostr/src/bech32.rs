@@ -11,7 +11,9 @@ pub fn encode(hrp: &str, data: &[u8]) -> Result<String, NostrError> {
     let mut hrp_lower = Vec::with_capacity(hrp.len());
     for &b in hrp.as_bytes() {
         if !(33..=126).contains(&b) {
-            return Err(NostrError::InvalidBech32("HRP contains invalid ASCII character"));
+            return Err(NostrError::InvalidBech32(
+                "HRP contains invalid ASCII character",
+            ));
         }
         hrp_lower.push(b.to_ascii_lowercase());
     }
@@ -45,7 +47,9 @@ pub fn decode(input: &str) -> Result<(String, Vec<u8>), NostrError> {
     let mut has_upper = false;
     for &b in bytes {
         if !(33..=126).contains(&b) {
-            return Err(NostrError::InvalidBech32("character outside printable ASCII"));
+            return Err(NostrError::InvalidBech32(
+                "character outside printable ASCII",
+            ));
         }
         if b.is_ascii_lowercase() {
             has_lower = true;
@@ -68,7 +72,10 @@ pub fn decode(input: &str) -> Result<(String, Vec<u8>), NostrError> {
         return Err(NostrError::InvalidBech32("data part shorter than checksum"));
     }
 
-    let hrp_lower: Vec<u8> = bytes[..sep].iter().map(|b| b.to_ascii_lowercase()).collect();
+    let hrp_lower: Vec<u8> = bytes[..sep]
+        .iter()
+        .map(|b| b.to_ascii_lowercase())
+        .collect();
     let mut values = Vec::with_capacity(data_part.len());
     for &b in data_part {
         let lc = b.to_ascii_lowercase();
@@ -100,9 +107,7 @@ pub fn decode_npub(npub: &str) -> Result<[u8; 32], NostrError> {
     if hrp != "npub" || bytes.len() != 32 {
         return Err(NostrError::InvalidPublicKey);
     }
-    bytes
-        .try_into()
-        .map_err(|_| NostrError::InvalidPublicKey)
+    bytes.try_into().map_err(|_| NostrError::InvalidPublicKey)
 }
 
 pub fn encode_nsec(privkey_32: &[u8]) -> Result<String, NostrError> {
@@ -117,9 +122,7 @@ pub fn decode_nsec(nsec: &str) -> Result<[u8; 32], NostrError> {
     if hrp != "nsec" || bytes.len() != 32 {
         return Err(NostrError::InvalidPrivateKey);
     }
-    bytes
-        .try_into()
-        .map_err(|_| NostrError::InvalidPrivateKey)
+    bytes.try_into().map_err(|_| NostrError::InvalidPrivateKey)
 }
 
 fn decode_char(b: u8) -> Option<u8> {
@@ -129,7 +132,7 @@ fn decode_char(b: u8) -> Option<u8> {
 fn convert_bits_8_to_5(data: &[u8]) -> Vec<u8> {
     let mut acc: u32 = 0;
     let mut bits: u32 = 0;
-    let mut out = Vec::with_capacity((data.len() * 8 + 4) / 5);
+    let mut out = Vec::with_capacity((data.len() * 8).div_ceil(5));
     for &b in data {
         acc = (acc << 8) | (b as u32);
         bits += 8;
@@ -163,7 +166,9 @@ fn convert_bits_5_to_8_strict(data: &[u8]) -> Result<Vec<u8>, NostrError> {
     // - At most 4 leftover zero bits (bits >= 5 implies a superfluous whole 5-bit symbol!)
     // - Leftover bits must all be zero.
     if bits >= 5 {
-        return Err(NostrError::InvalidBech32("residual whole 5-bit padding symbol"));
+        return Err(NostrError::InvalidBech32(
+            "residual whole 5-bit padding symbol",
+        ));
     }
     let mask = (1u32 << bits) - 1;
     if (acc & mask) != 0 {

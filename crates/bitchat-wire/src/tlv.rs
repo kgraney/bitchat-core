@@ -59,9 +59,8 @@ impl<'a> TlvReader<'a> {
                 l
             }
             TlvLengthWidth::TwoBytes => {
-                let l =
-                    u16::from_be_bytes([self.data[self.offset + 1], self.data[self.offset + 2]])
-                        as usize;
+                let l = u16::from_be_bytes([self.data[self.offset + 1], self.data[self.offset + 2]])
+                    as usize;
                 self.offset += 3;
                 l
             }
@@ -110,7 +109,8 @@ impl TlvWriter {
                     return false;
                 }
                 self.out.push(tag);
-                self.out.extend_from_slice(&(value.len() as u16).to_be_bytes());
+                self.out
+                    .extend_from_slice(&(value.len() as u16).to_be_bytes());
             }
         }
         self.out.extend_from_slice(value);

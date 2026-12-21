@@ -254,6 +254,8 @@ fn read_len1_str_optional(data: &[u8], cursor: &mut usize) -> Result<Option<Stri
     *cursor += len;
     let s = std::str::from_utf8(slice)
         .map(str::to_string)
-        .map_err(|_| WireError::InvalidPayload("invalid UTF-8 in optional ChatMessagePayload field"))?;
+        .map_err(|_| {
+            WireError::InvalidPayload("invalid UTF-8 in optional ChatMessagePayload field")
+        })?;
     Ok(Some(s))
 }

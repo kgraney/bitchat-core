@@ -37,13 +37,16 @@ pub fn conversation_key(
     Ok(out)
 }
 
+/// NIP-44 v2 expanded per-message keys: `(chacha_key, chacha_nonce, hmac_key)`.
+pub type MessageKeys = ([u8; 32], [u8; 12], [u8; 32]);
+
 /// Expand `(conversation_key, nonce32)` into `(chacha_key[32], chacha_nonce[12], hmac_key[32])`.
 pub fn message_keys(
     conversation_key: &[u8; 32],
     nonce: &[u8; 32],
-) -> Result<([u8; 32], [u8; 12], [u8; 32]), NostrError> {
-    let hkdf = Hkdf::<Sha256>::from_prk(conversation_key)
-        .map_err(|_| NostrError::CryptographicFailure)?;
+) -> Result<MessageKeys, NostrError> {
+    let hkdf =
+        Hkdf::<Sha256>::from_prk(conversation_key).map_err(|_| NostrError::CryptographicFailure)?;
     let mut okm = [0u8; 76];
     hkdf.expand(nonce, &mut okm)
         .map_err(|_| NostrError::CryptographicFailure)?;
@@ -67,7 +70,11 @@ pub fn calc_padded_length(unpadded_len: usize) -> Result<usize, NostrError> {
         return Ok(32);
     }
     let next_power = 1usize << ((usize::BITS - (unpadded_len - 1).leading_zeros()) as usize);
-    let chunk = if next_power <= 256 { 32 } else { next_power / 8 };
+    let chunk = if next_power <= 256 {
+        32
+    } else {
+        next_power / 8
+    };
     Ok(chunk * (((unpadded_len - 1) / chunk) + 1))
 }
 

@@ -1,0 +1,227 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  lint-and-invariants:
+    name: Format, Clippy & Architectural Invariants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (zero warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Verify architectural invariants
+        run: ./scripts/check-invariants.sh
+
+  test-and-ffi:
+    name: Test & C-ABI FFI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust unit, golden, negative/fuzz, integration & E2E tests
+        run: cargo test --workspace --all-targets
+
+      - name: Run Rust doc tests
+        run: cargo test --workspace --doc
+
+      - name: Verify checked-in Swift & Kotlin UniFFI bindings are up to date
+        run: |
+          ./scripts/generate-bindings.sh
+          git diff --exit-code bindings/
+
+      - name: Run standalone Python C-ABI FFI E2E suite
+        run: |
+          case "$(uname -s)" in
+            Darwin) LIB_EXT="dylib" ;;
+            Linux)  LIB_EXT="so" ;;
+          esac
+          LIB_PATH="$PWD/target/debug/libbitchat_core.${LIB_EXT}"
+          PY_OUT="$PWD/target/uniffi-python"
+          mkdir -p "$PY_OUT"
+          cargo run -p uniffi-bindgen -- generate \
+            --library "$LIB_PATH" \
+            --config "$PWD/crates/bitchat-ffi/uniffi.toml" \
+            --language python \
+            --out-dir "$PY_OUT"
+          cp "$LIB_PATH" "$PY_OUT/"
+          python3 tests/e2e_ffi_python.py
+
+      - name: Build release library & enforce binary size ceiling
+        run: |
+          cargo build --release -p bitchat-ffi
+          case "$(uname -s)" in
+            Darwin)
+              LIB_PATH="$PWD/target/release/libbitchat_core.dylib"
+              BYTES=$(stat -f%z "$LIB_PATH")
+              ;;
+            Linux)
+              LIB_PATH="$PWD/target/release/libbitchat_core.so"
+              BYTES=$(stat -c%s "$LIB_PATH")
+              ;;
+          esac
+          MAX_BYTES=$((5 * 1024 * 1024))
+          HUMAN=$(ls -lh "$LIB_PATH" | awk '{print $5}')
+          echo "Release artifact: $LIB_PATH ($HUMAN / $BYTES bytes)"
+          {
+            echo "### Release Artifact (${{ matrix.os }})"
+            echo "- Binary: \`$(basename "$LIB_PATH")\`"
+            echo "- Size: **${HUMAN}** (${BYTES} bytes; budget: 5 MiB)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BYTES" -gt "$MAX_BYTES" ]; then
+            echo "ERROR: release library exceeds 5 MiB budget ($BYTES > $MAX_BYTES)" >&2
+            exit 1
+          fi
+
+  coverage:
+    name: Code Coverage (LLVM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Run instrumented test suite
+        run: |
+          cargo llvm-cov --no-report \
+            --package bitchat-wire \
+            --package bitchat-nostr \
+            --package bitchat-crypto \
+            --package bitchat-protocol \
+            --all-targets
+
+      - name: Generate LCOV, HTML, and enforce >= 85% line coverage
+        run: |
+          cargo llvm-cov report --lcov --output-path lcov.info
+          cargo llvm-cov report --html --output-dir coverage-html
+          {
+            echo "### Code Coverage (Core Crates)"
+            echo '```'
+            cargo llvm-cov report --summary-only --fail-under-lines 85 | tee /dev/stderr
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage artifacts (LCOV + HTML)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            lcov.info
+            coverage-html/
+          retention-days: 14
+
+      - name: Upload LCOV to Codecov (optional)
+        uses: codecov/codecov-action@v5
+        with:
+          files: lcov.info
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  verify-swift-bindings:
+    name: Swift 6 Strict Concurrency & FFI E2E (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build bitchat-ffi cdylib
+        run: cargo build -p bitchat-ffi
+
+      - name: Compile BitChatCore.swift (-strict-concurrency=complete) & run Swift FFI E2E
+        run: |
+          swiftc \
+            -parse-as-library \
+            -strict-concurrency=complete \
+            -I "$PWD/bindings/swift/Headers" \
+            -L "$PWD/target/debug" \
+            -lbitchat_core \
+            -Xlinker -rpath -Xlinker "$PWD/target/debug" \
+            bindings/swift/Sources/BitChatCore/BitChatCore.swift \
+            tests/e2e_ffi_swift.swift \
+            -o target/e2e_ffi_swift
+          ./target/e2e_ffi_swift
+
+  verify-kotlin-bindings:
+    name: Kotlin JVM Compile & FFI E2E (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build bitchat-ffi cdylib
+        run: cargo build -p bitchat-ffi
+
+      - name: Ensure Kotlin compiler and JNA are available
+        run: |
+          mkdir -p target/kotlin-tools
+          curl -fsSL --retry 3 \
+            "https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar" \
+            -o target/kotlin-tools/jna-5.14.0.jar
+          if ! command -v kotlinc >/dev/null 2>&1; then
+            curl -fsSL --retry 3 \
+              "https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip" \
+              -o target/kotlin-tools/kotlin-compiler.zip
+            unzip -q target/kotlin-tools/kotlin-compiler.zip -d target/kotlin-tools
+            echo "$PWD/target/kotlin-tools/kotlinc/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Compile bitchat_core.kt & run Kotlin/JVM FFI E2E
+        run: |
+          kotlinc \
+            -include-runtime \
+            -cp target/kotlin-tools/jna-5.14.0.jar \
+            bindings/android/src/main/kotlin/com/bitchat/core/bitchat_core.kt \
+            tests/e2e_ffi_kotlin.kt \
+            -d target/kotlin-tools/e2e_ffi_kotlin.jar
+          java \
+            -Djna.library.path="$PWD/target/debug" \
+            -cp "target/kotlin-tools/e2e_ffi_kotlin.jar:target/kotlin-tools/jna-5.14.0.jar" \
+            com.bitchat.core.E2eFfiKotlinKt

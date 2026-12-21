@@ -34,7 +34,12 @@ pub fn encrypt_legacy_v2(
 ) -> Result<String, NostrError> {
     let mut nonce24 = [0u8; 24];
     random_bytes(&mut nonce24)?;
-    encrypt_legacy_v2_with_nonce(plaintext, sender_private_key, recipient_xonly_pubkey, &nonce24)
+    encrypt_legacy_v2_with_nonce(
+        plaintext,
+        sender_private_key,
+        recipient_xonly_pubkey,
+        &nonce24,
+    )
 }
 
 /// Deterministic encryption helper with explicit 24-byte nonce (for tests).
@@ -44,7 +49,8 @@ pub fn encrypt_legacy_v2_with_nonce(
     recipient_xonly_pubkey: &[u8],
     nonce24: &[u8; 24],
 ) -> Result<String, NostrError> {
-    let mut shared = ecdh_compressed_with_parity(sender_private_key, recipient_xonly_pubkey, false)?;
+    let mut shared =
+        ecdh_compressed_with_parity(sender_private_key, recipient_xonly_pubkey, false)?;
     let mut key = derive_legacy_v2_key(&shared)?;
     shared.zeroize();
 

@@ -27,8 +27,7 @@ struct NoiseVectorMessage {
 }
 
 fn load_noise_vectors() -> Vec<NoiseTestVector> {
-    let path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/noise-test-vectors.json");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/noise-test-vectors.json");
     let raw = fs::read_to_string(&path).expect("read noise-test-vectors.json");
     serde_json::from_str(&raw).expect("parse noise-test-vectors.json")
 }
@@ -43,10 +42,14 @@ fn official_noise_xx_test_vectors_match_byte_for_byte() {
 
         let init_prologue = hex::decode(&vec.init_prologue).unwrap();
         let resp_prologue = hex::decode(&vec.resp_prologue).unwrap();
-        let init_static = X25519Keypair::from_private_key(&hex::decode(&vec.init_static).unwrap()).unwrap();
-        let init_eph = X25519Keypair::from_private_key(&hex::decode(&vec.init_ephemeral).unwrap()).unwrap();
-        let resp_static = X25519Keypair::from_private_key(&hex::decode(&vec.resp_static).unwrap()).unwrap();
-        let resp_eph = X25519Keypair::from_private_key(&hex::decode(&vec.resp_ephemeral).unwrap()).unwrap();
+        let init_static =
+            X25519Keypair::from_private_key(&hex::decode(&vec.init_static).unwrap()).unwrap();
+        let init_eph =
+            X25519Keypair::from_private_key(&hex::decode(&vec.init_ephemeral).unwrap()).unwrap();
+        let resp_static =
+            X25519Keypair::from_private_key(&hex::decode(&vec.resp_static).unwrap()).unwrap();
+        let resp_eph =
+            X25519Keypair::from_private_key(&hex::decode(&vec.resp_ephemeral).unwrap()).unwrap();
 
         let mut initiator = NoiseHandshakeState::new_with_fixed_ephemeral(
             NoisePattern::XX,
@@ -104,12 +107,18 @@ fn official_noise_xx_test_vectors_match_byte_for_byte() {
 
             // Message 3 is responder -> initiator (index 3 is odd), message 4 initiator -> responder, etc.
             if m_idx % 2 == 1 {
-                let ct = resp_pair.send_cipher.encrypt_with_ad(&[], &payload).unwrap();
+                let ct = resp_pair
+                    .send_cipher
+                    .encrypt_with_ad(&[], &payload)
+                    .unwrap();
                 assert_eq!(ct, expected_ct, "vector {idx} transport msg {m_idx} write");
                 let pt = init_pair.receive_cipher.decrypt_with_ad(&[], &ct).unwrap();
                 assert_eq!(pt, payload, "vector {idx} transport msg {m_idx} read");
             } else {
-                let ct = init_pair.send_cipher.encrypt_with_ad(&[], &payload).unwrap();
+                let ct = init_pair
+                    .send_cipher
+                    .encrypt_with_ad(&[], &payload)
+                    .unwrap();
                 assert_eq!(ct, expected_ct, "vector {idx} transport msg {m_idx} write");
                 let pt = resp_pair.receive_cipher.decrypt_with_ad(&[], &ct).unwrap();
                 assert_eq!(pt, payload, "vector {idx} transport msg {m_idx} read");
@@ -145,12 +154,21 @@ fn noise_ik_nk_x_patterns_and_rekey_work_end_to_end() {
     let m2 = resp_ik.write_message(b"ack ik").unwrap();
     assert_eq!(init_ik.read_message(&m2).unwrap(), b"ack ik");
     assert_eq!(init_ik.handshake_hash(), resp_ik.handshake_hash());
-    assert_eq!(resp_ik.remote_static_public_key(), Some(*alice.public_key_bytes()));
+    assert_eq!(
+        resp_ik.remote_static_public_key(),
+        Some(*alice.public_key_bytes())
+    );
 
     let mut ti = init_ik.into_transport(true).unwrap();
     let mut tr = resp_ik.into_transport(true).unwrap();
-    let ct = ti.send_cipher.encrypt_with_ad(&[], b"ik transport").unwrap();
-    assert_eq!(tr.receive_cipher.decrypt_with_ad(&[], &ct).unwrap(), b"ik transport");
+    let ct = ti
+        .send_cipher
+        .encrypt_with_ad(&[], b"ik transport")
+        .unwrap();
+    assert_eq!(
+        tr.receive_cipher.decrypt_with_ad(&[], &ct).unwrap(),
+        b"ik transport"
+    );
 
     // 2. Noise_NK
     let mut init_nk = NoiseHandshakeState::new(
@@ -176,7 +194,13 @@ fn noise_ik_nk_x_patterns_and_rekey_work_end_to_end() {
     assert_eq!(init_nk.handshake_hash(), resp_nk.handshake_hash());
 
     // 3. One-way Noise_X
-    let sealed = seal_one_way_x(&alice, bob.public_key_bytes(), b"courier-v1", b"drop payload").unwrap();
+    let sealed = seal_one_way_x(
+        &alice,
+        bob.public_key_bytes(),
+        b"courier-v1",
+        b"drop payload",
+    )
+    .unwrap();
     let (opened, sender_pub) = open_one_way_x(&bob, b"courier-v1", &sealed).unwrap();
     assert_eq!(opened, b"drop payload");
     assert_eq!(sender_pub, *alice.public_key_bytes());
@@ -189,7 +213,10 @@ fn noise_ik_nk_x_patterns_and_rekey_work_end_to_end() {
     c_send.rekey().unwrap();
     c_recv.rekey().unwrap();
     let rekeyed_ct = c_send.encrypt_with_ad(&[], b"after rekey").unwrap();
-    assert_eq!(c_recv.decrypt_with_ad(&[], &rekeyed_ct).unwrap(), b"after rekey");
+    assert_eq!(
+        c_recv.decrypt_with_ad(&[], &rekeyed_ct).unwrap(),
+        b"after rekey"
+    );
     // Un-rekeyed cipher fails to decrypt
     let mut c_old = NoiseCipherState::with_key([0x77; 32], true);
     assert!(c_old.decrypt_with_ad(&[], &rekeyed_ct).is_err());
@@ -201,11 +228,35 @@ fn verification_qr_freshness_fixed_vectors_match_spec() {
     let now = 1_700_000_000i64;
     assert_eq!(DEFAULT_QR_MAX_SKEW_SECS, 300);
 
-    assert!(is_qr_timestamp_fresh(1_699_999_700, now, DEFAULT_QR_MAX_SKEW_SECS));
-    assert!(is_qr_timestamp_fresh(1_700_000_300, now, DEFAULT_QR_MAX_SKEW_SECS));
-    assert!(!is_qr_timestamp_fresh(1_699_999_699, now, DEFAULT_QR_MAX_SKEW_SECS));
-    assert!(!is_qr_timestamp_fresh(1_700_000_301, now, DEFAULT_QR_MAX_SKEW_SECS));
-    assert!(!is_qr_timestamp_fresh(i64::MIN, now, DEFAULT_QR_MAX_SKEW_SECS));
-    assert!(!is_qr_timestamp_fresh(i64::MAX, now, DEFAULT_QR_MAX_SKEW_SECS));
+    assert!(is_qr_timestamp_fresh(
+        1_699_999_700,
+        now,
+        DEFAULT_QR_MAX_SKEW_SECS
+    ));
+    assert!(is_qr_timestamp_fresh(
+        1_700_000_300,
+        now,
+        DEFAULT_QR_MAX_SKEW_SECS
+    ));
+    assert!(!is_qr_timestamp_fresh(
+        1_699_999_699,
+        now,
+        DEFAULT_QR_MAX_SKEW_SECS
+    ));
+    assert!(!is_qr_timestamp_fresh(
+        1_700_000_301,
+        now,
+        DEFAULT_QR_MAX_SKEW_SECS
+    ));
+    assert!(!is_qr_timestamp_fresh(
+        i64::MIN,
+        now,
+        DEFAULT_QR_MAX_SKEW_SECS
+    ));
+    assert!(!is_qr_timestamp_fresh(
+        i64::MAX,
+        now,
+        DEFAULT_QR_MAX_SKEW_SECS
+    ));
     assert!(!is_qr_timestamp_fresh(now, now, -1));
 }

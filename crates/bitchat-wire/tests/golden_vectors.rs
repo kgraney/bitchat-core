@@ -222,8 +222,8 @@ struct FragmentationSection {
 }
 
 fn load_vectors() -> Vectors {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../spec/wire-format-test-vectors.json");
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/wire-format-test-vectors.json");
     let raw = fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
     serde_json::from_str(&raw).expect("valid golden vectors JSON")
@@ -246,7 +246,10 @@ fn ios_golden_signing_key_and_peer_id_match() {
     );
 
     let pk = decode_hex(&vectors.peer_id.public_key_hex);
-    assert_eq!(public_key_fingerprint_hex(&pk), vectors.peer_id.fingerprint_hex);
+    assert_eq!(
+        public_key_fingerprint_hex(&pk),
+        vectors.peer_id.fingerprint_hex
+    );
     assert_eq!(short_peer_id_hex(&pk), vectors.peer_id.short_peer_id);
     assert_eq!(
         short_peer_id_bytes(&pk).as_slice(),
@@ -284,8 +287,18 @@ fn ios_golden_binary_protocol_frames_match_byte_for_byte() {
             wire_payload: None,
         };
 
-        assert_eq!(encode(&packet, false).unwrap(), expected_unpadded, "{}", entry.name);
-        assert_eq!(encode(&packet, true).unwrap(), expected_padded, "{}", entry.name);
+        assert_eq!(
+            encode(&packet, false).unwrap(),
+            expected_unpadded,
+            "{}",
+            entry.name
+        );
+        assert_eq!(
+            encode(&packet, true).unwrap(),
+            expected_padded,
+            "{}",
+            entry.name
+        );
         assert_eq!(
             expected_frame_length(&expected_unpadded),
             FrameLengthCheck::Length(expected_unpadded.len()),
@@ -353,7 +366,10 @@ fn ios_golden_padding_and_wire_payload_interop_with_real_ed25519_verification() 
         assert_eq!(decoded.payload, case.payload_utf8.as_bytes());
         assert_eq!(decoded.signature.as_deref(), Some(expected_sig.as_slice()));
         assert_eq!(
-            matches!(decoded.wire_payload, Some(WirePayloadEncoding::Compressed(_))),
+            matches!(
+                decoded.wire_payload,
+                Some(WirePayloadEncoding::Compressed(_))
+            ),
             case.is_compressed_on_wire
         );
 
@@ -370,7 +386,12 @@ fn ios_golden_padding_and_wire_payload_interop_with_real_ed25519_verification() 
         // Relay mutation preserves exact compressed/uncompressed wire bytes.
         decoded.ttl = case.relay_ttl;
         decoded.is_rsr = case.relay_is_rsr;
-        assert_eq!(encode(&decoded, false).unwrap(), expected_relayed, "{}", case.name);
+        assert_eq!(
+            encode(&decoded, false).unwrap(),
+            expected_relayed,
+            "{}",
+            case.name
+        );
     }
 }
 
@@ -384,7 +405,12 @@ fn ios_golden_slice2_codecs_match_byte_for_byte() {
         let expected = decode_hex(&case.encoded_hex);
         assert_eq!(caps.encode(), expected, "{}", case.name);
         assert_eq!(PeerCapabilities::decode(&expected), caps, "{}", case.name);
-        assert_eq!(PeerCapabilities::decode_canonical(&expected), Some(caps), "{}", case.name);
+        assert_eq!(
+            PeerCapabilities::decode_canonical(&expected),
+            Some(caps),
+            "{}",
+            case.name
+        );
     }
 
     // AnnouncementPacket
@@ -402,17 +428,29 @@ fn ios_golden_slice2_codecs_match_byte_for_byte() {
         };
         let expected = decode_hex(&case.encoded_hex);
         assert_eq!(ann.encode().unwrap(), expected, "{}", case.name);
-        assert_eq!(AnnouncementPacket::decode(&expected).unwrap(), ann, "{}", case.name);
+        assert_eq!(
+            AnnouncementPacket::decode(&expected).unwrap(),
+            ann,
+            "{}",
+            case.name
+        );
     }
 
     // AuthenticatedPeerStatePacket
     let aps = AuthenticatedPeerStatePacket {
-        capabilities: PeerCapabilities(vectors.authenticated_peer_state_packet.capabilities_raw_value),
+        capabilities: PeerCapabilities(
+            vectors
+                .authenticated_peer_state_packet
+                .capabilities_raw_value,
+        ),
         signing_public_key: decode_hex(&vectors.authenticated_peer_state_packet.signing_public_key),
     };
     let aps_expected = decode_hex(&vectors.authenticated_peer_state_packet.encoded_hex);
     assert_eq!(aps.encode().unwrap(), aps_expected);
-    assert_eq!(AuthenticatedPeerStatePacket::decode(&aps_expected).unwrap(), aps);
+    assert_eq!(
+        AuthenticatedPeerStatePacket::decode(&aps_expected).unwrap(),
+        aps
+    );
 
     // PrivateMessagePacket
     let pm = PrivateMessagePacket {
@@ -431,10 +469,17 @@ fn ios_golden_slice2_codecs_match_byte_for_byte() {
         };
         let expected = decode_hex(&case.encoded_hex);
         assert_eq!(np.encode(), expected, "{}", case.name);
-        assert_eq!(NoisePayload::decode(&expected).unwrap(), np, "{}", case.name);
+        assert_eq!(
+            NoisePayload::decode(&expected).unwrap(),
+            np,
+            "{}",
+            case.name
+        );
     }
-    let legacy = NoisePayload::decode(&decode_hex(&vectors.noise_payload.legacy_private_file_alias_hex))
-        .expect("legacy 0x09 alias decodes");
+    let legacy = NoisePayload::decode(&decode_hex(
+        &vectors.noise_payload.legacy_private_file_alias_hex,
+    ))
+    .expect("legacy 0x09 alias decodes");
     assert_eq!(legacy.payload_type, NoisePayloadType::PrivateFile);
     assert_eq!(legacy.data, decode_hex("deadbeef"));
     assert_eq!(legacy.encode(), decode_hex("20deadbeef"));
@@ -502,7 +547,10 @@ fn android_rewrite_wire_contract_all_vectors_match() {
         minimal_bytes,
         decode_hex("00010203040506070802696403626f6200026869")
     );
-    assert_eq!(ChatMessagePayload::decode(&minimal_bytes).unwrap(), minimal_chat);
+    assert_eq!(
+        ChatMessagePayload::decode(&minimal_bytes).unwrap(),
+        minimal_chat
+    );
 
     // 2. Optional fields + UTF-8 byte lengths
     let full_chat = ChatMessagePayload {
@@ -636,19 +684,24 @@ fn android_payload_limits_contract_vectors_match() {
     let file_transfer_131073 = decode_hex(&format!(
         "02220701020304050607080400000093101112131415161700020001edc13101000000c2a0f54fed630ca0{zeros_127}6e"
     ));
-    let file_transfer_ratio_2065 = decode_hex(
-        "022207010203040506070804000000061011121314151617000008110300",
-    );
+    let file_transfer_ratio_2065 =
+        decode_hex("022207010203040506070804000000061011121314151617000008110300");
 
     assert_eq!(decode(&announce_4096).unwrap().payload, vec![0u8; 4096]);
     assert!(matches!(
         decode(&announce_4097),
-        Err(WireError::PayloadTooLarge { actual: 4097, limit: 4096 })
+        Err(WireError::PayloadTooLarge {
+            actual: 4097,
+            limit: 4096
+        })
     ));
     assert_eq!(decode(&message_131072).unwrap().payload, vec![0u8; 131_072]);
     assert!(matches!(
         decode(&message_131073),
-        Err(WireError::PayloadTooLarge { actual: 131_073, limit: 131_072 })
+        Err(WireError::PayloadTooLarge {
+            actual: 131_073,
+            limit: 131_072
+        })
     ));
     assert!(matches!(
         decode(&file_transfer_131073),
@@ -662,7 +715,10 @@ fn android_payload_limits_contract_vectors_match() {
     );
     assert!(matches!(
         decode_with_limits(&file_transfer_ratio_2065, &DecodeLimits::android_compat()),
-        Err(WireError::DecompressionRatioExceeded { max_ratio: 1032, .. })
+        Err(WireError::DecompressionRatioExceeded {
+            max_ratio: 1032,
+            ..
+        })
     ));
     assert_eq!(max_payload_bytes(MessageType::AnnounceV2.as_u8()), 4096);
     assert!(max_frame_bytes(MessageType::FileTransfer.as_u8()) > 1_180_000);

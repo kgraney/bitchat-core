@@ -117,7 +117,10 @@ fn e2e_announce_discovery_relay_and_signature_verification() {
     assert!(bob.verify_packet(&bob_pkt, &bob_ann.signing_public_key));
 
     // Packet ID is identical at Alice, Relay, and Bob despite TTL/isRSR/padding changes.
-    assert_eq!(compute_packet_id(&announce_pkt), compute_packet_id(&bob_pkt));
+    assert_eq!(
+        compute_packet_id(&announce_pkt),
+        compute_packet_id(&bob_pkt)
+    );
 }
 
 #[test]
@@ -201,7 +204,11 @@ fn e2e_fragmented_private_file_transfer_over_reordered_duplicating_ble_link() {
     };
     assert!(matches!(
         bob.reassembler.insert(stalled, 1_000).unwrap(),
-        ReassemblyStatus::InProgress { received: 1, total: 4, .. }
+        ReassemblyStatus::InProgress {
+            received: 1,
+            total: 4,
+            ..
+        }
     ));
 
     // Deliver all BLE frames to Bob; advance clock past stalled stream TTL (30s) during transfer.
@@ -236,7 +243,10 @@ fn e2e_fragmented_private_file_transfer_over_reordered_duplicating_ble_link() {
 
     // Decode the reassembled outer frame, verify Alice's signature, and unwrap FilePacket!
     let recovered_outer = decode(&reassembled_bytes.expect("reassembly completed")).unwrap();
-    assert!(bob.verify_packet(&recovered_outer, alice.signing_key.verifying_key().as_bytes()));
+    assert!(bob.verify_packet(
+        &recovered_outer,
+        alice.signing_key.verifying_key().as_bytes()
+    ));
     let recovered_noise = NoisePayload::decode(&recovered_outer.payload).unwrap();
     assert_eq!(recovered_noise.payload_type, NoisePayloadType::PrivateFile);
     let recovered_file = FilePacket::decode(&recovered_noise.data).unwrap();
@@ -360,7 +370,8 @@ fn e2e_private_dm_receipt_and_authenticated_peer_state_flow() {
 
     // 1. AuthenticatedPeerState inside NoisePayload
     let aps = AuthenticatedPeerStatePacket {
-        capabilities: PeerCapabilities::PRIVATE_MEDIA.union(PeerCapabilities::PRIVATE_MEDIA_RECEIPTS),
+        capabilities: PeerCapabilities::PRIVATE_MEDIA
+            .union(PeerCapabilities::PRIVATE_MEDIA_RECEIPTS),
         signing_public_key: alice.signing_key.verifying_key().to_bytes().to_vec(),
     };
     let aps_wire = NoisePayload {
@@ -419,6 +430,10 @@ fn e2e_private_dm_receipt_and_authenticated_peer_state_flow() {
         true,
     )
     .unwrap();
-    let decoded_frame = bitchat_wire::decode_with_limits(&frame, &DecodeLimits::canonical()).unwrap();
-    assert_eq!(decoded_frame.packet_type, MessageType::NoiseEncrypted.as_u8());
+    let decoded_frame =
+        bitchat_wire::decode_with_limits(&frame, &DecodeLimits::canonical()).unwrap();
+    assert_eq!(
+        decoded_frame.packet_type,
+        MessageType::NoiseEncrypted.as_u8()
+    );
 }

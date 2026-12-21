@@ -14,7 +14,7 @@ pub fn calculate_difficulty(event_id_hex: &str) -> u32 {
         if nibble == 0 {
             bits += 4;
         } else {
-            bits += (nibble.leading_zeros() - 4) as u32;
+            bits += nibble.leading_zeros() - 4;
             break;
         }
     }
@@ -79,7 +79,7 @@ pub fn mine_event(
     let mut candidate = event.clone();
     candidate
         .tags
-        .retain(|t| !(t.first().is_some_and(|k| k == "nonce")));
+        .retain(|t| t.first().is_none_or(|k| k != "nonce"));
     let target_str = target_difficulty.to_string();
     candidate
         .tags

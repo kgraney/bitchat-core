@@ -3,11 +3,11 @@ use std::path::PathBuf;
 
 use bitchat_nostr::{
     bech32_decode, bech32_encode, decode_embedded_bitchat, decode_npub, decode_nsec,
-    default_dm_relays, derive_xonly_public_key_hex, encode_npub, encode_nsec, geohash_decode_bounds,
-    geohash_decode_center, geohash_encode, geohash_neighbors, is_valid_geohash,
-    nip44_calc_padded_length, nip44_conversation_key, nip44_decrypt, nip44_encrypt_with_nonce,
-    normalize_relay_url, pow_calculate_difficulty, pow_mine_event, pow_validate_difficulty,
-    decrypt_private_message, EnvelopeFormat, EventKind, NostrEvent,
+    decrypt_private_message, default_dm_relays, derive_xonly_public_key_hex, encode_npub,
+    encode_nsec, geohash_decode_bounds, geohash_decode_center, geohash_encode, geohash_neighbors,
+    is_valid_geohash, nip44_calc_padded_length, nip44_conversation_key, nip44_decrypt,
+    nip44_encrypt_with_nonce, normalize_relay_url, pow_calculate_difficulty, pow_mine_event,
+    pow_validate_difficulty, EnvelopeFormat, EventKind, NostrEvent,
 };
 use bitchat_wire::{NoisePayload, NoisePayloadType, PrivateMessagePacket};
 use serde::Deserialize;
@@ -31,9 +31,12 @@ struct AndroidFixtureMeta {
 
 #[test]
 fn decrypts_frozen_released_ios_733098bb_private_envelope() {
-    let event_json = fs::read_to_string(fixture_path("LegacyPrivateEnvelope733098bb.json")).unwrap();
-    let key_json =
-        fs::read_to_string(fixture_path("LegacyPrivateEnvelope733098bbRecipientKey.json")).unwrap();
+    let event_json =
+        fs::read_to_string(fixture_path("LegacyPrivateEnvelope733098bb.json")).unwrap();
+    let key_json = fs::read_to_string(fixture_path(
+        "LegacyPrivateEnvelope733098bbRecipientKey.json",
+    ))
+    .unwrap();
     let key: IosRecipientKey = serde_json::from_str(&key_json).unwrap();
 
     let gift_wrap = NostrEvent::from_json(&event_json).unwrap();
@@ -63,9 +66,10 @@ fn decrypts_frozen_released_ios_733098bb_private_envelope() {
 fn decrypts_frozen_released_android_b7f0b33d_private_envelope() {
     let event_json =
         fs::read_to_string(fixture_path("AndroidLegacyPrivateEnvelopeB7f0b33d.json")).unwrap();
-    let meta_json =
-        fs::read_to_string(fixture_path("AndroidLegacyPrivateEnvelopeB7f0b33dMetadata.json"))
-            .unwrap();
+    let meta_json = fs::read_to_string(fixture_path(
+        "AndroidLegacyPrivateEnvelopeB7f0b33dMetadata.json",
+    ))
+    .unwrap();
     let meta: AndroidFixtureMeta = serde_json::from_str(&meta_json).unwrap();
 
     let gift_wrap = NostrEvent::from_json(&event_json).unwrap();
@@ -82,10 +86,10 @@ fn decrypts_frozen_released_android_b7f0b33d_private_envelope() {
 #[test]
 fn nip44_v2_official_spec_vectors_match_byte_for_byte() {
     // Official NIP-44 v2 test vectors from nostr-protocol/nips nip44.vectors.json
-    let sec1 = hex::decode("0000000000000000000000000000000000000000000000000000000000000001")
-        .unwrap();
-    let sec2 = hex::decode("0000000000000000000000000000000000000000000000000000000000000002")
-        .unwrap();
+    let sec1 =
+        hex::decode("0000000000000000000000000000000000000000000000000000000000000001").unwrap();
+    let sec2 =
+        hex::decode("0000000000000000000000000000000000000000000000000000000000000002").unwrap();
     let pub1 = hex::decode(derive_xonly_public_key_hex(&hex::encode(&sec1)).unwrap()).unwrap();
     let pub2 = hex::decode(derive_xonly_public_key_hex(&hex::encode(&sec2)).unwrap()).unwrap();
 
@@ -140,7 +144,12 @@ fn nip44_v2_official_spec_vectors_match_byte_for_byte() {
     assert_eq!(nip44_decrypt(expected_official, &conv2).unwrap(), "a");
 
     // Cross-check decrypt/encrypt roundtrip on large & multi-byte UTF-8 plaintexts
-    for msg in ["a", "hello 🌍 from bitchat!", &"x".repeat(513), &"z".repeat(4096)] {
+    for msg in [
+        "a",
+        "hello 🌍 from bitchat!",
+        &"x".repeat(513),
+        &"z".repeat(4096),
+    ] {
         let ct = nip44_encrypt_with_nonce(msg, &conv1, &nonce).unwrap();
         assert_eq!(nip44_decrypt(&ct, &conv2).unwrap(), msg);
     }
@@ -202,7 +211,13 @@ fn nip13_pow_difficulty_validation_and_mining() {
     assert_eq!(pow_calculate_difficulty("800000000000"), 0);
 
     let pk = derive_xonly_public_key_hex(&"01".repeat(32)).unwrap();
-    let base = NostrEvent::new(&pk, 1_764_460_800, EventKind::TextNote.as_u32(), vec![], "pow test");
+    let base = NostrEvent::new(
+        &pk,
+        1_764_460_800,
+        EventKind::TextNote.as_u32(),
+        vec![],
+        "pow test",
+    );
 
     // Without nonce tag, fails validation for difficulty >= 1 even if id starts with zeros
     let mut fake = base.clone();
@@ -282,6 +297,12 @@ fn geohash_and_relay_url_normalization_match_ios_and_android() {
     assert_eq!(normalize_relay_url("wss://127.0.0.1", None), None);
     assert_eq!(normalize_relay_url("wss://192.168.1.1", None), None);
     assert_eq!(normalize_relay_url("wss://10.0.0.5", None), None);
-    assert_eq!(normalize_relay_url("wss://user:pass@relay.damus.io", None), None);
-    assert_eq!(normalize_relay_url("wss://relay.damus.io?foo=bar", None), None);
+    assert_eq!(
+        normalize_relay_url("wss://user:pass@relay.damus.io", None),
+        None
+    );
+    assert_eq!(
+        normalize_relay_url("wss://relay.damus.io?foo=bar", None),
+        None
+    );
 }

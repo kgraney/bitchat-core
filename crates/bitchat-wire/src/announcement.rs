@@ -34,7 +34,9 @@ impl AnnouncementPacket {
             || self.noise_public_key.len() > 255
             || self.signing_public_key.len() > 255
         {
-            return Err(WireError::InvalidPayload("announcement required TLV exceeds 255 bytes"));
+            return Err(WireError::InvalidPayload(
+                "announcement required TLV exceeds 255 bytes",
+            ));
         }
 
         let mut writer = TlvWriter::with_capacity(
@@ -47,7 +49,9 @@ impl AnnouncementPacket {
 
         if let Some(neighbors) = &self.direct_neighbors {
             if !neighbors.is_empty() {
-                let mut buf = Vec::with_capacity(neighbors.len().min(Self::MAX_DIRECT_NEIGHBORS) * SENDER_ID_SIZE);
+                let mut buf = Vec::with_capacity(
+                    neighbors.len().min(Self::MAX_DIRECT_NEIGHBORS) * SENDER_ID_SIZE,
+                );
                 for n in neighbors.iter().take(Self::MAX_DIRECT_NEIGHBORS) {
                     buf.extend_from_slice(n);
                 }
@@ -60,7 +64,9 @@ impl AnnouncementPacket {
         if let Some(caps) = self.capabilities {
             let cap_bytes = caps.encode();
             if !writer.append(announce_tags::CAPABILITIES, &cap_bytes) {
-                return Err(WireError::InvalidPayload("capabilities TLV exceeds 255 bytes"));
+                return Err(WireError::InvalidPayload(
+                    "capabilities TLV exceeds 255 bytes",
+                ));
             }
         }
 
@@ -73,7 +79,9 @@ impl AnnouncementPacket {
 
         for unknown in &self.unknown_tlvs {
             if !writer.append(unknown.tag, &unknown.value) {
-                return Err(WireError::InvalidPayload("unknown announcement TLV exceeds 255 bytes"));
+                return Err(WireError::InvalidPayload(
+                    "unknown announcement TLV exceeds 255 bytes",
+                ));
             }
         }
 

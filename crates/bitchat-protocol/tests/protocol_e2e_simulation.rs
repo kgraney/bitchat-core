@@ -1,7 +1,10 @@
 //! Standalone multi-node protocol E2E simulation (Alice <-> Bob <-> Charlie <-> Dave)
 //! combining `bitchat-wire`, `bitchat-crypto`, and `bitchat-protocol` with zero app dependencies.
 
-use bitchat_crypto::{sign_packet, verify_announcement_binding, verify_packet_signature, Ed25519Keypair, X25519Keypair};
+use bitchat_crypto::{
+    sign_packet, verify_announcement_binding, verify_packet_signature, Ed25519Keypair,
+    X25519Keypair,
+};
 use bitchat_protocol::{
     DropReason, GossipSyncEngine, MeshTopologyGraph, PeerIdBytes, RelayDecision, RelayEngine,
     RsrValidation, SyncConfig,
@@ -167,9 +170,7 @@ fn e2e_four_node_source_routed_delivery_and_failure_fallback() {
     let charlie_rx = decode(&hop1_wire).unwrap();
     let hop2_pkt = match charlie.relay.evaluate_relay(&charlie_rx, 4, t0 + 120, 0.0) {
         RelayDecision::ForwardUnicast {
-            next_hop,
-            packet,
-            ..
+            next_hop, packet, ..
         } => {
             assert_eq!(next_hop, dave.peer_id);
             assert_eq!(packet.ttl, 5);
@@ -185,11 +186,16 @@ fn e2e_four_node_source_routed_delivery_and_failure_fallback() {
         dave.relay.evaluate_relay(&dave_rx, 4, t0 + 130, 0.0),
         RelayDecision::Drop(DropReason::AddressedToSelf)
     );
-    assert!(verify_packet_signature(&dave_rx, alice.signing.public_key_bytes()));
+    assert!(verify_packet_signature(
+        &dave_rx,
+        alice.signing.public_key_bytes()
+    ));
     assert_eq!(dave_rx.payload, b"secret routed payload");
 
     // 5. Route failure cooldown causes Alice to fall back to flooding until cooldown expires
-    alice.graph.record_route_failure(alice.peer_id, dave.peer_id, t0 + 200);
+    alice
+        .graph
+        .record_route_failure(alice.peer_id, dave.peer_id, t0 + 200);
     assert_eq!(
         alice
             .graph

@@ -17,7 +17,11 @@ fn replay_window_handles_reordering_duplicates_eviction_and_forged_high_nonces()
 
     // Pre-encrypt nonces 0..=1050
     let ciphertexts: Vec<Vec<u8>> = (0u32..=1050)
-        .map(|i| sender.encrypt_with_ad(&[], format!("msg-{i}").as_bytes()).unwrap())
+        .map(|i| {
+            sender
+                .encrypt_with_ad(&[], format!("msg-{i}").as_bytes())
+                .unwrap()
+        })
         .collect();
 
     // 1. Out-of-order delivery: 5, 0, 2, 1, 4, 3 all succeed!
@@ -42,17 +46,26 @@ fn replay_window_handles_reordering_duplicates_eviction_and_forged_high_nonces()
         Err(CryptoError::DecryptionFailed)
     );
     // Legitimate nonce 6 still decrypts cleanly (window was NOT poisoned by forged nonce 9999!)
-    assert_eq!(receiver.decrypt_with_ad(&[], &ciphertexts[6]).unwrap(), b"msg-6");
+    assert_eq!(
+        receiver.decrypt_with_ad(&[], &ciphertexts[6]).unwrap(),
+        b"msg-6"
+    );
 
     // 4. Advance window to nonce 1030:
     //    - nonce 6 (<= 1030 - 1024 = 6) is outside window -> ReplayDetected
     //    - nonce 7 (> 6) is inside window and unseen -> accepted!
-    assert_eq!(receiver.decrypt_with_ad(&[], &ciphertexts[1030]).unwrap(), b"msg-1030");
+    assert_eq!(
+        receiver.decrypt_with_ad(&[], &ciphertexts[1030]).unwrap(),
+        b"msg-1030"
+    );
     assert_eq!(
         receiver.decrypt_with_ad(&[], &ciphertexts[6]),
         Err(CryptoError::ReplayDetected)
     );
-    assert_eq!(receiver.decrypt_with_ad(&[], &ciphertexts[7]).unwrap(), b"msg-7");
+    assert_eq!(
+        receiver.decrypt_with_ad(&[], &ciphertexts[7]).unwrap(),
+        b"msg-7"
+    );
     // Replaying nonce 7 fails
     assert_eq!(
         receiver.decrypt_with_ad(&[], &ciphertexts[7]),
@@ -70,20 +83,34 @@ fn peer_id_binding_rejects_impersonation_and_low_order_keys() {
     let bob_id = short_peer_id_bytes(bob_static.public_key_bytes());
 
     // Alice expects Bob's peer ID, but Mallory answers with Mallory's static key!
-    let mut alice_sess = NoiseSession::new_xx(NoiseRole::Initiator, alice_static.clone(), Some(bob_id), 1_000);
-    let mut mallory_sess = NoiseSession::new_xx(NoiseRole::Responder, mallory_static, Some(alice_id), 1_000);
+    let mut alice_sess = NoiseSession::new_xx(
+        NoiseRole::Initiator,
+        alice_static.clone(),
+        Some(bob_id),
+        1_000,
+    );
+    let mut mallory_sess =
+        NoiseSession::new_xx(NoiseRole::Responder, mallory_static, Some(alice_id), 1_000);
 
     let msg1 = alice_sess.start_handshake(1_000).unwrap();
     assert_eq!(msg1.len(), 32);
-    let msg2 = mallory_sess.process_handshake_message(&msg1, 1_001).unwrap().unwrap();
+    let msg2 = mallory_sess
+        .process_handshake_message(&msg1, 1_001)
+        .unwrap()
+        .unwrap();
     assert_eq!(msg2.len(), 96);
 
     // Alice writes msg3 and immediately validates Bob's static key against bob_id -> MUST FAIL!
-    let err = alice_sess.process_handshake_message(&msg2, 1_002).unwrap_err();
+    let err = alice_sess
+        .process_handshake_message(&msg2, 1_002)
+        .unwrap_err();
     assert_eq!(err, CryptoError::PeerIdentityMismatch);
     assert!(!alice_sess.is_established());
     assert_eq!(alice_sess.state(), NoiseSessionState::Handshaking);
-    assert_eq!(alice_sess.encrypt(b"secret", 1_003), Err(CryptoError::NotEstablished));
+    assert_eq!(
+        alice_sess.encrypt(b"secret", 1_003),
+        Err(CryptoError::NotEstablished)
+    );
 
     // Low-order all-zero public key is rejected cleanly
     assert_eq!(
@@ -104,11 +131,20 @@ fn session_limits_private_file_extension_and_timeout_renegotiation() {
     let mut bob = NoiseSession::new_xx(NoiseRole::Responder, bob_static, Some(alice_id), t0);
 
     let m1 = alice.start_handshake(t0).unwrap();
-    let m2 = bob.process_handshake_message(&m1, t0 + 10).unwrap().unwrap();
-    let m3 = alice.process_handshake_message(&m2, t0 + 20).unwrap().unwrap();
+    let m2 = bob
+        .process_handshake_message(&m1, t0 + 10)
+        .unwrap()
+        .unwrap();
+    let m3 = alice
+        .process_handshake_message(&m2, t0 + 20)
+        .unwrap()
+        .unwrap();
     // Noise XX msg 3 = encrypted static (32 + 16 tag) + encrypted empty payload (0 + 16 tag) = 64 bytes
     assert_eq!(m3.len(), 64);
-    assert!(bob.process_handshake_message(&m3, t0 + 30).unwrap().is_none());
+    assert!(bob
+        .process_handshake_message(&m3, t0 + 30)
+        .unwrap()
+        .is_none());
 
     assert!(alice.is_established());
     assert!(bob.is_established());
@@ -119,7 +155,10 @@ fn session_limits_private_file_extension_and_timeout_renegotiation() {
     // 1. Standard non-file message > 65,535 bytes is rejected!
     let mut big_text = vec![NoisePayloadType::PrivateMessage.as_u8()];
     big_text.resize(MAX_MESSAGE_SIZE + 1, b'a');
-    assert_eq!(alice.encrypt(&big_text, t0 + 100), Err(CryptoError::MessageTooLarge));
+    assert_eq!(
+        alice.encrypt(&big_text, t0 + 100),
+        Err(CryptoError::MessageTooLarge)
+    );
 
     // 2. Typed PrivateFile (0x20) payload of 120 KiB succeeds!
     let mut big_file = vec![NoisePayloadType::PrivateFile.as_u8()];
@@ -187,7 +226,10 @@ fn announcement_binding_and_full_mesh_e2e_noise_xx_dm_and_fragmented_file() {
     rx_ann_pkt.is_rsr = true;
     let rx_ann = AnnouncementPacket::decode(&rx_ann_pkt.payload).unwrap();
     assert!(verify_announcement_binding(&rx_ann_pkt, &rx_ann));
-    assert!(verify_packet_signature(&rx_ann_pkt, alice_sign.public_key_bytes()));
+    assert!(verify_packet_signature(
+        &rx_ann_pkt,
+        alice_sign.public_key_bytes()
+    ));
 
     // Spoofed sender_id breaks announcement binding even with valid Ed25519 signature
     let mut spoofed_pkt = rx_ann_pkt.clone();
@@ -272,7 +314,8 @@ fn announcement_binding_and_full_mesh_e2e_noise_xx_dm_and_fragmented_file() {
 
     // 3. Exchange AuthenticatedPeerStatePacket inside Noise channel
     let aps = AuthenticatedPeerStatePacket {
-        capabilities: PeerCapabilities::PRIVATE_MEDIA.union(PeerCapabilities::PRIVATE_MEDIA_RECEIPTS),
+        capabilities: PeerCapabilities::PRIVATE_MEDIA
+            .union(PeerCapabilities::PRIVATE_MEDIA_RECEIPTS),
         signing_public_key: bob_sign.public_key_bytes().to_vec(),
     };
     let aps_noise = NoisePayload {
@@ -308,7 +351,9 @@ fn announcement_binding_and_full_mesh_e2e_noise_xx_dm_and_fragmented_file() {
     assert_eq!(rx_pm, pm);
 
     // 5. Send a 100 KiB Noise-encrypted FilePacket fragmented over BLE MTU (469 B), scrambled + duplicated
-    let image_data: Vec<u8> = (0..(100 * 1024)).map(|i| ((i * 29) ^ (i >> 3)) as u8).collect();
+    let image_data: Vec<u8> = (0..(100 * 1024))
+        .map(|i| ((i * 29) ^ (i >> 3)) as u8)
+        .collect();
     let file_pkt = FilePacket {
         file_name: Some("img_noise_e2e.jpg".into()),
         file_size: Some(image_data.len() as u64),
@@ -360,8 +405,9 @@ fn announcement_binding_and_full_mesh_e2e_noise_xx_dm_and_fragmented_file() {
     for (idx, f) in fragments.into_iter().enumerate() {
         let encoded_f = f.encode().unwrap();
         let decoded_f = FragmentPayload::decode(&encoded_f).unwrap();
-        if let ReassemblyStatus::Completed { frame_bytes, .. } =
-            reassembler.insert(decoded_f, t0 + 100 + idx as u64).unwrap()
+        if let ReassemblyStatus::Completed { frame_bytes, .. } = reassembler
+            .insert(decoded_f, t0 + 100 + idx as u64)
+            .unwrap()
         {
             completed_frame = Some(frame_bytes);
         }

@@ -224,11 +224,9 @@ impl RequestSyncPacket {
                             since_timestamp = Some(u64::from_be_bytes(value.try_into().unwrap()));
                         }
                     }
-                    Self::TAG_FRAGMENT_ID_FILTER => {
-                        if value.len() <= max_accept_bytes {
-                            if let Ok(s) = std::str::from_utf8(value) {
-                                fragment_id_filter = Some(s.to_string());
-                            }
+                    Self::TAG_FRAGMENT_ID_FILTER if value.len() <= max_accept_bytes => {
+                        if let Ok(s) = std::str::from_utf8(value) {
+                            fragment_id_filter = Some(s.to_string());
                         }
                     }
                     _ => {
@@ -248,7 +246,9 @@ impl RequestSyncPacket {
             return Err(WireError::MissingRequiredField("data"));
         };
         if p == 0 || p > GCS_MAX_P || m == 0 {
-            return Err(WireError::InvalidPayload("invalid RequestSyncPacket P or M"));
+            return Err(WireError::InvalidPayload(
+                "invalid RequestSyncPacket P or M",
+            ));
         }
 
         Ok(Self {

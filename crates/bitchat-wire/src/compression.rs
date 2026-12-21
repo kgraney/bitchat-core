@@ -35,10 +35,8 @@ fn unique_byte_count(src: &[u8], stop_at: usize) -> usize {
             let bit = 1u64 << (v & 63);
             b[bucket] |= bit;
         }
-        let unique = (b[0].count_ones()
-            + b[1].count_ones()
-            + b[2].count_ones()
-            + b[3].count_ones()) as usize;
+        let unique = (b[0].count_ones() + b[1].count_ones() + b[2].count_ones() + b[3].count_ones())
+            as usize;
         if unique >= stop_at {
             return unique;
         }
@@ -91,7 +89,7 @@ fn looks_like_zlib(data: &[u8]) -> bool {
     }
     let cmf = data[0] as u16;
     let flg = data[1] as u16;
-    (cmf & 0x0F) == 8 && (cmf >> 4) <= 7 && ((cmf << 8) | flg) % 31 == 0
+    (cmf & 0x0F) == 8 && (cmf >> 4) <= 7 && ((cmf << 8) | flg).is_multiple_of(31)
 }
 
 fn inflate_exact(

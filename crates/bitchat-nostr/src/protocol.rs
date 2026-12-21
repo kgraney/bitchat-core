@@ -238,7 +238,9 @@ pub fn decrypt_private_message(
         return Err(NostrError::InvalidEvent("outer event is not kind 1059"));
     }
     if !is_gift_wrap_addressed_to(gift_wrap, &recipient_pub) {
-        return Err(NostrError::InvalidEvent("gift wrap is not addressed to recipient"));
+        return Err(NostrError::InvalidEvent(
+            "gift wrap is not addressed to recipient",
+        ));
     }
     if !gift_wrap.verify_signature() {
         return Err(NostrError::InvalidSignature);
@@ -275,7 +277,12 @@ pub fn decrypt_private_message(
 
     // 4. Open seal -> unsigned kind-14 rumor
     let seal_pub_bytes = decode_hex_32(&seal.pubkey, NostrError::InvalidPublicKey)?;
-    let rumor_json = decrypt_layer(&seal.content, &recipient_priv, &seal_pub_bytes, inner_format)?;
+    let rumor_json = decrypt_layer(
+        &seal.content,
+        &recipient_priv,
+        &seal_pub_bytes,
+        inner_format,
+    )?;
     let rumor = decode_inner_event(&rumor_json)?;
 
     if rumor.kind != EventKind::DirectMessage.as_u32() {
@@ -285,7 +292,9 @@ pub fn decrypt_private_message(
         return Err(NostrError::InvalidEvent("rumor must be unsigned"));
     }
     if !seal.pubkey.eq_ignore_ascii_case(&rumor.pubkey) {
-        return Err(NostrError::InvalidEvent("seal signer does not match rumor pubkey"));
+        return Err(NostrError::InvalidEvent(
+            "seal signer does not match rumor pubkey",
+        ));
     }
 
     let tags_ok = match inner_format {
@@ -296,7 +305,9 @@ pub fn decrypt_private_message(
                     && rumor.tags[0][0] == "p"
                     && rumor.tags[0][1].eq_ignore_ascii_case(&recipient_pub))
         }
-        EnvelopeFormat::Nip44V2 => valid_nip17_inner_tags(&rumor.tags, &recipient_pub, &seal.pubkey),
+        EnvelopeFormat::Nip44V2 => {
+            valid_nip17_inner_tags(&rumor.tags, &recipient_pub, &seal.pubkey)
+        }
     };
     if !tags_ok {
         return Err(NostrError::InvalidEvent("invalid inner rumor tags"));
@@ -345,18 +356,16 @@ fn decode_inner_event(json: &str) -> Result<NostrEvent, NostrError> {
     if event.kind == EventKind::DirectMessage.as_u32() && event.sig.is_none() {
         let canonical = event.with_computed_event_id()?;
         if !event.id.is_empty() && event.id != canonical.id {
-            return Err(NostrError::InvalidEvent("rumor id does not match canonical digest"));
+            return Err(NostrError::InvalidEvent(
+                "rumor id does not match canonical digest",
+            ));
         }
         event = canonical;
     }
     Ok(event)
 }
 
-fn valid_nip17_inner_tags(
-    tags: &[Vec<String>],
-    recipient_pub: &str,
-    sender_pub: &str,
-) -> bool {
+fn valid_nip17_inner_tags(tags: &[Vec<String>], recipient_pub: &str, sender_pub: &str) -> bool {
     if tags.is_empty() {
         return true;
     }

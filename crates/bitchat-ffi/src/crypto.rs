@@ -289,11 +289,7 @@ pub fn crypto_ed25519_sign(seed: Vec<u8>, message: Vec<u8>) -> Result<Vec<u8>, C
 }
 
 #[uniffi::export]
-pub fn crypto_ed25519_verify(
-    public_key: Vec<u8>,
-    message: Vec<u8>,
-    signature: Vec<u8>,
-) -> bool {
+pub fn crypto_ed25519_verify(public_key: Vec<u8>, message: Vec<u8>, signature: Vec<u8>) -> bool {
     crypto::ed25519_verify(&public_key, &message, &signature)
 }
 
@@ -308,10 +304,7 @@ pub fn crypto_sign_packet(
 }
 
 #[uniffi::export]
-pub fn crypto_verify_packet_signature(
-    packet: BitchatPacket,
-    ed25519_public_key: Vec<u8>,
-) -> bool {
+pub fn crypto_verify_packet_signature(packet: BitchatPacket, ed25519_public_key: Vec<u8>) -> bool {
     crypto::verify_packet_signature(&packet.into(), &ed25519_public_key)
 }
 

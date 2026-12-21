@@ -139,8 +139,8 @@ pub fn ecdh_compressed_from_sec1(
     compressed_pubkey_33: &[u8],
 ) -> Result<[u8; 33], NostrError> {
     let sk = SecretKey::from_slice(private_key).map_err(|_| NostrError::InvalidPrivateKey)?;
-    let encoded = EncodedPoint::from_bytes(compressed_pubkey_33)
-        .map_err(|_| NostrError::InvalidPublicKey)?;
+    let encoded =
+        EncodedPoint::from_bytes(compressed_pubkey_33).map_err(|_| NostrError::InvalidPublicKey)?;
     let pk = PublicKey::from_encoded_point(&encoded);
     if bool::from(pk.is_none()) {
         return Err(NostrError::InvalidPublicKey);

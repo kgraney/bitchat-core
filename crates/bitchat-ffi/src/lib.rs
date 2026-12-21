@@ -25,7 +25,9 @@ pub enum WireError {
     InvalidRoute,
     #[error("compressed payload is invalid or could not be decompressed")]
     CompressionError,
-    #[error("declared decompressed size {declared} from {compressed} bytes exceeds {max_ratio}x limit")]
+    #[error(
+        "declared decompressed size {declared} from {compressed} bytes exceeds {max_ratio}x limit"
+    )]
     DecompressionRatioExceeded {
         declared: u64,
         compressed: u64,
@@ -581,7 +583,10 @@ impl FragmentReassembler {
     ) -> Result<ReassemblyStatus, WireError> {
         let inner_frag: wire::FragmentPayload = fragment.try_into()?;
         let mut guard = self.inner.lock().unwrap();
-        guard.insert(inner_frag, now_ms).map(Into::into).map_err(Into::into)
+        guard
+            .insert(inner_frag, now_ms)
+            .map(Into::into)
+            .map_err(Into::into)
     }
 
     pub fn prune_expired(&self, now_ms: u64) -> u64 {
@@ -716,7 +721,9 @@ pub fn signing_preimages_for_verification(
     packet: BitchatPacket,
 ) -> Result<Vec<Vec<u8>>, WireError> {
     let inner: wire::BitchatPacket = packet.into();
-    inner.signing_preimages_for_verification().map_err(Into::into)
+    inner
+        .signing_preimages_for_verification()
+        .map_err(Into::into)
 }
 
 #[uniffi::export]

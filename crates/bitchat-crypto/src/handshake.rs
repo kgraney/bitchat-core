@@ -244,7 +244,10 @@ impl NoiseHandshakeState {
     }
 
     /// Split a completed handshake into `(send, receive)` transport ciphers + 32-byte `handshake_hash`.
-    pub fn into_transport(self, use_extracted_nonce: bool) -> Result<NoiseTransportPair, CryptoError> {
+    pub fn into_transport(
+        self,
+        use_extracted_nonce: bool,
+    ) -> Result<NoiseTransportPair, CryptoError> {
         if !self.is_complete() {
             return Err(CryptoError::NotEstablished);
         }

@@ -1,6 +1,6 @@
 use bitchat_wire::{
-    decode as decode_wire_packet, encode as encode_wire_packet, short_peer_id_bytes,
-    BitchatPacket, MessageType, NoisePayload, NoisePayloadType, PrivateMessagePacket,
+    decode as decode_wire_packet, encode as encode_wire_packet, short_peer_id_bytes, BitchatPacket,
+    MessageType, NoisePayload, NoisePayloadType, PrivateMessagePacket,
 };
 
 use crate::error::NostrError;
@@ -180,7 +180,9 @@ pub fn encode_ack_for_nostr_no_recipient(
 /// Decode a `bitchat1:<base64url>` string back into a `BitchatPacket`.
 pub fn decode_embedded_bitchat(embedded: &str) -> Result<BitchatPacket, NostrError> {
     let Some(b64) = embedded.strip_prefix(BITCHAT_EMBEDDED_PREFIX) else {
-        return Err(NostrError::InvalidEmbeddedPayload("missing bitchat1: prefix"));
+        return Err(NostrError::InvalidEmbeddedPayload(
+            "missing bitchat1: prefix",
+        ));
     };
     let bytes = decode_base64url_lenient(b64)?;
     decode_wire_packet(&bytes)
@@ -190,7 +192,10 @@ pub fn decode_embedded_bitchat(embedded: &str) -> Result<BitchatPacket, NostrErr
 fn encode_embedded_packet(packet: BitchatPacket) -> Result<String, NostrError> {
     let bytes = encode_wire_packet(&packet, true)
         .map_err(|_| NostrError::InvalidEmbeddedPayload("failed to encode BitchatPacket"))?;
-    Ok(format!("{BITCHAT_EMBEDDED_PREFIX}{}", encode_base64url(&bytes)))
+    Ok(format!(
+        "{BITCHAT_EMBEDDED_PREFIX}{}",
+        encode_base64url(&bytes)
+    ))
 }
 
 fn normalize_peer_id_bytes(hex_str: &str) -> Result<Vec<u8>, NostrError> {

@@ -23,8 +23,8 @@ pub use fragment::{
     FRAGMENT_HEADER_SIZE, FRAGMENT_ID_SIZE,
 };
 pub use gcs::{
-    bucket as gcs_bucket, bucket_for_hash64 as gcs_bucket_for_hash64, build_filter as gcs_build_filter,
-    contains as gcs_contains, contains_id as gcs_contains_id,
+    bucket as gcs_bucket, bucket_for_hash64 as gcs_bucket_for_hash64,
+    build_filter as gcs_build_filter, contains as gcs_contains, contains_id as gcs_contains_id,
     decode_to_sorted_set as gcs_decode_to_sorted_set, derive_p as gcs_derive_p,
     estimate_max_elements as gcs_estimate_max_elements, hash64 as gcs_hash64, GcsFilterParams,
     GCS_MAX_P,

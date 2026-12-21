@@ -1,9 +1,9 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use bitchat_wire::{
-    compute_packet_id, gcs_build_filter, gcs_contains_id, gcs_decode_to_sorted_set,
-    gcs_derive_p, gcs_estimate_max_elements, BitchatPacket, FragmentPayload, MessageType,
-    RequestSyncPacket, SyncTypeFlags, BROADCAST_RECIPIENT_ID,
+    compute_packet_id, gcs_build_filter, gcs_contains_id, gcs_decode_to_sorted_set, gcs_derive_p,
+    gcs_estimate_max_elements, BitchatPacket, FragmentPayload, MessageType, RequestSyncPacket,
+    SyncTypeFlags, BROADCAST_RECIPIENT_ID,
 };
 
 use crate::error::ProtocolError;
@@ -277,16 +277,20 @@ impl GossipSyncEngine {
         let candidates = self.select_sync_candidates(types, fragment_id_filter, now_ms);
         let id_refs: Vec<&[u8]> = candidates.iter().map(|c| c.packet_id.as_slice()).collect();
 
-        let params = gcs_build_filter(&id_refs, self.config.gcs_max_bytes, self.config.gcs_target_fpr);
-        let since_timestamp = if params.included_count > 0 && params.included_count < candidates.len()
-        {
-            candidates[..params.included_count]
-                .iter()
-                .map(|c| c.packet.timestamp)
-                .min()
-        } else {
-            None
-        };
+        let params = gcs_build_filter(
+            &id_refs,
+            self.config.gcs_max_bytes,
+            self.config.gcs_target_fpr,
+        );
+        let since_timestamp =
+            if params.included_count > 0 && params.included_count < candidates.len() {
+                candidates[..params.included_count]
+                    .iter()
+                    .map(|c| c.packet.timestamp)
+                    .min()
+            } else {
+                None
+            };
 
         let fid_str = fragment_id_filter.and_then(RequestSyncPacket::encode_fragment_id_filter);
         let req = RequestSyncPacket {
@@ -347,7 +351,7 @@ impl GossipSyncEngine {
         let include_announces = targeted_streams.is_none()
             && request
                 .types
-                .map_or(true, |t| t.contains_type(MessageType::Announce));
+                .is_none_or(|t| t.contains_type(MessageType::Announce));
         if include_announces {
             for entry in self.latest_announcements.values() {
                 if now_ms.saturating_sub(entry.packet.timestamp)
@@ -424,8 +428,7 @@ impl GossipSyncEngine {
             fragment_id_filter.map(|ids| ids.iter().copied().collect());
         let mut all: Vec<&StoredGossipPacket> = Vec::new();
 
-        if wanted_streams.is_none()
-            && types.map_or(true, |t| t.contains_type(MessageType::Announce))
+        if wanted_streams.is_none() && types.is_none_or(|t| t.contains_type(MessageType::Announce))
         {
             for entry in self.latest_announcements.values() {
                 if now_ms.saturating_sub(entry.packet.timestamp)

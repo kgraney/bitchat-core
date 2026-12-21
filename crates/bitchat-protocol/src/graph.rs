@@ -55,7 +55,10 @@ pub struct MeshTopologyGraph {
 
 impl Default for MeshTopologyGraph {
     fn default() -> Self {
-        Self::new(DEFAULT_TOPOLOGY_ENTRY_TTL_MS, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS)
+        Self::new(
+            DEFAULT_TOPOLOGY_ENTRY_TTL_MS,
+            DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
+        )
     }
 }
 
@@ -117,7 +120,7 @@ impl MeshTopologyGraph {
         let neighbors_changed = self
             .claims
             .get(&origin)
-            .map_or(true, |prev| prev.neighbors != new_set);
+            .is_none_or(|prev| prev.neighbors != new_set);
         self.claims.insert(
             origin,
             NeighborClaim {
@@ -174,7 +177,8 @@ impl MeshTopologyGraph {
         let ttl = self.entry_ttl_ms;
         self.claims
             .retain(|_, c| now_ms.saturating_sub(c.observed_at_ms) <= ttl);
-        self.v2_capable_until.retain(|_, &mut until| now_ms <= until);
+        self.v2_capable_until
+            .retain(|_, &mut until| now_ms <= until);
         let cd = self.failure_cooldown_ms;
         self.route_failures
             .retain(|_, &mut failed_at| now_ms.saturating_sub(failed_at) < cd);

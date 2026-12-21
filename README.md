@@ -49,13 +49,16 @@ Run the full isolated verification suite (zero dependency on `bitchat-ios` or `b
 
 ```sh
 ./scripts/test-all.sh
+./scripts/check-invariants.sh
+./scripts/coverage.sh
 ```
 
-This runs:
-1. `crates/bitchat-wire/tests/golden_vectors.rs` — 100% of `spec/wire-format-test-vectors.json` (with real Ed25519 signature verification) + 100% of Android's `ClientRewriteWireContractTest` & `PacketPayloadLimitsWireContractTest` vectors.
-2. `crates/bitchat-wire/tests/exhaustive_negative_tests.rs` — Exhaustive prefix-truncation sweeps across every codec, 2,000 deterministic fuzz/corruption iterations, decompression bomb & trailing-byte checks, TLV duplicate/non-canonical rejections, fragment DoS/TTL bounds, and GCS edge cases.
-3. `crates/bitchat-wire/tests/e2e_mesh_scenarios.rs` — Standalone multi-node Alice ↔ Relay ↔ Bob E2E scenarios (announce relay + Ed25519 verify, fragmented 6 KiB private file over scrambled/duplicating BLE link, 50-packet GCS gossip sync diff + targeted fragment resync, private DM + receipt + authenticated peer state).
-4. `tests/e2e_ffi_python.py` — Real C-ABI foreign-language E2E test executing UniFFI-generated Python bindings against the compiled `libbitchat_core.so`.
+This runs (and is enforced automatically in [ci.yml](.github/workflows/ci.yml) + [security-audit.yml](.github/workflows/security-audit.yml)):
+1. **Lint & Architectural Invariants** — `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and dependency-tree verification ensuring zero Tokio/async runtimes and zero C crypto library conflicts (`secp256k1-sys`, `openssl-sys`).
+2. **Rust Unit, Golden, Negative/Fuzz & Multi-Node E2E Tests (Linux + macOS)** — 43 test suites across `bitchat-wire`, `bitchat-nostr`, `bitchat-crypto`, `bitchat-protocol`, and `bitchat-ffi`, including 100% of `spec/wire-format-test-vectors.json`, `spec/noise-test-vectors.json`, frozen released iOS/Android Nostr DM fixtures, prefix-truncation/fuzz sweeps, and multi-node mesh/gossip/Noise simulations.
+3. **LLVM Code Coverage Gate** — Source-based coverage across all 4 core crates generating `lcov.info` + HTML reports and enforcing a `>= 85%` line-coverage floor.
+4. **Foreign-Language C-ABI FFI E2E (Python, Swift 6 `-strict-concurrency=complete`, Kotlin/JVM)** — Binding freshness check (`git diff --exit-code bindings/`), Python C-ABI E2E on Linux & macOS, Swift 6 compile + runtime smoke test on macOS, Kotlin/JVM compile + runtime smoke test on Linux, plus a 5 MiB release binary size ceiling.
+5. **Security Audit** — Weekly and push/PR `cargo audit` checks via RustSec.
 
 ## Vendored Artifact Builds
 

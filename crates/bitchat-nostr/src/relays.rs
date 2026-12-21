@@ -12,7 +12,10 @@ pub const BUILT_IN_DM_RELAYS: [&str; 4] = [
 
 /// Return the canonical default DM relay list as owned `String`s.
 pub fn default_dm_relays() -> Vec<String> {
-    BUILT_IN_DM_RELAYS.iter().map(|s| (*s).to_string()).collect()
+    BUILT_IN_DM_RELAYS
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect()
 }
 
 /// Normalize and security-validate a Nostr relay URL.

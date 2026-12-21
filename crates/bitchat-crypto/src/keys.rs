@@ -63,7 +63,10 @@ impl X25519Keypair {
 }
 
 /// Perform X25519 DH, rejecting non-contributory all-zero shared secrets.
-pub fn x25519_dh(private_key: &[u8; 32], peer_public_key: &[u8; 32]) -> Result<[u8; 32], CryptoError> {
+pub fn x25519_dh(
+    private_key: &[u8; 32],
+    peer_public_key: &[u8; 32],
+) -> Result<[u8; 32], CryptoError> {
     let secret = StaticSecret::from(*private_key);
     let peer = X25519PublicKey::from(*peer_public_key);
     let shared = secret.diffie_hellman(&peer);
@@ -150,7 +153,10 @@ pub fn ed25519_verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bo
 }
 
 /// Sign an outer `BitchatPacket` with a 32-byte Ed25519 seed, attaching its 64-byte signature.
-pub fn sign_packet(mut packet: BitchatPacket, ed25519_seed: &[u8]) -> Result<BitchatPacket, CryptoError> {
+pub fn sign_packet(
+    mut packet: BitchatPacket,
+    ed25519_seed: &[u8],
+) -> Result<BitchatPacket, CryptoError> {
     let preimage = packet
         .encode_for_signing()
         .map_err(|_| CryptoError::CryptographicFailure)?;

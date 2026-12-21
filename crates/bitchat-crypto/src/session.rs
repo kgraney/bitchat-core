@@ -255,8 +255,8 @@ impl NoiseSession {
             return Err(CryptoError::SessionExhausted);
         }
 
-        let is_private_file = is_private_file_prefix(plaintext)
-            && plaintext.len() <= MAX_PRIVATE_FILE_PLAINTEXT_SIZE;
+        let is_private_file =
+            is_private_file_prefix(plaintext) && plaintext.len() <= MAX_PRIVATE_FILE_PLAINTEXT_SIZE;
         if plaintext.len() > MAX_MESSAGE_SIZE && !is_private_file {
             return Err(CryptoError::MessageTooLarge);
         }

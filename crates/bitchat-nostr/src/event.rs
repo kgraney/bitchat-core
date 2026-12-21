@@ -2,7 +2,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::error::NostrError;
-use crate::keys::{decode_hex_32, decode_hex_64, is_lowercase_hex, sign_schnorr, sign_schnorr_with_aux, verify_schnorr};
+use crate::keys::{
+    decode_hex_32, decode_hex_64, is_lowercase_hex, sign_schnorr, sign_schnorr_with_aux,
+    verify_schnorr,
+};
 
 /// Bounds untrusted relay tag arrays to prevent allocation DoS on inbound events.
 pub const MAX_EVENT_TAGS: usize = 256;
@@ -178,7 +181,9 @@ impl NostrEvent {
         let event: Self =
             serde_json::from_str(json).map_err(|e| NostrError::InvalidJson(e.to_string()))?;
         if !Self::is_within_inbound_tag_limits(&event.tags) {
-            return Err(NostrError::InvalidEvent("event tags exceed inbound safety limits"));
+            return Err(NostrError::InvalidEvent(
+                "event tags exceed inbound safety limits",
+            ));
         }
         Ok(event)
     }

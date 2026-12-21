@@ -13,7 +13,6 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "Unlicense OR MIT"
-repository = "https://github.com/permissionlesstech/bitchat-core"
 
 [workspace.dependencies]
 base64 = "0.22"

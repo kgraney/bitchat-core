@@ -1,3 +1,5 @@
+@file:JvmName("E2eFfiKotlin")
+
 package com.bitchat.core
 
 fun main() {

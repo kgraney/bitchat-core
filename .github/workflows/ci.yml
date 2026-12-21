@@ -224,4 +224,4 @@ jobs:
           java \
             -Djna.library.path="$PWD/target/debug" \
             -cp "target/kotlin-tools/e2e_ffi_kotlin.jar:target/kotlin-tools/jna-5.14.0.jar" \
-            com.bitchat.core.E2eFfiKotlinKt
+            com.bitchat.core.E2eFfiKotlin

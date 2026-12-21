@@ -314,10 +314,7 @@ impl NoiseSession {
             return true;
         }
         let age_threshold = (SESSION_TIMEOUT_MS * 9) / 10;
-        if now_ms.saturating_sub(self.session_start_ms) > age_threshold {
-            return true;
-        }
-        false
+        now_ms.saturating_sub(self.session_start_ms) > age_threshold
     }
 }
 

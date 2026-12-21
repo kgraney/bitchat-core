@@ -2,7 +2,7 @@
 
 Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via **UniFFI** as vendored native artifacts (`BitChatCoreFFI.xcframework` + `libbitchat_core.so`) with deterministic build provenance.
 
-## Current Scope (Slices 1, 2 & 3)
+## Current Scope (Slices 1–4)
 
 - `crates/bitchat-wire` — Pure, synchronous, Sans-I/O protocol & wire layer:
   - **Slice 1 (Outer Framing & Limits):**
@@ -28,8 +28,13 @@ Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via 
   - NIP-17 / NIP-59 gift-wrap/seal/rumor creation (with 22h max outbound randomization slack inside iOS's 24h lookback), multi-device self-copies, strict decryption (anti-forgery & anti-downgrade), kind-10050 DM relay lists, and kind-20000/20001 geohash events
   - `bitchat1:` base64url embedded packets (with fresh random 8-byte unlinkable sender IDs for recipient-less geohash DMs/acks)
   - Geohash encode/decode/neighbors (integer bit-grid) and canonical built-in DM relays + security-hardened relay URL normalization
-- `crates/bitchat-ffi` — Thin UniFFI facade exporting Slices 1–3 to Swift, Kotlin, and Python.
-- `spec/` — Shared cross-platform golden vectors (`wire-format-test-vectors.json`) and frozen released iOS (`733098bb`) & Android (`b7f0b33d`) Nostr DM fixtures.
+- `crates/bitchat-crypto` — **Slice 4 (Noise XX/IK/NK/X, Replay Protection, Ed25519 & Peer-ID Binding):**
+  - Pure-Rust Noise Protocol Framework (Rev 34) over `25519_ChaChaPoly_SHA256` (`XX`, `IK`, `NK`, `X`) with zeroized secrets and low-order key rejection
+  - BitChat transport framing (`<4B BE nonce><ciphertext><16B tag>`) with 1024-packet RFC 6479 circular-bitmap sliding-window replay protection (atomic post-AEAD updates)
+  - Sans-I/O `NoiseSession` with explicit clock (`now_ms`), strict `expected_remote_peer_id` binding before transport exposure, 32-byte `handshake_hash` session token, `.privateFile` size extension, and 90%/100% timeout renegotiation/expiry
+  - Ed25519 packet signing & dual-preimage verification, `verify_announcement_binding`, and overflow-safe verification QR freshness (`NOISE_PEER_ID_BINDING.md`)
+- `crates/bitchat-ffi` — Thin UniFFI facade exporting Slices 1–4 (including stateful `FragmentReassembler` and `NoiseSession` objects) to Swift, Kotlin, and Python.
+- `spec/` — Shared cross-platform golden vectors (`wire-format-test-vectors.json`, `noise-test-vectors.json`) and frozen released iOS (`733098bb`) & Android (`b7f0b33d`) Nostr DM fixtures.
 
 See [docs/SLICE_1_DESIGN.md](docs/SLICE_1_DESIGN.md) for the design and reconciled iOS/Android divergences.
 

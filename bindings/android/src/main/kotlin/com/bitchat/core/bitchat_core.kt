@@ -904,6 +904,56 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -926,6 +976,30 @@ fun uniffi_bitchat_core_checksum_func_canonical_decode_limits(
 fun uniffi_bitchat_core_checksum_func_compute_packet_id(
 ): Short
 fun uniffi_bitchat_core_checksum_func_core_version(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_ed25519_derive_public_key(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_ed25519_sign(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_ed25519_verify(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_generate_ed25519_keypair(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_generate_x25519_keypair(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_is_qr_timestamp_fresh(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_noise_open_one_way_x(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_noise_seal_one_way_x(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_sign_packet(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verify_packet_signature(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key(
 ): Short
 fun uniffi_bitchat_core_checksum_func_decode_announcement(
 ): Short
@@ -1105,9 +1179,33 @@ fun uniffi_bitchat_core_checksum_method_fragmentreassembler_insert(
 ): Short
 fun uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired(
 ): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_decrypt(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_encrypt(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_handshake_hash(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_is_established(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_needs_renegotiation(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_process_handshake_message(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_remote_peer_id(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_remote_static_public_key(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_start_handshake(
+): Short
+fun uniffi_bitchat_core_checksum_method_noisesession_state(
+): Short
 fun uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_noisesession_new_ik(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_noisesession_new_xx(
 ): Short
 fun ffi_bitchat_core_uniffi_contract_version(
 ): Int
@@ -1174,6 +1272,34 @@ fun uniffi_bitchat_core_fn_method_fragmentreassembler_insert(`ptr`: Pointer,`fra
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_fragmentreassembler_prune_expired(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+fun uniffi_bitchat_core_fn_clone_noisesession(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_noisesession(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_noisesession_new_ik(`role`: RustBuffer.ByValue,`localStaticPrivateKey`: RustBuffer.ByValue,`remoteStaticPublicKey`: RustBuffer.ByValue,`expectedRemotePeerId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_constructor_noisesession_new_xx(`role`: RustBuffer.ByValue,`localStaticPrivateKey`: RustBuffer.ByValue,`expectedRemotePeerId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_noisesession_decrypt(`ptr`: Pointer,`ciphertext`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_encrypt(`ptr`: Pointer,`plaintext`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_handshake_hash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_is_established(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_noisesession_needs_renegotiation(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_noisesession_process_handshake_message(`ptr`: Pointer,`message`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_remote_peer_id(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_remote_static_public_key(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_start_handshake(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_noisesession_state(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_android_compat_decode_limits(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_canonical_decode_limits(uniffi_out_err: UniffiRustCallStatus, 
@@ -1181,6 +1307,30 @@ fun uniffi_bitchat_core_fn_func_canonical_decode_limits(uniffi_out_err: UniffiRu
 fun uniffi_bitchat_core_fn_func_compute_packet_id(`packet`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_core_version(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_ed25519_derive_public_key(`seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_ed25519_sign(`seed`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_ed25519_verify(`publicKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_crypto_generate_ed25519_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_generate_x25519_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_is_qr_timestamp_fresh(`qrTimestampSecs`: Long,`nowSecs`: Long,`maxSkewSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_crypto_noise_open_one_way_x(`recipientStaticPrivateKey`: RustBuffer.ByValue,`prologue`: RustBuffer.ByValue,`ciphertext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_noise_seal_one_way_x(`senderStaticPrivateKey`: RustBuffer.ByValue,`recipientStaticPublicKey`: RustBuffer.ByValue,`prologue`: RustBuffer.ByValue,`plaintext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_sign_packet(`packet`: RustBuffer.ByValue,`ed25519Seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(`packet`: RustBuffer.ByValue,`announcement`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_crypto_verify_packet_signature(`packet`: RustBuffer.ByValue,`ed25519PublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_crypto_x25519_derive_public_key(`privateKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_decode_announcement(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1490,6 +1640,42 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_core_version() != 60372.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_ed25519_derive_public_key() != 39266.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_ed25519_sign() != 47447.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_ed25519_verify() != 26374.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_generate_ed25519_keypair() != 18880.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_generate_x25519_keypair() != 3043.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_is_qr_timestamp_fresh() != 159.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_noise_open_one_way_x() != 9451.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_noise_seal_one_way_x() != 17200.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_sign_packet() != 34593.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding() != 27837.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_packet_signature() != 58350.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key() != 37896.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_decode_announcement() != 47885.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1757,10 +1943,46 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired() != 8496.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_decrypt() != 35314.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_encrypt() != 53768.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_handshake_hash() != 13286.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_is_established() != 51427.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_needs_renegotiation() != 31711.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_process_handshake_message() != 3071.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_remote_peer_id() != 53092.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_remote_static_public_key() != 25981.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_start_handshake() != 41640.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_noisesession_state() != 21617.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical() != 22936.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new() != 17155.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_noisesession_new_ik() != 25066.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_noisesession_new_xx() != 2749.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -2447,6 +2669,401 @@ public object FfiConverterTypeFragmentReassembler: FfiConverter<FragmentReassemb
 }
 
 
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Thread-safe stateful BitChat Noise session exported via UniFFI (`XX` and `IK` patterns).
+ */
+public interface NoiseSessionInterface {
+    
+    fun `decrypt`(`ciphertext`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.ByteArray
+    
+    fun `encrypt`(`plaintext`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.ByteArray
+    
+    fun `handshakeHash`(): kotlin.ByteArray?
+    
+    fun `isEstablished`(): kotlin.Boolean
+    
+    fun `needsRenegotiation`(`nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `processHandshakeMessage`(`message`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.ByteArray?
+    
+    fun `remotePeerId`(): kotlin.ByteArray?
+    
+    fun `remoteStaticPublicKey`(): kotlin.ByteArray?
+    
+    fun `startHandshake`(`nowMs`: kotlin.ULong): kotlin.ByteArray
+    
+    fun `state`(): NoiseSessionState
+    
+    companion object
+}
+
+/**
+ * Thread-safe stateful BitChat Noise session exported via UniFFI (`XX` and `IK` patterns).
+ */
+open class NoiseSession: Disposable, AutoCloseable, NoiseSessionInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_noisesession(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_noisesession(pointer!!, status)
+        }
+    }
+
+    
+    @Throws(CryptoException::class)override fun `decrypt`(`ciphertext`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_decrypt(
+        it, FfiConverterByteArray.lower(`ciphertext`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CryptoException::class)override fun `encrypt`(`plaintext`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_encrypt(
+        it, FfiConverterByteArray.lower(`plaintext`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `handshakeHash`(): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_handshake_hash(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isEstablished`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_is_established(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `needsRenegotiation`(`nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_needs_renegotiation(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CryptoException::class)override fun `processHandshakeMessage`(`message`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_process_handshake_message(
+        it, FfiConverterByteArray.lower(`message`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `remotePeerId`(): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_remote_peer_id(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `remoteStaticPublicKey`(): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_remote_static_public_key(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CryptoException::class)override fun `startHandshake`(`nowMs`: kotlin.ULong): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_start_handshake(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `state`(): NoiseSessionState {
+            return FfiConverterTypeNoiseSessionState.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_noisesession_state(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    companion object {
+        
+    @Throws(CryptoException::class) fun `newIk`(`role`: NoiseRole, `localStaticPrivateKey`: kotlin.ByteArray, `remoteStaticPublicKey`: kotlin.ByteArray?, `expectedRemotePeerId`: kotlin.ByteArray?, `nowMs`: kotlin.ULong): NoiseSession {
+            return FfiConverterTypeNoiseSession.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_noisesession_new_ik(
+        FfiConverterTypeNoiseRole.lower(`role`),FfiConverterByteArray.lower(`localStaticPrivateKey`),FfiConverterOptionalByteArray.lower(`remoteStaticPublicKey`),FfiConverterOptionalByteArray.lower(`expectedRemotePeerId`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        
+    @Throws(CryptoException::class) fun `newXx`(`role`: NoiseRole, `localStaticPrivateKey`: kotlin.ByteArray, `expectedRemotePeerId`: kotlin.ByteArray?, `nowMs`: kotlin.ULong): NoiseSession {
+            return FfiConverterTypeNoiseSession.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_noisesession_new_xx(
+        FfiConverterTypeNoiseRole.lower(`role`),FfiConverterByteArray.lower(`localStaticPrivateKey`),FfiConverterOptionalByteArray.lower(`expectedRemotePeerId`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoiseSession: FfiConverter<NoiseSession, Pointer> {
+
+    override fun lower(value: NoiseSession): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): NoiseSession {
+        return NoiseSession(value)
+    }
+
+    override fun read(buf: ByteBuffer): NoiseSession {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: NoiseSession) = 8UL
+
+    override fun write(value: NoiseSession, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
 
 data class AnnouncementPacket (
     var `nickname`: kotlin.String, 
@@ -2984,6 +3601,38 @@ public object FfiConverterTypeGeohashCenter: FfiConverterRustBuffer<GeohashCente
 
 
 
+data class KeypairBytes (
+    var `privateKey`: kotlin.ByteArray, 
+    var `publicKey`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeKeypairBytes: FfiConverterRustBuffer<KeypairBytes> {
+    override fun read(buf: ByteBuffer): KeypairBytes {
+        return KeypairBytes(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: KeypairBytes) = (
+            FfiConverterByteArray.allocationSize(value.`privateKey`) +
+            FfiConverterByteArray.allocationSize(value.`publicKey`)
+    )
+
+    override fun write(value: KeypairBytes, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`privateKey`, buf)
+            FfiConverterByteArray.write(value.`publicKey`, buf)
+    }
+}
+
+
+
 data class NoisePayload (
     var `payloadType`: NoisePayloadType, 
     var `data`: kotlin.ByteArray
@@ -3100,6 +3749,38 @@ public object FfiConverterTypeNostrKeypair: FfiConverterRustBuffer<NostrKeypair>
 
 
 
+data class OpenedOneWayMessage (
+    var `plaintext`: kotlin.ByteArray, 
+    var `senderStaticPublicKey`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOpenedOneWayMessage: FfiConverterRustBuffer<OpenedOneWayMessage> {
+    override fun read(buf: ByteBuffer): OpenedOneWayMessage {
+        return OpenedOneWayMessage(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OpenedOneWayMessage) = (
+            FfiConverterByteArray.allocationSize(value.`plaintext`) +
+            FfiConverterByteArray.allocationSize(value.`senderStaticPublicKey`)
+    )
+
+    override fun write(value: OpenedOneWayMessage, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`plaintext`, buf)
+            FfiConverterByteArray.write(value.`senderStaticPublicKey`, buf)
+    }
+}
+
+
+
 data class PrivateMessagePacket (
     var `messageId`: kotlin.String, 
     var `content`: kotlin.String
@@ -3208,6 +3889,275 @@ public object FfiConverterTypeUnknownTlv: FfiConverterRustBuffer<UnknownTlv> {
             FfiConverterUByte.write(value.`tag`, buf)
             FfiConverterByteArray.write(value.`value`, buf)
     }
+}
+
+
+
+
+
+sealed class CryptoException: kotlin.Exception() {
+    
+    class InvalidKeyLength(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidSignature(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidState(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class NotEstablished(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class HandshakeFailed(
+        
+        val `reason`: kotlin.String
+        ) : CryptoException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class DecryptionFailed(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidCiphertext(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class ReplayDetected(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class NonceExceeded(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class MessageTooLarge(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class SessionExpired(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class SessionExhausted(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class PeerIdentityMismatch(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class WeakPublicKey(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class CryptographicFailure(
+        ) : CryptoException() {
+        override val message
+            get() = ""
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<CryptoException> {
+        override fun lift(error_buf: RustBuffer.ByValue): CryptoException = FfiConverterTypeCryptoError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCryptoError : FfiConverterRustBuffer<CryptoException> {
+    override fun read(buf: ByteBuffer): CryptoException {
+        
+
+        return when(buf.getInt()) {
+            1 -> CryptoException.InvalidKeyLength()
+            2 -> CryptoException.InvalidSignature()
+            3 -> CryptoException.InvalidState()
+            4 -> CryptoException.NotEstablished()
+            5 -> CryptoException.HandshakeFailed(
+                FfiConverterString.read(buf),
+                )
+            6 -> CryptoException.DecryptionFailed()
+            7 -> CryptoException.InvalidCiphertext()
+            8 -> CryptoException.ReplayDetected()
+            9 -> CryptoException.NonceExceeded()
+            10 -> CryptoException.MessageTooLarge()
+            11 -> CryptoException.SessionExpired()
+            12 -> CryptoException.SessionExhausted()
+            13 -> CryptoException.PeerIdentityMismatch()
+            14 -> CryptoException.WeakPublicKey()
+            15 -> CryptoException.CryptographicFailure()
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: CryptoException): ULong {
+        return when(value) {
+            is CryptoException.InvalidKeyLength -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.InvalidSignature -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.InvalidState -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.NotEstablished -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.HandshakeFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CryptoException.DecryptionFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.InvalidCiphertext -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.ReplayDetected -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.NonceExceeded -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.MessageTooLarge -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.SessionExpired -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.SessionExhausted -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.PeerIdentityMismatch -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.WeakPublicKey -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is CryptoException.CryptographicFailure -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: CryptoException, buf: ByteBuffer) {
+        when(value) {
+            is CryptoException.InvalidKeyLength -> {
+                buf.putInt(1)
+                Unit
+            }
+            is CryptoException.InvalidSignature -> {
+                buf.putInt(2)
+                Unit
+            }
+            is CryptoException.InvalidState -> {
+                buf.putInt(3)
+                Unit
+            }
+            is CryptoException.NotEstablished -> {
+                buf.putInt(4)
+                Unit
+            }
+            is CryptoException.HandshakeFailed -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CryptoException.DecryptionFailed -> {
+                buf.putInt(6)
+                Unit
+            }
+            is CryptoException.InvalidCiphertext -> {
+                buf.putInt(7)
+                Unit
+            }
+            is CryptoException.ReplayDetected -> {
+                buf.putInt(8)
+                Unit
+            }
+            is CryptoException.NonceExceeded -> {
+                buf.putInt(9)
+                Unit
+            }
+            is CryptoException.MessageTooLarge -> {
+                buf.putInt(10)
+                Unit
+            }
+            is CryptoException.SessionExpired -> {
+                buf.putInt(11)
+                Unit
+            }
+            is CryptoException.SessionExhausted -> {
+                buf.putInt(12)
+                Unit
+            }
+            is CryptoException.PeerIdentityMismatch -> {
+                buf.putInt(13)
+                Unit
+            }
+            is CryptoException.WeakPublicKey -> {
+                buf.putInt(14)
+                Unit
+            }
+            is CryptoException.CryptographicFailure -> {
+                buf.putInt(15)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
 }
 
 
@@ -3355,6 +4305,67 @@ public object FfiConverterTypeNoisePayloadType: FfiConverterRustBuffer<NoisePayl
     override fun allocationSize(value: NoisePayloadType) = 4UL
 
     override fun write(value: NoisePayloadType, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class NoiseRole {
+    
+    INITIATOR,
+    RESPONDER;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoiseRole: FfiConverterRustBuffer<NoiseRole> {
+    override fun read(buf: ByteBuffer) = try {
+        NoiseRole.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: NoiseRole) = 4UL
+
+    override fun write(value: NoiseRole, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class NoiseSessionState {
+    
+    UNINITIALIZED,
+    HANDSHAKING,
+    ESTABLISHED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoiseSessionState: FfiConverterRustBuffer<NoiseSessionState> {
+    override fun read(buf: ByteBuffer) = try {
+        NoiseSessionState.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: NoiseSessionState) = 4UL
+
+    override fun write(value: NoiseSessionState, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -4625,6 +5636,122 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_core_version(
         _status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoEd25519DerivePublicKey`(`seed`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_ed25519_derive_public_key(
+        FfiConverterByteArray.lower(`seed`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoEd25519Sign`(`seed`: kotlin.ByteArray, `message`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_ed25519_sign(
+        FfiConverterByteArray.lower(`seed`),FfiConverterByteArray.lower(`message`),_status)
+}
+    )
+    }
+    
+ fun `cryptoEd25519Verify`(`publicKey`: kotlin.ByteArray, `message`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_ed25519_verify(
+        FfiConverterByteArray.lower(`publicKey`),FfiConverterByteArray.lower(`message`),FfiConverterByteArray.lower(`signature`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoGenerateEd25519Keypair`(): KeypairBytes {
+            return FfiConverterTypeKeypairBytes.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_generate_ed25519_keypair(
+        _status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoGenerateX25519Keypair`(): KeypairBytes {
+            return FfiConverterTypeKeypairBytes.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_generate_x25519_keypair(
+        _status)
+}
+    )
+    }
+    
+ fun `cryptoIsQrTimestampFresh`(`qrTimestampSecs`: kotlin.Long, `nowSecs`: kotlin.Long, `maxSkewSecs`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_is_qr_timestamp_fresh(
+        FfiConverterLong.lower(`qrTimestampSecs`),FfiConverterLong.lower(`nowSecs`),FfiConverterLong.lower(`maxSkewSecs`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoNoiseOpenOneWayX`(`recipientStaticPrivateKey`: kotlin.ByteArray, `prologue`: kotlin.ByteArray, `ciphertext`: kotlin.ByteArray): OpenedOneWayMessage {
+            return FfiConverterTypeOpenedOneWayMessage.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_noise_open_one_way_x(
+        FfiConverterByteArray.lower(`recipientStaticPrivateKey`),FfiConverterByteArray.lower(`prologue`),FfiConverterByteArray.lower(`ciphertext`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoNoiseSealOneWayX`(`senderStaticPrivateKey`: kotlin.ByteArray, `recipientStaticPublicKey`: kotlin.ByteArray, `prologue`: kotlin.ByteArray, `plaintext`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_noise_seal_one_way_x(
+        FfiConverterByteArray.lower(`senderStaticPrivateKey`),FfiConverterByteArray.lower(`recipientStaticPublicKey`),FfiConverterByteArray.lower(`prologue`),FfiConverterByteArray.lower(`plaintext`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoSignPacket`(`packet`: BitchatPacket, `ed25519Seed`: kotlin.ByteArray): BitchatPacket {
+            return FfiConverterTypeBitchatPacket.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_sign_packet(
+        FfiConverterTypeBitchatPacket.lower(`packet`),FfiConverterByteArray.lower(`ed25519Seed`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerifyAnnouncementBinding`(`packet`: BitchatPacket, `announcement`: AnnouncementPacket): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(
+        FfiConverterTypeBitchatPacket.lower(`packet`),FfiConverterTypeAnnouncementPacket.lower(`announcement`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerifyPacketSignature`(`packet`: BitchatPacket, `ed25519PublicKey`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verify_packet_signature(
+        FfiConverterTypeBitchatPacket.lower(`packet`),FfiConverterByteArray.lower(`ed25519PublicKey`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoX25519DerivePublicKey`(`privateKey`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_x25519_derive_public_key(
+        FfiConverterByteArray.lower(`privateKey`),_status)
 }
     )
     }

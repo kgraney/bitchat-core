@@ -295,8 +295,119 @@ def test_nostr_slice3_fixtures_and_e2e_across_ffi():
     )
 
 
+def test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi():
+    alice_noise = core.crypto_generate_x25519_keypair()
+    alice_sign = core.crypto_generate_ed25519_keypair()
+    bob_noise = core.crypto_generate_x25519_keypair()
+    mallory_noise = core.crypto_generate_x25519_keypair()
+
+    alice_id = core.short_peer_id_bytes(alice_noise.public_key)
+    bob_id = core.short_peer_id_bytes(bob_noise.public_key)
+    t0 = 1_764_460_800_000
+
+    # 1. Signed AnnouncementPacket + peer-ID binding across FFI
+    ann = core.AnnouncementPacket(
+        nickname="alice",
+        noise_public_key=alice_noise.public_key,
+        signing_public_key=alice_sign.public_key,
+        direct_neighbors=None,
+        capabilities_raw=256,
+        bridge_geohash=None,
+        unknown_tlvs=[],
+    )
+    signed_pkt = core.crypto_sign_packet(
+        core.BitchatPacket(
+            version=1,
+            packet_type=0x01,
+            sender_id=alice_id,
+            recipient_id=None,
+            timestamp=t0,
+            payload=core.encode_announcement(ann),
+            signature=None,
+            ttl=7,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        ),
+        alice_sign.private_key,
+    )
+    assert core.crypto_verify_announcement_binding(signed_pkt, ann)
+    assert core.crypto_verify_packet_signature(signed_pkt, alice_sign.public_key)
+
+    # 2. Noise XX handshake with strict peer-ID binding across FFI Object handles
+    alice_sess = core.NoiseSession.new_xx(
+        core.NoiseRole.INITIATOR, alice_noise.private_key, bob_id, t0
+    )
+    bob_sess = core.NoiseSession.new_xx(
+        core.NoiseRole.RESPONDER, bob_noise.private_key, alice_id, t0
+    )
+
+    m1 = alice_sess.start_handshake(t0)
+    m2 = bob_sess.process_handshake_message(m1, t0 + 1)
+    assert m2 is not None
+    m3 = alice_sess.process_handshake_message(m2, t0 + 2)
+    assert m3 is not None
+    assert bob_sess.process_handshake_message(m3, t0 + 3) is None
+
+    assert alice_sess.is_established()
+    assert bob_sess.is_established()
+    assert alice_sess.handshake_hash() == bob_sess.handshake_hash()
+    assert alice_sess.remote_peer_id() == bob_id
+    assert bob_sess.remote_peer_id() == alice_id
+
+    # 3. Encrypted DM + replay rejection across FFI
+    pm_bytes = core.encode_noise_payload(
+        core.NoisePayload(
+            payload_type=core.NoisePayloadType.PRIVATE_MESSAGE,
+            data=core.encode_private_message(
+                core.PrivateMessagePacket(message_id="n-1", content="hello noise ffi"),
+                False,
+            ),
+        )
+    )
+    ct = alice_sess.encrypt(pm_bytes, t0 + 10)
+    pt = bob_sess.decrypt(ct, t0 + 11)
+    assert pt == pm_bytes
+
+    try:
+        bob_sess.decrypt(ct, t0 + 12)
+        raise AssertionError("expected CryptoError.ReplayDetected")
+    except core.CryptoError.ReplayDetected:
+        pass
+
+    # 4. Impersonation rejected by peer-ID binding across FFI
+    victim = core.NoiseSession.new_xx(
+        core.NoiseRole.INITIATOR, alice_noise.private_key, bob_id, t0
+    )
+    mallory = core.NoiseSession.new_xx(
+        core.NoiseRole.RESPONDER, mallory_noise.private_key, alice_id, t0
+    )
+    vm1 = victim.start_handshake(t0)
+    vm2 = mallory.process_handshake_message(vm1, t0 + 1)
+    try:
+        victim.process_handshake_message(vm2, t0 + 2)
+        raise AssertionError("expected CryptoError.PeerIdentityMismatch")
+    except core.CryptoError.PeerIdentityMismatch:
+        assert not victim.is_established()
+
+    # 5. One-way Noise_X + QR freshness vectors across FFI
+    sealed = core.crypto_noise_seal_one_way_x(
+        alice_noise.private_key, bob_noise.public_key, b"courier", b"drop"
+    )
+    opened = core.crypto_noise_open_one_way_x(
+        bob_noise.private_key, b"courier", sealed
+    )
+    assert opened.plaintext == b"drop"
+    assert opened.sender_static_public_key == alice_noise.public_key
+
+    assert core.crypto_is_qr_timestamp_fresh(1_699_999_700, 1_700_000_000, 300)
+    assert not core.crypto_is_qr_timestamp_fresh(1_699_999_699, 1_700_000_000, 300)
+    assert not core.crypto_is_qr_timestamp_fresh(-(2**63), 1_700_000_000, 300)
+
+
 if __name__ == "__main__":
     test_golden_vectors_across_real_ffi()
     test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi()
     test_nostr_slice3_fixtures_and_e2e_across_ffi()
+    test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi()
     print(f"OK: all standalone FFI E2E tests passed against bitchat_core v{core.core_version()}")

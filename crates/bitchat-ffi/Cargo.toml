@@ -9,6 +9,7 @@ name = "bitchat_core"
 crate-type = ["staticlib", "cdylib", "lib"]
 
 [dependencies]
+bitchat-crypto = { path = "../bitchat-crypto" }
 bitchat-nostr = { path = "../bitchat-nostr" }
 bitchat-wire = { path = "../bitchat-wire" }
 hex.workspace = true

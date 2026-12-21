@@ -752,6 +752,246 @@ public func FfiConverterTypeFragmentReassembler_lower(_ value: FragmentReassembl
 
 
 
+
+
+/**
+ * Thread-safe stateful BitChat Noise session exported via UniFFI (`XX` and `IK` patterns).
+ */
+public protocol NoiseSessionProtocol: AnyObject, Sendable {
+    
+    func decrypt(ciphertext: Data, nowMs: UInt64) throws  -> Data
+    
+    func encrypt(plaintext: Data, nowMs: UInt64) throws  -> Data
+    
+    func handshakeHash()  -> Data?
+    
+    func isEstablished()  -> Bool
+    
+    func needsRenegotiation(nowMs: UInt64)  -> Bool
+    
+    func processHandshakeMessage(message: Data, nowMs: UInt64) throws  -> Data?
+    
+    func remotePeerId()  -> Data?
+    
+    func remoteStaticPublicKey()  -> Data?
+    
+    func startHandshake(nowMs: UInt64) throws  -> Data
+    
+    func state()  -> NoiseSessionState
+    
+}
+/**
+ * Thread-safe stateful BitChat Noise session exported via UniFFI (`XX` and `IK` patterns).
+ */
+open class NoiseSession: NoiseSessionProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_noisesession(self.pointer, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_noisesession(pointer, $0) }
+    }
+
+    
+public static func newIk(role: NoiseRole, localStaticPrivateKey: Data, remoteStaticPublicKey: Data?, expectedRemotePeerId: Data?, nowMs: UInt64)throws  -> NoiseSession  {
+    return try  FfiConverterTypeNoiseSession_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_constructor_noisesession_new_ik(
+        FfiConverterTypeNoiseRole_lower(role),
+        FfiConverterData.lower(localStaticPrivateKey),
+        FfiConverterOptionData.lower(remoteStaticPublicKey),
+        FfiConverterOptionData.lower(expectedRemotePeerId),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+public static func newXx(role: NoiseRole, localStaticPrivateKey: Data, expectedRemotePeerId: Data?, nowMs: UInt64)throws  -> NoiseSession  {
+    return try  FfiConverterTypeNoiseSession_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_constructor_noisesession_new_xx(
+        FfiConverterTypeNoiseRole_lower(role),
+        FfiConverterData.lower(localStaticPrivateKey),
+        FfiConverterOptionData.lower(expectedRemotePeerId),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+    
+open func decrypt(ciphertext: Data, nowMs: UInt64)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_method_noisesession_decrypt(self.uniffiClonePointer(),
+        FfiConverterData.lower(ciphertext),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func encrypt(plaintext: Data, nowMs: UInt64)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_method_noisesession_encrypt(self.uniffiClonePointer(),
+        FfiConverterData.lower(plaintext),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func handshakeHash() -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_handshake_hash(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func isEstablished() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_is_established(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func needsRenegotiation(nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_needs_renegotiation(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func processHandshakeMessage(message: Data, nowMs: UInt64)throws  -> Data?  {
+    return try  FfiConverterOptionData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_method_noisesession_process_handshake_message(self.uniffiClonePointer(),
+        FfiConverterData.lower(message),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func remotePeerId() -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_remote_peer_id(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func remoteStaticPublicKey() -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_remote_static_public_key(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func startHandshake(nowMs: UInt64)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_method_noisesession_start_handshake(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func state() -> NoiseSessionState  {
+    return try!  FfiConverterTypeNoiseSessionState_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_state(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoiseSession: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = NoiseSession
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> NoiseSession {
+        return NoiseSession(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: NoiseSession) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoiseSession {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: NoiseSession, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseSession_lift(_ pointer: UnsafeMutableRawPointer) throws -> NoiseSession {
+    return try FfiConverterTypeNoiseSession.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseSession_lower(_ value: NoiseSession) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeNoiseSession.lower(value)
+}
+
+
+
+
 public struct AnnouncementPacket {
     public var nickname: String
     public var noisePublicKey: Data
@@ -1896,6 +2136,76 @@ public func FfiConverterTypeGeohashCenter_lower(_ value: GeohashCenter) -> RustB
 }
 
 
+public struct KeypairBytes {
+    public var privateKey: Data
+    public var publicKey: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(privateKey: Data, publicKey: Data) {
+        self.privateKey = privateKey
+        self.publicKey = publicKey
+    }
+}
+
+#if compiler(>=6)
+extension KeypairBytes: Sendable {}
+#endif
+
+
+extension KeypairBytes: Equatable, Hashable {
+    public static func ==(lhs: KeypairBytes, rhs: KeypairBytes) -> Bool {
+        if lhs.privateKey != rhs.privateKey {
+            return false
+        }
+        if lhs.publicKey != rhs.publicKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(privateKey)
+        hasher.combine(publicKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeKeypairBytes: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> KeypairBytes {
+        return
+            try KeypairBytes(
+                privateKey: FfiConverterData.read(from: &buf), 
+                publicKey: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: KeypairBytes, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.privateKey, into: &buf)
+        FfiConverterData.write(value.publicKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKeypairBytes_lift(_ buf: RustBuffer) throws -> KeypairBytes {
+    return try FfiConverterTypeKeypairBytes.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKeypairBytes_lower(_ value: KeypairBytes) -> RustBuffer {
+    return FfiConverterTypeKeypairBytes.lower(value)
+}
+
+
 public struct NoisePayload {
     public var payloadType: NoisePayloadType
     public var data: Data
@@ -2146,6 +2456,76 @@ public func FfiConverterTypeNostrKeypair_lower(_ value: NostrKeypair) -> RustBuf
 }
 
 
+public struct OpenedOneWayMessage {
+    public var plaintext: Data
+    public var senderStaticPublicKey: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(plaintext: Data, senderStaticPublicKey: Data) {
+        self.plaintext = plaintext
+        self.senderStaticPublicKey = senderStaticPublicKey
+    }
+}
+
+#if compiler(>=6)
+extension OpenedOneWayMessage: Sendable {}
+#endif
+
+
+extension OpenedOneWayMessage: Equatable, Hashable {
+    public static func ==(lhs: OpenedOneWayMessage, rhs: OpenedOneWayMessage) -> Bool {
+        if lhs.plaintext != rhs.plaintext {
+            return false
+        }
+        if lhs.senderStaticPublicKey != rhs.senderStaticPublicKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(plaintext)
+        hasher.combine(senderStaticPublicKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenedOneWayMessage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenedOneWayMessage {
+        return
+            try OpenedOneWayMessage(
+                plaintext: FfiConverterData.read(from: &buf), 
+                senderStaticPublicKey: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: OpenedOneWayMessage, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.plaintext, into: &buf)
+        FfiConverterData.write(value.senderStaticPublicKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenedOneWayMessage_lift(_ buf: RustBuffer) throws -> OpenedOneWayMessage {
+    return try FfiConverterTypeOpenedOneWayMessage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenedOneWayMessage_lower(_ value: OpenedOneWayMessage) -> RustBuffer {
+    return FfiConverterTypeOpenedOneWayMessage.lower(value)
+}
+
+
 public struct PrivateMessagePacket {
     public var messageId: String
     public var content: String
@@ -2386,6 +2766,166 @@ public func FfiConverterTypeUnknownTlv_lift(_ buf: RustBuffer) throws -> Unknown
 public func FfiConverterTypeUnknownTlv_lower(_ value: UnknownTlv) -> RustBuffer {
     return FfiConverterTypeUnknownTlv.lower(value)
 }
+
+
+public enum CryptoError: Swift.Error {
+
+    
+    
+    case InvalidKeyLength
+    case InvalidSignature
+    case InvalidState
+    case NotEstablished
+    case HandshakeFailed(reason: String
+    )
+    case DecryptionFailed
+    case InvalidCiphertext
+    case ReplayDetected
+    case NonceExceeded
+    case MessageTooLarge
+    case SessionExpired
+    case SessionExhausted
+    case PeerIdentityMismatch
+    case WeakPublicKey
+    case CryptographicFailure
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCryptoError: FfiConverterRustBuffer {
+    typealias SwiftType = CryptoError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CryptoError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .InvalidKeyLength
+        case 2: return .InvalidSignature
+        case 3: return .InvalidState
+        case 4: return .NotEstablished
+        case 5: return .HandshakeFailed(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 6: return .DecryptionFailed
+        case 7: return .InvalidCiphertext
+        case 8: return .ReplayDetected
+        case 9: return .NonceExceeded
+        case 10: return .MessageTooLarge
+        case 11: return .SessionExpired
+        case 12: return .SessionExhausted
+        case 13: return .PeerIdentityMismatch
+        case 14: return .WeakPublicKey
+        case 15: return .CryptographicFailure
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CryptoError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .InvalidKeyLength:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .InvalidSignature:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .InvalidState:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .NotEstablished:
+            writeInt(&buf, Int32(4))
+        
+        
+        case let .HandshakeFailed(reason):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case .DecryptionFailed:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .InvalidCiphertext:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .ReplayDetected:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .NonceExceeded:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .MessageTooLarge:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .SessionExpired:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .SessionExhausted:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .PeerIdentityMismatch:
+            writeInt(&buf, Int32(13))
+        
+        
+        case .WeakPublicKey:
+            writeInt(&buf, Int32(14))
+        
+        
+        case .CryptographicFailure:
+            writeInt(&buf, Int32(15))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCryptoError_lift(_ buf: RustBuffer) throws -> CryptoError {
+    return try FfiConverterTypeCryptoError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCryptoError_lower(_ value: CryptoError) -> RustBuffer {
+    return FfiConverterTypeCryptoError.lower(value)
+}
+
+
+extension CryptoError: Equatable, Hashable {}
+
+
+
+
+extension CryptoError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+
+
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
@@ -2692,6 +3232,153 @@ public func FfiConverterTypeNoisePayloadType_lower(_ value: NoisePayloadType) ->
 
 
 extension NoisePayloadType: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum NoiseRole {
+    
+    case initiator
+    case responder
+}
+
+
+#if compiler(>=6)
+extension NoiseRole: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoiseRole: FfiConverterRustBuffer {
+    typealias SwiftType = NoiseRole
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoiseRole {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .initiator
+        
+        case 2: return .responder
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NoiseRole, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .initiator:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .responder:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseRole_lift(_ buf: RustBuffer) throws -> NoiseRole {
+    return try FfiConverterTypeNoiseRole.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseRole_lower(_ value: NoiseRole) -> RustBuffer {
+    return FfiConverterTypeNoiseRole.lower(value)
+}
+
+
+extension NoiseRole: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum NoiseSessionState {
+    
+    case uninitialized
+    case handshaking
+    case established
+}
+
+
+#if compiler(>=6)
+extension NoiseSessionState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoiseSessionState: FfiConverterRustBuffer {
+    typealias SwiftType = NoiseSessionState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoiseSessionState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .uninitialized
+        
+        case 2: return .handshaking
+        
+        case 3: return .established
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NoiseSessionState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .uninitialized:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .handshaking:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .established:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseSessionState_lift(_ buf: RustBuffer) throws -> NoiseSessionState {
+    return try FfiConverterTypeNoiseSessionState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseSessionState_lower(_ value: NoiseSessionState) -> RustBuffer {
+    return FfiConverterTypeNoiseSessionState.lower(value)
+}
+
+
+extension NoiseSessionState: Equatable, Hashable {}
 
 
 
@@ -3596,6 +4283,101 @@ public func coreVersion() -> String  {
     )
 })
 }
+public func cryptoEd25519DerivePublicKey(seed: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_ed25519_derive_public_key(
+        FfiConverterData.lower(seed),$0
+    )
+})
+}
+public func cryptoEd25519Sign(seed: Data, message: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_ed25519_sign(
+        FfiConverterData.lower(seed),
+        FfiConverterData.lower(message),$0
+    )
+})
+}
+public func cryptoEd25519Verify(publicKey: Data, message: Data, signature: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_ed25519_verify(
+        FfiConverterData.lower(publicKey),
+        FfiConverterData.lower(message),
+        FfiConverterData.lower(signature),$0
+    )
+})
+}
+public func cryptoGenerateEd25519Keypair()throws  -> KeypairBytes  {
+    return try  FfiConverterTypeKeypairBytes_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_generate_ed25519_keypair($0
+    )
+})
+}
+public func cryptoGenerateX25519Keypair()throws  -> KeypairBytes  {
+    return try  FfiConverterTypeKeypairBytes_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_generate_x25519_keypair($0
+    )
+})
+}
+public func cryptoIsQrTimestampFresh(qrTimestampSecs: Int64, nowSecs: Int64, maxSkewSecs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_is_qr_timestamp_fresh(
+        FfiConverterInt64.lower(qrTimestampSecs),
+        FfiConverterInt64.lower(nowSecs),
+        FfiConverterInt64.lower(maxSkewSecs),$0
+    )
+})
+}
+public func cryptoNoiseOpenOneWayX(recipientStaticPrivateKey: Data, prologue: Data, ciphertext: Data)throws  -> OpenedOneWayMessage  {
+    return try  FfiConverterTypeOpenedOneWayMessage_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_noise_open_one_way_x(
+        FfiConverterData.lower(recipientStaticPrivateKey),
+        FfiConverterData.lower(prologue),
+        FfiConverterData.lower(ciphertext),$0
+    )
+})
+}
+public func cryptoNoiseSealOneWayX(senderStaticPrivateKey: Data, recipientStaticPublicKey: Data, prologue: Data, plaintext: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_noise_seal_one_way_x(
+        FfiConverterData.lower(senderStaticPrivateKey),
+        FfiConverterData.lower(recipientStaticPublicKey),
+        FfiConverterData.lower(prologue),
+        FfiConverterData.lower(plaintext),$0
+    )
+})
+}
+public func cryptoSignPacket(packet: BitchatPacket, ed25519Seed: Data)throws  -> BitchatPacket  {
+    return try  FfiConverterTypeBitchatPacket_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_sign_packet(
+        FfiConverterTypeBitchatPacket_lower(packet),
+        FfiConverterData.lower(ed25519Seed),$0
+    )
+})
+}
+public func cryptoVerifyAnnouncementBinding(packet: BitchatPacket, announcement: AnnouncementPacket) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(
+        FfiConverterTypeBitchatPacket_lower(packet),
+        FfiConverterTypeAnnouncementPacket_lower(announcement),$0
+    )
+})
+}
+public func cryptoVerifyPacketSignature(packet: BitchatPacket, ed25519PublicKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verify_packet_signature(
+        FfiConverterTypeBitchatPacket_lower(packet),
+        FfiConverterData.lower(ed25519PublicKey),$0
+    )
+})
+}
+public func cryptoX25519DerivePublicKey(privateKey: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_x25519_derive_public_key(
+        FfiConverterData.lower(privateKey),$0
+    )
+})
+}
 public func decodeAnnouncement(data: Data)throws  -> AnnouncementPacket  {
     return try  FfiConverterTypeAnnouncementPacket_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_decode_announcement(
@@ -4276,6 +5058,42 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_core_version() != 60372) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_ed25519_derive_public_key() != 39266) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_ed25519_sign() != 47447) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_ed25519_verify() != 26374) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_generate_ed25519_keypair() != 18880) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_generate_x25519_keypair() != 3043) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_is_qr_timestamp_fresh() != 159) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_noise_open_one_way_x() != 9451) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_noise_seal_one_way_x() != 17200) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_sign_packet() != 34593) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding() != 27837) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verify_packet_signature() != 58350) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key() != 37896) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_decode_announcement() != 47885) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -4543,10 +5361,46 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired() != 8496) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_noisesession_decrypt() != 35314) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_encrypt() != 53768) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_handshake_hash() != 13286) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_is_established() != 51427) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_needs_renegotiation() != 31711) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_process_handshake_message() != 3071) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_remote_peer_id() != 53092) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_remote_static_public_key() != 25981) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_start_handshake() != 41640) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_state() != 21617) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical() != 22936) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new() != 17155) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_noisesession_new_ik() != 25066) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_noisesession_new_xx() != 2749) {
         return InitializationResult.apiChecksumMismatch
     }
 

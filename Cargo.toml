@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/bitchat-wire",
     "crates/bitchat-nostr",
+    "crates/bitchat-crypto",
     "crates/bitchat-ffi",
     "tools/uniffi-bindgen",
 ]
@@ -31,6 +32,7 @@ subtle = "2.6"
 thiserror = "2.0"
 uniffi = "0.29"
 url = "2.5"
+x25519-dalek = { version = "2.0", features = ["static_secrets"] }
 zeroize = "1.8"
 
 [profile.release]

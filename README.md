@@ -2,7 +2,7 @@
 
 Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via **UniFFI** as vendored native artifacts (`BitChatCoreFFI.xcframework` + `libbitchat_core.so`) with deterministic build provenance.
 
-## Current Scope (Slices 1–4)
+## Current Scope (Slices 1–5)
 
 - `crates/bitchat-wire` — Pure, synchronous, Sans-I/O protocol & wire layer:
   - **Slice 1 (Outer Framing & Limits):**
@@ -33,7 +33,12 @@ Shared Rust protocol core for `bitchat-ios` and `bitchat-android`, exported via 
   - BitChat transport framing (`<4B BE nonce><ciphertext><16B tag>`) with 1024-packet RFC 6479 circular-bitmap sliding-window replay protection (atomic post-AEAD updates)
   - Sans-I/O `NoiseSession` with explicit clock (`now_ms`), strict `expected_remote_peer_id` binding before transport exposure, 32-byte `handshake_hash` session token, `.privateFile` size extension, and 90%/100% timeout renegotiation/expiry
   - Ed25519 packet signing & dual-preimage verification, `verify_announcement_binding`, and overflow-safe verification QR freshness (`NOISE_PEER_ID_BINDING.md`)
-- `crates/bitchat-ffi` — Thin UniFFI facade exporting Slices 1–4 (including stateful `FragmentReassembler` and `NoiseSession` objects) to Swift, Kotlin, and Python.
+- `crates/bitchat-protocol` — **Slice 5 (Mesh Topology, Source Routing, Relay, Gossip Sync & MessageRouter):**
+  - `MeshTopologyGraph`: strict two-way confirmed neighbor edges, v2 capability tracking, deterministic BFS `find_source_route`, all 6 gates of `SOURCE_ROUTING.md` §8 (`plan_source_route_for_packet`), route-failure cooldowns, and expiry
+  - `RelayEngine` & `PacketDeduplicator`: bounded time-expiring 16-byte packet-ID dedup, link-local filtering, VoiceFrame TTL capping, v2 source-route unicast forwarding with loop detection, `WirePayloadEncoding` preservation, and deterministic adaptive flood throttling
+  - `GossipSyncEngine` & `RequestSyncTracker`: GCS filter building with `since_timestamp` cursor, targeted `fragment_id_filter` resync, `is_rsr = true` / `ttl = 0` serving, per-peer 8/30s response rate limiting, and strict RSR allowlist/window/skew validation (`REQUEST_SYNC_MANAGER.md`)
+  - `MessageRouter`: Sans-I/O private-message outbox with 4s transport failover, BLE vs Nostr content-length gating, Nostr OK / courier / bridge-courier fallback, monotonic delivery/read receipt retirement, and 24h TTL expiry
+- `crates/bitchat-ffi` — Thin UniFFI facade exporting Slices 1–5 (including stateful `FragmentReassembler`, `NoiseSession`, `MeshTopologyGraph`, `RelayEngine`, `GossipSyncEngine`, and `MessageRouter` objects) to Swift, Kotlin, and Python.
 - `spec/` — Shared cross-platform golden vectors (`wire-format-test-vectors.json`, `noise-test-vectors.json`) and frozen released iOS (`733098bb`) & Android (`b7f0b33d`) Nostr DM fixtures.
 
 See [docs/SLICE_1_DESIGN.md](docs/SLICE_1_DESIGN.md) for the design and reconciled iOS/Android divergences.

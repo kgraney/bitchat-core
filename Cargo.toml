@@ -4,6 +4,7 @@ members = [
     "crates/bitchat-wire",
     "crates/bitchat-nostr",
     "crates/bitchat-crypto",
+    "crates/bitchat-protocol",
     "crates/bitchat-ffi",
     "tools/uniffi-bindgen",
 ]

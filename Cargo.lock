@@ -130,6 +130,7 @@ version = "0.1.0"
 dependencies = [
  "bitchat-crypto",
  "bitchat-nostr",
+ "bitchat-protocol",
  "bitchat-wire",
  "hex",
  "thiserror",
@@ -156,6 +157,16 @@ dependencies = [
  "thiserror",
  "url",
  "zeroize",
+]
+
+[[package]]
+name = "bitchat-protocol"
+version = "0.1.0"
+dependencies = [
+ "bitchat-crypto",
+ "bitchat-wire",
+ "hex",
+ "thiserror",
 ]
 
 [[package]]

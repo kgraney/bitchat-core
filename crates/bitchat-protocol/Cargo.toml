@@ -1,0 +1,13 @@
+[package]
+name = "bitchat-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bitchat-wire = { path = "../bitchat-wire" }
+hex.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+bitchat-crypto = { path = "../bitchat-crypto" }

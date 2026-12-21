@@ -755,6 +755,702 @@ public func FfiConverterTypeFragmentReassembler_lower(_ value: FragmentReassembl
 
 
 /**
+ * Thread-safe Sans-I/O gossip sync & RSR validation engine exported via UniFFI.
+ */
+public protocol GossipSyncEngineProtocol: AnyObject, Sendable {
+    
+    func buildSyncRequest(targetPeerId: Data?, typesRaw: UInt64?, fragmentIdFilter: [Data]?, nowMs: UInt64) throws  -> BitchatPacket
+    
+    func handleSyncRequest(fromPeerId: Data, request: RequestSyncPacket, nowMs: UInt64) throws  -> [BitchatPacket]
+    
+    func onPublicPacketSeen(packet: BitchatPacket)  -> Bool
+    
+    func pruneExpiredRequests(nowMs: UInt64) 
+    
+    func registerBroadcastRequest(nowMs: UInt64) 
+    
+    func registerUnicastRequest(peerId: Data, nowMs: UInt64) throws 
+    
+    func validateRsr(responderPeerId: Data, packet: BitchatPacket, fragmentOriginalType: UInt8?, nowMs: UInt64) throws  -> RsrValidation
+    
+}
+/**
+ * Thread-safe Sans-I/O gossip sync & RSR validation engine exported via UniFFI.
+ */
+open class GossipSyncEngine: GossipSyncEngineProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_gossipsyncengine(self.pointer, $0) }
+    }
+public convenience init(localPeerId: Data, config: SyncConfig)throws  {
+    let pointer =
+        try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_constructor_gossipsyncengine_new(
+        FfiConverterData.lower(localPeerId),
+        FfiConverterTypeSyncConfig_lower(config),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_gossipsyncengine(pointer, $0) }
+    }
+
+    
+public static func withDefaults(localPeerId: Data)throws  -> GossipSyncEngine  {
+    return try  FfiConverterTypeGossipSyncEngine_lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_constructor_gossipsyncengine_with_defaults(
+        FfiConverterData.lower(localPeerId),$0
+    )
+})
+}
+    
+
+    
+open func buildSyncRequest(targetPeerId: Data?, typesRaw: UInt64?, fragmentIdFilter: [Data]?, nowMs: UInt64)throws  -> BitchatPacket  {
+    return try  FfiConverterTypeBitchatPacket_lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_build_sync_request(self.uniffiClonePointer(),
+        FfiConverterOptionData.lower(targetPeerId),
+        FfiConverterOptionUInt64.lower(typesRaw),
+        FfiConverterOptionSequenceData.lower(fragmentIdFilter),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func handleSyncRequest(fromPeerId: Data, request: RequestSyncPacket, nowMs: UInt64)throws  -> [BitchatPacket]  {
+    return try  FfiConverterSequenceTypeBitchatPacket.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_handle_sync_request(self.uniffiClonePointer(),
+        FfiConverterData.lower(fromPeerId),
+        FfiConverterTypeRequestSyncPacket_lower(request),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func onPublicPacketSeen(packet: BitchatPacket) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_on_public_packet_seen(self.uniffiClonePointer(),
+        FfiConverterTypeBitchatPacket_lower(packet),$0
+    )
+})
+}
+    
+open func pruneExpiredRequests(nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_prune_expired_requests(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func registerBroadcastRequest(nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_register_broadcast_request(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func registerUnicastRequest(peerId: Data, nowMs: UInt64)throws   {try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_register_unicast_request(self.uniffiClonePointer(),
+        FfiConverterData.lower(peerId),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func validateRsr(responderPeerId: Data, packet: BitchatPacket, fragmentOriginalType: UInt8?, nowMs: UInt64)throws  -> RsrValidation  {
+    return try  FfiConverterTypeRsrValidation_lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_gossipsyncengine_validate_rsr(self.uniffiClonePointer(),
+        FfiConverterData.lower(responderPeerId),
+        FfiConverterTypeBitchatPacket_lower(packet),
+        FfiConverterOptionUInt8.lower(fragmentOriginalType),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGossipSyncEngine: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = GossipSyncEngine
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> GossipSyncEngine {
+        return GossipSyncEngine(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: GossipSyncEngine) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GossipSyncEngine {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: GossipSyncEngine, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGossipSyncEngine_lift(_ pointer: UnsafeMutableRawPointer) throws -> GossipSyncEngine {
+    return try FfiConverterTypeGossipSyncEngine.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGossipSyncEngine_lower(_ value: GossipSyncEngine) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeGossipSyncEngine.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Thread-safe Sans-I/O mesh topology graph exported via UniFFI.
+ */
+public protocol MeshTopologyGraphProtocol: AnyObject, Sendable {
+    
+    func findSourceRoute(fromPeer: Data, toPeer: Data, maxIntermediateHops: UInt32, requireV2Capable: Bool, nowMs: UInt64) throws  -> [Data]?
+    
+    func hasConfirmedEdge(peerA: Data, peerB: Data, nowMs: UInt64) throws  -> Bool
+    
+    func hasRecentRouteFailure(fromPeer: Data, toPeer: Data, nowMs: UInt64) throws  -> Bool
+    
+    func isV2Capable(peer: Data, nowMs: UInt64) throws  -> Bool
+    
+    func markV2Capable(peer: Data, nowMs: UInt64) throws 
+    
+    func planSourceRouteForPacket(packet: BitchatPacket, localPeerId: Data, directlyConnectedPeers: [Data], nowMs: UInt64) throws  -> [Data]?
+    
+    func pruneExpired(nowMs: UInt64) 
+    
+    func recordRouteFailure(fromPeer: Data, toPeer: Data, nowMs: UInt64) throws 
+    
+    func removePeer(peer: Data) throws 
+    
+    func snapshot(nowMs: UInt64)  -> GraphSnapshot
+    
+    func updateFromAnnouncement(origin: Data, nickname: String?, neighbors: [Data]?, hasCapabilitiesTlv: Bool, packetTimestampMs: UInt64, nowMs: UInt64) throws  -> Bool
+    
+}
+/**
+ * Thread-safe Sans-I/O mesh topology graph exported via UniFFI.
+ */
+open class MeshTopologyGraph: MeshTopologyGraphProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_meshtopologygraph(self.pointer, $0) }
+    }
+public convenience init(entryTtlMs: UInt64, failureCooldownMs: UInt64) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_meshtopologygraph_new(
+        FfiConverterUInt64.lower(entryTtlMs),
+        FfiConverterUInt64.lower(failureCooldownMs),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_meshtopologygraph(pointer, $0) }
+    }
+
+    
+public static func withDefaults() -> MeshTopologyGraph  {
+    return try!  FfiConverterTypeMeshTopologyGraph_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_meshtopologygraph_with_defaults($0
+    )
+})
+}
+    
+
+    
+open func findSourceRoute(fromPeer: Data, toPeer: Data, maxIntermediateHops: UInt32, requireV2Capable: Bool, nowMs: UInt64)throws  -> [Data]?  {
+    return try  FfiConverterOptionSequenceData.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_find_source_route(self.uniffiClonePointer(),
+        FfiConverterData.lower(fromPeer),
+        FfiConverterData.lower(toPeer),
+        FfiConverterUInt32.lower(maxIntermediateHops),
+        FfiConverterBool.lower(requireV2Capable),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func hasConfirmedEdge(peerA: Data, peerB: Data, nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_has_confirmed_edge(self.uniffiClonePointer(),
+        FfiConverterData.lower(peerA),
+        FfiConverterData.lower(peerB),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func hasRecentRouteFailure(fromPeer: Data, toPeer: Data, nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_has_recent_route_failure(self.uniffiClonePointer(),
+        FfiConverterData.lower(fromPeer),
+        FfiConverterData.lower(toPeer),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func isV2Capable(peer: Data, nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_is_v2_capable(self.uniffiClonePointer(),
+        FfiConverterData.lower(peer),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func markV2Capable(peer: Data, nowMs: UInt64)throws   {try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_mark_v2_capable(self.uniffiClonePointer(),
+        FfiConverterData.lower(peer),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func planSourceRouteForPacket(packet: BitchatPacket, localPeerId: Data, directlyConnectedPeers: [Data], nowMs: UInt64)throws  -> [Data]?  {
+    return try  FfiConverterOptionSequenceData.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_plan_source_route_for_packet(self.uniffiClonePointer(),
+        FfiConverterTypeBitchatPacket_lower(packet),
+        FfiConverterData.lower(localPeerId),
+        FfiConverterSequenceData.lower(directlyConnectedPeers),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func pruneExpired(nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_prune_expired(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func recordRouteFailure(fromPeer: Data, toPeer: Data, nowMs: UInt64)throws   {try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_record_route_failure(self.uniffiClonePointer(),
+        FfiConverterData.lower(fromPeer),
+        FfiConverterData.lower(toPeer),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func removePeer(peer: Data)throws   {try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_remove_peer(self.uniffiClonePointer(),
+        FfiConverterData.lower(peer),$0
+    )
+}
+}
+    
+open func snapshot(nowMs: UInt64) -> GraphSnapshot  {
+    return try!  FfiConverterTypeGraphSnapshot_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_snapshot(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func updateFromAnnouncement(origin: Data, nickname: String?, neighbors: [Data]?, hasCapabilitiesTlv: Bool, packetTimestampMs: UInt64, nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_update_from_announcement(self.uniffiClonePointer(),
+        FfiConverterData.lower(origin),
+        FfiConverterOptionString.lower(nickname),
+        FfiConverterOptionSequenceData.lower(neighbors),
+        FfiConverterBool.lower(hasCapabilitiesTlv),
+        FfiConverterUInt64.lower(packetTimestampMs),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMeshTopologyGraph: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = MeshTopologyGraph
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> MeshTopologyGraph {
+        return MeshTopologyGraph(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: MeshTopologyGraph) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MeshTopologyGraph {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: MeshTopologyGraph, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMeshTopologyGraph_lift(_ pointer: UnsafeMutableRawPointer) throws -> MeshTopologyGraph {
+    return try FfiConverterTypeMeshTopologyGraph.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMeshTopologyGraph_lower(_ value: MeshTopologyGraph) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeMeshTopologyGraph.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Thread-safe Sans-I/O private-message outbox & failover router exported via UniFFI.
+ */
+public protocol MessageRouterProtocol: AnyObject, Sendable {
+    
+    func onReceipt(peerKey: String, messageId: String, isRead: Bool)  -> [RouterCommand]
+    
+    func onTransportSent(peerKey: String, messageId: String, transport: TransportKind, acceptedNostrRecipient: String?)  -> [RouterCommand]
+    
+    func pendingCount()  -> UInt64
+    
+    func sendPrivate(peerKey: String, messageId: String, content: String, nowMs: UInt64) throws  -> [RouterCommand]
+    
+    func setBridgeCourierEnabled(enabled: Bool) 
+    
+    func setNostrAllowed(allowed: Bool) 
+    
+    func tick(nowMs: UInt64)  -> [RouterCommand]
+    
+    func updatePeerReachability(peerKey: String, reachability: [PeerReachability], nowMs: UInt64)  -> [RouterCommand]
+    
+}
+/**
+ * Thread-safe Sans-I/O private-message outbox & failover router exported via UniFFI.
+ */
+open class MessageRouter: MessageRouterProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_messagerouter(self.pointer, $0) }
+    }
+public convenience init(messageTtlMs: UInt64, failoverDelayMs: UInt64, maxSendAttempts: UInt32) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_messagerouter_new(
+        FfiConverterUInt64.lower(messageTtlMs),
+        FfiConverterUInt64.lower(failoverDelayMs),
+        FfiConverterUInt32.lower(maxSendAttempts),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_messagerouter(pointer, $0) }
+    }
+
+    
+public static func withDefaults() -> MessageRouter  {
+    return try!  FfiConverterTypeMessageRouter_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_messagerouter_with_defaults($0
+    )
+})
+}
+    
+
+    
+open func onReceipt(peerKey: String, messageId: String, isRead: Bool) -> [RouterCommand]  {
+    return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_on_receipt(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerKey),
+        FfiConverterString.lower(messageId),
+        FfiConverterBool.lower(isRead),$0
+    )
+})
+}
+    
+open func onTransportSent(peerKey: String, messageId: String, transport: TransportKind, acceptedNostrRecipient: String?) -> [RouterCommand]  {
+    return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_on_transport_sent(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerKey),
+        FfiConverterString.lower(messageId),
+        FfiConverterTypeTransportKind_lower(transport),
+        FfiConverterOptionString.lower(acceptedNostrRecipient),$0
+    )
+})
+}
+    
+open func pendingCount() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_pending_count(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func sendPrivate(peerKey: String, messageId: String, content: String, nowMs: UInt64)throws  -> [RouterCommand]  {
+    return try  FfiConverterSequenceTypeRouterCommand.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_messagerouter_send_private(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerKey),
+        FfiConverterString.lower(messageId),
+        FfiConverterString.lower(content),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func setBridgeCourierEnabled(enabled: Bool)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_set_bridge_courier_enabled(self.uniffiClonePointer(),
+        FfiConverterBool.lower(enabled),$0
+    )
+}
+}
+    
+open func setNostrAllowed(allowed: Bool)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_set_nostr_allowed(self.uniffiClonePointer(),
+        FfiConverterBool.lower(allowed),$0
+    )
+}
+}
+    
+open func tick(nowMs: UInt64) -> [RouterCommand]  {
+    return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_tick(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func updatePeerReachability(peerKey: String, reachability: [PeerReachability], nowMs: UInt64) -> [RouterCommand]  {
+    return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_update_peer_reachability(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerKey),
+        FfiConverterSequenceTypePeerReachability.lower(reachability),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMessageRouter: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = MessageRouter
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> MessageRouter {
+        return MessageRouter(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: MessageRouter) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MessageRouter {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: MessageRouter, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMessageRouter_lift(_ pointer: UnsafeMutableRawPointer) throws -> MessageRouter {
+    return try FfiConverterTypeMessageRouter.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMessageRouter_lower(_ value: MessageRouter) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeMessageRouter.lower(value)
+}
+
+
+
+
+
+
+/**
  * Thread-safe stateful BitChat Noise session exported via UniFFI (`XX` and `IK` patterns).
  */
 public protocol NoiseSessionProtocol: AnyObject, Sendable {
@@ -987,6 +1683,182 @@ public func FfiConverterTypeNoiseSession_lift(_ pointer: UnsafeMutableRawPointer
 #endif
 public func FfiConverterTypeNoiseSession_lower(_ value: NoiseSession) -> UnsafeMutableRawPointer {
     return FfiConverterTypeNoiseSession.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Thread-safe Sans-I/O packet relay and deduplication engine exported via UniFFI.
+ */
+public protocol RelayEngineProtocol: AnyObject, Sendable {
+    
+    func dedupLen()  -> UInt64
+    
+    func evaluateRelay(packet: BitchatPacket, networkSize: UInt32, nowMs: UInt64, randomUnit: Double)  -> RelayDecision
+    
+    func isRelayEnabled()  -> Bool
+    
+    func pruneDedupExpired(nowMs: UInt64) 
+    
+    func setRelayEnabled(enabled: Bool) 
+    
+}
+/**
+ * Thread-safe Sans-I/O packet relay and deduplication engine exported via UniFFI.
+ */
+open class RelayEngine: RelayEngineProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_relayengine(self.pointer, $0) }
+    }
+public convenience init(localPeerId: Data)throws  {
+    let pointer =
+        try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_constructor_relayengine_new(
+        FfiConverterData.lower(localPeerId),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_relayengine(pointer, $0) }
+    }
+
+    
+
+    
+open func dedupLen() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_relayengine_dedup_len(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func evaluateRelay(packet: BitchatPacket, networkSize: UInt32, nowMs: UInt64, randomUnit: Double) -> RelayDecision  {
+    return try!  FfiConverterTypeRelayDecision_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_relayengine_evaluate_relay(self.uniffiClonePointer(),
+        FfiConverterTypeBitchatPacket_lower(packet),
+        FfiConverterUInt32.lower(networkSize),
+        FfiConverterUInt64.lower(nowMs),
+        FfiConverterDouble.lower(randomUnit),$0
+    )
+})
+}
+    
+open func isRelayEnabled() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_relayengine_is_relay_enabled(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func pruneDedupExpired(nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_relayengine_prune_dedup_expired(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func setRelayEnabled(enabled: Bool)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_relayengine_set_relay_enabled(self.uniffiClonePointer(),
+        FfiConverterBool.lower(enabled),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRelayEngine: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = RelayEngine
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> RelayEngine {
+        return RelayEngine(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: RelayEngine) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RelayEngine {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: RelayEngine, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayEngine_lift(_ pointer: UnsafeMutableRawPointer) throws -> RelayEngine {
+    return try FfiConverterTypeRelayEngine.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayEngine_lower(_ value: RelayEngine) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeRelayEngine.lower(value)
 }
 
 
@@ -2136,6 +3008,240 @@ public func FfiConverterTypeGeohashCenter_lower(_ value: GeohashCenter) -> RustB
 }
 
 
+public struct GraphEdge {
+    public var peerA: Data
+    public var peerB: Data
+    public var isConfirmed: Bool
+    public var confirmedBy: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peerA: Data, peerB: Data, isConfirmed: Bool, confirmedBy: Data?) {
+        self.peerA = peerA
+        self.peerB = peerB
+        self.isConfirmed = isConfirmed
+        self.confirmedBy = confirmedBy
+    }
+}
+
+#if compiler(>=6)
+extension GraphEdge: Sendable {}
+#endif
+
+
+extension GraphEdge: Equatable, Hashable {
+    public static func ==(lhs: GraphEdge, rhs: GraphEdge) -> Bool {
+        if lhs.peerA != rhs.peerA {
+            return false
+        }
+        if lhs.peerB != rhs.peerB {
+            return false
+        }
+        if lhs.isConfirmed != rhs.isConfirmed {
+            return false
+        }
+        if lhs.confirmedBy != rhs.confirmedBy {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(peerA)
+        hasher.combine(peerB)
+        hasher.combine(isConfirmed)
+        hasher.combine(confirmedBy)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphEdge: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphEdge {
+        return
+            try GraphEdge(
+                peerA: FfiConverterData.read(from: &buf), 
+                peerB: FfiConverterData.read(from: &buf), 
+                isConfirmed: FfiConverterBool.read(from: &buf), 
+                confirmedBy: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphEdge, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.peerA, into: &buf)
+        FfiConverterData.write(value.peerB, into: &buf)
+        FfiConverterBool.write(value.isConfirmed, into: &buf)
+        FfiConverterOptionData.write(value.confirmedBy, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphEdge_lift(_ buf: RustBuffer) throws -> GraphEdge {
+    return try FfiConverterTypeGraphEdge.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphEdge_lower(_ value: GraphEdge) -> RustBuffer {
+    return FfiConverterTypeGraphEdge.lower(value)
+}
+
+
+public struct GraphNode {
+    public var peerId: Data
+    public var nickname: String?
+    public var v2Capable: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peerId: Data, nickname: String?, v2Capable: Bool) {
+        self.peerId = peerId
+        self.nickname = nickname
+        self.v2Capable = v2Capable
+    }
+}
+
+#if compiler(>=6)
+extension GraphNode: Sendable {}
+#endif
+
+
+extension GraphNode: Equatable, Hashable {
+    public static func ==(lhs: GraphNode, rhs: GraphNode) -> Bool {
+        if lhs.peerId != rhs.peerId {
+            return false
+        }
+        if lhs.nickname != rhs.nickname {
+            return false
+        }
+        if lhs.v2Capable != rhs.v2Capable {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(peerId)
+        hasher.combine(nickname)
+        hasher.combine(v2Capable)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphNode: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphNode {
+        return
+            try GraphNode(
+                peerId: FfiConverterData.read(from: &buf), 
+                nickname: FfiConverterOptionString.read(from: &buf), 
+                v2Capable: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphNode, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.peerId, into: &buf)
+        FfiConverterOptionString.write(value.nickname, into: &buf)
+        FfiConverterBool.write(value.v2Capable, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphNode_lift(_ buf: RustBuffer) throws -> GraphNode {
+    return try FfiConverterTypeGraphNode.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphNode_lower(_ value: GraphNode) -> RustBuffer {
+    return FfiConverterTypeGraphNode.lower(value)
+}
+
+
+public struct GraphSnapshot {
+    public var nodes: [GraphNode]
+    public var edges: [GraphEdge]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(nodes: [GraphNode], edges: [GraphEdge]) {
+        self.nodes = nodes
+        self.edges = edges
+    }
+}
+
+#if compiler(>=6)
+extension GraphSnapshot: Sendable {}
+#endif
+
+
+extension GraphSnapshot: Equatable, Hashable {
+    public static func ==(lhs: GraphSnapshot, rhs: GraphSnapshot) -> Bool {
+        if lhs.nodes != rhs.nodes {
+            return false
+        }
+        if lhs.edges != rhs.edges {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(nodes)
+        hasher.combine(edges)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphSnapshot: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphSnapshot {
+        return
+            try GraphSnapshot(
+                nodes: FfiConverterSequenceTypeGraphNode.read(from: &buf), 
+                edges: FfiConverterSequenceTypeGraphEdge.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphSnapshot, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeGraphNode.write(value.nodes, into: &buf)
+        FfiConverterSequenceTypeGraphEdge.write(value.edges, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphSnapshot_lift(_ buf: RustBuffer) throws -> GraphSnapshot {
+    return try FfiConverterTypeGraphSnapshot.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphSnapshot_lower(_ value: GraphSnapshot) -> RustBuffer {
+    return FfiConverterTypeGraphSnapshot.lower(value)
+}
+
+
 public struct KeypairBytes {
     public var privateKey: Data
     public var publicKey: Data
@@ -2526,6 +3632,100 @@ public func FfiConverterTypeOpenedOneWayMessage_lower(_ value: OpenedOneWayMessa
 }
 
 
+public struct PeerReachability {
+    public var transport: TransportKind
+    public var connected: Bool
+    public var reachable: Bool
+    public var prompt: Bool
+    public var secure: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(transport: TransportKind, connected: Bool, reachable: Bool, prompt: Bool, secure: Bool) {
+        self.transport = transport
+        self.connected = connected
+        self.reachable = reachable
+        self.prompt = prompt
+        self.secure = secure
+    }
+}
+
+#if compiler(>=6)
+extension PeerReachability: Sendable {}
+#endif
+
+
+extension PeerReachability: Equatable, Hashable {
+    public static func ==(lhs: PeerReachability, rhs: PeerReachability) -> Bool {
+        if lhs.transport != rhs.transport {
+            return false
+        }
+        if lhs.connected != rhs.connected {
+            return false
+        }
+        if lhs.reachable != rhs.reachable {
+            return false
+        }
+        if lhs.prompt != rhs.prompt {
+            return false
+        }
+        if lhs.secure != rhs.secure {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(transport)
+        hasher.combine(connected)
+        hasher.combine(reachable)
+        hasher.combine(prompt)
+        hasher.combine(secure)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePeerReachability: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PeerReachability {
+        return
+            try PeerReachability(
+                transport: FfiConverterTypeTransportKind.read(from: &buf), 
+                connected: FfiConverterBool.read(from: &buf), 
+                reachable: FfiConverterBool.read(from: &buf), 
+                prompt: FfiConverterBool.read(from: &buf), 
+                secure: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PeerReachability, into buf: inout [UInt8]) {
+        FfiConverterTypeTransportKind.write(value.transport, into: &buf)
+        FfiConverterBool.write(value.connected, into: &buf)
+        FfiConverterBool.write(value.reachable, into: &buf)
+        FfiConverterBool.write(value.prompt, into: &buf)
+        FfiConverterBool.write(value.secure, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePeerReachability_lift(_ buf: RustBuffer) throws -> PeerReachability {
+    return try FfiConverterTypePeerReachability.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePeerReachability_lower(_ value: PeerReachability) -> RustBuffer {
+    return FfiConverterTypePeerReachability.lower(value)
+}
+
+
 public struct PrivateMessagePacket {
     public var messageId: String
     public var content: String
@@ -2695,6 +3895,92 @@ public func FfiConverterTypeRequestSyncPacket_lift(_ buf: RustBuffer) throws -> 
 #endif
 public func FfiConverterTypeRequestSyncPacket_lower(_ value: RequestSyncPacket) -> RustBuffer {
     return FfiConverterTypeRequestSyncPacket.lower(value)
+}
+
+
+public struct SyncConfig {
+    public var seenCapacity: UInt32
+    public var gcsMaxBytes: UInt32
+    public var gcsTargetFpr: Double
+    public var maxAnnouncementAgeMs: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(seenCapacity: UInt32, gcsMaxBytes: UInt32, gcsTargetFpr: Double, maxAnnouncementAgeMs: UInt64) {
+        self.seenCapacity = seenCapacity
+        self.gcsMaxBytes = gcsMaxBytes
+        self.gcsTargetFpr = gcsTargetFpr
+        self.maxAnnouncementAgeMs = maxAnnouncementAgeMs
+    }
+}
+
+#if compiler(>=6)
+extension SyncConfig: Sendable {}
+#endif
+
+
+extension SyncConfig: Equatable, Hashable {
+    public static func ==(lhs: SyncConfig, rhs: SyncConfig) -> Bool {
+        if lhs.seenCapacity != rhs.seenCapacity {
+            return false
+        }
+        if lhs.gcsMaxBytes != rhs.gcsMaxBytes {
+            return false
+        }
+        if lhs.gcsTargetFpr != rhs.gcsTargetFpr {
+            return false
+        }
+        if lhs.maxAnnouncementAgeMs != rhs.maxAnnouncementAgeMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(seenCapacity)
+        hasher.combine(gcsMaxBytes)
+        hasher.combine(gcsTargetFpr)
+        hasher.combine(maxAnnouncementAgeMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncConfig {
+        return
+            try SyncConfig(
+                seenCapacity: FfiConverterUInt32.read(from: &buf), 
+                gcsMaxBytes: FfiConverterUInt32.read(from: &buf), 
+                gcsTargetFpr: FfiConverterDouble.read(from: &buf), 
+                maxAnnouncementAgeMs: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncConfig, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.seenCapacity, into: &buf)
+        FfiConverterUInt32.write(value.gcsMaxBytes, into: &buf)
+        FfiConverterDouble.write(value.gcsTargetFpr, into: &buf)
+        FfiConverterUInt64.write(value.maxAnnouncementAgeMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncConfig_lift(_ buf: RustBuffer) throws -> SyncConfig {
+    return try FfiConverterTypeSyncConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncConfig_lower(_ value: SyncConfig) -> RustBuffer {
+    return FfiConverterTypeSyncConfig.lower(value)
 }
 
 
@@ -2930,6 +4216,223 @@ extension CryptoError: Foundation.LocalizedError {
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum DeliveryState {
+    
+    case sending
+    case carried
+    case sent
+    case delivered
+    case read
+    case failed
+}
+
+
+#if compiler(>=6)
+extension DeliveryState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDeliveryState: FfiConverterRustBuffer {
+    typealias SwiftType = DeliveryState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DeliveryState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .sending
+        
+        case 2: return .carried
+        
+        case 3: return .sent
+        
+        case 4: return .delivered
+        
+        case 5: return .read
+        
+        case 6: return .failed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DeliveryState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .sending:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .carried:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .sent:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .delivered:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .read:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .failed:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDeliveryState_lift(_ buf: RustBuffer) throws -> DeliveryState {
+    return try FfiConverterTypeDeliveryState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDeliveryState_lower(_ value: DeliveryState) -> RustBuffer {
+    return FfiConverterTypeDeliveryState.lower(value)
+}
+
+
+extension DeliveryState: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum DropReason {
+    
+    case addressedToSelf
+    case ownPacket
+    case ttlExpired
+    case linkLocalType
+    case unknownType
+    case duplicatePacket
+    case routeLoopDetected
+    case relayDisabled
+    case probabilisticThrottle
+}
+
+
+#if compiler(>=6)
+extension DropReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDropReason: FfiConverterRustBuffer {
+    typealias SwiftType = DropReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DropReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .addressedToSelf
+        
+        case 2: return .ownPacket
+        
+        case 3: return .ttlExpired
+        
+        case 4: return .linkLocalType
+        
+        case 5: return .unknownType
+        
+        case 6: return .duplicatePacket
+        
+        case 7: return .routeLoopDetected
+        
+        case 8: return .relayDisabled
+        
+        case 9: return .probabilisticThrottle
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DropReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .addressedToSelf:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .ownPacket:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .ttlExpired:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .linkLocalType:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .unknownType:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .duplicatePacket:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .routeLoopDetected:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .relayDisabled:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .probabilisticThrottle:
+            writeInt(&buf, Int32(9))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDropReason_lift(_ buf: RustBuffer) throws -> DropReason {
+    return try FfiConverterTypeDropReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDropReason_lower(_ value: DropReason) -> RustBuffer {
+    return FfiConverterTypeDropReason.lower(value)
+}
+
+
+extension DropReason: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum EnvelopeFormat {
     
     case legacyV2
@@ -2991,6 +4494,83 @@ public func FfiConverterTypeEnvelopeFormat_lower(_ value: EnvelopeFormat) -> Rus
 
 
 extension EnvelopeFormat: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum FailureReason {
+    
+    case ttlExpired
+    case maxAttemptsExceeded
+    case noCapableTransport
+}
+
+
+#if compiler(>=6)
+extension FailureReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFailureReason: FfiConverterRustBuffer {
+    typealias SwiftType = FailureReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FailureReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ttlExpired
+        
+        case 2: return .maxAttemptsExceeded
+        
+        case 3: return .noCapableTransport
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FailureReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ttlExpired:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .maxAttemptsExceeded:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .noCapableTransport:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFailureReason_lift(_ buf: RustBuffer) throws -> FailureReason {
+    return try FfiConverterTypeFailureReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFailureReason_lower(_ value: FailureReason) -> RustBuffer {
+    return FfiConverterTypeFailureReason.lower(value)
+}
+
+
+extension FailureReason: Equatable, Hashable {}
 
 
 
@@ -3579,6 +5159,94 @@ extension NostrError: Foundation.LocalizedError {
 
 
 
+
+public enum ProtocolError: Swift.Error {
+
+    
+    
+    case InvalidPeerId
+    case Wire(reason: String
+    )
+    case ContentTooLarge
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeProtocolError: FfiConverterRustBuffer {
+    typealias SwiftType = ProtocolError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ProtocolError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .InvalidPeerId
+        case 2: return .Wire(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 3: return .ContentTooLarge
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ProtocolError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .InvalidPeerId:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .Wire(reason):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case .ContentTooLarge:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeProtocolError_lift(_ buf: RustBuffer) throws -> ProtocolError {
+    return try FfiConverterTypeProtocolError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeProtocolError_lower(_ value: ProtocolError) -> RustBuffer {
+    return FfiConverterTypeProtocolError.lower(value)
+}
+
+
+extension ProtocolError: Equatable, Hashable {}
+
+
+
+
+extension ProtocolError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+
+
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
@@ -3663,6 +5331,375 @@ public func FfiConverterTypeReassemblyStatus_lower(_ value: ReassemblyStatus) ->
 
 
 extension ReassemblyStatus: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum RelayDecision {
+    
+    case drop(reason: DropReason
+    )
+    case forwardUnicast(nextHop: Data, packet: BitchatPacket, fallbackFlood: Bool
+    )
+    case flood(packet: BitchatPacket
+    )
+}
+
+
+#if compiler(>=6)
+extension RelayDecision: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRelayDecision: FfiConverterRustBuffer {
+    typealias SwiftType = RelayDecision
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RelayDecision {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .drop(reason: try FfiConverterTypeDropReason.read(from: &buf)
+        )
+        
+        case 2: return .forwardUnicast(nextHop: try FfiConverterData.read(from: &buf), packet: try FfiConverterTypeBitchatPacket.read(from: &buf), fallbackFlood: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .flood(packet: try FfiConverterTypeBitchatPacket.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: RelayDecision, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .drop(reason):
+            writeInt(&buf, Int32(1))
+            FfiConverterTypeDropReason.write(reason, into: &buf)
+            
+        
+        case let .forwardUnicast(nextHop,packet,fallbackFlood):
+            writeInt(&buf, Int32(2))
+            FfiConverterData.write(nextHop, into: &buf)
+            FfiConverterTypeBitchatPacket.write(packet, into: &buf)
+            FfiConverterBool.write(fallbackFlood, into: &buf)
+            
+        
+        case let .flood(packet):
+            writeInt(&buf, Int32(3))
+            FfiConverterTypeBitchatPacket.write(packet, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayDecision_lift(_ buf: RustBuffer) throws -> RelayDecision {
+    return try FfiConverterTypeRelayDecision.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayDecision_lower(_ value: RelayDecision) -> RustBuffer {
+    return FfiConverterTypeRelayDecision.lower(value)
+}
+
+
+extension RelayDecision: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum RouterCommand {
+    
+    case sendViaTransport(peerKey: String, messageId: String, content: String, transport: TransportKind
+    )
+    case depositToCourier(peerKey: String, messageId: String, content: String, viaBridge: Bool
+    )
+    case updateStatus(peerKey: String, messageId: String, state: DeliveryState
+    )
+    case dropMessage(peerKey: String, messageId: String, reason: FailureReason
+    )
+}
+
+
+#if compiler(>=6)
+extension RouterCommand: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRouterCommand: FfiConverterRustBuffer {
+    typealias SwiftType = RouterCommand
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RouterCommand {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .sendViaTransport(peerKey: try FfiConverterString.read(from: &buf), messageId: try FfiConverterString.read(from: &buf), content: try FfiConverterString.read(from: &buf), transport: try FfiConverterTypeTransportKind.read(from: &buf)
+        )
+        
+        case 2: return .depositToCourier(peerKey: try FfiConverterString.read(from: &buf), messageId: try FfiConverterString.read(from: &buf), content: try FfiConverterString.read(from: &buf), viaBridge: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .updateStatus(peerKey: try FfiConverterString.read(from: &buf), messageId: try FfiConverterString.read(from: &buf), state: try FfiConverterTypeDeliveryState.read(from: &buf)
+        )
+        
+        case 4: return .dropMessage(peerKey: try FfiConverterString.read(from: &buf), messageId: try FfiConverterString.read(from: &buf), reason: try FfiConverterTypeFailureReason.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: RouterCommand, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .sendViaTransport(peerKey,messageId,content,transport):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(peerKey, into: &buf)
+            FfiConverterString.write(messageId, into: &buf)
+            FfiConverterString.write(content, into: &buf)
+            FfiConverterTypeTransportKind.write(transport, into: &buf)
+            
+        
+        case let .depositToCourier(peerKey,messageId,content,viaBridge):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(peerKey, into: &buf)
+            FfiConverterString.write(messageId, into: &buf)
+            FfiConverterString.write(content, into: &buf)
+            FfiConverterBool.write(viaBridge, into: &buf)
+            
+        
+        case let .updateStatus(peerKey,messageId,state):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(peerKey, into: &buf)
+            FfiConverterString.write(messageId, into: &buf)
+            FfiConverterTypeDeliveryState.write(state, into: &buf)
+            
+        
+        case let .dropMessage(peerKey,messageId,reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(peerKey, into: &buf)
+            FfiConverterString.write(messageId, into: &buf)
+            FfiConverterTypeFailureReason.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRouterCommand_lift(_ buf: RustBuffer) throws -> RouterCommand {
+    return try FfiConverterTypeRouterCommand.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRouterCommand_lower(_ value: RouterCommand) -> RustBuffer {
+    return FfiConverterTypeRouterCommand.lower(value)
+}
+
+
+extension RouterCommand: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum RsrValidation {
+    
+    case accepted
+    case disallowedType
+    case futureDated
+    case unsolicited
+}
+
+
+#if compiler(>=6)
+extension RsrValidation: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRsrValidation: FfiConverterRustBuffer {
+    typealias SwiftType = RsrValidation
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RsrValidation {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accepted
+        
+        case 2: return .disallowedType
+        
+        case 3: return .futureDated
+        
+        case 4: return .unsolicited
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: RsrValidation, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accepted:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .disallowedType:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .futureDated:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .unsolicited:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRsrValidation_lift(_ buf: RustBuffer) throws -> RsrValidation {
+    return try FfiConverterTypeRsrValidation.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRsrValidation_lower(_ value: RsrValidation) -> RustBuffer {
+    return FfiConverterTypeRsrValidation.lower(value)
+}
+
+
+extension RsrValidation: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum TransportKind {
+    
+    case bleMesh
+    case wifiAware
+    case nostr
+    case courier
+    case bridgeCourier
+}
+
+
+#if compiler(>=6)
+extension TransportKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTransportKind: FfiConverterRustBuffer {
+    typealias SwiftType = TransportKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TransportKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .bleMesh
+        
+        case 2: return .wifiAware
+        
+        case 3: return .nostr
+        
+        case 4: return .courier
+        
+        case 5: return .bridgeCourier
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TransportKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .bleMesh:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .wifiAware:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .nostr:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .courier:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .bridgeCourier:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTransportKind_lift(_ buf: RustBuffer) throws -> TransportKind {
+    return try FfiConverterTypeTransportKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTransportKind_lower(_ value: TransportKind) -> RustBuffer {
+    return FfiConverterTypeTransportKind.lower(value)
+}
+
+
+extension TransportKind: Equatable, Hashable {}
 
 
 
@@ -3944,6 +5981,30 @@ extension WirePayloadEncoding: Equatable, Hashable {}
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionUInt8: FfiConverterRustBuffer {
+    typealias SwiftType = UInt8?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt8.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt8.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
     typealias SwiftType = UInt64?
 
@@ -4032,6 +6093,30 @@ fileprivate struct FfiConverterOptionTypeNostrEvent: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeNostrEvent.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTransportKind: FfiConverterRustBuffer {
+    typealias SwiftType = TransportKind?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTransportKind.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTransportKind.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -4187,6 +6272,31 @@ fileprivate struct FfiConverterSequenceData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeBitchatPacket: FfiConverterRustBuffer {
+    typealias SwiftType = [BitchatPacket]
+
+    public static func write(_ value: [BitchatPacket], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBitchatPacket.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BitchatPacket] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BitchatPacket]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBitchatPacket.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeFragmentPayload: FfiConverterRustBuffer {
     typealias SwiftType = [FragmentPayload]
 
@@ -4212,6 +6322,81 @@ fileprivate struct FfiConverterSequenceTypeFragmentPayload: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeGraphEdge: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphEdge]
+
+    public static func write(_ value: [GraphEdge], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGraphEdge.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphEdge] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GraphEdge]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGraphEdge.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGraphNode: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphNode]
+
+    public static func write(_ value: [GraphNode], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGraphNode.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphNode] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GraphNode]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGraphNode.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePeerReachability: FfiConverterRustBuffer {
+    typealias SwiftType = [PeerReachability]
+
+    public static func write(_ value: [PeerReachability], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePeerReachability.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PeerReachability] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PeerReachability]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePeerReachability.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeUnknownTlv: FfiConverterRustBuffer {
     typealias SwiftType = [UnknownTlv]
 
@@ -4229,6 +6414,31 @@ fileprivate struct FfiConverterSequenceTypeUnknownTlv: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeUnknownTlv.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeRouterCommand: FfiConverterRustBuffer {
+    typealias SwiftType = [RouterCommand]
+
+    public static func write(_ value: [RouterCommand], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeRouterCommand.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [RouterCommand] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [RouterCommand]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeRouterCommand.read(from: &buf))
         }
         return seq
     }
@@ -4964,6 +7174,51 @@ public func padPkcs7(data: Data, targetSize: UInt64) -> Data  {
     )
 })
 }
+public func protocolAdaptiveRelayProbability(decrementedTtl: UInt8, networkSize: UInt32) -> Double  {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_adaptive_relay_probability(
+        FfiConverterUInt8.lower(decrementedTtl),
+        FfiConverterUInt32.lower(networkSize),$0
+    )
+})
+}
+public func protocolDefaultSyncConfig() -> SyncConfig  {
+    return try!  FfiConverterTypeSyncConfig_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_default_sync_config($0
+    )
+})
+}
+public func protocolIsGossipSyncableType(packetType: UInt8) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_is_gossip_syncable_type(
+        FfiConverterUInt8.lower(packetType),$0
+    )
+})
+}
+public func protocolIsTimestampWithinStandardSkew(packetTimestampMs: UInt64, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_is_timestamp_within_standard_skew(
+        FfiConverterUInt64.lower(packetTimestampMs),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+public func protocolSelectReceiptTransport(reachability: [PeerReachability], nostrAllowed: Bool) -> TransportKind?  {
+    return try!  FfiConverterOptionTypeTransportKind.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_select_receipt_transport(
+        FfiConverterSequenceTypePeerReachability.lower(reachability),
+        FfiConverterBool.lower(nostrAllowed),$0
+    )
+})
+}
+public func protocolTransportCanCarryContent(transport: TransportKind, content: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_transport_can_carry_content(
+        FfiConverterTypeTransportKind_lower(transport),
+        FfiConverterString.lower(content),$0
+    )
+})
+}
 public func publicKeyFingerprint(publicKey: Data) -> Data  {
     return try!  FfiConverterData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_public_key_fingerprint(
@@ -5322,6 +7577,24 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_pad_pkcs7() != 38495) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_protocol_adaptive_relay_probability() != 10449) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_default_sync_config() != 3788) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_is_gossip_syncable_type() != 5295) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_is_timestamp_within_standard_skew() != 44485) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_select_receipt_transport() != 62429) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_transport_can_carry_content() != 30437) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_public_key_fingerprint() != 62958) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5361,6 +7634,84 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired() != 8496) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_build_sync_request() != 41141) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_handle_sync_request() != 11181) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_on_public_packet_seen() != 65013) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_prune_expired_requests() != 12288) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_register_broadcast_request() != 25229) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_register_unicast_request() != 61821) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gossipsyncengine_validate_rsr() != 55201) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_find_source_route() != 9694) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_has_confirmed_edge() != 12060) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_has_recent_route_failure() != 19212) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_is_v2_capable() != 13210) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_mark_v2_capable() != 46810) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_plan_source_route_for_packet() != 40810) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_prune_expired() != 4078) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_record_route_failure() != 16622) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_remove_peer() != 47221) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_snapshot() != 10003) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_update_from_announcement() != 31369) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_on_receipt() != 1907) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_on_transport_sent() != 18237) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_pending_count() != 44544) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_send_private() != 25900) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_set_bridge_courier_enabled() != 17015) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_set_nostr_allowed() != 22062) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_tick() != 39998) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_update_peer_reachability() != 28059) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_noisesession_decrypt() != 35314) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5391,16 +7742,52 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_noisesession_state() != 21617) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_relayengine_dedup_len() != 47110) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_relayengine_evaluate_relay() != 32830) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_relayengine_is_relay_enabled() != 10565) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_relayengine_prune_dedup_expired() != 740) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled() != 59404) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical() != 22936) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new() != 17155) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_constructor_gossipsyncengine_new() != 64438) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_gossipsyncengine_with_defaults() != 47723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_meshtopologygraph_new() != 19153) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_meshtopologygraph_with_defaults() != 47276) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_messagerouter_new() != 47169) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_messagerouter_with_defaults() != 29845) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_noisesession_new_ik() != 25066) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_noisesession_new_xx() != 2749) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_relayengine_new() != 27105) {
         return InitializationResult.apiChecksumMismatch
     }
 

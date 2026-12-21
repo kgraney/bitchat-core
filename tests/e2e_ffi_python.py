@@ -405,9 +405,301 @@ def test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi():
     assert not core.crypto_is_qr_timestamp_fresh(-(2**63), 1_700_000_000, 300)
 
 
+def test_protocol_slice5_routing_sync_and_router_across_ffi():
+    alice = b"\x01" * 8
+    bob = b"\x02" * 8
+    charlie = b"\x03" * 8
+    dave = b"\x04" * 8
+    t0 = 1_764_460_800_000
+
+    # 1. MeshTopologyGraph: confirmed 2-way edges, v2 gating, source route planning & cooldown
+    graph = core.MeshTopologyGraph.with_defaults()
+    graph.update_from_announcement(alice, "alice", [bob], True, t0, t0)
+    assert not graph.has_confirmed_edge(alice, bob, t0)
+
+    graph.update_from_announcement(bob, "bob", [alice, charlie], True, t0, t0)
+    graph.update_from_announcement(charlie, "charlie", [bob, dave], True, t0, t0)
+    graph.update_from_announcement(dave, "dave", [charlie], True, t0, t0)
+
+    assert graph.has_confirmed_edge(alice, bob, t0)
+    assert graph.is_v2_capable(dave, t0)
+    snap = graph.snapshot(t0)
+    assert len(snap.nodes) == 4
+    assert all(e.is_confirmed for e in snap.edges)
+
+    dm_pkt = core.BitchatPacket(
+        version=2,
+        packet_type=0x11,
+        sender_id=alice,
+        recipient_id=dave,
+        timestamp=t0,
+        payload=b"encrypted-dm",
+        signature=None,
+        ttl=7,
+        route=None,
+        is_rsr=False,
+        wire_payload=None,
+    )
+    planned = graph.plan_source_route_for_packet(dm_pkt, alice, [bob], t0)
+    assert planned == [bob, charlie]
+
+    # Route failure cooldown suppresses source routing until expiry
+    graph.record_route_failure(alice, dave, t0 + 100)
+    assert graph.has_recent_route_failure(alice, dave, t0 + 5_000)
+    assert graph.plan_source_route_for_packet(dm_pkt, alice, [bob], t0 + 5_000) is None
+
+    # Invalid peer ID surfaces typed ProtocolError across FFI
+    try:
+        graph.mark_v2_capable(b"\x01\x02", t0)
+        raise AssertionError("expected ProtocolError.InvalidPeerId")
+    except core.ProtocolError.InvalidPeerId:
+        pass
+
+    # 2. RelayEngine: source-routed unicast forwarding, dedup, loop detection & helpers
+    bob_relay = core.RelayEngine(bob)
+    routed_pkt = core.BitchatPacket(
+        version=2,
+        packet_type=0x11,
+        sender_id=alice,
+        recipient_id=dave,
+        timestamp=t0,
+        payload=b"encrypted-dm",
+        signature=None,
+        ttl=7,
+        route=[bob, charlie],
+        is_rsr=False,
+        wire_payload=None,
+    )
+    dec1 = bob_relay.evaluate_relay(routed_pkt, 12, t0 + 10, 0.0)
+    assert isinstance(dec1, core.RelayDecision.FORWARD_UNICAST)
+    assert dec1.next_hop == charlie
+    assert dec1.packet.ttl == 6
+    assert dec1.fallback_flood is True
+    assert bob_relay.dedup_len() == 1
+
+    # Duplicate packet dropped
+    dec_dup = bob_relay.evaluate_relay(routed_pkt, 12, t0 + 20, 0.0)
+    assert isinstance(dec_dup, core.RelayDecision.DROP)
+    assert dec_dup.reason == core.DropReason.DUPLICATE_PACKET
+
+    # Route loop rejected
+    loop_pkt = core.BitchatPacket(
+        version=2,
+        packet_type=0x11,
+        sender_id=alice,
+        recipient_id=dave,
+        timestamp=t0 + 1,
+        payload=b"loop-dm",
+        signature=None,
+        ttl=7,
+        route=[bob, charlie, bob],
+        is_rsr=False,
+        wire_payload=None,
+    )
+    dec_loop = bob_relay.evaluate_relay(loop_pkt, 12, t0 + 30, 0.0)
+    assert isinstance(dec_loop, core.RelayDecision.DROP)
+    assert dec_loop.reason == core.DropReason.ROUTE_LOOP_DETECTED
+
+    assert core.protocol_is_timestamp_within_standard_skew(t0, t0 + 120_000)
+    assert not core.protocol_is_timestamp_within_standard_skew(t0, t0 + 120_001)
+    assert core.protocol_adaptive_relay_probability(2, 120) == 0.40
+
+    # 3. GossipSyncEngine: full sync diff + RSR validation + targeted fragment resync
+    sync_a = core.GossipSyncEngine.with_defaults(alice)
+    sync_b = core.GossipSyncEngine.with_defaults(bob)
+    assert core.protocol_default_sync_config().gcs_max_bytes == 400
+    assert core.protocol_is_gossip_syncable_type(0x02)
+    assert not core.protocol_is_gossip_syncable_type(0x11)
+
+    ann_pkt = core.BitchatPacket(
+        version=1,
+        packet_type=0x01,
+        sender_id=alice,
+        recipient_id=None,
+        timestamp=t0,
+        payload=b"ann-payload",
+        signature=None,
+        ttl=5,
+        route=None,
+        is_rsr=False,
+        wire_payload=None,
+    )
+    msg1 = core.BitchatPacket(
+        version=1,
+        packet_type=0x02,
+        sender_id=alice,
+        recipient_id=None,
+        timestamp=t0 + 100,
+        payload=b"msg-1",
+        signature=None,
+        ttl=5,
+        route=None,
+        is_rsr=False,
+        wire_payload=None,
+    )
+    msg2 = core.BitchatPacket(
+        version=1,
+        packet_type=0x02,
+        sender_id=alice,
+        recipient_id=None,
+        timestamp=t0 + 200,
+        payload=b"msg-2",
+        signature=None,
+        ttl=5,
+        route=None,
+        is_rsr=False,
+        wire_payload=None,
+    )
+    assert sync_a.on_public_packet_seen(ann_pkt)
+    assert sync_a.on_public_packet_seen(msg1)
+    assert sync_a.on_public_packet_seen(msg2)
+    assert sync_b.on_public_packet_seen(msg1)
+
+    # Also archive a 3-fragment public file stream on A, only fragment 0 on B
+    stream_id = b"\xaa\xbb\xcc\xdd\xee\xff\x00\x11"
+    raw_frags = core.split_frame_into_fragments(b"X" * 700, 0x22, stream_id, 250)
+    assert len(raw_frags) == 3
+    for i, f in enumerate(raw_frags):
+        fpkt = core.BitchatPacket(
+            version=1,
+            packet_type=0x20,
+            sender_id=alice,
+            recipient_id=None,
+            timestamp=t0 + 300 + i,
+            payload=core.encode_fragment_payload(f),
+            signature=None,
+            ttl=5,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        )
+        assert sync_a.on_public_packet_seen(fpkt)
+        if i == 0:
+            assert sync_b.on_public_packet_seen(fpkt)
+
+    req_pkt = sync_b.build_sync_request(alice, None, None, t0 + 1_000)
+    assert req_pkt.ttl == 0
+    served = sync_a.handle_sync_request(bob, core.decode_request_sync(req_pkt.payload), t0 + 1_010)
+    # Expect ann_pkt, msg2, and fragments 1 & 2 (4 missing packets)
+    assert len(served) == 4
+    assert served[0].packet_type == 0x01
+    for s in served:
+        assert s.is_rsr is True
+        assert s.ttl == 0
+        orig_type = (
+            core.decode_fragment_payload(s.payload).original_type
+            if s.packet_type == 0x20
+            else None
+        )
+        assert (
+            sync_b.validate_rsr(alice, s, orig_type, t0 + 1_020)
+            == core.RsrValidation.ACCEPTED
+        )
+
+    # Unsolicited responder & disallowed type rejected
+    assert (
+        sync_b.validate_rsr(charlie, msg2, None, t0 + 1_020)
+        == core.RsrValidation.UNSOLICITED
+    )
+    assert (
+        sync_b.validate_rsr(alice, dm_pkt, None, t0 + 1_020)
+        == core.RsrValidation.DISALLOWED_TYPE
+    )
+
+    # Targeted fragment resync returns only missing fragments [1, 2]
+    frag_req_pkt = sync_b.build_sync_request(alice, None, [stream_id], t0 + 2_000)
+    frag_served = sync_a.handle_sync_request(
+        bob, core.decode_request_sync(frag_req_pkt.payload), t0 + 2_010
+    )
+    assert [core.decode_fragment_payload(p.payload).index for p in frag_served] == [1, 2]
+
+    # 4. MessageRouter: BLE -> 4s failover -> Nostr -> OK -> receipt + courier & TTL expiry
+    router = core.MessageRouter.with_defaults()
+    ble_and_nostr = [
+        core.PeerReachability(
+            transport=core.TransportKind.BLE_MESH,
+            connected=True,
+            reachable=True,
+            prompt=True,
+            secure=True,
+        ),
+        core.PeerReachability(
+            transport=core.TransportKind.NOSTR,
+            connected=False,
+            reachable=True,
+            prompt=True,
+            secure=True,
+        ),
+    ]
+    assert (
+        core.protocol_select_receipt_transport(ble_and_nostr, True)
+        == core.TransportKind.BLE_MESH
+    )
+    assert core.protocol_transport_can_carry_content(core.TransportKind.NOSTR, "a" * 1000)
+    assert not core.protocol_transport_can_carry_content(
+        core.TransportKind.BLE_MESH, "a" * 1000
+    )
+
+    router.update_peer_reachability("bob-key", ble_and_nostr, t0)
+    cmds = router.send_private("bob-key", "m-1", "hello over router", t0)
+    assert len(cmds) == 1
+    assert isinstance(cmds[0], core.RouterCommand.SEND_VIA_TRANSPORT)
+    assert cmds[0].transport == core.TransportKind.BLE_MESH
+    assert router.pending_count() == 1
+
+    # 4s failover -> Nostr
+    failover = router.tick(t0 + 4_000)
+    assert len(failover) == 1
+    assert isinstance(failover[0], core.RouterCommand.SEND_VIA_TRANSPORT)
+    assert failover[0].transport == core.TransportKind.NOSTR
+
+    # Nostr OK marks SENT and suppresses courier fallback
+    sent_cmds = router.on_transport_sent(
+        "bob-key", "m-1", core.TransportKind.NOSTR, "npub1bob"
+    )
+    assert sent_cmds == [
+        core.RouterCommand.UPDATE_STATUS(
+            peer_key="bob-key", message_id="m-1", state=core.DeliveryState.SENT
+        )
+    ]
+    assert router.tick(t0 + 20_000) == []
+
+    # Read receipt retires outbox
+    rcpt = router.on_receipt("bob-key", "m-1", True)
+    assert rcpt == [
+        core.RouterCommand.UPDATE_STATUS(
+            peer_key="bob-key", message_id="m-1", state=core.DeliveryState.READ
+        )
+    ]
+    assert router.pending_count() == 0
+
+    # Offline peer -> Courier deposit -> TTL expiry after 24h
+    offline_cmds = router.send_private("offline-peer", "m-2", "store-and-forward", t0)
+    assert len(offline_cmds) == 1
+    assert isinstance(offline_cmds[0], core.RouterCommand.DEPOSIT_TO_COURIER)
+    assert offline_cmds[0].via_bridge is False
+
+    ttl_cmds = router.tick(t0 + 86_400_001)
+    assert ttl_cmds == [
+        core.RouterCommand.DROP_MESSAGE(
+            peer_key="offline-peer",
+            message_id="m-2",
+            reason=core.FailureReason.TTL_EXPIRED,
+        )
+    ]
+
+    # Oversized message rejected with typed ProtocolError.ContentTooLarge
+    try:
+        router.send_private("bob-key", "m-huge", "x" * 16_001, t0)
+        raise AssertionError("expected ProtocolError.ContentTooLarge")
+    except core.ProtocolError.ContentTooLarge:
+        pass
+
+
 if __name__ == "__main__":
     test_golden_vectors_across_real_ffi()
     test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi()
     test_nostr_slice3_fixtures_and_e2e_across_ffi()
     test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi()
+    test_protocol_slice5_routing_sync_and_router_across_ffi()
     print(f"OK: all standalone FFI E2E tests passed against bitchat_core v{core.core_version()}")

@@ -4,6 +4,7 @@ use bitchat_wire as wire;
 
 pub mod crypto;
 pub mod nostr;
+pub mod protocol;
 
 uniffi::setup_scaffolding!();
 

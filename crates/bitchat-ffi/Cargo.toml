@@ -11,6 +11,7 @@ crate-type = ["staticlib", "cdylib", "lib"]
 [dependencies]
 bitchat-crypto = { path = "../bitchat-crypto" }
 bitchat-nostr = { path = "../bitchat-nostr" }
+bitchat-protocol = { path = "../bitchat-protocol" }
 bitchat-wire = { path = "../bitchat-wire" }
 hex.workspace = true
 thiserror.workspace = true

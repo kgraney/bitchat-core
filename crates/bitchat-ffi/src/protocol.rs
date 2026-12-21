@@ -1,0 +1,880 @@
+use std::sync::Mutex;
+
+use bitchat_protocol as protocol;
+use bitchat_wire as wire;
+
+use crate::{BitchatPacket, RequestSyncPacket};
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum ProtocolError {
+    #[error("invalid peer ID length (expected 8 bytes)")]
+    InvalidPeerId,
+    #[error("wire encoding error: {reason}")]
+    Wire { reason: String },
+    #[error("message content exceeds all transport limits")]
+    ContentTooLarge,
+}
+
+impl From<protocol::ProtocolError> for ProtocolError {
+    fn from(err: protocol::ProtocolError) -> Self {
+        match err {
+            protocol::ProtocolError::InvalidPeerId => Self::InvalidPeerId,
+            protocol::ProtocolError::Wire(e) => Self::Wire {
+                reason: e.to_string(),
+            },
+            protocol::ProtocolError::ContentTooLarge => Self::ContentTooLarge,
+        }
+    }
+}
+
+fn to_peer_id(bytes: &[u8]) -> Result<protocol::PeerIdBytes, ProtocolError> {
+    bytes.try_into().map_err(|_| ProtocolError::InvalidPeerId)
+}
+
+fn to_peer_id_list(list: &[Vec<u8>]) -> Result<Vec<protocol::PeerIdBytes>, ProtocolError> {
+    list.iter().map(|b| to_peer_id(b)).collect()
+}
+
+// ---------------------------------------------------------------------------
+// Mesh Topology Graph & Source Routing
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GraphNode {
+    pub peer_id: Vec<u8>,
+    pub nickname: Option<String>,
+    pub v2_capable: bool,
+}
+
+impl From<protocol::GraphNode> for GraphNode {
+    fn from(n: protocol::GraphNode) -> Self {
+        Self {
+            peer_id: n.peer_id.to_vec(),
+            nickname: n.nickname,
+            v2_capable: n.v2_capable,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GraphEdge {
+    pub peer_a: Vec<u8>,
+    pub peer_b: Vec<u8>,
+    pub is_confirmed: bool,
+    pub confirmed_by: Option<Vec<u8>>,
+}
+
+impl From<protocol::GraphEdge> for GraphEdge {
+    fn from(e: protocol::GraphEdge) -> Self {
+        Self {
+            peer_a: e.a.to_vec(),
+            peer_b: e.b.to_vec(),
+            is_confirmed: e.is_confirmed,
+            confirmed_by: e.confirmed_by.map(|p| p.to_vec()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GraphSnapshot {
+    pub nodes: Vec<GraphNode>,
+    pub edges: Vec<GraphEdge>,
+}
+
+impl From<protocol::GraphSnapshot> for GraphSnapshot {
+    fn from(s: protocol::GraphSnapshot) -> Self {
+        Self {
+            nodes: s.nodes.into_iter().map(Into::into).collect(),
+            edges: s.edges.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// Thread-safe Sans-I/O mesh topology graph exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct MeshTopologyGraph {
+    inner: Mutex<protocol::MeshTopologyGraph>,
+}
+
+#[uniffi::export]
+impl MeshTopologyGraph {
+    #[uniffi::constructor]
+    pub fn new(entry_ttl_ms: u64, failure_cooldown_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(protocol::MeshTopologyGraph::new(
+                entry_ttl_ms,
+                failure_cooldown_ms,
+            )),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(protocol::MeshTopologyGraph::default()),
+        }
+    }
+
+    pub fn update_from_announcement(
+        &self,
+        origin: Vec<u8>,
+        nickname: Option<String>,
+        neighbors: Option<Vec<Vec<u8>>>,
+        has_capabilities_tlv: bool,
+        packet_timestamp_ms: u64,
+        now_ms: u64,
+    ) -> Result<bool, ProtocolError> {
+        let origin_id = to_peer_id(&origin)?;
+        let neighbor_ids = match neighbors {
+            Some(list) => Some(to_peer_id_list(&list)?),
+            None => None,
+        };
+        let mut guard = self.inner.lock().unwrap();
+        Ok(guard.update_from_announcement(
+            origin_id,
+            nickname.as_deref(),
+            neighbor_ids.as_deref(),
+            has_capabilities_tlv,
+            packet_timestamp_ms,
+            now_ms,
+        ))
+    }
+
+    pub fn mark_v2_capable(&self, peer: Vec<u8>, now_ms: u64) -> Result<(), ProtocolError> {
+        let peer_id = to_peer_id(&peer)?;
+        self.inner.lock().unwrap().mark_v2_capable(peer_id, now_ms);
+        Ok(())
+    }
+
+    pub fn is_v2_capable(&self, peer: Vec<u8>, now_ms: u64) -> Result<bool, ProtocolError> {
+        let peer_id = to_peer_id(&peer)?;
+        Ok(self.inner.lock().unwrap().is_v2_capable(peer_id, now_ms))
+    }
+
+    pub fn record_route_failure(
+        &self,
+        from_peer: Vec<u8>,
+        to_peer: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<(), ProtocolError> {
+        let from_id = to_peer_id(&from_peer)?;
+        let to_id = to_peer_id(&to_peer)?;
+        self.inner
+            .lock()
+            .unwrap()
+            .record_route_failure(from_id, to_id, now_ms);
+        Ok(())
+    }
+
+    pub fn has_recent_route_failure(
+        &self,
+        from_peer: Vec<u8>,
+        to_peer: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<bool, ProtocolError> {
+        let from_id = to_peer_id(&from_peer)?;
+        let to_id = to_peer_id(&to_peer)?;
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .has_recent_route_failure(from_id, to_id, now_ms))
+    }
+
+    pub fn remove_peer(&self, peer: Vec<u8>) -> Result<(), ProtocolError> {
+        let peer_id = to_peer_id(&peer)?;
+        self.inner.lock().unwrap().remove_peer(peer_id);
+        Ok(())
+    }
+
+    pub fn prune_expired(&self, now_ms: u64) {
+        self.inner.lock().unwrap().prune_expired(now_ms);
+    }
+
+    pub fn has_confirmed_edge(
+        &self,
+        peer_a: Vec<u8>,
+        peer_b: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<bool, ProtocolError> {
+        let a = to_peer_id(&peer_a)?;
+        let b = to_peer_id(&peer_b)?;
+        Ok(self.inner.lock().unwrap().has_confirmed_edge(a, b, now_ms))
+    }
+
+    pub fn snapshot(&self, now_ms: u64) -> GraphSnapshot {
+        self.inner.lock().unwrap().snapshot(now_ms).into()
+    }
+
+    pub fn find_source_route(
+        &self,
+        from_peer: Vec<u8>,
+        to_peer: Vec<u8>,
+        max_intermediate_hops: u32,
+        require_v2_capable: bool,
+        now_ms: u64,
+    ) -> Result<Option<Vec<Vec<u8>>>, ProtocolError> {
+        let from_id = to_peer_id(&from_peer)?;
+        let to_id = to_peer_id(&to_peer)?;
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .find_source_route(
+                from_id,
+                to_id,
+                max_intermediate_hops as usize,
+                require_v2_capable,
+                now_ms,
+            )
+            .map(|hops| hops.into_iter().map(|h| h.to_vec()).collect()))
+    }
+
+    pub fn plan_source_route_for_packet(
+        &self,
+        packet: BitchatPacket,
+        local_peer_id: Vec<u8>,
+        directly_connected_peers: Vec<Vec<u8>>,
+        now_ms: u64,
+    ) -> Result<Option<Vec<Vec<u8>>>, ProtocolError> {
+        let local_id = to_peer_id(&local_peer_id)?;
+        let direct_ids = to_peer_id_list(&directly_connected_peers)?;
+        let inner_pkt: wire::BitchatPacket = packet.into();
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .plan_source_route_for_packet(&inner_pkt, local_id, &direct_ids, now_ms)
+            .map(|hops| hops.into_iter().map(|h| h.to_vec()).collect()))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Packet Relay & Deduplication Engine
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DropReason {
+    AddressedToSelf,
+    OwnPacket,
+    TtlExpired,
+    LinkLocalType,
+    UnknownType,
+    DuplicatePacket,
+    RouteLoopDetected,
+    RelayDisabled,
+    ProbabilisticThrottle,
+}
+
+impl From<protocol::DropReason> for DropReason {
+    fn from(r: protocol::DropReason) -> Self {
+        match r {
+            protocol::DropReason::AddressedToSelf => Self::AddressedToSelf,
+            protocol::DropReason::OwnPacket => Self::OwnPacket,
+            protocol::DropReason::TtlExpired => Self::TtlExpired,
+            protocol::DropReason::LinkLocalType => Self::LinkLocalType,
+            protocol::DropReason::UnknownType => Self::UnknownType,
+            protocol::DropReason::DuplicatePacket => Self::DuplicatePacket,
+            protocol::DropReason::RouteLoopDetected => Self::RouteLoopDetected,
+            protocol::DropReason::RelayDisabled => Self::RelayDisabled,
+            protocol::DropReason::ProbabilisticThrottle => Self::ProbabilisticThrottle,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum RelayDecision {
+    Drop {
+        reason: DropReason,
+    },
+    ForwardUnicast {
+        next_hop: Vec<u8>,
+        packet: BitchatPacket,
+        fallback_flood: bool,
+    },
+    Flood {
+        packet: BitchatPacket,
+    },
+}
+
+impl From<protocol::RelayDecision> for RelayDecision {
+    fn from(d: protocol::RelayDecision) -> Self {
+        match d {
+            protocol::RelayDecision::Drop(reason) => Self::Drop {
+                reason: reason.into(),
+            },
+            protocol::RelayDecision::ForwardUnicast {
+                next_hop,
+                packet,
+                fallback_flood,
+            } => Self::ForwardUnicast {
+                next_hop: next_hop.to_vec(),
+                packet: packet.into(),
+                fallback_flood,
+            },
+            protocol::RelayDecision::Flood { packet } => Self::Flood {
+                packet: packet.into(),
+            },
+        }
+    }
+}
+
+/// Thread-safe Sans-I/O packet relay and deduplication engine exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct RelayEngine {
+    inner: Mutex<protocol::RelayEngine>,
+}
+
+#[uniffi::export]
+impl RelayEngine {
+    #[uniffi::constructor]
+    pub fn new(local_peer_id: Vec<u8>) -> Result<Self, ProtocolError> {
+        let local_id = to_peer_id(&local_peer_id)?;
+        Ok(Self {
+            inner: Mutex::new(protocol::RelayEngine::new(local_id)),
+        })
+    }
+
+    pub fn set_relay_enabled(&self, enabled: bool) {
+        self.inner.lock().unwrap().set_relay_enabled(enabled);
+    }
+
+    pub fn is_relay_enabled(&self) -> bool {
+        self.inner.lock().unwrap().is_relay_enabled()
+    }
+
+    pub fn evaluate_relay(
+        &self,
+        packet: BitchatPacket,
+        network_size: u32,
+        now_ms: u64,
+        random_unit: f64,
+    ) -> RelayDecision {
+        let inner_pkt: wire::BitchatPacket = packet.into();
+        self.inner
+            .lock()
+            .unwrap()
+            .evaluate_relay(&inner_pkt, network_size as usize, now_ms, random_unit)
+            .into()
+    }
+
+    pub fn prune_dedup_expired(&self, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap()
+            .deduplicator_mut()
+            .prune_expired(now_ms);
+    }
+
+    pub fn dedup_len(&self) -> u64 {
+        self.inner.lock().unwrap().deduplicator_mut().len() as u64
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Gossip Sync & RequestSync / RSR Engine
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RsrValidation {
+    Accepted,
+    DisallowedType,
+    FutureDated,
+    Unsolicited,
+}
+
+impl From<protocol::RsrValidation> for RsrValidation {
+    fn from(v: protocol::RsrValidation) -> Self {
+        match v {
+            protocol::RsrValidation::Accepted => Self::Accepted,
+            protocol::RsrValidation::DisallowedType => Self::DisallowedType,
+            protocol::RsrValidation::FutureDated => Self::FutureDated,
+            protocol::RsrValidation::Unsolicited => Self::Unsolicited,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct SyncConfig {
+    pub seen_capacity: u32,
+    pub gcs_max_bytes: u32,
+    pub gcs_target_fpr: f64,
+    pub max_announcement_age_ms: u64,
+}
+
+impl From<SyncConfig> for protocol::SyncConfig {
+    fn from(c: SyncConfig) -> Self {
+        Self {
+            seen_capacity: c.seen_capacity as usize,
+            gcs_max_bytes: c.gcs_max_bytes as usize,
+            gcs_target_fpr: c.gcs_target_fpr,
+            max_announcement_age_ms: c.max_announcement_age_ms,
+        }
+    }
+}
+
+impl From<protocol::SyncConfig> for SyncConfig {
+    fn from(c: protocol::SyncConfig) -> Self {
+        Self {
+            seen_capacity: c.seen_capacity as u32,
+            gcs_max_bytes: c.gcs_max_bytes as u32,
+            gcs_target_fpr: c.gcs_target_fpr,
+            max_announcement_age_ms: c.max_announcement_age_ms,
+        }
+    }
+}
+
+/// Thread-safe Sans-I/O gossip sync & RSR validation engine exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct GossipSyncEngine {
+    inner: Mutex<protocol::GossipSyncEngine>,
+}
+
+#[uniffi::export]
+impl GossipSyncEngine {
+    #[uniffi::constructor]
+    pub fn new(local_peer_id: Vec<u8>, config: SyncConfig) -> Result<Self, ProtocolError> {
+        let local_id = to_peer_id(&local_peer_id)?;
+        Ok(Self {
+            inner: Mutex::new(protocol::GossipSyncEngine::new(local_id, config.into())),
+        })
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults(local_peer_id: Vec<u8>) -> Result<Self, ProtocolError> {
+        let local_id = to_peer_id(&local_peer_id)?;
+        Ok(Self {
+            inner: Mutex::new(protocol::GossipSyncEngine::new(
+                local_id,
+                protocol::SyncConfig::default(),
+            )),
+        })
+    }
+
+    pub fn on_public_packet_seen(&self, packet: BitchatPacket) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_public_packet_seen(packet.into())
+    }
+
+    pub fn build_sync_request(
+        &self,
+        target_peer_id: Option<Vec<u8>>,
+        types_raw: Option<u64>,
+        fragment_id_filter: Option<Vec<Vec<u8>>>,
+        now_ms: u64,
+    ) -> Result<BitchatPacket, ProtocolError> {
+        let target = match target_peer_id {
+            Some(bytes) => Some(to_peer_id(&bytes)?),
+            None => None,
+        };
+        let fids = match fragment_id_filter {
+            Some(list) => Some(to_peer_id_list(&list)?),
+            None => None,
+        };
+        let types = types_raw.map(wire::SyncTypeFlags::from_raw);
+        self.inner
+            .lock()
+            .unwrap()
+            .build_sync_request(target, types, fids.as_deref(), now_ms)
+            .map(Into::into)
+            .map_err(Into::into)
+    }
+
+    pub fn handle_sync_request(
+        &self,
+        from_peer_id: Vec<u8>,
+        request: RequestSyncPacket,
+        now_ms: u64,
+    ) -> Result<Vec<BitchatPacket>, ProtocolError> {
+        let from_id = to_peer_id(&from_peer_id)?;
+        let inner_req: wire::RequestSyncPacket = request.into();
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .handle_sync_request(from_id, &inner_req, now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+
+    pub fn register_unicast_request(
+        &self,
+        peer_id: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<(), ProtocolError> {
+        let id = to_peer_id(&peer_id)?;
+        self.inner
+            .lock()
+            .unwrap()
+            .tracker_mut()
+            .register_unicast_request(id, now_ms);
+        Ok(())
+    }
+
+    pub fn register_broadcast_request(&self, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap()
+            .tracker_mut()
+            .register_broadcast_request(now_ms);
+    }
+
+    pub fn validate_rsr(
+        &self,
+        responder_peer_id: Vec<u8>,
+        packet: BitchatPacket,
+        fragment_original_type: Option<u8>,
+        now_ms: u64,
+    ) -> Result<RsrValidation, ProtocolError> {
+        let responder_id = to_peer_id(&responder_peer_id)?;
+        let inner_pkt: wire::BitchatPacket = packet.into();
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .tracker_mut()
+            .validate_rsr(responder_id, &inner_pkt, fragment_original_type, now_ms)
+            .into())
+    }
+
+    pub fn prune_expired_requests(&self, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap()
+            .tracker_mut()
+            .prune_expired(now_ms);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// MessageRouter (Outbox, Failover, Courier & Receipts)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum TransportKind {
+    BleMesh,
+    WifiAware,
+    Nostr,
+    Courier,
+    BridgeCourier,
+}
+
+impl From<TransportKind> for protocol::TransportKind {
+    fn from(t: TransportKind) -> Self {
+        match t {
+            TransportKind::BleMesh => Self::BleMesh,
+            TransportKind::WifiAware => Self::WifiAware,
+            TransportKind::Nostr => Self::Nostr,
+            TransportKind::Courier => Self::Courier,
+            TransportKind::BridgeCourier => Self::BridgeCourier,
+        }
+    }
+}
+
+impl From<protocol::TransportKind> for TransportKind {
+    fn from(t: protocol::TransportKind) -> Self {
+        match t {
+            protocol::TransportKind::BleMesh => Self::BleMesh,
+            protocol::TransportKind::WifiAware => Self::WifiAware,
+            protocol::TransportKind::Nostr => Self::Nostr,
+            protocol::TransportKind::Courier => Self::Courier,
+            protocol::TransportKind::BridgeCourier => Self::BridgeCourier,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct PeerReachability {
+    pub transport: TransportKind,
+    pub connected: bool,
+    pub reachable: bool,
+    pub prompt: bool,
+    pub secure: bool,
+}
+
+impl From<PeerReachability> for protocol::PeerReachability {
+    fn from(r: PeerReachability) -> Self {
+        Self {
+            transport: r.transport.into(),
+            connected: r.connected,
+            reachable: r.reachable,
+            prompt: r.prompt,
+            secure: r.secure,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DeliveryState {
+    Sending,
+    Carried,
+    Sent,
+    Delivered,
+    Read,
+    Failed,
+}
+
+impl From<protocol::DeliveryState> for DeliveryState {
+    fn from(s: protocol::DeliveryState) -> Self {
+        match s {
+            protocol::DeliveryState::Sending => Self::Sending,
+            protocol::DeliveryState::Carried => Self::Carried,
+            protocol::DeliveryState::Sent => Self::Sent,
+            protocol::DeliveryState::Delivered => Self::Delivered,
+            protocol::DeliveryState::Read => Self::Read,
+            protocol::DeliveryState::Failed => Self::Failed,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FailureReason {
+    TtlExpired,
+    MaxAttemptsExceeded,
+    NoCapableTransport,
+}
+
+impl From<protocol::FailureReason> for FailureReason {
+    fn from(r: protocol::FailureReason) -> Self {
+        match r {
+            protocol::FailureReason::TtlExpired => Self::TtlExpired,
+            protocol::FailureReason::MaxAttemptsExceeded => Self::MaxAttemptsExceeded,
+            protocol::FailureReason::NoCapableTransport => Self::NoCapableTransport,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum RouterCommand {
+    SendViaTransport {
+        peer_key: String,
+        message_id: String,
+        content: String,
+        transport: TransportKind,
+    },
+    DepositToCourier {
+        peer_key: String,
+        message_id: String,
+        content: String,
+        via_bridge: bool,
+    },
+    UpdateStatus {
+        peer_key: String,
+        message_id: String,
+        state: DeliveryState,
+    },
+    DropMessage {
+        peer_key: String,
+        message_id: String,
+        reason: FailureReason,
+    },
+}
+
+impl From<protocol::RouterCommand> for RouterCommand {
+    fn from(c: protocol::RouterCommand) -> Self {
+        match c {
+            protocol::RouterCommand::SendViaTransport {
+                peer_key,
+                message_id,
+                content,
+                transport,
+            } => Self::SendViaTransport {
+                peer_key,
+                message_id,
+                content,
+                transport: transport.into(),
+            },
+            protocol::RouterCommand::DepositToCourier {
+                peer_key,
+                message_id,
+                content,
+                via_bridge,
+            } => Self::DepositToCourier {
+                peer_key,
+                message_id,
+                content,
+                via_bridge,
+            },
+            protocol::RouterCommand::UpdateStatus {
+                peer_key,
+                message_id,
+                state,
+            } => Self::UpdateStatus {
+                peer_key,
+                message_id,
+                state: state.into(),
+            },
+            protocol::RouterCommand::DropMessage {
+                peer_key,
+                message_id,
+                reason,
+            } => Self::DropMessage {
+                peer_key,
+                message_id,
+                reason: reason.into(),
+            },
+        }
+    }
+}
+
+/// Thread-safe Sans-I/O private-message outbox & failover router exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct MessageRouter {
+    inner: Mutex<protocol::MessageRouter>,
+}
+
+#[uniffi::export]
+impl MessageRouter {
+    #[uniffi::constructor]
+    pub fn new(message_ttl_ms: u64, failover_delay_ms: u64, max_send_attempts: u32) -> Self {
+        Self {
+            inner: Mutex::new(protocol::MessageRouter::new(
+                message_ttl_ms,
+                failover_delay_ms,
+                max_send_attempts,
+            )),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(protocol::MessageRouter::default()),
+        }
+    }
+
+    pub fn set_nostr_allowed(&self, allowed: bool) {
+        self.inner.lock().unwrap().set_nostr_allowed(allowed);
+    }
+
+    pub fn set_bridge_courier_enabled(&self, enabled: bool) {
+        self.inner
+            .lock()
+            .unwrap()
+            .set_bridge_courier_enabled(enabled);
+    }
+
+    pub fn pending_count(&self) -> u64 {
+        self.inner.lock().unwrap().pending_count() as u64
+    }
+
+    pub fn update_peer_reachability(
+        &self,
+        peer_key: String,
+        reachability: Vec<PeerReachability>,
+        now_ms: u64,
+    ) -> Vec<RouterCommand> {
+        let converted: Vec<protocol::PeerReachability> =
+            reachability.into_iter().map(Into::into).collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .update_peer_reachability(&peer_key, converted, now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn send_private(
+        &self,
+        peer_key: String,
+        message_id: String,
+        content: String,
+        now_ms: u64,
+    ) -> Result<Vec<RouterCommand>, ProtocolError> {
+        self.inner
+            .lock()
+            .unwrap()
+            .send_private(&peer_key, &message_id, &content, now_ms)
+            .map(|cmds| cmds.into_iter().map(Into::into).collect())
+            .map_err(Into::into)
+    }
+
+    pub fn on_transport_sent(
+        &self,
+        peer_key: String,
+        message_id: String,
+        transport: TransportKind,
+        accepted_nostr_recipient: Option<String>,
+    ) -> Vec<RouterCommand> {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_transport_sent(
+                &peer_key,
+                &message_id,
+                transport.into(),
+                accepted_nostr_recipient.as_deref(),
+            )
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn on_receipt(
+        &self,
+        peer_key: String,
+        message_id: String,
+        is_read: bool,
+    ) -> Vec<RouterCommand> {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_receipt(&peer_key, &message_id, is_read)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn tick(&self, now_ms: u64) -> Vec<RouterCommand> {
+        self.inner
+            .lock()
+            .unwrap()
+            .tick(now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Stateless Protocol Policy Helpers
+// ---------------------------------------------------------------------------
+
+#[uniffi::export]
+pub fn protocol_default_sync_config() -> SyncConfig {
+    protocol::SyncConfig::default().into()
+}
+
+#[uniffi::export]
+pub fn protocol_is_timestamp_within_standard_skew(packet_timestamp_ms: u64, now_ms: u64) -> bool {
+    protocol::is_timestamp_within_standard_skew(packet_timestamp_ms, now_ms)
+}
+
+#[uniffi::export]
+pub fn protocol_adaptive_relay_probability(decremented_ttl: u8, network_size: u32) -> f64 {
+    protocol::adaptive_relay_probability(decremented_ttl, network_size as usize)
+}
+
+#[uniffi::export]
+pub fn protocol_is_gossip_syncable_type(packet_type: u8) -> bool {
+    protocol::is_gossip_syncable_type(packet_type)
+}
+
+#[uniffi::export]
+pub fn protocol_transport_can_carry_content(transport: TransportKind, content: String) -> bool {
+    protocol::transport_can_carry_content(transport.into(), &content)
+}
+
+#[uniffi::export]
+pub fn protocol_select_receipt_transport(
+    reachability: Vec<PeerReachability>,
+    nostr_allowed: bool,
+) -> Option<TransportKind> {
+    let converted: Vec<protocol::PeerReachability> =
+        reachability.into_iter().map(Into::into).collect();
+    protocol::select_receipt_transport(&converted, nostr_allowed).map(Into::into)
+}

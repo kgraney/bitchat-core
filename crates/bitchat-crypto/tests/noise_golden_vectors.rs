@@ -76,7 +76,7 @@ fn official_noise_xx_test_vectors_match_byte_for_byte() {
             let payload = hex::decode(&msg.payload).unwrap();
             let expected_ct = hex::decode(&msg.ciphertext).unwrap();
 
-            if m_idx % 2 == 0 {
+            if m_idx.is_multiple_of(2) {
                 let ct = initiator.write_message(&payload).unwrap();
                 assert_eq!(ct, expected_ct, "vector {idx} handshake msg {m_idx} write");
                 let pt = responder.read_message(&ct).unwrap();

@@ -55,7 +55,7 @@ impl AnnouncementPacket {
                 for n in neighbors.iter().take(Self::MAX_DIRECT_NEIGHBORS) {
                     buf.extend_from_slice(n);
                 }
-                if !buf.is_empty() && buf.len() % SENDER_ID_SIZE == 0 && buf.len() <= 255 {
+                if !buf.is_empty() && buf.len().is_multiple_of(SENDER_ID_SIZE) && buf.len() <= 255 {
                     writer.append(announce_tags::DIRECT_NEIGHBORS, &buf);
                 }
             }
@@ -113,11 +113,9 @@ impl AnnouncementPacket {
                         signing_public_key = Some(value.to_vec());
                     }
                     announce_tags::DIRECT_NEIGHBORS => {
-                        if !value.is_empty() && value.len() % SENDER_ID_SIZE == 0 {
-                            let hops = value
-                                .chunks_exact(SENDER_ID_SIZE)
-                                .map(|c| c.to_vec())
-                                .collect();
+                        let (chunks, rem) = value.as_chunks::<SENDER_ID_SIZE>();
+                        if !chunks.is_empty() && rem.is_empty() {
+                            let hops = chunks.iter().map(|c| c.to_vec()).collect();
                             direct_neighbors = Some(hops);
                         }
                     }

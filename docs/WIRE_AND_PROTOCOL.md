@@ -71,7 +71,7 @@ On re-encode, `encode()` reuses `wire_payload` verbatim instead of re-running co
 
 ### Message Types & Admission Limits
 
-Before allocating payload or decompression buffers, `DecodeLimits` enforces per-type maximum payload lengths, frame lengths, and DEFLATE expansion ratios (`original_size / compressed_size`):
+Before allocating payload or decompression buffers, `DecodeLimits` enforces per-type maximum payload lengths, frame lengths, and DEFLATE expansion ratios ($\text{original\_size} / \text{compressed\_size} \le R_{\max}$):
 
 | Byte | `MessageType` | Role | Canonical Max Payload | Max Deflate Ratio |
 |---|---|---|---|---|
@@ -106,9 +106,11 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
   - `encode_packet_for_signing()` clears `ttl = 0`, strips `signature`, clears `IS_RSR (0x10)`, and pads using the legacy signing block sizes (`[256, 512, 1024, 2048]`) so Ed25519 signatures remain valid across hops and sync replay.
   - `signing_preimages_for_verification()` returns both the canonical signing preimage and (when distinct) the iOS 2.0/2.1 wire-padded preimage so peers verify historical signatures cleanly.
 - **Deterministic 16-Byte Sync Packet ID (`compute_packet_id`):**
-  ```text
-  packet_id = SHA-256(packet_type || sender_id || timestamp_be || payload)[0..16]
-  ```
+
+  $$
+  \text{packet\_id} = \text{SHA-256}\!\left(\text{packet\_type} \parallel \text{sender\_id} \parallel \text{BE}_{64}(\text{timestamp}) \parallel \text{payload}\right)[0..16]
+  $$
+
   Because mutable routing fields (`ttl`, `route`, `is_rsr`) are excluded, every relay and gossip peer computes the exact same 16-byte ID for a packet.
 
 ---
@@ -119,7 +121,7 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
 
 - **Full Fingerprint:** `SHA-256(x25519_static_public_key)` (32 bytes / 64 lowercase hex characters).
 - **Short Routing Peer ID:** First 8 bytes of the fingerprint (16 lowercase hex characters).
-- **`PeerCapabilities(u64)`:** Minimal little-endian byte encoding (no trailing `0x00` bytes). `decode_canonical` rejects any encoding with trailing zero bytes (proven as an exact bijection over all `2^64` values in Kani).
+- **`PeerCapabilities(u64)`:** Minimal little-endian byte encoding (no trailing `0x00` bytes). `decode_canonical` rejects any encoding with trailing zero bytes (proven as an exact bijection over all $2^{64}$ values in Kani).
 
 ### Inner TLV Payloads
 
@@ -148,10 +150,30 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
 ### Golomb-Coded Sets (`GcsFilter`) & `RequestSyncPacket`
 
 Bandwidth-efficient set reconciliation for mesh gossip:
-1. Hash each 16-byte sync packet ID to a 63-bit non-negative integer (`hash64(id) = SHA-256(id)[0..8] BE & 0x7fff_ffff_ffff_ffff`).
-2. Map into `[1, M)` (remapping `0 -> 1` so every delta is `>= 1`), where `M = N * 2^P` and `P <= GCS_MAX_P (32)`.
-3. Sort buckets and Golomb-Rice encode deltas; trim from the tail if needed to fit the BLE byte budget (`estimate_max_elements`).
-4. **`RequestSyncPacket`** bundles `SyncTypeFlags`, optional `since_timestamp` cursor, GCS parameters `(p, m, data)`, and optional `fragment_id_filter` for targeted missing-fragment recovery.
+
+1. Hash each 16-byte sync packet ID to a 63-bit non-negative integer, derive the Golomb-Rice parameter $P$ from the target false-positive rate $\text{FPR}$, and map into $[1, M)$ (remapping $0 \mapsto 1$ so every delta is $\ge 1$):
+
+   $$
+   h(\text{id}) = \text{BE}_{64}\!\left(\text{SHA-256}(\text{id})[0..8]\right) \mathbin{\&} \left(2^{63} - 1\right)
+   $$
+
+   $$
+   P = \text{clamp}\!\left(\left\lceil \log_2(1 / \text{FPR}) \right\rceil,\; 1,\; 32\right),
+   \qquad
+   M = \min\!\left(N \cdot 2^P,\; 2^{32} - 1\right)
+   $$
+
+   $$
+   \text{bucket}(h, M) =
+   \begin{cases}
+   1 & \text{if } h \bmod M = 0, \\
+   h \bmod M & \text{otherwise}
+   \end{cases}
+   \;\in [1, M)
+   $$
+
+2. Sort buckets and Golomb-Rice encode deltas using parameter $P$; trim from the tail if needed to fit the BLE byte budget (`estimate_max_elements`).
+3. **`RequestSyncPacket`** bundles `SyncTypeFlags`, optional `since_timestamp` cursor, GCS parameters $(P, M, \text{data})$, and optional `fragment_id_filter` for targeted missing-fragment recovery.
 
 ---
 
@@ -163,7 +185,13 @@ Every engine in `bitchat-protocol` is purely synchronous and takes an explicit `
 
 Builds the local topology view from verified `AnnouncementPacket`s and v2 traffic (`crates/bitchat-protocol/src/graph.rs`):
 
-- **Strict Two-Way Confirmed Edges:** An edge `{A, B}` is confirmed **iff** `A` announced `B` **and** `B` announced `A`, and neither claim has expired (`DEFAULT_TOPOLOGY_ENTRY_TTL_MS = 60_000 ms`). Self-loops are stripped, per-peer neighbors are capped at `MAX_NEIGHBORS_PER_PEER = 10`, and older/equal `packet_timestamp_ms` updates cannot overwrite newer claims.
+- **Strict Two-Way Confirmed Edges:** An undirected edge is confirmed **iff** both endpoints mutually announce each other and neither claim has expired (`DEFAULT_TOPOLOGY_ENTRY_TTL_MS = 60_000 ms`):
+
+  $$
+  \{A, B\} \in E_{\text{confirmed}} \iff (A \ne B) \;\land\; (B \in \text{claims}[A]) \;\land\; (A \in \text{claims}[B])
+  $$
+
+  Self-loops are stripped, per-peer neighbors are capped at `MAX_NEIGHBORS_PER_PEER = 10`, and older/equal `packet_timestamp_ms` updates cannot overwrite newer claims.
 - **Deterministic BFS (`find_source_route`):** Computes the shortest intermediate-hop path (excluding `from` and `to`) over sorted confirmed adjacency lists, requiring every intermediate hop and the destination to be v2-capable, up to `DEFAULT_MAX_INTERMEDIATE_HOPS = 4`.
 - **All 6 Origination Policy Gates (`plan_source_route_for_packet`, `SOURCE_ROUTING.md` §8):**
   1. **Authored locally:** `packet.sender_id == local_peer_id`.
@@ -185,10 +213,20 @@ Key rules:
 - **Link-Local Filtering:** Never relays `RequestSync`, `AnnounceV2`, unknown packet types, `ttl == 0`, own echoes, or packets addressed directly to `local_peer_id`.
 - **VoiceFrame TTL Cap:** When `network_size > 6`, caps decremented `VoiceFrame` TTL to `min(next_ttl, 5)`.
 - **v2 Source-Route Unicast & Loop Rejection:** Rejects any route containing duplicate hops (`DropReason::RouteLoopDetected`), decrements `ttl` while preserving `WirePayloadEncoding`, and forwards to `route[idx + 1]` (or `recipient_id` at the final intermediate hop).
-- **Adaptive Flood Throttling (`adaptive_relay_probability`):** Deterministic against caller-supplied `random_unit ∈ [0.0, 1.0)`:
-  - `1.00` when `decremented_ttl >= 4` or `network_size <= 10`
-  - `0.85` (`<= 30`), `0.70` (`<= 50`), `0.55` (`<= 100`), `0.40` (`> 100`)
-- **Timestamp Skew Helper:** Exposes `is_timestamp_within_standard_skew(packet_ts, now_ms)` enforcing `±120_000 ms` (`±2 min`, proven overflow-free in Kani).
+- **Adaptive Flood Throttling (`adaptive_relay_probability`):** Evaluated deterministically against caller-supplied $u \in [0, 1)$ (forwarding iff $u < p(\text{ttl}', n)$):
+
+  $$
+  p(\text{ttl}', n) =
+  \begin{cases}
+  1.00 & \text{if } \text{ttl}' \ge 4 \;\lor\; n \le 10, \\
+  0.85 & \text{if } 10 < n \le 30, \\
+  0.70 & \text{if } 30 < n \le 50, \\
+  0.55 & \text{if } 50 < n \le 100, \\
+  0.40 & \text{if } n > 100
+  \end{cases}
+  $$
+
+- **Timestamp Skew Helper:** Exposes `is_timestamp_within_standard_skew`, enforcing $\lvert t_{\text{pkt}} - t_{\text{now}} \rvert \le 120\,000\text{ ms}$ ($\pm 2\text{ min}$, proven overflow-free in Kani).
 
 ### 3. `GossipSyncEngine` & `RequestSyncTracker`
 

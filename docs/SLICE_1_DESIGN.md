@@ -1,5 +1,7 @@
 # Slice 1 Design: `bitchat-wire` + UniFFI Vendored Core
 
+> **Historical Design Record:** This document records the initial Slice 1 architecture and iOS/Android wire-format audit. All five slices (`bitchat-wire`, `bitchat-nostr`, `bitchat-crypto`, `bitchat-protocol`, and `bitchat-ffi`) are now implemented—see [ARCHITECTURE.md](ARCHITECTURE.md), [WIRE_AND_PROTOCOL.md](WIRE_AND_PROTOCOL.md), and [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) for current full-scope documentation.
+
 ## Goal
 
 Prove the shared Rust + UniFFI pipeline end-to-end across `bitchat-ios` and `bitchat-android` on the lowest-risk, highest-leverage boundary: **outer binary packet framing, compression, PKCS#7 padding, payload admission limits, signing preimages, and sync packet IDs**.

@@ -1,6 +1,6 @@
-use k256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};
+use k256::elliptic_curve::sec1::{FromSec1Point, ToSec1Point};
 use k256::schnorr::{Signature, SigningKey, VerifyingKey};
-use k256::{EncodedPoint, ProjectivePoint, PublicKey, Scalar, SecretKey};
+use k256::{ProjectivePoint, PublicKey, Scalar, Sec1Point, SecretKey};
 use zeroize::Zeroize;
 
 use crate::error::NostrError;
@@ -49,7 +49,11 @@ pub fn is_valid_private_key_hex(private_key_hex: &str) -> bool {
 
 /// Derive the 32-byte BIP-340 x-only public key from a 32-byte secp256k1 private key.
 pub fn derive_xonly_public_key_bytes(private_key: &[u8]) -> Result<[u8; 32], NostrError> {
-    let signing = SigningKey::from_bytes(private_key).map_err(|_| NostrError::InvalidPrivateKey)?;
+    let key_arr: [u8; 32] = private_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPrivateKey)?;
+    let signing =
+        SigningKey::from_bytes((&key_arr).into()).map_err(|_| NostrError::InvalidPrivateKey)?;
     let vk = signing.verifying_key();
     let mut out = [0u8; 32];
     out.copy_from_slice(&vk.to_bytes());
@@ -78,7 +82,11 @@ pub fn sign_schnorr_with_aux(
     msg_hash_32: &[u8; 32],
     aux_rand: &[u8; 32],
 ) -> Result<[u8; 64], NostrError> {
-    let signing = SigningKey::from_bytes(private_key).map_err(|_| NostrError::InvalidPrivateKey)?;
+    let key_arr: [u8; 32] = private_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPrivateKey)?;
+    let signing =
+        SigningKey::from_bytes((&key_arr).into()).map_err(|_| NostrError::InvalidPrivateKey)?;
     let sig = signing
         .sign_raw(msg_hash_32, aux_rand)
         .map_err(|_| NostrError::CryptographicFailure)?;
@@ -91,7 +99,7 @@ pub fn verify_schnorr(
     msg_hash_32: &[u8; 32],
     signature: &[u8; 64],
 ) -> bool {
-    let Ok(vk) = VerifyingKey::from_bytes(xonly_pubkey) else {
+    let Ok(vk) = VerifyingKey::from_bytes(xonly_pubkey.into()) else {
         return false;
     };
     let Ok(sig) = Signature::try_from(signature.as_slice()) else {
@@ -140,8 +148,8 @@ pub fn ecdh_compressed_from_sec1(
 ) -> Result<[u8; 33], NostrError> {
     let sk = SecretKey::from_slice(private_key).map_err(|_| NostrError::InvalidPrivateKey)?;
     let encoded =
-        EncodedPoint::from_bytes(compressed_pubkey_33).map_err(|_| NostrError::InvalidPublicKey)?;
-    let pk = PublicKey::from_encoded_point(&encoded);
+        Sec1Point::from_bytes(compressed_pubkey_33).map_err(|_| NostrError::InvalidPublicKey)?;
+    let pk = PublicKey::from_sec1_point(&encoded);
     if bool::from(pk.is_none()) {
         return Err(NostrError::InvalidPublicKey);
     }
@@ -150,7 +158,7 @@ pub fn ecdh_compressed_from_sec1(
     let scalar: Scalar = *sk.to_nonzero_scalar().as_ref();
     let shared_proj = ProjectivePoint::from(pk.as_affine()) * scalar;
     let shared_affine = shared_proj.to_affine();
-    let shared_encoded = shared_affine.to_encoded_point(true);
+    let shared_encoded = shared_affine.to_sec1_point(true);
     let bytes = shared_encoded.as_bytes();
     if bytes.len() != 33 {
         return Err(NostrError::CryptographicFailure);

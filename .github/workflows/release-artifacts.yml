@@ -1,0 +1,138 @@
+name: Release Artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "packaging/**"
+      - "scripts/build-*.sh"
+      - "scripts/rebuild-android-in-container.sh"
+      - "scripts/verify-artifacts.sh"
+      - ".github/workflows/release-artifacts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-artifacts-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build-android:
+    name: Reproducible Android JNI Bundle (4 ABIs + 16 KiB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache reproducible Cargo home
+        uses: actions/cache@v4
+        with:
+          path: .reproducible-build/cargo-home
+          key: android-repro-cargo-${{ hashFiles('Cargo.lock', 'packaging/android/TOOLCHAIN.env') }}
+
+      - name: Build & verify 4-ABI Android bundle inside pinned NDK container
+        run: ./scripts/rebuild-android-in-container.sh
+
+      - name: Publish Android build summary
+        run: |
+          {
+            echo "### Android Vendored Artifact Bundle (4 ABIs)"
+            echo '```'
+            cat dist/android/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchat-core-android
+          path: |
+            dist/bitchat-core-android.tar.gz
+            dist/android/SHA256SUMS
+            dist/android/PROVENANCE.json
+          retention-days: 30
+
+  build-apple:
+    name: Reproducible Apple XCFramework & SwiftPM Bundle
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: >-
+            aarch64-apple-ios,
+            aarch64-apple-ios-sim,
+            x86_64-apple-ios,
+            aarch64-apple-darwin,
+            x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build & verify Apple XCFramework and SwiftPM bundle
+        run: ./scripts/build-apple.sh
+
+      - name: Verify generated SwiftPM package builds on macOS
+        run: |
+          cd dist/apple/BitChatCore
+          swift build
+
+      - name: Publish Apple build summary
+        run: |
+          {
+            echo "### Apple Vendored XCFramework Bundle"
+            echo '```'
+            cat dist/apple/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Apple bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchat-core-apple
+          path: |
+            dist/bitchat-core-apple.tar.gz
+            dist/apple/SHA256SUMS
+            dist/apple/PROVENANCE.json
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release Assets
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android, build-apple]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Assemble release assets and combined checksums
+        run: |
+          mkdir -p release-upload
+          cp release-assets/bitchat-core-android/bitchat-core-android.tar.gz release-upload/
+          cp release-assets/bitchat-core-android/PROVENANCE.json release-upload/PROVENANCE-android.json
+          cp release-assets/bitchat-core-apple/bitchat-core-apple.tar.gz release-upload/
+          cp release-assets/bitchat-core-apple/PROVENANCE.json release-upload/PROVENANCE-apple.json
+          (
+            cd release-upload
+            sha256sum bitchat-core-android.tar.gz bitchat-core-apple.tar.gz \
+              PROVENANCE-android.json PROVENANCE-apple.json > SHA256SUMS.txt
+          )
+          cat release-upload/SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          gh release create "$TAG" release-upload/* \
+            --title "bitchat-core ${TAG}" \
+            --generate-notes || \
+          gh release upload "$TAG" release-upload/* --clobber

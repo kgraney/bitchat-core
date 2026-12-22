@@ -1,0 +1,63 @@
+# BitChat Core Binary Provenance & Reproducible Packaging
+
+This document describes how vendored native artifacts for `bitchat-android` and `bitchat-ios` are built reproducibly from `bitchat-core`, verified, and audited—mirroring upstream BitChat's Arti provenance standards (`bitchat-ios/docs/ARTI-BINARY-PROVENANCE.md` and `bitchat-android/tools/arti-build/README.md`).
+
+---
+
+## Source Inputs
+
+- Workspace manifest & lockfile: [Cargo.toml](../Cargo.toml), [Cargo.lock](../Cargo.lock)
+- Crates: `crates/bitchat-{wire,nostr,crypto,protocol,ffi}`
+- Android pinned container & toolchain: [packaging/android/Dockerfile](../packaging/android/Dockerfile), [packaging/android/TOOLCHAIN.env](../packaging/android/TOOLCHAIN.env)
+- Build & verification scripts:
+  - [scripts/rebuild-android-in-container.sh](../scripts/rebuild-android-in-container.sh)
+  - [scripts/build-android.sh](../scripts/build-android.sh)
+  - [scripts/build-apple.sh](../scripts/build-apple.sh)
+  - [scripts/verify-artifacts.sh](../scripts/verify-artifacts.sh)
+
+---
+
+## Rebuilding Android Artifacts (Linux / macOS with Docker)
+
+```sh
+./scripts/rebuild-android-in-container.sh
+```
+
+This runs inside the pinned `rust:1.100.1-slim-bookworm` container (pinned by OCI digest) with SHA-256-verified Android NDK `r27d` (`27.3.13750724`) and `cargo-ndk 4.1.2`:
+- Compiles `libbitchat_core.so` (`--locked --release`) for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86` targeting Android API 26+.
+- Remaps all workspace/home/cargo/rustup paths and disables non-deterministic ELF `--build-id`.
+- Enforces **16 KiB ELF `LOAD` segment alignment (`>= 0x4000`)** on `arm64-v8a` and `x86_64` (Android 15+ Play Store requirement).
+- Verifies checked-in `bindings/android/src/main/kotlin/com/bitchat/core/bitchat_core.kt` matches the compiled cdylib with zero diff.
+- Verifies zero host-specific paths (`/Users/`, `/home/`, `C:\Users\`) exist in any `.so`.
+- Emits `dist/android/{jniLibs,src,PROVENANCE.json,SHA256SUMS}` and deterministic tarball `dist/bitchat-core-android.tar.gz`.
+
+---
+
+## Rebuilding Apple XCFramework (macOS with Xcode)
+
+```sh
+rustup target add \
+  aarch64-apple-ios \
+  aarch64-apple-ios-sim \
+  x86_64-apple-ios \
+  aarch64-apple-darwin \
+  x86_64-apple-darwin
+
+./scripts/build-apple.sh
+```
+
+This:
+- Compiles `libbitchat_core.a` (`--locked --release`) for all 5 Apple targets with path remapping and `ZERO_AR_DATE=1`.
+- Normalizes every archive deterministically with `xcrun libtool -static -D` before `lipo` and `xcodebuild -create-xcframework`.
+- Verifies checked-in `BitChatCore.swift`, `BitChatCoreFFI.h`, and `module.modulemap` match the compiled library with zero diff.
+- Verifies all 3 slices (`ios-arm64`, `ios-arm64_x86_64-simulator`, `macos-arm64_x86_64`) and zero host-path leakage.
+- Emits `dist/apple/{BitChatCore,PROVENANCE.json,SHA256SUMS}` and `dist/bitchat-core-apple.tar.gz`.
+
+---
+
+## GitHub Actions Release Pipeline
+
+[release-artifacts.yml](../.github/workflows/release-artifacts.yml) builds and verifies both bundles on `v*` tags, manual dispatch, and packaging PRs:
+1. **`build-android` (`ubuntu-latest`)**: Runs `./scripts/rebuild-android-in-container.sh` and uploads `bitchat-core-android.tar.gz`, `SHA256SUMS`, and `PROVENANCE.json`.
+2. **`build-apple` (`macos-latest`)**: Runs `./scripts/build-apple.sh`, validates the generated SwiftPM package via `swift build` on macOS, and uploads `bitchat-core-apple.tar.gz`, `SHA256SUMS`, and `PROVENANCE.json`.
+3. **`publish-release` (`v*` tags only)**: Publishes both verified bundles and checksums to the GitHub Release.

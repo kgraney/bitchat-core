@@ -1,0 +1,7 @@
+target/
+dist/
+.reproducible-build/
+.git/
+.build/
+.swiftpm/
+.gradle/

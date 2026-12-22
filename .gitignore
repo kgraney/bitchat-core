@@ -1,4 +1,6 @@
 target/
+dist/
+.reproducible-build/
 .build/
 .swiftpm/
 .gradle/

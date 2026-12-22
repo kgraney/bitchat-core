@@ -67,13 +67,19 @@ This runs (and is enforced automatically in [ci.yml](.github/workflows/ci.yml), 
 
 ## Vendored Artifact Builds
 
+See [docs/BINARY_PROVENANCE.md](docs/BINARY_PROVENANCE.md) for full reproducible-build and provenance verification details.
+
 ```sh
 # Regenerate Swift & Kotlin UniFFI bindings
 ./scripts/generate-bindings.sh
 
-# Build vendored Apple XCFramework (macOS + Xcode)
+# Build & verify reproducible 4-ABI Android JNI bundle inside pinned NDK container (16 KiB aligned)
+./scripts/rebuild-android-in-container.sh
+
+# Build & verify reproducible Apple XCFramework + SwiftPM bundle (macOS + Xcode)
 ./scripts/build-apple.sh
 
-# Build vendored Android JNI libraries (4 ABIs + 16 KiB alignment check)
-./scripts/build-android.sh
+# Re-verify generated artifacts (SHA256SUMS, PROVENANCE.json, host-path leak check, ELF alignment)
+./scripts/verify-artifacts.sh android
+./scripts/verify-artifacts.sh apple
 ```

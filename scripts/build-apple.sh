@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Reproducible Apple XCFramework build for vendoring into bitchat-ios/localPackages/BitChatCore.
-# Mirrors bitchat-ios/localPackages/Arti/build-ios.sh provenance conventions.
+# Reproducible Apple XCFramework & SwiftPM package builder for vendoring into bitchat-ios.
+# Mirrors bitchat-ios/docs/ARTI-BINARY-PROVENANCE.md conventions.
+# Produces:
+#   dist/apple/BitChatCore/Package.swift
+#   dist/apple/BitChatCore/Sources/BitChatCore/BitChatCore.swift
+#   dist/apple/BitChatCore/Frameworks/BitChatCoreFFI.xcframework
+#   dist/apple/PROVENANCE.json
+#   dist/apple/SHA256SUMS
+#   dist/bitchat-core-apple.tar.gz
 set -euo pipefail
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "build-apple.sh must run on macOS with Xcode installed." >&2
+    echo "ERROR: build-apple.sh must run on macOS with Xcode installed." >&2
     exit 1
 fi
 
@@ -19,38 +26,77 @@ TARGETS=(
     x86_64-apple-darwin
 )
 
-export RUSTFLAGS="--remap-path-prefix=${ROOT_DIR}=/bitchat-core --remap-path-prefix=${HOME}=/home"
+export TZ=UTC
+export LC_ALL=C.UTF-8
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1764460800}"
 export CARGO_INCREMENTAL=0
+export ZERO_AR_DATE=1
+
+CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
+
+export RUSTFLAGS="\
+--remap-path-prefix=${ROOT_DIR}=/bitchat-core \
+--remap-path-prefix=${CARGO_HOME_DIR}=/cargo \
+--remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup \
+--remap-path-prefix=${HOME}=/home"
 
 for target in "${TARGETS[@]}"; do
-    echo "==> Building bitchat-ffi for $target..."
-    cargo build --release -p bitchat-ffi --target "$target"
+    echo "==> Building bitchat-ffi for ${target}..."
+    cargo build --locked --release -p bitchat-ffi --target "$target"
 done
 
-"$ROOT_DIR/scripts/generate-bindings.sh"
+echo "==> Verifying checked-in Swift bindings & headers match compiled library..."
+CHECK_SWIFT_DIR="$ROOT_DIR/target/uniffi-swift-check"
+rm -rf "$CHECK_SWIFT_DIR"
+mkdir -p "$CHECK_SWIFT_DIR"
+cargo build --locked -p bitchat-ffi
+cargo run --locked -p uniffi-bindgen -- generate \
+    --library "$ROOT_DIR/target/debug/libbitchat_core.dylib" \
+    --config "$ROOT_DIR/crates/bitchat-ffi/uniffi.toml" \
+    --language swift \
+    --out-dir "$CHECK_SWIFT_DIR"
+
+diff -u "$ROOT_DIR/bindings/swift/Sources/BitChatCore/BitChatCore.swift" "$CHECK_SWIFT_DIR/BitChatCore.swift"
+diff -u "$ROOT_DIR/bindings/swift/Headers/BitChatCoreFFI.h" "$CHECK_SWIFT_DIR/BitChatCoreFFI.h"
+diff -u "$ROOT_DIR/bindings/swift/Headers/module.modulemap" "$CHECK_SWIFT_DIR/BitChatCoreFFI.modulemap"
 
 WORK_DIR="$ROOT_DIR/target/xcframework-staging"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/ios-device" "$WORK_DIR/ios-sim" "$WORK_DIR/macos"
 
-# Normalize static archive metadata deterministically (-D)
+# Normalize static archive metadata deterministically (-D) before lipo/xcframework packaging
 xcrun libtool -static -D \
     -o "$WORK_DIR/ios-device/libbitchat_core.a" \
     "$ROOT_DIR/target/aarch64-apple-ios/release/libbitchat_core.a"
 
+xcrun libtool -static -D \
+    -o "$WORK_DIR/ios-sim/libbitchat_core_arm64.a" \
+    "$ROOT_DIR/target/aarch64-apple-ios-sim/release/libbitchat_core.a"
+xcrun libtool -static -D \
+    -o "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a" \
+    "$ROOT_DIR/target/x86_64-apple-ios/release/libbitchat_core.a"
 lipo -create \
-    "$ROOT_DIR/target/aarch64-apple-ios-sim/release/libbitchat_core.a" \
-    "$ROOT_DIR/target/x86_64-apple-ios/release/libbitchat_core.a" \
+    "$WORK_DIR/ios-sim/libbitchat_core_arm64.a" \
+    "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a" \
     -output "$WORK_DIR/ios-sim/libbitchat_core.a"
 
+xcrun libtool -static -D \
+    -o "$WORK_DIR/macos/libbitchat_core_arm64.a" \
+    "$ROOT_DIR/target/aarch64-apple-darwin/release/libbitchat_core.a"
+xcrun libtool -static -D \
+    -o "$WORK_DIR/macos/libbitchat_core_x86_64.a" \
+    "$ROOT_DIR/target/x86_64-apple-darwin/release/libbitchat_core.a"
 lipo -create \
-    "$ROOT_DIR/target/aarch64-apple-darwin/release/libbitchat_core.a" \
-    "$ROOT_DIR/target/x86_64-apple-darwin/release/libbitchat_core.a" \
+    "$WORK_DIR/macos/libbitchat_core_arm64.a" \
+    "$WORK_DIR/macos/libbitchat_core_x86_64.a" \
     -output "$WORK_DIR/macos/libbitchat_core.a"
 
-XCFRAMEWORK="$ROOT_DIR/bindings/swift/Frameworks/BitChatCoreFFI.xcframework"
-rm -rf "$XCFRAMEWORK"
-mkdir -p "$(dirname "$XCFRAMEWORK")"
+DIST_DIR="$ROOT_DIR/dist/apple"
+PKG_DIR="$DIST_DIR/BitChatCore"
+XCFRAMEWORK="$PKG_DIR/Frameworks/BitChatCoreFFI.xcframework"
+rm -rf "$DIST_DIR"
+mkdir -p "$PKG_DIR/Frameworks" "$PKG_DIR/Sources/BitChatCore"
 
 xcodebuild -create-xcframework \
     -library "$WORK_DIR/ios-device/libbitchat_core.a" \
@@ -61,12 +107,58 @@ xcodebuild -create-xcframework \
     -headers "$ROOT_DIR/bindings/swift/Headers" \
     -output "$XCFRAMEWORK"
 
-echo "==> Recording SHA-256 provenance manifest..."
+cp "$ROOT_DIR/bindings/swift/Package.swift" "$PKG_DIR/Package.swift"
+cp "$ROOT_DIR/bindings/swift/Sources/BitChatCore/BitChatCore.swift" "$PKG_DIR/Sources/BitChatCore/BitChatCore.swift"
+
+GIT_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+GIT_DIRTY="$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+CORE_VER="$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT_DIR/Cargo.toml" | head -n 1)"
+CARGO_LOCK_SHA="$(shasum -a 256 "$ROOT_DIR/Cargo.lock" | awk '{print $1}')"
+XCODE_VER="$(xcodebuild -version | tr '\n' ' ' | sed 's/ *$//')"
+
+python3 - "$DIST_DIR/PROVENANCE.json" \
+    "$CORE_VER" "$GIT_COMMIT" "$GIT_DIRTY" "$CARGO_LOCK_SHA" \
+    "$(rustc --version)" "$(cargo --version)" "$XCODE_VER" "$SOURCE_DATE_EPOCH" <<'PY'
+import json, sys
+out_path, ver, commit, dirty, lock_sha, rustc, cargo_v, xcode, epoch = sys.argv[1:]
+doc = {
+    "artifact": "bitchat-core-apple",
+    "version": ver,
+    "git_commit": commit,
+    "git_dirty_files": int(dirty),
+    "cargo_lock_sha256": lock_sha,
+    "source_date_epoch": int(epoch),
+    "toolchain": {
+        "rustc": rustc,
+        "cargo": cargo_v,
+        "xcode": xcode,
+    },
+    "targets": [
+        "aarch64-apple-ios",
+        "aarch64-apple-ios-sim",
+        "x86_64-apple-ios",
+        "aarch64-apple-darwin",
+        "x86_64-apple-darwin",
+    ],
+}
+with open(out_path, "w", encoding="utf-8") as f:
+    json.dump(doc, f, indent=2, sort_keys=True)
+    f.write("\n")
+PY
+
+echo "==> Writing dist/apple/SHA256SUMS..."
 (
-    cd "$ROOT_DIR"
-    find bindings/swift/Frameworks/BitChatCoreFFI.xcframework bindings/swift/Sources -type f -print0 \
+    cd "$DIST_DIR"
+    find BitChatCore PROVENANCE.json -type f -print0 \
         | sort -z \
         | xargs -0 shasum -a 256 \
-        > bindings/swift/SHA256SUMS
+        > SHA256SUMS
 )
-cat "$ROOT_DIR/bindings/swift/SHA256SUMS"
+
+"$ROOT_DIR/scripts/verify-artifacts.sh" apple
+
+echo "==> Creating tarball dist/bitchat-core-apple.tar.gz..."
+COPYFILE_DISABLE=1 tar -C "$ROOT_DIR/dist" -czf "$ROOT_DIR/dist/bitchat-core-apple.tar.gz" apple
+
+shasum -a 256 "$ROOT_DIR/dist/bitchat-core-apple.tar.gz"
+cat "$DIST_DIR/SHA256SUMS"

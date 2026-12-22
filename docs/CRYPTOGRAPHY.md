@@ -120,7 +120,7 @@ flowchart LR
 Implemented in `crates/bitchat-crypto/src/keys.rs`:
 
 - **Packet Signing (`sign_packet`):** Encodes via `encode_packet_for_signing` (`ttl = 0`, `signature = None`, `is_rsr = false`, legacy signing block padding) and signs with the peer's 32-byte Ed25519 seed.
-- **Dual-Preimage Verification (`verify_packet_signature`):** Verifies against `signing_preimages_for_verification`, accepting both the canonical signing preimage and the historical iOS 2.0/2.1 wire-padded preimage.
+- **Dual-Preimage Verification (`verify_packet_signature`):** Verifies against `signing_preimages_for_verification`, accepting both the canonical signing-padded preimage and the 256-byte wire-padded preimage.
 - **Announcement Identity Binding (`verify_announcement_binding`):** Atomically checks that:
   1. `AnnouncementPacket` decodes cleanly,
   2. `short_peer_id_bytes(announcement.noise_public_key) == packet.sender_id`, and

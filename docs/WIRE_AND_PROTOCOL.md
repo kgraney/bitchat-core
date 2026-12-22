@@ -95,7 +95,7 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
 | *Other* | *Unknown future type* | Preserved as raw `u8` for forward compatibility | 128 KiB | 1032× |
 
 - **`DecodeLimits::canonical()` (default):** Enforces `MAX_FRAMED_FILE_BYTES` (~1.18 MiB) and a tight **32×** DEFLATE ratio cap on `FileTransfer` and `NoiseEncrypted`—stopping decompression-bomb amplification on incompressible media or ciphertext.
-- **`DecodeLimits::android_compat()`:** Transitional profile (`10_485_760` B / `1032×`) retained for legacy Android contract tests.
+- **`DecodeLimits::android_compat()`:** Relaxed compatibility profile (`10_485_760` B / `1032×`) for callers requiring the extended 10 MiB media payload ceiling.
 - **Strict Trailing-Byte Check:** `decode` verifies `offset == valid_len` before attempting PKCS#7 unpadding retry, preventing trailing garbage from masking truncated or corrupted frames.
 
 ### Padding, Compression & Sync Packet IDs
@@ -104,7 +104,7 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
 - **Compression (`compression.rs`):** Encodes with raw DEFLATE (RFC 1951). Decodes raw DEFLATE with exact declared `original_size` and strict EOF/no-trailing-bytes enforcement, with automatic fallback to RFC 1950 zlib streams for older peers.
 - **Signing Preimages:**
   - `encode_packet_for_signing()` clears `ttl = 0`, strips `signature`, clears `IS_RSR (0x10)`, and pads using the legacy signing block sizes (`[256, 512, 1024, 2048]`) so Ed25519 signatures remain valid across hops and sync replay.
-  - `signing_preimages_for_verification()` returns both the canonical signing preimage and (when distinct) the iOS 2.0/2.1 wire-padded preimage so peers verify historical signatures cleanly.
+  - `signing_preimages_for_verification()` returns both the canonical signing-padded preimage and (when distinct) the 256-byte wire-padded preimage for backward-compatible signature verification.
 - **Deterministic 16-Byte Sync Packet ID (`compute_packet_id`):**
 
   $$

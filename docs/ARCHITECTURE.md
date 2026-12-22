@@ -1,6 +1,6 @@
 # Architecture
 
-`bitchat-core` is the shared, pure-Rust protocol engine for **BitChat** (`bitchat-ios` and `bitchat-android`). It consolidates binary wire framing, cryptography, Nostr interoperability, and mesh protocol state machines into a single audited codebase so iOS and Android clients remain wire-compatible and cannot drift apart.
+`bitchat-core` is the shared, pure-Rust protocol engine for **BitChat** (`bitchat-ios` and `bitchat-android`). It provides binary wire framing, cryptography, Nostr interoperability, and mesh protocol state machines in a single synchronous, Sans-I/O codebase.
 
 ## Contents
 
@@ -8,7 +8,6 @@
 - [System Boundary: `bitchat-core` vs. Native Apps](#system-boundary-bitchat-core-vs-native-apps)
 - [Workspace Crate Dependency Graph](#workspace-crate-dependency-graph)
 - [End-to-End Sans-I/O Data Flow](#end-to-end-sans-io-data-flow)
-- [Reconciled iOS / Android Divergences](#reconciled-ios--android-divergences)
 - [Thread Safety & Concurrency Model](#thread-safety--concurrency-model)
 - [Further Reading](#further-reading)
 
@@ -133,34 +132,6 @@ Outbound private messages follow the inverse path: `MessageRouter` chooses a tra
 
 ---
 
-## Reconciled iOS / Android Divergences
-
-Auditing the independent `bitchat-ios` (`BitFoundation`) and `bitchat-android` implementations uncovered protocol and cryptographic divergences that `bitchat-core` resolves into one canonical specification:
-
-### Outer Wire Framing & Limits (`bitchat-wire`)
-
-| Area | Prior `bitchat-ios` | Prior `bitchat-android` | `bitchat-core` Canonical Resolution |
-|---|---|---|---|
-| **MessageType registry** | 17 types (`0x01`–`0x2C`) | 9 enum cases + 7 raw bytes (missing `0x2C`) | Single 17-type `MessageType` registry; outer packet preserves raw `u8` for forward compatibility |
-| **`isRSR` flag (`0x10`)** | Preserved on decode/relay; cleared in signing preimage | Ignored (silently dropped on relay) | Preserved on `BitchatPacket.is_rsr`, cleared in signing preimage |
-| **Wire padding blocks** | 256-byte stride `[256..2048]` (`dataSize <= blockSize`) | Legacy `[256, 512, 1024, 2048]` (`dataSize + 16 <= blockSize`) | Canonical 256-byte stride on encode (compatible with PKCS#7 `unpad`) |
-| **Signing preimages** | Legacy `signingBlockSize` + dual verification for iOS 2.0/2.1 wire-padded signatures | Single legacy preimage | Exposes both `encode_packet_for_signing()` and `signing_preimages_for_verification()` |
-| **Trailing bytes on decode** | Strict `offset == validCount` before unpad retry | Only checked `raw.size >= expectedSize` | Strict `offset == valid_len` before unpad retry |
-| **Media cap & deflate ratio** | `MAX_FRAMED_FILE_BYTES` (~1.18 MiB) + `32×` media deflate ratio | `10_485_760` B (10 MiB) + `1032×` media deflate ratio | Canonical strict `DecodeLimits::canonical()` default + explicit `DecodeLimits::android_compat()` transition profile |
-| **DEFLATE decode** | Raw DEFLATE (RFC 1951) | Raw DEFLATE + RFC 1950 zlib fallback + strict EOF | Raw DEFLATE encode; strict exact-size/EOF/no-trailing-bytes decode with RFC 1950 fallback |
-| **`shouldCompress` heuristic** | 256 B entropy probe (`100..512`), full `< 231` scan (`>= 512`) | Full `< 0.9 * min(len, 256)` scan | Canonical iOS heuristic; `WirePayloadEncoding` preserves originator bytes verbatim on relay |
-
-### Inner Codecs, Cryptography & Protocol State Machines
-
-| Crate | Key Reconciled Behavior |
-|---|---|
-| **`bitchat-wire`** | Canonical minimal little-endian `PeerCapabilities`; `unknown_tlvs` preserved for forward compatibility; automatic prerelease `0x09` → canonical `0x20` private-file upgrade; UTF-8 byte-length framing; bounded explicit-clock fragment reassembly. |
-| **`bitchat-nostr`** | Unified NIP-44 v2 + legacy `v2:` decryption with anti-downgrade & anti-forgery checks; 22 h outbound gift-wrap backdating ceiling inside iOS's 24 h lookback; fresh unlinkable random 8-byte sender IDs for recipient-less geohash DMs/acks. |
-| **`bitchat-crypto`** | Replaced Android's Southern Storm Java Noise stack with pure-Rust Noise Rev 34; unified 4-byte BE extracted transport nonce & 1024-packet RFC 6479 replay ring; strict `expected_remote_peer_id` verification before transport exposure; overflow-safe `i128` QR timestamp freshness; `.privateFile` size extension. |
-| **`bitchat-protocol`** | Unified 6-gate `SOURCE_ROUTING.md` §8 origination policy; strict two-way confirmed neighbor edges; `WirePayloadEncoding` byte preservation on relay; strict RSR type allowlist & sliding/hard lifetimes; monotonic `MessageRouter` outbox states. |
-
----
-
 ## Thread Safety & Concurrency Model
 
 - **Stateless Functions:** All encoding, decoding, hashing, signing, and single-shot encryption functions are pure, re-entrant, and free of global mutable state.
@@ -176,3 +147,4 @@ Auditing the independent `bitchat-ios` (`BitFoundation`) and `bitchat-android` i
 - [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) — UniFFI architecture, Android Gradle/JNA integration (including 16 KiB alignment), and iOS/macOS SwiftPM XCFramework integration.
 - [FORMAL_VERIFICATION.md](FORMAL_VERIFICATION.md) — 3-layer formal verification (Kani CBMC, TLA+/TLC, `proptest` refinement) and CI quality gates.
 - [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md) — Reproducible native artifact builds, pinned toolchains, and SHA-256 verification.
+- [MOTIVATION.md](MOTIVATION.md) — Project background, design tradeoffs, and historical iOS/Android reconciliation.

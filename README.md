@@ -2,7 +2,7 @@
 
 **`bitchat-core`** is the shared, pure-Rust, formally verified protocol core for **`bitchat-ios`** and **`bitchat-android`**.
 
-It unifies BitChat's binary wire framing, cryptography, Nostr interoperability, and mesh routing/sync state machines into one synchronous **Sans-I/O** library—exported via **UniFFI 0.29** as reproducible vendored native artifacts (`BitChatCoreFFI.xcframework` for Apple platforms and 16 KiB-aligned `libbitchat_core.so` for Android)—so iOS and Android clients stay byte-for-byte compatible and cannot diverge.
+It provides BitChat's binary wire framing, cryptography, Nostr interoperability, and mesh routing/sync state machines as one synchronous **Sans-I/O** library—exported via **UniFFI 0.29** as reproducible vendored native artifacts (`BitChatCoreFFI.xcframework` for Apple platforms and 16 KiB-aligned `libbitchat_core.so` for Android).
 
 ---
 
@@ -35,12 +35,13 @@ Start with the document that matches what you're working on:
 
 | Document | Best For | Covers |
 |---|---|---|
-| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | New contributors & reviewers | System boundary vs. native apps, crate DAG, end-to-end Sans-I/O packet flow, reconciled iOS/Android divergences, and concurrency model. |
+| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | New contributors & reviewers | System boundary vs. native apps, crate DAG, end-to-end Sans-I/O packet flow, and concurrency model. |
 | **[docs/WIRE_AND_PROTOCOL.md](docs/WIRE_AND_PROTOCOL.md)** | Protocol & mesh engineers | Outer v1/v2 frame layout, 17-type `MessageType` admission limits, padding/DEFLATE, inner TLV codecs, GCS sync, and `MeshTopologyGraph` / `RelayEngine` / `GossipSyncEngine` / `MessageRouter`. |
 | **[docs/CRYPTOGRAPHY.md](docs/CRYPTOGRAPHY.md)** | Security auditors | Key hierarchy & `PeerID` binding, Noise Rev 34 (`XX`/`IK`/`NK`/`X`), 1024-packet RFC 6479 replay window, Ed25519 signatures, QR freshness, NIP-44 v2, legacy `v2:`, NIP-17/59, and zeroization. |
 | **[docs/FFI_AND_WRAPPERS.md](docs/FFI_AND_WRAPPERS.md)** | iOS & Android engineers | UniFFI 0.29 exports, Android `:core:bitchat-core` Gradle/JNA (`5.17.0` 16 KiB alignment), iOS/macOS SwiftPM XCFramework, Kotlin/Swift examples, and adding new FFI APIs. |
 | **[docs/FORMAL_VERIFICATION.md](docs/FORMAL_VERIFICATION.md)** | Verification & QA | 3-layer formal verification: **20 Kani CBMC proofs**, **4 TLA+/TLC specs (19 safety invariants)**, **18 `proptest` refinement suites**, golden vectors, coverage, and CI gates. |
 | **[docs/BINARY_PROVENANCE.md](docs/BINARY_PROVENANCE.md)** | Release & supply-chain audits | Pinned Docker Android NDK r27d & Apple XCFramework reproducible builds, `PROVENANCE.json`, `SHA256SUMS`, and GitHub Release pipeline. |
+| **[docs/MOTIVATION.md](docs/MOTIVATION.md)** | Background & rationale | Why `bitchat-core` was created, architectural tradeoffs, and the historical iOS/Android protocol divergences it reconciled. |
 
 ---
 

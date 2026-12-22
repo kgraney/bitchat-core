@@ -51,7 +51,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 |---|---|---|
 | `proof_padding_bucket_stride_invariants` | All `data_size: usize` | `optimal_block_size` is always `>= data_size`, follows the 256-byte bucket stride for `1..=2048`, maps `0 -> 256`, leaves `> 2048` unchanged; `signing_block_size >= data_size`. |
 | `proof_padding_pad_unpad_safety` | Arbitrary 8-byte buffers | `pad`/`unpad` round-trips when `target > len`, is a no-op when `target <= len`, and `unpadded_count` never panics and always returns `< len`. |
-| `proof_peer_capabilities_canonical_bijection` | All $2^{64}$ values of `u64` | Minimal little-endian `encode`/`decode`/`decode_canonical` is an exact bijection ($\text{len} \le 8$), and appending a trailing `0x00` byte is always rejected by `decode_canonical`. |
+| `proof_peer_capabilities_canonical_bijection` | All $`2^{64}`$ values of `u64` | Minimal little-endian `encode`/`decode`/`decode_canonical` is an exact bijection ($`\text{len} \le 8`$), and appending a trailing `0x00` byte is always rejected by `decode_canonical`. |
 | `proof_tlv_reader_monotonic_and_panic_free` | Arbitrary 0–16 B buffers, 1 B & 2 B length widths, both trailing modes | `TlvReader` strictly advances every step, never exceeds buffer bounds, terminates in bounded steps, and never panics. |
 | `proof_expected_frame_length_panic_free_and_version_rules` | Arbitrary 0–40 B buffers | `expected_frame_length` never panics, returns `Incomplete` for `< 22 B`, returns `Invalid` for versions `!= 1, 2`, and ignores `HAS_ROUTE (0x08)` on v1 frames (`SOURCE_ROUTING.md` §1). |
 | `proof_decode_limits_overflow_safe_and_consistent` | All 256 `packet_type: u8` | Canonical and `android_compat` caps are positive, `android_compat >= canonical`, deflate ratios match `{32, 1032}`, and `max_frame_bytes > max_payload_bytes` without overflow. |
@@ -61,25 +61,25 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
-| `proof_replay_window_exact_rfc6479_equivalence` | All $(n_1, n_2, n_3) \in [0, 2^{64}-1]^3$ | The 32-word circular replay bitmap in `NoiseCipherState` matches the exact idealized set-based RFC 6479 sliding-window specification with zero replays, zero false evictions, zero OOB accesses, and zero overflows. |
-| `proof_replay_window_ring_wraparound_clears_stale_bits` | Symbolic $\text{base}$ and $\text{jump} \in [1, 4096]$ | Advancing `highest_received_nonce` across word boundaries and modulo-$2048$ ring aliases clears stale slots cleanly, accepts $\text{base} + 2048$, rejects $\text{next} - 1024$, and preserves unseen $\text{next} - 1023$. |
-| `proof_qr_timestamp_freshness_matches_exact_i128_spec` | All $2^{192}$ triples $(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \in [-2^{63}, 2^{63}-1]^3$ | `is_qr_timestamp_fresh` matches exact arbitrary-precision $s_{\max} \ge 0 \land \lvert t_{\text{qr}} - t_{\text{now}} \rvert \le s_{\max}$ with zero signed overflow. |
-| `proof_chacha_nonce_injective_and_zero_prefixed` | All $(n_1, n_2) \in [0, 2^{64}-1]^2$ | `make_chacha_nonce` always begins with `[0, 0, 0, 0]` and is strictly injective ($c_1 = c_2 \iff n_1 = n_2$). |
+| `proof_replay_window_exact_rfc6479_equivalence` | All $`(n_1, n_2, n_3) \in [0, 2^{64}-1]^3`$ | The 32-word circular replay bitmap in `NoiseCipherState` matches the exact idealized set-based RFC 6479 sliding-window specification with zero replays, zero false evictions, zero OOB accesses, and zero overflows. |
+| `proof_replay_window_ring_wraparound_clears_stale_bits` | Symbolic $`\text{base}`$ and $`\text{jump} \in [1, 4096]`$ | Advancing `highest_received_nonce` across word boundaries and modulo-$`2048`$ ring aliases clears stale slots cleanly, accepts $`\text{base} + 2048`$, rejects $`\text{next} - 1024`$, and preserves unseen $`\text{next} - 1023`$. |
+| `proof_qr_timestamp_freshness_matches_exact_i128_spec` | All $`2^{192}`$ triples $`(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \in [-2^{63}, 2^{63}-1]^3`$ | `is_qr_timestamp_fresh` matches exact arbitrary-precision $`s_{\max} \ge 0 \land \lvert t_{\text{qr}} - t_{\text{now}} \rvert \le s_{\max}`$ with zero signed overflow. |
+| `proof_chacha_nonce_injective_and_zero_prefixed` | All $`(n_1, n_2) \in [0, 2^{64}-1]^2`$ | `make_chacha_nonce` always begins with `[0, 0, 0, 0]` and is strictly injective ($`c_1 = c_2 \iff n_1 = n_2`$). |
 
 ### `bitchat-nostr` — 3 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
-| `proof_nip44_calc_padded_length_spec` | All $L \in \mathbb{N}$ ($1 \le L \le 65\,535$ + out-of-range) | Rejects $0$ and $> 65\,535$; matches the exact NIP-44 v2 power-of-two chunk formula, bounds $p(L) \in [32, 65\,536]$, and monotonicity $p(L + 1) \ge p(L)$. |
-| `proof_nip44_pad_unpad_roundtrip_and_nonzero_pad_rejection` | Arbitrary 4-byte message + symbolic tampered padding index | `pad`/`unpad` round-trips ($\text{len} = 34$), and flipping **any** trailing padding byte to non-zero unconditionally fails `unpad`. |
-| `proof_nip13_calculate_difficulty_bounds` | Arbitrary 8-byte ASCII strings | `calculate_difficulty` never panics and never exceeds $4 \cdot \text{len}$ bits. |
+| `proof_nip44_calc_padded_length_spec` | All $`L \in \mathbb{N}`$ ($`1 \le L \le 65\,535`$ + out-of-range) | Rejects $`0`$ and $`> 65\,535`$; matches the exact NIP-44 v2 power-of-two chunk formula, bounds $`p(L) \in [32, 65\,536]`$, and monotonicity $`p(L + 1) \ge p(L)`$. |
+| `proof_nip44_pad_unpad_roundtrip_and_nonzero_pad_rejection` | Arbitrary 4-byte message + symbolic tampered padding index | `pad`/`unpad` round-trips ($`\text{len} = 34`$), and flipping **any** trailing padding byte to non-zero unconditionally fails `unpad`. |
+| `proof_nip13_calculate_difficulty_bounds` | Arbitrary 8-byte ASCII strings | `calculate_difficulty` never panics and never exceeds $`4 \cdot \text{len}`$ bits. |
 
 ### `bitchat-protocol` — 6 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
-| `proof_standard_timestamp_skew_exact_spec` | All $(t_{\text{pkt}}, t_{\text{now}}) \in [0, 2^{64}-1]^2$ | `is_timestamp_within_standard_skew` matches exact $\lvert t_{\text{pkt}} - t_{\text{now}} \rvert \le 120\,000$ with zero overflow. |
-| `proof_adaptive_relay_probability_bounds` | All $\text{ttl}' \in [0, 255]$, $n \in \mathbb{N}$ | Probability satisfies $p(\text{ttl}', n) \in [0.40, 1.0]$, and $(\text{ttl}' \ge 4 \lor n \le 10) \implies p = 1.0$. |
+| `proof_standard_timestamp_skew_exact_spec` | All $`(t_{\text{pkt}}, t_{\text{now}}) \in [0, 2^{64}-1]^2`$ | `is_timestamp_within_standard_skew` matches exact $`\lvert t_{\text{pkt}} - t_{\text{now}} \rvert \le 120\,000`$ with zero overflow. |
+| `proof_adaptive_relay_probability_bounds` | All $`\text{ttl}' \in [0, 255]`$, $`n \in \mathbb{N}`$ | Probability satisfies $`p(\text{ttl}', n) \in [0.40, 1.0]`$, and $`(\text{ttl}' \ge 4 \lor n \le 10) \implies p = 1.0`$. |
 | `proof_gossip_syncable_type_allowlist_exact` | All 256 possible `u8` values | `is_gossip_syncable_type` accepts **only** `{0x01, 0x02, 0x22, 0x23, 0x24, 0x25}` and explicitly rejects `Leave`, `NoiseHandshake`, `NoiseEncrypted`, `Fragment`, `RequestSync`, `AnnounceV2`, and `VoiceFrame`. |
 | `proof_is_addressed_to_peer_never_matches_broadcast` | All `local: [u8; 8]` | A broadcast packet (`recipient_id = 0xFF..FF`) is never treated as addressed directly to any local peer ID (even `[0xFF; 8]`). |
 | `proof_select_receipt_transport_respects_nostr_policy` | Arbitrary pairs of `PeerReachability` across all 5 transports | When `nostr_allowed == false`, `select_receipt_transport` **never** selects `TransportKind::Nostr`. |

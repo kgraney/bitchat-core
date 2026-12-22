@@ -34,11 +34,11 @@ Every BitChat peer maintains three independent keypairs with strict domain separ
 
 ### Peer ID & Fingerprint Derivation (`bitchat-wire::peer`)
 
-$$
+```math
 \text{fingerprint} = \text{SHA-256}(\text{pk}_{\text{X25519}}) \in \{0,1\}^{256},
 \qquad
 \text{peer\_id} = \text{fingerprint}[0..8] \in \{0,1\}^{64}
-$$
+```
 
 - **Full Fingerprint:** 32 bytes (64 lowercase hex characters)
 - **Short Routing Peer ID:** First 8 bytes (16 lowercase hex characters)
@@ -74,9 +74,9 @@ sequenceDiagram
 
 - **Low-Order X25519 Public Key Rejection (`x25519_dh`):** Every Diffie-Hellman output is checked in constant time (`subtle::ConstantTimeEq`) against `[0u8; 32]`. Any non-contributory or low-order public key aborts immediately with `CryptoError::WeakPublicKey`.
 - **ChaCha20-Poly1305 Nonce Encoding (Noise Rev 34 §4.1):**
-  $\text{nonce}_{96} = \texttt{0x00000000} \parallel \text{LE}_{64}(n)$ (proven zero-prefixed and strictly injective over all $n \in [0, 2^{64}-1]$ in Kani).
+  $`\text{nonce}_{96} = \texttt{0x00000000} \parallel \text{LE}_{64}(n)`$ (proven zero-prefixed and strictly injective over all $`n \in [0, 2^{64}-1]`$ in Kani).
 - **Standard Noise Rekey:**
-  $k' = \text{ENCRYPT}(k,\; 2^{64} - 1,\; \text{ad} = \varepsilon,\; \text{pt} = 0^{256})[0..32]$, immediately zeroizing the superseded key.
+  $`k' = \text{ENCRYPT}(k,\; 2^{64} - 1,\; \text{ad} = \varepsilon,\; \text{pt} = 0^{256})[0..32]`$, immediately zeroizing the superseded key.
 - **Official Vector Parity:** Verified against official Noise test vectors in [`spec/noise-test-vectors.json`](../spec/noise-test-vectors.json) using `NoiseHandshakeState::new_with_fixed_ephemeral`.
 
 ### Transport Framing & RFC 6479 Replay Protection
@@ -93,9 +93,9 @@ flowchart LR
 - **Outbound Nonce Ceiling:** Increments monotonically and fails with `CryptoError::NonceExceeded` before reaching `u32::MAX` (preventing 32-bit wraparound).
 - **1024-Packet Circular-Bitmap Sliding Window (`REPLAY_WINDOW_SIZE = 1024`):**
   - Stored as a WireGuard/RFC 6479-style 32-word × 64-bit circular ring (`replay_ring: [u64; 32]`, 2048 bit slots for word-aligned sliding advance).
-  - **Pre-AEAD Check:** Rejects any duplicate nonce or stale nonce satisfying $h \ge 1024 \land n \le h - 1024$ (where $h$ is `highest_received_nonce`) before running decryption.
+  - **Pre-AEAD Check:** Rejects any duplicate nonce or stale nonce satisfying $`h \ge 1024 \land n \le h - 1024`$ (where $`h`$ is `highest_received_nonce`) before running decryption.
   - **Atomic Post-AEAD Commit:** `mark_nonce_as_seen(received)` executes **only after** Poly1305 authentication succeeds. Forged packets carrying arbitrary huge nonces can **never** advance `highest_received_nonce` or evict legitimate in-flight packets.
-  - **Formally Verified:** Kani proves exact equivalence to an idealized set-based RFC 6479 specification over all $(n_1, n_2, n_3) \in [0, 2^{64}-1]^3$ plus ring wraparound; `proptest` fuzzes arbitrary nonce streams against a `HashSet` oracle.
+  - **Formally Verified:** Kani proves exact equivalence to an idealized set-based RFC 6479 specification over all $`(n_1, n_2, n_3) \in [0, 2^{64}-1]^3`$ plus ring wraparound; `proptest` fuzzes arbitrary nonce streams against a `HashSet` oracle.
 
 ### `NoiseSession` Lifecycle & Peer-ID Binding
 
@@ -125,12 +125,13 @@ Implemented in `crates/bitchat-crypto/src/keys.rs`:
   1. `AnnouncementPacket` decodes cleanly,
   2. `short_peer_id_bytes(announcement.noise_public_key) == packet.sender_id`, and
   3. `verify_packet_signature(packet, announcement.signing_public_key)` passes.
-- **Overflow-Safe QR Freshness (`is_qr_timestamp_fresh`):**
-  Default tolerance is `DEFAULT_QR_MAX_SKEW_SECS = 300` seconds ($\pm 5\text{ min}$). Evaluates exact arbitrary-precision freshness via `i128` widening, eliminating signed 64-bit overflow edge cases (exhaustively proven across all $2^{192}$ triples $(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \in [-2^{63}, 2^{63}-1]^3$ in Kani):
+#### Overflow-Safe QR Freshness (`is_qr_timestamp_fresh`)
 
-  $$
-  \text{fresh}(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \iff s_{\max} \ge 0 \;\land\; \lvert t_{\text{qr}} - t_{\text{now}} \rvert \le s_{\max}
-  $$
+Default tolerance is `DEFAULT_QR_MAX_SKEW_SECS = 300` seconds ($`\pm 5\text{ min}`$). Freshness is evaluated using `i128` widening to eliminate signed 64-bit overflow edge cases (exhaustively proven across all $`2^{192}`$ triples $`(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \in [-2^{63}, 2^{63}-1]^3`$ in Kani):
+
+```math
+\text{fresh}(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \iff s_{\max} \ge 0 \;\land\; \lvert t_{\text{qr}} - t_{\text{now}} \rvert \le s_{\max}
+```
 
 ---
 
@@ -148,63 +149,67 @@ Implemented in `crates/bitchat-crypto/src/keys.rs`:
 
 Full specification-compliant NIP-44 v2 (`crates/bitchat-nostr/src/nip44.rs`):
 
-1. **Conversation Key:**
+#### Step 1 — Conversation Key
 
-   $$
-   \text{shared}_x = \text{ECDH}_{\text{x-only}}(\text{sk}, \text{pk}_{\text{peer}}),
-   \qquad
-   \text{conv\_key} = \text{HKDF-Extract}_{\text{SHA-256}}\!\left(\texttt{"nip44-v2"},\; \text{shared}_x\right)
-   $$
+```math
+\text{shared}_x = \text{ECDH}_{\text{x-only}}(\text{sk}, \text{pk}_{\text{peer}}),
+\qquad
+\text{conv\_key} = \text{HKDF-Extract}_{\text{SHA-256}}\!\left(\texttt{"nip44-v2"},\; \text{shared}_x\right)
+```
 
-2. **Per-Message Key Expansion** (with fresh 32-byte CSPRNG $\text{nonce} \in \{0,1\}^{256}$):
+#### Step 2 — Per-Message Key Expansion
 
-   $$
-   k_{\text{chacha}} \parallel \text{iv}_{\text{chacha}} \parallel k_{\text{hmac}}
-   = \text{HKDF-Expand}_{\text{SHA-256}}\!\left(\text{conv\_key},\; \text{nonce},\; 76\right)
-   $$
+Using a fresh 32-byte CSPRNG $`\text{nonce} \in \{0,1\}^{256}`$:
 
-   where $\lvert k_{\text{chacha}} \rvert = 32$, $\lvert \text{iv}_{\text{chacha}} \rvert = 12$, and $\lvert k_{\text{hmac}} \rvert = 32$ bytes.
+```math
+k_{\text{chacha}} \parallel \text{iv}_{\text{chacha}} \parallel k_{\text{hmac}}
+= \text{HKDF-Expand}_{\text{SHA-256}}\!\left(\text{conv\_key},\; \text{nonce},\; 76\right)
+```
 
-3. **Power-of-Two Chunk Padding** for plaintext byte length $L \in [1, 65\,535]$ (yielding $p(L) \in [32, 65\,536]$):
+with $`\lvert k_{\text{chacha}} \rvert = 32`$, $`\lvert \text{iv}_{\text{chacha}} \rvert = 12`$, and $`\lvert k_{\text{hmac}} \rvert = 32`$ bytes.
 
-   $$
-   p(L) =
-   \begin{cases}
-   32 & \text{if } L \le 32, \\
-   c \cdot \left(\left\lfloor \dfrac{L - 1}{c} \right\rfloor + 1\right) & \text{otherwise, where } c = \max\!\left(32,\; \dfrac{2^{\lfloor \log_2(L - 1) \rfloor + 1}}{8}\right)
-   \end{cases}
-   $$
+#### Step 3 — Power-of-Two Chunk Padding
 
-   $$
-   \text{padded} = \text{BE}_{16}(L) \parallel \text{plaintext} \parallel 0^{p(L) - L}
-   $$
+For plaintext byte length $`L \in [1, 65\,535]`$ (yielding $`p(L) \in [32, 65\,536]`$):
 
-4. **Encrypt-then-MAC:**
+```math
+p(L) =
+\begin{cases}
+32 & \text{if } L \le 32, \\
+c \cdot \left(\left\lfloor \dfrac{L - 1}{c} \right\rfloor + 1\right) & \text{otherwise, where } c = \max\!\left(32,\; \dfrac{2^{\lfloor \log_2(L - 1) \rfloor + 1}}{8}\right)
+\end{cases}
+```
 
-   $$
-   \text{ct} = \text{ChaCha20}(k_{\text{chacha}}, \text{iv}_{\text{chacha}}, \text{padded}),
-   \qquad
-   \text{mac} = \text{HMAC-SHA256}\!\left(k_{\text{hmac}},\; \text{nonce} \parallel \text{ct}\right)
-   $$
+```math
+\text{padded} = \text{BE}_{16}(L) \parallel \text{plaintext} \parallel 0^{p(L) - L}
+```
 
-   $$
-   \text{output} = \text{Base64}\!\left(\texttt{0x02} \parallel \text{nonce} \parallel \text{ct} \parallel \text{mac}\right)
-   $$
+#### Step 4 — Encrypt-then-MAC
 
-- Base64 payload lengths are strictly bounded ($132 \le \lvert \text{output} \rvert \le 87\,472$ bytes).
-- On decrypt, `mac` is verified in constant time (`subtle::ConstantTimeEq`) **before** decryption or unpadding, and `unpad` rejects any non-zero padding byte (proven in Kani along with exact $p(L)$ compliance and monotonicity across all $65\,535$ lengths).
+```math
+\text{ct} = \text{ChaCha20}(k_{\text{chacha}}, \text{iv}_{\text{chacha}}, \text{padded}),
+\qquad
+\text{mac} = \text{HMAC-SHA256}\!\left(k_{\text{hmac}},\; \text{nonce} \parallel \text{ct}\right)
+```
+
+```math
+\text{output} = \text{Base64}\!\left(\texttt{0x02} \parallel \text{nonce} \parallel \text{ct} \parallel \text{mac}\right)
+```
+
+- Base64 payload lengths are strictly bounded ($`132 \le \lvert \text{output} \rvert \le 87\,472`$ bytes).
+- On decrypt, `mac` is verified in constant time (`subtle::ConstantTimeEq`) **before** decryption or unpadding, and `unpad` rejects any non-zero padding byte (proven in Kani along with exact $`p(L)`$ compliance and monotonicity across all $`65\,535`$ lengths).
 
 ### Legacy BitChat `v2:` Envelope Compatibility
 
 Maintains full backward compatibility with deployed BitChat iOS (`733098bb`) and Android (`b7f0b33d`) legacy Nostr DMs (verified against frozen fixtures in [`spec/nostr-fixtures/`](../spec/nostr-fixtures)):
 
-$$
+```math
 k = \text{HKDF-SHA256}\!\left(\text{salt} = \varepsilon,\; \text{ikm} = P_{\text{shared},33},\; \text{info} = \texttt{"nip44-v2"},\; L = 32\right)
-$$
+```
 
-$$
+```math
 \text{output} = \texttt{"v2:"} \parallel \text{Base64URL}_{\text{nopad}}\!\left(\text{nonce}_{24} \parallel \text{XChaCha20-Poly1305}_k(\text{nonce}_{24}, \text{pt})\right)
-$$
+```
 
 Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y (`0x02`) and odd-Y (`0x03`) SEC1 point lifts when deriving the shared point.
 

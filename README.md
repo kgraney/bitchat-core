@@ -8,23 +8,19 @@ It unifies BitChat's binary wire framing, cryptography, Nostr interoperability, 
 
 ## Architecture at a Glance
 
-```text
-      bitchat-ios (Swift 6 / SwiftPM)         bitchat-android (Kotlin / Gradle + JNA)
-                     \                                       /
-                      v                                     v
-           BitChatCoreFFI.xcframework             libbitchat_core.so (4 ABIs, 16 KiB aligned)
-                      \                                     /
-                       +---------------> + <---------------+
-                                         |
-                          crates/bitchat-ffi (UniFFI 0.29)
-                         /        |              |        \
-                        v         v              v         v
-             bitchat-protocol  bitchat-crypto  bitchat-nostr
-                     \              |              /
-                      +------------>+<------------+
-                                    |
-                                    v
-                              bitchat-wire
+```mermaid
+flowchart TD
+    iOS["bitchat-ios (Swift 6 / SwiftPM)"] --> XCF["BitChatCoreFFI.xcframework"]
+    Android["bitchat-android (Kotlin / Gradle + JNA)"] --> SO["libbitchat_core.so (4 ABIs, 16 KiB aligned)"]
+    XCF --> FFI["crates/bitchat-ffi (UniFFI 0.29)"]
+    SO --> FFI
+    FFI --> Proto["bitchat-protocol"]
+    FFI --> Crypto["bitchat-crypto"]
+    FFI --> Nostr["bitchat-nostr"]
+    FFI --> Wire["bitchat-wire"]
+    Proto --> Wire
+    Crypto --> Wire
+    Nostr --> Wire
 ```
 
 - **Pure, Synchronous, Sans-I/O:** Zero async runtime (`tokio`, `async-std`, `smol`), zero network/BLE/disk I/O, and explicit caller-supplied clocks (`now_ms`) for deterministic behavior.

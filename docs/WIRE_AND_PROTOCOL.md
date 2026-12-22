@@ -28,45 +28,41 @@ This document specifies the binary wire format in [`crates/bitchat-wire`](../cra
 
 All mesh packets share one outer binary framing format (`BinaryProtocol`) supporting version `1` (legacy 2-byte payload length, no source route) and version `2` (4-byte payload length, optional explicit source route):
 
-```text
-Offset (bytes)   Size            Field
-──────────────────────────────────────────────────────────────────────────
-0                1 B             version       (1 or 2)
-1                1 B             packet_type   (canonical u8 registry)
-2                1 B             ttl           (remaining hops; 0 = local)
-3..10            8 B             timestamp     (Unix ms, big-endian u64)
-11               1 B             flags         (FLAGS_OFFSET = 11)
-12..13 (v1)      2 B (v1)        payload_len   (big-endian u16 / u32)
-12..15 (v2)      4 B (v2)
-──────────────────────────────────────────────────────────────────────────
-14 (v1)/16 (v2)  8 B             sender_id     (short routing ID)
-optional         8 B             recipient_id  (if HAS_RECIPIENT)
-optional         1 + 8*N B       route         (v2 ONLY, if HAS_ROUTE)
-variable         payload_len B   [original_size (2B/4B BE if IS_COMPRESSED)]
-                                 payload bytes (raw or raw-DEFLATE)
-optional         64 B            signature     (if HAS_SIGNATURE, Ed25519)
-optional         0..255 B        PKCS#7 padding (to 256 B wire stride)
+```mermaid
+flowchart TD
+    subgraph Header["Fixed Header (14 B v1 / 16 B v2)"]
+        direction LR
+        H1["version (1 B)"] --> H2["packet_type (1 B)"] --> H3["ttl (1 B)"] --> H4["timestamp (8 B BE)"] --> H5["flags (1 B)"] --> H6["payload_len (2 B v1 / 4 B v2 BE)"]
+    end
+
+    subgraph Body["Addressing, Payload & Trailer"]
+        direction LR
+        B1["sender_id (8 B)"] --> B2["recipient_id (0 or 8 B)"] --> B3["route (v2 only: 1 + 8*N B)"] --> B4["payload (raw or orig_size + raw-DEFLATE)"] --> B5["Ed25519 signature (0 or 64 B)"] --> B6["PKCS#7 padding (0..255 B)"]
+    end
+
+    Header --> Body
 ```
 
-| Field | Size | Details |
-|---|---|---|
-| `version` | 1 B | `1` (`V1_HEADER_SIZE = 14`) or `2` (`V2_HEADER_SIZE = 16`). Any other version fails with `WireError::InvalidVersion`. |
-| `packet_type` | 1 B | Canonical `MessageType` (`0x01`–`0x2C`), stored as raw `u8` so unknown future types can still be decoded and bounded. |
-| `ttl` | 1 B | Remaining hop budget; decremented by 1 at each relay (`0` = link-local / do not relay). |
-| `timestamp` | 8 B | Big-endian Unix timestamp in milliseconds. |
-| `flags` | 1 B | Bitmask at `FLAGS_OFFSET = 11`: `HAS_RECIPIENT (0x01)`, `HAS_SIGNATURE (0x02)`, `IS_COMPRESSED (0x04)`, `HAS_ROUTE (0x08)`, `IS_RSR (0x10)`. |
-| `payload_len` | 2 B / 4 B | Big-endian byte length of the wire payload section (including the `original_size` prefix when `IS_COMPRESSED` is set). |
-| `sender_id` | 8 B | Originator's short routing ID (first 8 bytes of `SHA-256(x25519_static_pub)`). |
-| `recipient_id` | 0 or 8 B | Present iff `HAS_RECIPIENT`. All-`0xFF` (`BROADCAST_RECIPIENT_ID`) denotes broadcast. |
-| `route` | 0 or `1 + 8*N` B | **v2 only.** Per `SOURCE_ROUTING.md` §1, `HAS_ROUTE` is strictly ignored on v1 frames (proven in Kani). |
-| `payload` | variable | Raw bytes, or `[original_size (2 B v1 / 4 B v2 BE) || raw_deflate_bytes]`. |
-| `signature` | 0 or 64 B | Present iff `HAS_SIGNATURE`. Ed25519 signature over the canonical signing preimage. |
+| Offset | Field | Size | Details |
+|---|---|---|---|
+| `0` | `version` | 1 B | `1` (`V1_HEADER_SIZE = 14`) or `2` (`V2_HEADER_SIZE = 16`). Any other version fails with `WireError::InvalidVersion`. |
+| `1` | `packet_type` | 1 B | Canonical `MessageType` (`0x01`–`0x2C`), stored as raw `u8` so unknown future types can still be decoded and bounded. |
+| `2` | `ttl` | 1 B | Remaining hop budget; decremented by 1 at each relay (`0` = link-local / do not relay). |
+| `3..10` | `timestamp` | 8 B | Big-endian Unix timestamp in milliseconds. |
+| `11` | `flags` | 1 B | Bitmask at `FLAGS_OFFSET = 11`: `HAS_RECIPIENT (0x01)`, `HAS_SIGNATURE (0x02)`, `IS_COMPRESSED (0x04)`, `HAS_ROUTE (0x08)`, `IS_RSR (0x10)`. |
+| `12..13` (v1) / `12..15` (v2) | `payload_len` | 2 B / 4 B | Big-endian byte length of the wire payload section (including the `original_size` prefix when `IS_COMPRESSED` is set). |
+| `14` (v1) / `16` (v2) | `sender_id` | 8 B | Originator's short routing ID (first 8 bytes of `SHA-256(x25519_static_pub)`). |
+| optional | `recipient_id` | 0 or 8 B | Present iff `HAS_RECIPIENT`. All-`0xFF` (`BROADCAST_RECIPIENT_ID`) denotes broadcast. |
+| optional | `route` | 0 or `1 + 8*N` B | **v2 only.** Per `SOURCE_ROUTING.md` §1, `HAS_ROUTE` is strictly ignored on v1 frames (proven in Kani). |
+| variable | `payload` | `payload_len` B | Raw bytes, or `[original_size (2 B v1 / 4 B v2 BE) || raw_deflate_bytes]`. |
+| optional | `signature` | 0 or 64 B | Present iff `HAS_SIGNATURE`. Ed25519 signature over the canonical signing preimage. |
+| optional | `padding` | `0..255` B | Optional PKCS#7 wire padding up to the 256-byte bucket stride. |
 
 ### Relay Byte Preservation (`WirePayloadEncoding`)
 
 Relays must forward packets with decremented `ttl` without altering the originator's compressed bytes—otherwise Ed25519 verification would fail at downstream hops. When `bitchat-wire::decode` parses a frame, it attaches `BitchatPacket.wire_payload`:
 
-```text
+```rust
 WirePayloadEncoding::Compressed(Vec<u8>)  // exact compressed wire bytes from originator
 WirePayloadEncoding::Uncompressed         // originator sent raw uncompressed bytes
 ```

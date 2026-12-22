@@ -19,23 +19,14 @@ To defend against both **implementation-level bugs** (integer overflows, out-of-
 
 No single formal method catches every bug class efficiently on a practical Rust codebase:
 
-```text
-+-----------------------------------------------------------------------------+
-|  Layer 1: Kani CBMC (20 proofs across 4 crates)                             |
-|  Symbolic bounded model checking DIRECTLY on production Rust code.          |
-|  Proves: panic-freedom, overflow-freedom, exact math/bitmask equivalence.   |
-+-----------------------------------------------------------------------------+
-|  Layer 2: TLA+ / TLC (4 specs, 19 safety invariants)                        |
-|  Exhaustive state-space exploration of distributed protocol state machines. |
-|  Proves: adversarial concurrency, timing, lifecycle, and safety invariants. |
-+-----------------------------------------------------------------------------+
-|  Layer 3: Proptest Refinement & Differential Oracles (18 suites, 1000 runs) |
-|  Randomized stateful simulation binding TLA+ invariants directly to Rust.   |
-|  Proves: real Rust code refines the TLA+ specs without abstraction drift.   |
-+-----------------------------------------------------------------------------+
-|  Foundation: Golden Vectors + Negative/Fuzz + Multi-Node E2E + FFI E2E      |
-|  Cross-platform compatibility (iOS/Android fixtures, Swift 6, Kotlin, Py)   |
-+-----------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    L1["Layer 1: Kani CBMC (20 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, and exact math/bitmask equivalence"]
+    L2["Layer 2: TLA+ / TLC (4 specs, 19 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, lifecycle, and protocol safety"]
+    L3["Layer 3: Proptest Refinement & Differential Oracles (18 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
+    F0["Foundation: Golden Vectors + Negative/Fuzz Sweeps + Multi-Node E2E + Cross-Language FFI E2E (Python, Swift 6, Kotlin)"]
+
+    L1 --> L2 --> L3 --> F0
 ```
 
 | Layer | Engine | Bug Classes Eliminated | Local & CI Runner |

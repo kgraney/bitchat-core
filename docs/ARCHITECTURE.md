@@ -42,46 +42,30 @@
 
 ## System Boundary: `bitchat-core` vs. Native Apps
 
-```text
-+-----------------------------------------------------------------------------+
-|                    Native Platform Apps (iOS / Android)                     |
-|                                                                             |
-|  UI (SwiftUI / Compose)   |  Storage (SQLite / Keychain / Android Keystore) |
-|  BLE / Wi-Fi Aware I/O    |  Nostr WebSockets / Tor (Arti) / Push (APNs)    |
-|  Audio / Camera / Files   |  Timers & Lifecycle (Coroutines / Swift Concur) |
-+-------------------------------------+---------------------------------------+
-                                      |
-                        UniFFI Generated Bindings
-             (Swift: BitChatCore.swift  |  Kotlin: bitchat_core.kt)
-                                      |
-+-------------------------------------v---------------------------------------+
-|                       bitchat-core (Pure Rust, Sans-I/O)                    |
-|                                                                             |
-|  +-----------------------------------------------------------------------+  |
-|  |                     crates/bitchat-ffi (cdylib/staticlib)             |  |
-|  +--------+-------------------+-------------------+----------------------+  |
-|           |                   |                   |                         |
-|           v                   v                   v                         |
-|  +-----------------+  +---------------+  +-------------------+              |
-|  | bitchat-protocol|  | bitchat-crypto|  |   bitchat-nostr   |              |
-|  | - Topology Graph|  | - Noise XX/IK |  | - k256 Schnorr    |              |
-|  | - Source Routing|  |   NK / X      |  | - NIP-44 v2       |              |
-|  | - Relay Engine  |  | - Replay Ring |  | - Legacy v2: AEAD |              |
-|  | - Gossip Sync   |  | - Ed25519     |  | - NIP-17/59 Wrap  |              |
-|  | - MessageRouter |  | - Peer Binding|  | - Geohash & PoW   |              |
-|  +--------+--------+  +-------+-------+  +---------+---------+              |
-|           |                   |                    |                        |
-|           +-------------------+--------------------+                        |
-|                               v                                             |
-|                    +---------------------+                                  |
-|                    |    bitchat-wire     |                                  |
-|                    | - BinaryProtocol    |                                  |
-|                    | - Padding / Deflate |                                  |
-|                    | - Admission Limits  |                                  |
-|                    | - TLV Codecs & GCS  |                                  |
-|                    | - Fragmentation     |                                  |
-|                    +---------------------+                                  |
-+-----------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    subgraph Native["Native Platform Apps (iOS / Android)"]
+        UI["UI (SwiftUI / Jetpack Compose) & Storage (SQLite / Keychain / Keystore)"]
+        IO["BLE / Wi-Fi Aware I/O, Nostr WebSockets, Tor (Arti), APNs & Timers"]
+    end
+
+    subgraph Core["bitchat-core (Pure Rust, Sans-I/O)"]
+        FFI["crates/bitchat-ffi (cdylib / staticlib)"]
+        Proto["bitchat-protocol (Topology, Source Routing, Relay, Gossip Sync, MessageRouter)"]
+        Crypto["bitchat-crypto (Noise XX/IK/NK/X, Replay Ring, Ed25519, Peer Binding)"]
+        Nostr["bitchat-nostr (k256 Schnorr, NIP-44 v2, Legacy v2:, NIP-17/59, Geohash, PoW)"]
+        Wire["bitchat-wire (BinaryProtocol, Padding, DEFLATE, Limits, TLV Codecs, GCS, Fragments)"]
+
+        FFI --> Proto
+        FFI --> Crypto
+        FFI --> Nostr
+        FFI --> Wire
+        Proto --> Wire
+        Crypto --> Wire
+        Nostr --> Wire
+    end
+
+    Native -->|"UniFFI Bindings (BitChatCore.swift / bitchat_core.kt)"| FFI
 ```
 
 ### Owned by `bitchat-core`
@@ -101,18 +85,15 @@
 
 ## Workspace Crate Dependency Graph
 
-```text
-                bitchat-ffi
-               /   |   |   \
-              v    v   v    v
-bitchat-protocol   |   |   bitchat-nostr
-       |           |   |         |
-       |           v   |         |
-       |     bitchat-crypto      |
-       |           |             |
-       +-----------+-------------+
-                   v
-              bitchat-wire
+```mermaid
+flowchart TD
+    FFI["bitchat-ffi"] --> Proto["bitchat-protocol"]
+    FFI --> Crypto["bitchat-crypto"]
+    FFI --> Nostr["bitchat-nostr"]
+    FFI --> Wire["bitchat-wire"]
+    Proto --> Wire
+    Crypto --> Wire
+    Nostr --> Wire
 ```
 
 | Crate | Purpose | Key External Dependencies |
@@ -130,30 +111,22 @@ bitchat-protocol   |   |   bitchat-nostr
 
 To illustrate how the crates collaborate while keeping all I/O in the native app, consider an inbound BLE packet arriving on a peer:
 
-```text
-1. Native BLE GATT callback receives raw bytes
-       │
-       ▼
-2. bitchat-wire::decode(bytes)
-   - Enforces per-type DecodeLimits & DEFLATE ratio
-   - Unpads PKCS#7, preserves WirePayloadEncoding
-   - If Fragment (0x20), feeds FragmentReassembler until Complete(full_frame)
-       │
-       ├──► If Announce (0x01):
-       │      bitchat-crypto::verify_announcement_binding(packet)
-       │      ──► bitchat-protocol::MeshTopologyGraph::update_from_announcement(...)
-       │
-       ├──► If NoiseEncrypted (0x11) addressed to local peer:
-       │      bitchat-crypto::NoiseSession::decrypt(payload, now_ms)
-       │      - Validates 1024-packet RFC 6479 replay window (atomic post-AEAD)
-       │      ──► bitchat-wire::NoisePayload::decode(...) -> PrivateMessage / Receipt
-       │      ──► bitchat-protocol::MessageRouter::on_receipt(...)
-       │
-       └──► Otherwise (candidate for forwarding):
-              bitchat-protocol::RelayEngine::evaluate_relay(packet, net_size, now_ms, rng)
-              ──► Returns RelayDecision::{Drop, ForwardUnicast, Flood}
-              ──► Native app encodes returned packet (preserving WirePayloadEncoding)
-                  and transmits over BLE / Wi-Fi Aware
+```mermaid
+flowchart TD
+    BLE["1. Native BLE GATT callback receives raw bytes"] --> Decode["2. bitchat-wire::decode (enforces DecodeLimits, DEFLATE ratio, PKCS#7 unpad, preserves WirePayloadEncoding)"]
+    Decode -->|"Fragment (0x20)"| Frag["FragmentReassembler until Complete(full_frame)"]
+    Frag --> Decode
+
+    Decode -->|"Announce (0x01)"| VerifyAnn["bitchat-crypto::verify_announcement_binding"]
+    VerifyAnn --> Graph["bitchat-protocol::MeshTopologyGraph::update_from_announcement"]
+
+    Decode -->|"NoiseEncrypted (0x11) for local peer"| Decrypt["bitchat-crypto::NoiseSession::decrypt (atomic post-AEAD RFC 6479 replay check)"]
+    Decrypt --> Inner["bitchat-wire::NoisePayload::decode (PrivateMessage / Receipt)"]
+    Inner --> Router["bitchat-protocol::MessageRouter::on_receipt"]
+
+    Decode -->|"Forwarding candidate"| Relay["bitchat-protocol::RelayEngine::evaluate_relay"]
+    Relay --> Decision["RelayDecision: Drop / ForwardUnicast / Flood"]
+    Decision -->|"ForwardUnicast or Flood"| Tx["Native app re-encodes (preserving WirePayloadEncoding) and transmits over BLE / Wi-Fi Aware"]
 ```
 
 Outbound private messages follow the inverse path: `MessageRouter` chooses a transport (`BleMesh`, `WifiAware`, `Nostr`, `Courier`, `BridgeCourier`) and returns `RouterCommand`s; the native app encrypts via `NoiseSession` (mesh) or `bitchat-nostr::create_private_message` (Nostr), attaches any source route from `MeshTopologyGraph::plan_source_route_for_packet`, encodes via `bitchat-wire`, and writes to the radio or WebSocket.

@@ -56,17 +56,14 @@ Because the short routing `PeerID` is derived directly from the Noise X25519 sta
 | **`NK`** | `Noise_NK_25519_ChaChaPoly_SHA256` | `<- s` (pre); `-> e, es`, `<- e, ee` | Anonymous initiator to known responder static key |
 | **`X`** | `Noise_X_25519_ChaChaPoly_SHA256` | `<- s` (pre); `-> e, es, s, ss` | One-way authenticated sealing (`seal_one_way_x` / `open_one_way_x`) for courier envelopes |
 
-```text
-Noise XX Handshake Flow (3 messages):
-  Initiator (Alice)                                 Responder (Bob)
-       |  1. m1: e                                        |
-       | -----------------------------------------------> |
-       |  2. m2: e, ee, s, es  (Bob proves static key)    |
-       | <----------------------------------------------- |
-       |  3. m3: s, se         (Alice proves static key)  |
-       | -----------------------------------------------> |
-       |  [Both verify expected_remote_peer_id BEFORE     |
-       |   exposing Split() transport ciphers]            |
+```mermaid
+sequenceDiagram
+    participant A as Initiator (Alice)
+    participant B as Responder (Bob)
+    A->>B: 1. m1: e
+    B->>A: 2. m2: e, ee, s, es (Bob proves static key)
+    A->>B: 3. m3: s, se (Alice proves static key)
+    Note over A,B: Both verify expected_remote_peer_id BEFORE exposing Split() transport ciphers
 ```
 
 ### Cryptographic Hardening
@@ -81,11 +78,11 @@ Noise XX Handshake Flow (3 messages):
 
 Because BLE and multi-hop mesh links reorder and drop packets, Noise transport sessions carry an explicit **4-byte big-endian nonce** on the wire:
 
-```text
-+--------------------+--------------------------+-------------------+
-|  nonce (4B BE u32) |   ciphertext (N bytes)   | Poly1305 tag (16B)|
-+--------------------+--------------------------+-------------------+
-  |<----------------- 20 bytes total overhead ------------------>|
+```mermaid
+flowchart LR
+    subgraph Frame["BitChat Noise Transport Frame (20 B total overhead)"]
+        N["nonce (4 B BE u32)"] --- C["ciphertext (N bytes)"] --- T["Poly1305 tag (16 B)"]
+    end
 ```
 
 - **Outbound Nonce Ceiling:** Increments monotonically and fails with `CryptoError::NonceExceeded` before reaching `u32::MAX` (preventing 32-bit wraparound).

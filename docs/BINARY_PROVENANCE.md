@@ -50,7 +50,7 @@ This:
 - Compiles `libbitchat_core.a` (`--locked --release`) for all 5 Apple targets with path remapping and `ZERO_AR_DATE=1`.
 - Normalizes every archive deterministically with `xcrun libtool -static -D` before `lipo` and `xcodebuild -create-xcframework`.
 - Verifies checked-in `BitChatCore.swift`, `BitChatCoreFFI.h`, and `module.modulemap` match the compiled library with zero diff.
-- Verifies all 3 slices (`ios-arm64`, `ios-arm64_x86_64-simulator`, `macos-arm64_x86_64`) and zero host-path leakage.
+- Verifies all 3 XCFramework target platforms (`ios-arm64`, `ios-arm64_x86_64-simulator`, `macos-arm64_x86_64`) and zero host-path leakage.
 - Emits `dist/apple/{BitChatCore,PROVENANCE.json,SHA256SUMS}` and `dist/bitchat-core-apple.tar.gz`.
 
 ---

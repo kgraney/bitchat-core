@@ -8,7 +8,7 @@
 - [System Boundary: `bitchat-core` vs. Native Apps](#system-boundary-bitchat-core-vs-native-apps)
 - [Workspace Crate Dependency Graph](#workspace-crate-dependency-graph)
 - [End-to-End Sans-I/O Data Flow](#end-to-end-sans-io-data-flow)
-- [The Five Implementation Slices](#the-five-implementation-slices)
+- [Reconciled iOS / Android Divergences](#reconciled-ios--android-divergences)
 - [Thread Safety & Concurrency Model](#thread-safety--concurrency-model)
 - [Further Reading](#further-reading)
 
@@ -64,7 +64,6 @@
 |           v                   v                   v                         |
 |  +-----------------+  +---------------+  +-------------------+              |
 |  | bitchat-protocol|  | bitchat-crypto|  |   bitchat-nostr   |              |
-|  | (Slice 5)       |  | (Slice 4)     |  |   (Slice 3)       |              |
 |  | - Topology Graph|  | - Noise XX/IK |  | - k256 Schnorr    |              |
 |  | - Source Routing|  |   NK / X      |  | - NIP-44 v2       |              |
 |  | - Relay Engine  |  | - Replay Ring |  | - Legacy v2: AEAD |              |
@@ -76,7 +75,6 @@
 |                               v                                             |
 |                    +---------------------+                                  |
 |                    |    bitchat-wire     |                                  |
-|                    |    (Slices 1 & 2)   |                                  |
 |                    | - BinaryProtocol    |                                  |
 |                    | - Padding / Deflate |                                  |
 |                    | - Admission Limits  |                                  |
@@ -117,14 +115,14 @@ bitchat-protocol   |   |   bitchat-nostr
               bitchat-wire
 ```
 
-| Crate | Slice(s) | Purpose | Key External Dependencies |
-|---|---|---|---|
-| [`crates/bitchat-wire`](../crates/bitchat-wire) | Slices 1 & 2 | Outer v1/v2 framing, padding, DEFLATE, admission limits, inner TLV codecs, fragmentation, GCS filters | `flate2` (`rust_backend`), `sha2`, `hex`, `thiserror` |
-| [`crates/bitchat-nostr`](../crates/bitchat-nostr) | Slice 3 | Nostr keys, BIP-340 Schnorr, Bech32, NIP-01/13/17/44/59, legacy `v2:`, `bitchat1:`, geohash, relay URLs | `k256`, `chacha20`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `base64`, `serde_json`, `url`, `zeroize`, `subtle`, `getrandom`, `bitchat-wire` |
-| [`crates/bitchat-crypto`](../crates/bitchat-crypto) | Slice 4 | Noise Protocol (`25519_ChaChaPoly_SHA256`), replay window, `NoiseSession`, Ed25519, peer-ID binding, QR freshness | `x25519-dalek`, `ed25519-dalek`, `chacha20poly1305`, `sha2`, `hmac`, `subtle`, `zeroize`, `getrandom`, `bitchat-wire` |
-| [`crates/bitchat-protocol`](../crates/bitchat-protocol) | Slice 5 | `MeshTopologyGraph`, `RelayEngine`, `PacketDeduplicator`, `GossipSyncEngine`, `RequestSyncTracker`, `MessageRouter` | `bitchat-wire`, `thiserror` |
-| [`crates/bitchat-ffi`](../crates/bitchat-ffi) | All Slices | UniFFI 0.29 proc-macro bindings (`cdylib` + `staticlib`) exported to Swift, Kotlin, and Python | `uniffi`, all four core crates |
-| [`tools/uniffi-bindgen`](../tools/uniffi-bindgen) | Build Tool | Workspace CLI wrapping `uniffi::uniffi_bindgen_main()` for deterministic binding generation | `uniffi` (`cli`) |
+| Crate | Purpose | Key External Dependencies |
+|---|---|---|
+| [`crates/bitchat-wire`](../crates/bitchat-wire) | Outer v1/v2 framing, padding, DEFLATE, admission limits, inner TLV codecs, fragmentation, GCS filters | `flate2` (`rust_backend`), `sha2`, `hex`, `thiserror` |
+| [`crates/bitchat-nostr`](../crates/bitchat-nostr) | Nostr keys, BIP-340 Schnorr, Bech32, NIP-01/13/17/44/59, legacy `v2:`, `bitchat1:`, geohash, relay URLs | `k256`, `chacha20`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `base64`, `serde_json`, `url`, `zeroize`, `subtle`, `getrandom`, `bitchat-wire` |
+| [`crates/bitchat-crypto`](../crates/bitchat-crypto) | Noise Protocol (`25519_ChaChaPoly_SHA256`), replay window, `NoiseSession`, Ed25519, peer-ID binding, QR freshness | `x25519-dalek`, `ed25519-dalek`, `chacha20poly1305`, `sha2`, `hmac`, `subtle`, `zeroize`, `getrandom`, `bitchat-wire` |
+| [`crates/bitchat-protocol`](../crates/bitchat-protocol) | `MeshTopologyGraph`, `RelayEngine`, `PacketDeduplicator`, `GossipSyncEngine`, `RequestSyncTracker`, `MessageRouter` | `bitchat-wire`, `thiserror` |
+| [`crates/bitchat-ffi`](../crates/bitchat-ffi) | UniFFI 0.29 proc-macro bindings (`cdylib` + `staticlib`) exported to Swift, Kotlin, and Python | `uniffi`, all four core crates |
+| [`tools/uniffi-bindgen`](../tools/uniffi-bindgen) | Workspace CLI wrapping `uniffi::uniffi_bindgen_main()` for deterministic binding generation | `uniffi` (`cli`) |
 
 ---
 
@@ -162,17 +160,31 @@ Outbound private messages follow the inverse path: `MessageRouter` chooses a tra
 
 ---
 
-## The Five Implementation Slices
+## Reconciled iOS / Android Divergences
 
-`bitchat-core` was built and verified incrementally in five vertical slices so each layer could be locked down with golden vectors and formal proofs before moving up the stack:
+Auditing the independent `bitchat-ios` (`BitFoundation`) and `bitchat-android` implementations uncovered protocol and cryptographic divergences that `bitchat-core` resolves into one canonical specification:
 
-| Slice | Crate | Capabilities | Key Reconciled iOS / Android Divergences |
+### Outer Wire Framing & Limits (`bitchat-wire`)
+
+| Area | Prior `bitchat-ios` | Prior `bitchat-android` | `bitchat-core` Canonical Resolution |
 |---|---|---|---|
-| **Slice 1** | `bitchat-wire` | Outer v1/v2 `BinaryProtocol`, 17-type `MessageType` registry, PKCS#7 padding, DEFLATE, `DecodeLimits`, signing preimages, sync packet IDs | Canonical 17-type registry (`0x01`–`0x2C`); preserved `is_rsr (0x10)` flag; 256-byte wire padding stride; dual verification preimages; strict trailing-byte check before unpad; canonical vs. `android_compat` decode limits (see [SLICE_1_DESIGN.md](SLICE_1_DESIGN.md)) |
-| **Slice 2** | `bitchat-wire` | `PeerCapabilities`, `PeerID` derivation, `AnnouncementPacket`, `AuthenticatedPeerStatePacket`, `NoisePayload`, `PrivateMessagePacket`, `ChatMessagePayload`, `FilePacket`, `FragmentPayload`/`FragmentReassembler`, `GcsFilter`, `RequestSyncPacket` | Canonical minimal little-endian `PeerCapabilities`; preserved `unknown_tlvs` for forward compatibility; automatic legacy `0x09` → canonical `0x20` private-file upgrade; UTF-8 byte-length framing; bounded explicit-clock fragment reassembly |
-| **Slice 3** | `bitchat-nostr` | secp256k1/BIP-340 Schnorr, BIP-173 Bech32, NIP-01/13/17/44/59, legacy `v2:` XChaCha20-Poly1305, `bitchat1:` embedded packets, geohash, DM relay lists | Unified NIP-44 v2 + legacy `v2:` decryption with anti-downgrade & anti-forgery checks; 22h outbound gift-wrap backdating ceiling inside iOS's 24h lookback; fresh unlinkable random 8-byte sender IDs for recipient-less geohash DMs/acks |
-| **Slice 4** | `bitchat-crypto` | Noise Rev 34 (`XX`, `IK`, `NK`, `X`), 1024-packet RFC 6479 circular-bitmap replay window, `NoiseSession`, Ed25519 signing/verification, `verify_announcement_binding`, QR timestamp freshness | Replaced Android's Southern Storm Java Noise stack; unified 4-byte BE extracted transport nonce; strict `expected_remote_peer_id` verification before transport exposure; overflow-safe `i128` QR timestamp freshness; `.privateFile` size extension |
-| **Slice 5** | `bitchat-protocol` | `MeshTopologyGraph`, v2 source routing, `RelayEngine` + `PacketDeduplicator`, `GossipSyncEngine` + `RequestSyncTracker`, `MessageRouter` | Unified 6-gate `SOURCE_ROUTING.md` §8 origination policy; strict two-way confirmed neighbor edges; `WirePayloadEncoding` byte-preservation on relay; strict RSR type allowlist & sliding/hard lifetimes; monotonic `MessageRouter` outbox states |
+| **MessageType registry** | 17 types (`0x01`–`0x2C`) | 9 enum cases + 7 raw bytes (missing `0x2C`) | Single 17-type `MessageType` registry; outer packet preserves raw `u8` for forward compatibility |
+| **`isRSR` flag (`0x10`)** | Preserved on decode/relay; cleared in signing preimage | Ignored (silently dropped on relay) | Preserved on `BitchatPacket.is_rsr`, cleared in signing preimage |
+| **Wire padding blocks** | 256-byte stride `[256..2048]` (`dataSize <= blockSize`) | Legacy `[256, 512, 1024, 2048]` (`dataSize + 16 <= blockSize`) | Canonical 256-byte stride on encode (compatible with PKCS#7 `unpad`) |
+| **Signing preimages** | Legacy `signingBlockSize` + dual verification for iOS 2.0/2.1 wire-padded signatures | Single legacy preimage | Exposes both `encode_packet_for_signing()` and `signing_preimages_for_verification()` |
+| **Trailing bytes on decode** | Strict `offset == validCount` before unpad retry | Only checked `raw.size >= expectedSize` | Strict `offset == valid_len` before unpad retry |
+| **Media cap & deflate ratio** | `MAX_FRAMED_FILE_BYTES` (~1.18 MiB) + `32×` media deflate ratio | `10_485_760` B (10 MiB) + `1032×` media deflate ratio | Canonical strict `DecodeLimits::canonical()` default + explicit `DecodeLimits::android_compat()` transition profile |
+| **DEFLATE decode** | Raw DEFLATE (RFC 1951) | Raw DEFLATE + RFC 1950 zlib fallback + strict EOF | Raw DEFLATE encode; strict exact-size/EOF/no-trailing-bytes decode with RFC 1950 fallback |
+| **`shouldCompress` heuristic** | 256 B entropy probe (`100..512`), full `< 231` scan (`>= 512`) | Full `< 0.9 * min(len, 256)` scan | Canonical iOS heuristic; `WirePayloadEncoding` preserves originator bytes verbatim on relay |
+
+### Inner Codecs, Cryptography & Protocol State Machines
+
+| Crate | Key Reconciled Behavior |
+|---|---|
+| **`bitchat-wire`** | Canonical minimal little-endian `PeerCapabilities`; `unknown_tlvs` preserved for forward compatibility; automatic prerelease `0x09` → canonical `0x20` private-file upgrade; UTF-8 byte-length framing; bounded explicit-clock fragment reassembly. |
+| **`bitchat-nostr`** | Unified NIP-44 v2 + legacy `v2:` decryption with anti-downgrade & anti-forgery checks; 22 h outbound gift-wrap backdating ceiling inside iOS's 24 h lookback; fresh unlinkable random 8-byte sender IDs for recipient-less geohash DMs/acks. |
+| **`bitchat-crypto`** | Replaced Android's Southern Storm Java Noise stack with pure-Rust Noise Rev 34; unified 4-byte BE extracted transport nonce & 1024-packet RFC 6479 replay ring; strict `expected_remote_peer_id` verification before transport exposure; overflow-safe `i128` QR timestamp freshness; `.privateFile` size extension. |
+| **`bitchat-protocol`** | Unified 6-gate `SOURCE_ROUTING.md` §8 origination policy; strict two-way confirmed neighbor edges; `WirePayloadEncoding` byte preservation on relay; strict RSR type allowlist & sliding/hard lifetimes; monotonic `MessageRouter` outbox states. |
 
 ---
 
@@ -191,4 +203,3 @@ Outbound private messages follow the inverse path: `MessageRouter` chooses a tra
 - [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) — UniFFI architecture, Android Gradle/JNA integration (including 16 KiB alignment), and iOS/macOS SwiftPM XCFramework integration.
 - [FORMAL_VERIFICATION.md](FORMAL_VERIFICATION.md) — 3-layer formal verification (Kani CBMC, TLA+/TLC, `proptest` refinement) and CI quality gates.
 - [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md) — Reproducible native artifact builds, pinned toolchains, and SHA-256 verification.
-- [SLICE_1_DESIGN.md](SLICE_1_DESIGN.md) — Historical Slice 1 iOS/Android divergence audit.

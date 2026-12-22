@@ -38,12 +38,12 @@
 
 ## 2. Exported API Surface
 
-| FFI Source Module | Slices | Key Exported Types & Functions |
+| FFI Source Module | Domain | Key Exported Types & Functions |
 |---|---|---|
-| [`crates/bitchat-ffi/src/lib.rs`](../crates/bitchat-ffi/src/lib.rs) | Slices 1–2 | `encode_packet`, `decode_packet`, `decode_packet_with_limits`, `expected_frame_length`, `encode_packet_for_signing`, `signing_preimages_for_verification`, `compute_packet_id`, PKCS#7 padding, `DecodeLimits`, `PeerCapabilities`, `PeerID`/fingerprint helpers, inner TLV codecs (`Announcement`, `AuthenticatedPeerState`, `NoisePayload`, `PrivateMessage`, `ChatMessage`, `FilePacket`, `Fragment`, `RequestSync`), GCS filters, and `FragmentReassembler` |
-| [`crates/bitchat-ffi/src/nostr.rs`](../crates/bitchat-ffi/src/nostr.rs) | Slice 3 | `nostr_generate_keypair`, BIP-340 Schnorr sign/verify, Bech32 `npub`/`nsec`, NIP-01 event ID/signing/parsing, NIP-13 PoW mining/validation, NIP-44 v2 encrypt/decrypt, legacy `v2:` encrypt/decrypt, `nostr_create_private_message` / `nostr_decrypt_private_message` (NIP-17/59), `bitchat1:` embedded PM/ack codecs, geohash encode/decode/neighbors, and DM relay lists/URL normalization |
-| [`crates/bitchat-ffi/src/crypto.rs`](../crates/bitchat-ffi/src/crypto.rs) | Slice 4 | `NoiseSession` (`new_xx`, `new_ik`, handshake steps, `encrypt`/`decrypt`, `handshake_hash`, `needs_renegotiation`, `is_expired`), one-way Noise `X` (`crypto_noise_seal_one_way_x` / `open`), X25519 & Ed25519 keygen/derive/sign/verify, `crypto_sign_packet`, `crypto_verify_packet_signature`, `crypto_verify_announcement_binding`, and `crypto_is_qr_timestamp_fresh` |
-| [`crates/bitchat-ffi/src/protocol.rs`](../crates/bitchat-ffi/src/protocol.rs) | Slice 5 | `MeshTopologyGraph`, `RelayEngine`, `GossipSyncEngine`, `MessageRouter`, plus standalone helpers (`protocol_is_timestamp_within_standard_skew`, `protocol_adaptive_relay_probability`, `protocol_is_gossip_syncable_type`, `protocol_transport_can_carry_content`, `protocol_select_receipt_transport`) |
+| [`crates/bitchat-ffi/src/lib.rs`](../crates/bitchat-ffi/src/lib.rs) | Wire Framing & Codecs | `encode_packet`, `decode_packet`, `decode_packet_with_limits`, `expected_frame_length`, `encode_packet_for_signing`, `signing_preimages_for_verification`, `compute_packet_id`, PKCS#7 padding, `DecodeLimits`, `PeerCapabilities`, `PeerID`/fingerprint helpers, inner TLV codecs (`Announcement`, `AuthenticatedPeerState`, `NoisePayload`, `PrivateMessage`, `ChatMessage`, `FilePacket`, `Fragment`, `RequestSync`), GCS filters, and `FragmentReassembler` |
+| [`crates/bitchat-ffi/src/nostr.rs`](../crates/bitchat-ffi/src/nostr.rs) | Nostr & Geohash | `nostr_generate_keypair`, BIP-340 Schnorr sign/verify, Bech32 `npub`/`nsec`, NIP-01 event ID/signing/parsing, NIP-13 PoW mining/validation, NIP-44 v2 encrypt/decrypt, legacy `v2:` encrypt/decrypt, `nostr_create_private_message` / `nostr_decrypt_private_message` (NIP-17/59), `bitchat1:` embedded PM/ack codecs, geohash encode/decode/neighbors, and DM relay lists/URL normalization |
+| [`crates/bitchat-ffi/src/crypto.rs`](../crates/bitchat-ffi/src/crypto.rs) | Noise & Signatures | `NoiseSession` (`new_xx`, `new_ik`, handshake steps, `encrypt`/`decrypt`, `handshake_hash`, `needs_renegotiation`, `is_expired`), one-way Noise `X` (`crypto_noise_seal_one_way_x` / `open`), X25519 & Ed25519 keygen/derive/sign/verify, `crypto_sign_packet`, `crypto_verify_packet_signature`, `crypto_verify_announcement_binding`, and `crypto_is_qr_timestamp_fresh` |
+| [`crates/bitchat-ffi/src/protocol.rs`](../crates/bitchat-ffi/src/protocol.rs) | Mesh Routing & Sync | `MeshTopologyGraph`, `RelayEngine`, `GossipSyncEngine`, `MessageRouter`, plus standalone helpers (`protocol_is_timestamp_within_standard_skew`, `protocol_adaptive_relay_probability`, `protocol_is_gossip_syncable_type`, `protocol_transport_can_carry_content`, `protocol_select_receipt_transport`) |
 
 ---
 
@@ -191,6 +191,6 @@ Every PR compiles and executes the real C-ABI across three host languages with z
 
 | Language | Test Driver | What CI Verifies |
 |---|---|---|
-| **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.{so,dylib}` on Linux & macOS and runs end-to-end Slices 1–5 flows (framing, Noise XX + replay protection, NIP-44/NIP-17, source routing, relay, gossip sync, `MessageRouter`). |
+| **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.{so,dylib}` on Linux & macOS and runs end-to-end protocol flows (framing, Noise XX + replay protection, NIP-44/NIP-17, source routing, relay, gossip sync, `MessageRouter`). |
 | **Swift 6** | [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) | Compiles `BitChatCore.swift` + smoke driver via `swiftc -strict-concurrency=complete` on macOS and executes live C-ABI calls. |
 | **Kotlin / JVM** | [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) | Compiles `bitchat_core.kt` + smoke driver via `kotlinc` + JNA on Linux and executes live C-ABI calls via `java -Djna.library.path=...`. |

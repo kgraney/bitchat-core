@@ -1,6 +1,6 @@
 # Wire Format & Protocol State Machines
 
-This document specifies the binary wire format in [`crates/bitchat-wire`](../crates/bitchat-wire) (Slices 1–2) and the Sans-I/O mesh protocol state machines in [`crates/bitchat-protocol`](../crates/bitchat-protocol) (Slice 5).
+This document specifies the binary wire format in [`crates/bitchat-wire`](../crates/bitchat-wire) and the Sans-I/O mesh protocol state machines in [`crates/bitchat-protocol`](../crates/bitchat-protocol).
 
 ## Contents
 

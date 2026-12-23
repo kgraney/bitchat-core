@@ -239,6 +239,36 @@ pub fn nostr_generate_keypair() -> Result<NostrKeypair, NostrError> {
 }
 
 #[uniffi::export]
+pub fn nostr_derive_geohash_identity(
+    seed: Vec<u8>,
+    geohash: String,
+) -> Result<NostrKeypair, NostrError> {
+    let mut seed = seed;
+    let res = nostr::derive_geohash_identity(&seed, &geohash);
+    seed.zeroize();
+    let kp = res?;
+    Ok(NostrKeypair {
+        private_key_hex: kp.private_key_hex,
+        public_key_hex: kp.public_key_hex,
+    })
+}
+
+#[uniffi::export]
+pub fn nostr_derive_bridge_identity(
+    seed: Vec<u8>,
+    cell: String,
+) -> Result<NostrKeypair, NostrError> {
+    let mut seed = seed;
+    let res = nostr::derive_bridge_identity(&seed, &cell);
+    seed.zeroize();
+    let kp = res?;
+    Ok(NostrKeypair {
+        private_key_hex: kp.private_key_hex,
+        public_key_hex: kp.public_key_hex,
+    })
+}
+
+#[uniffi::export]
 pub fn nostr_derive_public_key_hex(private_key_hex: String) -> Result<String, NostrError> {
     nostr::derive_xonly_public_key_hex(&private_key_hex).map_err(Into::into)
 }

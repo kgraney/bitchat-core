@@ -5,6 +5,7 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use crate::interop::{dm_relay_list_retry_step, DmRelayListRetrySchedule};
+use crate::keys::{bridge_derivation_label, normalize_derivation_label};
 use crate::nip44::{calc_padded_length, is_likely_nip44_v2_payload, pad, unpad};
 use crate::place_feed::{clamp_place_feed_created_at, PLACE_FEED_CLOCK_SKEW_ALLOWANCE_SECS};
 use crate::policy::{
@@ -250,4 +251,30 @@ fn proof_place_feed_created_at_clamping_exact() {
     } else {
         assert_eq!(clamped, max_allowed);
     }
+}
+
+/// Prove deterministic geohash/bridge identity derivation labels are strictly lowercased,
+/// reject empty inputs, and separate `"bridge|<cell>"` from any valid base32 geohash cell.
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_geohash_bridge_derivation_label_domain_separation() {
+    assert!(normalize_derivation_label("").is_err());
+
+    let raw: [u8; 6] = kani::any();
+    let mut i = 0;
+    while i < 6 {
+        // Restrict to ASCII alphanumeric (superset of base32 geohash alphabet, upper & lower)
+        kani::assume(raw[i].is_ascii_alphanumeric());
+        i += 1;
+    }
+    let cell = unsafe { std::str::from_utf8_unchecked(&raw) };
+    let norm = normalize_derivation_label(cell).unwrap();
+    assert_eq!(norm.len(), 6);
+    assert!(norm.bytes().all(|b| !b.is_ascii_uppercase()));
+
+    let bridge = bridge_derivation_label(&norm);
+    assert!(bridge.starts_with("bridge|"));
+    assert_ne!(bridge, norm);
+    // Iteration 0 counter is endian-invariant; iterations >= 1 use canonical big-endian.
+    assert_eq!(0u32.to_be_bytes(), 0u32.to_le_bytes());
 }

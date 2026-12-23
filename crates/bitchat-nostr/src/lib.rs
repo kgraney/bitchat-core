@@ -58,9 +58,10 @@ pub use interop::{
     INTEROP_MAX_TRACKED_PEERS, INTEROP_OWN_OUTGOING_RUMOR_RETENTION_SECS, INTEROP_STORAGE_VERSION,
 };
 pub use keys::{
-    derive_xonly_public_key_bytes, derive_xonly_public_key_hex, ecdh_compressed_from_sec1,
-    ecdh_compressed_with_parity, ecdh_xonly, generate_keypair, is_valid_private_key,
-    is_valid_private_key_hex, sign_schnorr, sign_schnorr_with_aux, verify_schnorr, NostrKeypair,
+    derive_bridge_identity, derive_geohash_identity, derive_xonly_public_key_bytes,
+    derive_xonly_public_key_hex, ecdh_compressed_from_sec1, ecdh_compressed_with_parity,
+    ecdh_xonly, generate_keypair, is_valid_private_key, is_valid_private_key_hex, sign_schnorr,
+    sign_schnorr_with_aux, verify_schnorr, NostrKeypair, GEOHASH_IDENTITY_MAX_ITERATIONS,
 };
 pub use legacy_v2::{
     decrypt_legacy_v2, derive_legacy_v2_key, encrypt_legacy_v2, encrypt_legacy_v2_with_nonce,

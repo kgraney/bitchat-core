@@ -1,9 +1,16 @@
+use hmac::{Hmac, Mac};
 use k256::elliptic_curve::sec1::{FromSec1Point, ToSec1Point};
 use k256::schnorr::{Signature, SigningKey, VerifyingKey};
 use k256::{ProjectivePoint, PublicKey, Scalar, Sec1Point, SecretKey};
+use sha2::{Digest, Sha256};
 use zeroize::Zeroize;
 
 use crate::error::NostrError;
+
+type HmacSha256 = Hmac<Sha256>;
+
+/// Maximum HMAC-SHA256 rejection-sampling iterations for deterministic geohash identity derivation.
+pub const GEOHASH_IDENTITY_MAX_ITERATIONS: u32 = 10;
 
 /// Generated secp256k1 Nostr keypair (lowercase hex + raw bytes).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +40,78 @@ pub fn generate_keypair() -> Result<NostrKeypair, NostrError> {
         }
         seed.zeroize();
     }
+}
+
+/// Derive a deterministic, unlinkable secp256k1 Nostr identity for a geohash string from a
+/// device seed (`HMAC-SHA256(seed, lowercased_geohash || iteration_be32)` for `iteration` in
+/// `0..10`, falling back to `SHA-256(seed || lowercased_geohash)`).
+///
+/// Matches canonical `bitchat-ios` `NostrIdentityBridge.deriveIdentity(forGeohash:)`:
+/// - Always lowercases the geohash label so uppercase/lowercase cells derive the same key.
+/// - Uses big-endian 32-bit iteration counters (identical to little-endian for `iteration == 0`,
+///   which succeeds with probability $1 - 2^{-127}$, while unifying `iteration >= 1`).
+pub fn derive_geohash_identity(seed: &[u8], geohash: &str) -> Result<NostrKeypair, NostrError> {
+    if seed.is_empty() {
+        return Err(NostrError::InvalidPrivateKey);
+    }
+    let normalized = normalize_derivation_label(geohash)?;
+    let msg = normalized.as_bytes();
+
+    for iteration in 0..GEOHASH_IDENTITY_MAX_ITERATIONS {
+        let mut mac =
+            HmacSha256::new_from_slice(seed).map_err(|_| NostrError::CryptographicFailure)?;
+        mac.update(msg);
+        mac.update(&iteration.to_be_bytes());
+        let mut candidate: [u8; 32] = mac.finalize().into_bytes().into();
+        if let Ok(sk) = SecretKey::from_slice(&candidate) {
+            let pub_bytes = derive_xonly_public_key_bytes(&candidate)?;
+            let priv_hex = hex::encode(sk.to_bytes());
+            candidate.zeroize();
+            return Ok(NostrKeypair {
+                private_key_hex: priv_hex,
+                public_key_hex: hex::encode(pub_bytes),
+            });
+        }
+        candidate.zeroize();
+    }
+
+    let mut hasher = Sha256::new();
+    hasher.update(seed);
+    hasher.update(msg);
+    let mut fallback: [u8; 32] = hasher.finalize().into();
+    let res = match SecretKey::from_slice(&fallback) {
+        Ok(sk) => {
+            let pub_bytes = derive_xonly_public_key_bytes(&fallback)?;
+            Ok(NostrKeypair {
+                private_key_hex: hex::encode(sk.to_bytes()),
+                public_key_hex: hex::encode(pub_bytes),
+            })
+        }
+        Err(_) => Err(NostrError::InvalidPrivateKey),
+    };
+    fallback.zeroize();
+    res
+}
+
+/// Derive a deterministic, unlinkable Nostr identity for a mesh-bridge rendezvous cell.
+///
+/// Uses the distinct HMAC label `"bridge|<lowercased_cell>"` so bridge identities can never
+/// collide with ordinary geohash-chat identities for the same cell.
+pub fn derive_bridge_identity(seed: &[u8], cell: &str) -> Result<NostrKeypair, NostrError> {
+    let normalized_cell = normalize_derivation_label(cell)?;
+    let label = bridge_derivation_label(&normalized_cell);
+    derive_geohash_identity(seed, &label)
+}
+
+pub(crate) fn normalize_derivation_label(raw: &str) -> Result<String, NostrError> {
+    if raw.is_empty() {
+        return Err(NostrError::InvalidGeohash);
+    }
+    Ok(raw.to_lowercase())
+}
+
+pub(crate) fn bridge_derivation_label(normalized_cell: &str) -> String {
+    format!("bridge|{normalized_cell}")
 }
 
 /// Validate that a 32-byte private key is in `1..n` for secp256k1.
@@ -191,4 +270,77 @@ pub(crate) fn decode_hex_64(hex_str: &str, err: NostrError) -> Result<[u8; 64], 
     }
     let bytes = hex::decode(hex_str).map_err(|_| err.clone())?;
     bytes.try_into().map_err(|_| err)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn geohash_identity_is_deterministic_case_insensitive_and_domain_separated() {
+        let seed = [0x42u8; 32];
+        let kp_lower = derive_geohash_identity(&seed, "9q8yyk").unwrap();
+        let kp_upper = derive_geohash_identity(&seed, "9Q8YYK").unwrap();
+        assert_eq!(kp_lower, kp_upper);
+        assert!(is_valid_private_key_hex(&kp_lower.private_key_hex));
+        assert_eq!(
+            derive_xonly_public_key_hex(&kp_lower.private_key_hex).unwrap(),
+            kp_lower.public_key_hex
+        );
+
+        // Matches HMAC-SHA256(seed, "9q8yyk" || 0u32.to_be_bytes())
+        let mut mac = HmacSha256::new_from_slice(&seed).unwrap();
+        mac.update(b"9q8yyk");
+        mac.update(&0u32.to_be_bytes());
+        let expected_priv = hex::encode(mac.finalize().into_bytes());
+        assert_eq!(kp_lower.private_key_hex, expected_priv);
+
+        // Bridge rendezvous identity must never collide with geohash chat identity
+        let bridge_lower = derive_bridge_identity(&seed, "9q8yyk").unwrap();
+        let bridge_upper = derive_bridge_identity(&seed, "9Q8YYK").unwrap();
+        assert_eq!(bridge_lower, bridge_upper);
+        assert_ne!(bridge_lower.private_key_hex, kp_lower.private_key_hex);
+        assert_ne!(bridge_lower.public_key_hex, kp_lower.public_key_hex);
+
+        // Equivalent to calling derive_geohash_identity with "bridge|9q8yyk"
+        assert_eq!(
+            bridge_lower,
+            derive_geohash_identity(&seed, "bridge|9q8yyk").unwrap()
+        );
+    }
+
+    #[test]
+    fn geohash_identity_rejects_empty_seed_or_geohash() {
+        let seed = [0x11u8; 32];
+        assert!(matches!(
+            derive_geohash_identity(&[], "9q8yyk"),
+            Err(NostrError::InvalidPrivateKey)
+        ));
+        assert!(matches!(
+            derive_geohash_identity(&seed, ""),
+            Err(NostrError::InvalidGeohash)
+        ));
+        assert!(matches!(
+            derive_bridge_identity(&seed, ""),
+            Err(NostrError::InvalidGeohash)
+        ));
+        assert!(matches!(
+            derive_bridge_identity(&[], "9q8yyk"),
+            Err(NostrError::InvalidPrivateKey)
+        ));
+    }
+
+    #[test]
+    fn different_seeds_or_cells_produce_unlinkable_identities() {
+        let seed_a = [0x01u8; 32];
+        let seed_b = [0x02u8; 32];
+        assert_ne!(
+            derive_geohash_identity(&seed_a, "u4pru").unwrap(),
+            derive_geohash_identity(&seed_b, "u4pru").unwrap()
+        );
+        assert_ne!(
+            derive_geohash_identity(&seed_a, "u4pru").unwrap(),
+            derive_geohash_identity(&seed_a, "u4prv").unwrap()
+        );
+    }
 }

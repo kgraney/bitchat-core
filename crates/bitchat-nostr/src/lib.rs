@@ -1,4 +1,5 @@
 pub mod bech32;
+pub mod blossom;
 pub mod embedded;
 pub mod error;
 pub mod event;
@@ -7,6 +8,8 @@ pub mod geohash;
 pub mod keys;
 pub mod legacy_v2;
 pub mod nip44;
+pub mod place_feed;
+pub mod policy;
 pub mod pow;
 pub mod protocol;
 pub mod relays;
@@ -17,6 +20,11 @@ mod kani_proofs;
 pub use bech32::{
     decode as bech32_decode, decode_npub, decode_nsec, encode as bech32_encode, encode_npub,
     encode_nsec,
+};
+pub use blossom::{
+    build_blossom_upload_auth_header, default_blossom_servers, parse_blossom_upload_response,
+    BLOSSOM_AUTH_KIND, BLOSSOM_AUTH_LIFETIME_SECS, BLOSSOM_MAX_UPLOAD_RESPONSE_BYTES,
+    DEFAULT_BLOSSOM_SERVERS,
 };
 pub use embedded::{
     decode_embedded_bitchat, encode_ack_for_nostr, encode_ack_for_nostr_no_recipient,
@@ -52,6 +60,22 @@ pub use nip44::{
     decrypt as nip44_decrypt, encrypt as nip44_encrypt,
     encrypt_with_nonce as nip44_encrypt_with_nonce, is_likely_nip44_v2_payload,
     message_keys as nip44_message_keys, pad as nip44_pad, unpad as nip44_unpad, NIP44_VERSION,
+};
+pub use place_feed::{
+    organize_place_feed_posts, place_feed_engagement_score, sanitize_place_feed_nickname,
+    PlaceFeedFilter, PlaceFeedPostSummary, PlaceFeedSort, PLACE_FEED_MAX_COMPOSER_BYTES,
+    PLACE_FEED_MAX_CONTENT_CHARS, PLACE_FEED_MAX_NICKNAME_UTF8_BYTES,
+    PLACE_FEED_VERIFIED_POW_THRESHOLD_BITS,
+};
+pub use policy::{
+    build_dm_relay_list_update, canonical_directory_relay_url, dm_gift_wrap_since_millis,
+    dm_relay_list_digest, haversine_meters, is_acceptable_gift_wrap_timestamp,
+    is_plausible_rumor_timestamp, parse_relay_directory_csv, relay_reconnect_backoff_ms,
+    relay_reconnect_next_attempt, select_closest_relays, select_closest_relays_for_geohash,
+    DmRelayListUpdate, GeoRelayEntry, VerifiedEventFilter, DEFAULT_VERIFIED_EVENT_FILTER_CAPACITY,
+    DM_GIFT_WRAP_MAX_AGE_SECS, DM_GIFT_WRAP_RANDOMIZATION_SECS, DM_MAX_CLOCK_SKEW_SECS,
+    DM_SUBSCRIBE_LOOKBACK_SECS, MAX_DM_RELAYS, RELAY_INITIAL_BACKOFF_MS, RELAY_MAX_BACKOFF_MS,
+    RELAY_SATURATION_ATTEMPTS,
 };
 pub use pow::{
     calculate_difficulty as pow_calculate_difficulty,

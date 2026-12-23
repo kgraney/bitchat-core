@@ -1,3 +1,5 @@
+use std::sync::Mutex;
+
 use bitchat_nostr as nostr;
 use zeroize::Zeroize;
 
@@ -727,4 +729,280 @@ pub fn nostr_default_dm_relays() -> Vec<String> {
 #[uniffi::export]
 pub fn nostr_normalize_relay_url(raw: String, default_scheme: Option<String>) -> Option<String> {
     nostr::normalize_relay_url(&raw, default_scheme.as_deref())
+}
+
+// --- Relay Directory, Reconnect Backoff, DM Timestamp Policy, DM Relay Digest, Verified Filter ---
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct GeoRelayEntry {
+    pub url: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+impl From<nostr::GeoRelayEntry> for GeoRelayEntry {
+    fn from(e: nostr::GeoRelayEntry) -> Self {
+        Self {
+            url: e.url,
+            latitude: e.latitude,
+            longitude: e.longitude,
+        }
+    }
+}
+
+impl From<GeoRelayEntry> for nostr::GeoRelayEntry {
+    fn from(e: GeoRelayEntry) -> Self {
+        Self {
+            url: e.url,
+            latitude: e.latitude,
+            longitude: e.longitude,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DmRelayListUpdate {
+    pub event: NostrEvent,
+    pub digest: String,
+}
+
+#[uniffi::export]
+pub fn nostr_canonical_directory_relay_url(raw: String) -> String {
+    nostr::canonical_directory_relay_url(&raw)
+}
+
+#[uniffi::export]
+pub fn nostr_parse_relay_directory_csv(csv: String) -> Vec<GeoRelayEntry> {
+    nostr::parse_relay_directory_csv(&csv)
+        .into_iter()
+        .map(Into::into)
+        .collect()
+}
+
+#[uniffi::export]
+pub fn nostr_select_closest_relays(
+    entries: Vec<GeoRelayEntry>,
+    lat: f64,
+    lon: f64,
+    count: u32,
+) -> Vec<String> {
+    let inner: Vec<nostr::GeoRelayEntry> = entries.into_iter().map(Into::into).collect();
+    nostr::select_closest_relays(&inner, lat, lon, count as usize)
+}
+
+#[uniffi::export]
+pub fn nostr_select_closest_relays_for_geohash(
+    entries: Vec<GeoRelayEntry>,
+    geohash: String,
+    count: u32,
+) -> Vec<String> {
+    let inner: Vec<nostr::GeoRelayEntry> = entries.into_iter().map(Into::into).collect();
+    nostr::select_closest_relays_for_geohash(&inner, &geohash, count as usize)
+}
+
+#[uniffi::export]
+pub fn nostr_relay_reconnect_next_attempt(previous_attempts: i32) -> u32 {
+    nostr::relay_reconnect_next_attempt(previous_attempts)
+}
+
+#[uniffi::export]
+pub fn nostr_relay_reconnect_backoff_ms(attempt: i32) -> u64 {
+    nostr::relay_reconnect_backoff_ms(attempt)
+}
+
+#[uniffi::export]
+pub fn nostr_dm_gift_wrap_since_millis(now_millis: i64) -> i64 {
+    nostr::dm_gift_wrap_since_millis(now_millis)
+}
+
+#[uniffi::export]
+pub fn nostr_is_plausible_rumor_timestamp(ts_secs: i64, now_secs: i64) -> bool {
+    nostr::is_plausible_rumor_timestamp(ts_secs, now_secs)
+}
+
+#[uniffi::export]
+pub fn nostr_is_acceptable_gift_wrap_timestamp(created_at_secs: i64, now_secs: i64) -> bool {
+    nostr::is_acceptable_gift_wrap_timestamp(created_at_secs, now_secs)
+}
+
+#[uniffi::export]
+pub fn nostr_dm_relay_list_digest(pubkey_hex: String, normalized_relays: Vec<String>) -> String {
+    nostr::dm_relay_list_digest(&pubkey_hex, &normalized_relays)
+}
+
+#[uniffi::export]
+pub fn nostr_build_dm_relay_list_update(
+    sender_private_key_hex: String,
+    relays: Vec<String>,
+    allow_publish: bool,
+    last_digest: Option<String>,
+    now_unix_secs: i64,
+) -> Result<Option<DmRelayListUpdate>, NostrError> {
+    nostr::build_dm_relay_list_update(
+        &sender_private_key_hex,
+        &relays,
+        allow_publish,
+        last_digest.as_deref(),
+        now_unix_secs,
+    )
+    .map(|opt| {
+        opt.map(|u| DmRelayListUpdate {
+            event: u.event.into(),
+            digest: u.digest,
+        })
+    })
+    .map_err(Into::into)
+}
+
+#[derive(uniffi::Object)]
+pub struct VerifiedEventFilter {
+    inner: Mutex<nostr::VerifiedEventFilter>,
+}
+
+#[uniffi::export]
+impl VerifiedEventFilter {
+    #[uniffi::constructor]
+    pub fn new(capacity: u32) -> Self {
+        Self {
+            inner: Mutex::new(nostr::VerifiedEventFilter::new(capacity as usize)),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(nostr::VerifiedEventFilter::default()),
+        }
+    }
+
+    pub fn admit(&self, event: NostrEvent) -> bool {
+        let inner: nostr::NostrEvent = event.into();
+        self.inner.lock().unwrap().admit(&inner)
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+
+    pub fn size(&self) -> u32 {
+        self.inner.lock().unwrap().len() as u32
+    }
+}
+
+// --- Blossom BUD-01 / BUD-02 ---
+
+#[uniffi::export]
+pub fn blossom_default_servers() -> Vec<String> {
+    nostr::default_blossom_servers()
+}
+
+#[uniffi::export]
+pub fn blossom_build_upload_auth_header(
+    sha256_hex: String,
+    now_unix_secs: i64,
+) -> Result<String, NostrError> {
+    nostr::build_blossom_upload_auth_header(&sha256_hex, now_unix_secs).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn blossom_parse_upload_response(
+    body_bytes: Vec<u8>,
+    expected_sha256_hex: String,
+) -> Result<String, NostrError> {
+    nostr::parse_blossom_upload_response(&body_bytes, &expected_sha256_hex).map_err(Into::into)
+}
+
+// --- Place Feed Organizer & Validation ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PlaceFeedSort {
+    Latest,
+    Top,
+}
+
+impl From<PlaceFeedSort> for nostr::PlaceFeedSort {
+    fn from(s: PlaceFeedSort) -> Self {
+        match s {
+            PlaceFeedSort::Latest => Self::Latest,
+            PlaceFeedSort::Top => Self::Top,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PlaceFeedFilter {
+    All,
+    LocalOnly,
+    VerifiedPow,
+    Trusted,
+}
+
+impl From<PlaceFeedFilter> for nostr::PlaceFeedFilter {
+    fn from(f: PlaceFeedFilter) -> Self {
+        match f {
+            PlaceFeedFilter::All => Self::All,
+            PlaceFeedFilter::LocalOnly => Self::LocalOnly,
+            PlaceFeedFilter::VerifiedPow => Self::VerifiedPow,
+            PlaceFeedFilter::Trusted => Self::Trusted,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlaceFeedPostSummary {
+    pub id: String,
+    pub pubkey: String,
+    pub content: String,
+    pub created_at_secs: i64,
+    pub nickname: Option<String>,
+    pub is_urgent: bool,
+    pub pow_difficulty: u32,
+    pub is_teleported: bool,
+    pub reply_count: u32,
+    pub reaction_count: u32,
+    pub is_trusted: bool,
+}
+
+impl From<PlaceFeedPostSummary> for nostr::PlaceFeedPostSummary {
+    fn from(p: PlaceFeedPostSummary) -> Self {
+        Self {
+            id: p.id,
+            pubkey: p.pubkey,
+            content: p.content,
+            created_at_secs: p.created_at_secs,
+            nickname: p.nickname,
+            is_urgent: p.is_urgent,
+            pow_difficulty: p.pow_difficulty,
+            is_teleported: p.is_teleported,
+            reply_count: p.reply_count,
+            reaction_count: p.reaction_count,
+            is_trusted: p.is_trusted,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn place_feed_sanitize_nickname(raw: String) -> Option<String> {
+    nostr::sanitize_place_feed_nickname(&raw)
+}
+
+#[uniffi::export]
+pub fn place_feed_engagement_score(
+    pow_difficulty: u32,
+    reply_count: u32,
+    reaction_count: u32,
+) -> i64 {
+    nostr::place_feed_engagement_score(pow_difficulty, reply_count, reaction_count)
+}
+
+#[uniffi::export]
+pub fn place_feed_organize_posts(
+    posts: Vec<PlaceFeedPostSummary>,
+    sort: PlaceFeedSort,
+    filter: PlaceFeedFilter,
+    query: String,
+    blocked_pubkeys: Vec<String>,
+) -> Vec<String> {
+    let inner: Vec<nostr::PlaceFeedPostSummary> = posts.into_iter().map(Into::into).collect();
+    nostr::organize_place_feed_posts(&inner, sort.into(), filter.into(), &query, &blocked_pubkeys)
 }

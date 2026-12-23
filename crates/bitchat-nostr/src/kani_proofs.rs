@@ -5,6 +5,12 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use crate::nip44::{calc_padded_length, is_likely_nip44_v2_payload, pad, unpad};
+use crate::policy::{
+    is_acceptable_gift_wrap_timestamp, is_plausible_rumor_timestamp, relay_reconnect_backoff_ms,
+    relay_reconnect_next_attempt, DM_GIFT_WRAP_MAX_AGE_SECS, DM_MAX_CLOCK_SKEW_SECS,
+    DM_SUBSCRIBE_LOOKBACK_SECS, RELAY_INITIAL_BACKOFF_MS, RELAY_MAX_BACKOFF_MS,
+    RELAY_SATURATION_ATTEMPTS,
+};
 use crate::pow::calculate_difficulty;
 use crate::relays::{is_disallowed_ipv4, is_disallowed_ipv6};
 
@@ -180,4 +186,29 @@ fn proof_nip44_likely_payload_checks_version_byte_prefix() {
     let s = unsafe { std::str::from_utf8_unchecked(&buf) };
     let expected = b0 == b'A' && (b'g'..=b'v').contains(&b1);
     assert_eq!(is_likely_nip44_v2_payload(s), expected);
+}
+
+/// Exhaustive symbolic proof over ALL `i64`/`i32` inputs verifying overflow-free NIP-17
+/// rumor & gift-wrap timestamp receive bounds and saturating relay reconnect backoff.
+#[kani::proof]
+fn proof_nostr_dm_timestamp_and_reconnect_backoff_bounds() {
+    let ts: i64 = kani::any();
+    let now: i64 = kani::any();
+
+    let age = i128::from(now) - i128::from(ts);
+    let expected_rumor = age >= -i128::from(DM_MAX_CLOCK_SKEW_SECS)
+        && age <= i128::from(DM_SUBSCRIBE_LOOKBACK_SECS + DM_MAX_CLOCK_SKEW_SECS);
+    assert_eq!(is_plausible_rumor_timestamp(ts, now), expected_rumor);
+
+    let expected_wrap = age >= -i128::from(DM_MAX_CLOCK_SKEW_SECS) * 2
+        && age <= i128::from(DM_GIFT_WRAP_MAX_AGE_SECS);
+    assert_eq!(is_acceptable_gift_wrap_timestamp(ts, now), expected_wrap);
+
+    let prev: i32 = kani::any();
+    let next = relay_reconnect_next_attempt(prev);
+    assert!(next >= 1 && next <= RELAY_SATURATION_ATTEMPTS);
+
+    let attempt: i32 = kani::any();
+    let delay = relay_reconnect_backoff_ms(attempt);
+    assert!(delay >= RELAY_INITIAL_BACKOFF_MS && delay <= RELAY_MAX_BACKOFF_MS);
 }

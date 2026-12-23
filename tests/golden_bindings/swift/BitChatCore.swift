@@ -2177,6 +2177,618 @@ public func FfiConverterTypeGossipSyncEngine_lower(_ value: GossipSyncEngine) ->
 
 
 
+public protocol GroupInboxBufferProtocol: AnyObject, Sendable {
+    
+    func canRequestKeySync(conversationId: String, adminFingerprint: String, nowMs: UInt64, ignoreCooldown: Bool)  -> Bool
+    
+    func clear() 
+    
+    func enqueueAwaitingInvite(conversationId: String, epoch: UInt32, payload: Data, nowMs: UInt64)  -> Bool
+    
+    func enqueueAwaitingKey(conversationId: String, epoch: UInt32, payload: Data, nowMs: UInt64)  -> UInt64?
+    
+    func markKeySyncRequested(conversationId: String, adminFingerprint: String, nowMs: UInt64) 
+    
+    func nextRetryAtMs()  -> UInt64?
+    
+    func onStateAccepted(conversationId: String, newEpoch: UInt32, nowMs: UInt64)  -> GroupStateAcceptedPlan
+    
+    func pendingEpochsForReconnect(nowMs: UInt64)  -> [GroupPendingEpoch]
+    
+    func popDueKeyRetries(nowMs: UInt64)  -> GroupDueKeyRetries
+    
+    func recordTextlessCheckIn(conversationId: String, messageId: String)  -> Bool
+    
+    func removeGroup(conversationId: String) 
+    
+}
+open class GroupInboxBuffer: GroupInboxBufferProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_groupinboxbuffer(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_groupinboxbuffer_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_groupinboxbuffer(pointer, $0) }
+    }
+
+    
+
+    
+open func canRequestKeySync(conversationId: String, adminFingerprint: String, nowMs: UInt64, ignoreCooldown: Bool) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_can_request_key_sync(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(adminFingerprint),
+        FfiConverterUInt64.lower(nowMs),
+        FfiConverterBool.lower(ignoreCooldown),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func enqueueAwaitingInvite(conversationId: String, epoch: UInt32, payload: Data, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_enqueue_awaiting_invite(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterUInt32.lower(epoch),
+        FfiConverterData.lower(payload),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func enqueueAwaitingKey(conversationId: String, epoch: UInt32, payload: Data, nowMs: UInt64) -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_enqueue_awaiting_key(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterUInt32.lower(epoch),
+        FfiConverterData.lower(payload),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func markKeySyncRequested(conversationId: String, adminFingerprint: String, nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_mark_key_sync_requested(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(adminFingerprint),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func nextRetryAtMs() -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_next_retry_at_ms(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func onStateAccepted(conversationId: String, newEpoch: UInt32, nowMs: UInt64) -> GroupStateAcceptedPlan  {
+    return try!  FfiConverterTypeGroupStateAcceptedPlan_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_on_state_accepted(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterUInt32.lower(newEpoch),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func pendingEpochsForReconnect(nowMs: UInt64) -> [GroupPendingEpoch]  {
+    return try!  FfiConverterSequenceTypeGroupPendingEpoch.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_pending_epochs_for_reconnect(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func popDueKeyRetries(nowMs: UInt64) -> GroupDueKeyRetries  {
+    return try!  FfiConverterTypeGroupDueKeyRetries_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_pop_due_key_retries(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func recordTextlessCheckIn(conversationId: String, messageId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_record_textless_check_in(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(messageId),$0
+    )
+})
+}
+    
+open func removeGroup(conversationId: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupinboxbuffer_remove_group(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupInboxBuffer: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = GroupInboxBuffer
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupInboxBuffer {
+        return GroupInboxBuffer(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: GroupInboxBuffer) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupInboxBuffer {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: GroupInboxBuffer, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupInboxBuffer_lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupInboxBuffer {
+    return try FfiConverterTypeGroupInboxBuffer.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupInboxBuffer_lower(_ value: GroupInboxBuffer) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeGroupInboxBuffer.lower(value)
+}
+
+
+
+
+
+
+public protocol GroupKeyDeliveryTrackerProtocol: AnyObject, Sendable {
+    
+    func clear() 
+    
+    func mayAnswerKeySync(conversationId: String, senderFingerprint: String, requestTimestampMs: UInt64, nowMs: UInt64)  -> Bool
+    
+    func mayReplayOnReconnect(conversationId: String, fingerprint: String, nowMs: UInt64)  -> Bool
+    
+    func removeGroup(conversationId: String) 
+    
+}
+open class GroupKeyDeliveryTracker: GroupKeyDeliveryTrackerProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_groupkeydeliverytracker(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_groupkeydeliverytracker_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_groupkeydeliverytracker(pointer, $0) }
+    }
+
+    
+
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupkeydeliverytracker_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func mayAnswerKeySync(conversationId: String, senderFingerprint: String, requestTimestampMs: UInt64, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupkeydeliverytracker_may_answer_key_sync(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(senderFingerprint),
+        FfiConverterUInt64.lower(requestTimestampMs),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func mayReplayOnReconnect(conversationId: String, fingerprint: String, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupkeydeliverytracker_may_replay_on_reconnect(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func removeGroup(conversationId: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupkeydeliverytracker_remove_group(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupKeyDeliveryTracker: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = GroupKeyDeliveryTracker
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupKeyDeliveryTracker {
+        return GroupKeyDeliveryTracker(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: GroupKeyDeliveryTracker) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupKeyDeliveryTracker {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: GroupKeyDeliveryTracker, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupKeyDeliveryTracker_lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupKeyDeliveryTracker {
+    return try FfiConverterTypeGroupKeyDeliveryTracker.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupKeyDeliveryTracker_lower(_ value: GroupKeyDeliveryTracker) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeGroupKeyDeliveryTracker.lower(value)
+}
+
+
+
+
+
+
+public protocol GroupOutboxQueueProtocol: AnyObject, Sendable {
+    
+    func add(entry: GroupOutboxEntry)  -> [GroupOutboxEntry]
+    
+    func clear() 
+    
+    func entries()  -> [GroupOutboxEntry]
+    
+    func find(conversationId: String, messageId: String)  -> GroupOutboxEntry?
+    
+    func markSentOverMesh(keys: [GroupOutboxMessageKey])  -> Bool
+    
+    func prependRestored(restored: [GroupOutboxEntry]) 
+    
+    func prune(nowMs: UInt64, activeGroups: [GroupOutboxPruneSpec])  -> [GroupOutboxEntry]
+    
+    func recordRelayResult(conversationId: String, messageId: String, fingerprint: String, accepted: Bool)  -> GroupOutboxRelayResult?
+    
+    func removeGroup(conversationId: String)  -> [GroupOutboxEntry]
+    
+}
+open class GroupOutboxQueue: GroupOutboxQueueProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_groupoutboxqueue(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_groupoutboxqueue_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_groupoutboxqueue(pointer, $0) }
+    }
+
+    
+
+    
+open func add(entry: GroupOutboxEntry) -> [GroupOutboxEntry]  {
+    return try!  FfiConverterSequenceTypeGroupOutboxEntry.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_add(self.uniffiClonePointer(),
+        FfiConverterTypeGroupOutboxEntry_lower(entry),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func entries() -> [GroupOutboxEntry]  {
+    return try!  FfiConverterSequenceTypeGroupOutboxEntry.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_entries(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func find(conversationId: String, messageId: String) -> GroupOutboxEntry?  {
+    return try!  FfiConverterOptionTypeGroupOutboxEntry.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_find(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(messageId),$0
+    )
+})
+}
+    
+open func markSentOverMesh(keys: [GroupOutboxMessageKey]) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_mark_sent_over_mesh(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeGroupOutboxMessageKey.lower(keys),$0
+    )
+})
+}
+    
+open func prependRestored(restored: [GroupOutboxEntry])  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_prepend_restored(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeGroupOutboxEntry.lower(restored),$0
+    )
+}
+}
+    
+open func prune(nowMs: UInt64, activeGroups: [GroupOutboxPruneSpec]) -> [GroupOutboxEntry]  {
+    return try!  FfiConverterSequenceTypeGroupOutboxEntry.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_prune(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),
+        FfiConverterSequenceTypeGroupOutboxPruneSpec.lower(activeGroups),$0
+    )
+})
+}
+    
+open func recordRelayResult(conversationId: String, messageId: String, fingerprint: String, accepted: Bool) -> GroupOutboxRelayResult?  {
+    return try!  FfiConverterOptionTypeGroupOutboxRelayResult.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_record_relay_result(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(messageId),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterBool.lower(accepted),$0
+    )
+})
+}
+    
+open func removeGroup(conversationId: String) -> [GroupOutboxEntry]  {
+    return try!  FfiConverterSequenceTypeGroupOutboxEntry.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupoutboxqueue_remove_group(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupOutboxQueue: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = GroupOutboxQueue
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupOutboxQueue {
+        return GroupOutboxQueue(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: GroupOutboxQueue) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupOutboxQueue {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: GroupOutboxQueue, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxQueue_lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupOutboxQueue {
+    return try FfiConverterTypeGroupOutboxQueue.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxQueue_lower(_ value: GroupOutboxQueue) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeGroupOutboxQueue.lower(value)
+}
+
+
+
+
+
+
 /**
  * Thread-safe per-link Noise authentication proof & reconnect revalidation state.
  */
@@ -7440,6 +8052,76 @@ public func FfiConverterTypeGraphSnapshot_lower(_ value: GraphSnapshot) -> RustB
 }
 
 
+public struct GroupDueKeyRetries {
+    public var due: [GroupPendingEpoch]
+    public var nextRetryAtMs: UInt64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(due: [GroupPendingEpoch], nextRetryAtMs: UInt64?) {
+        self.due = due
+        self.nextRetryAtMs = nextRetryAtMs
+    }
+}
+
+#if compiler(>=6)
+extension GroupDueKeyRetries: Sendable {}
+#endif
+
+
+extension GroupDueKeyRetries: Equatable, Hashable {
+    public static func ==(lhs: GroupDueKeyRetries, rhs: GroupDueKeyRetries) -> Bool {
+        if lhs.due != rhs.due {
+            return false
+        }
+        if lhs.nextRetryAtMs != rhs.nextRetryAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(due)
+        hasher.combine(nextRetryAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupDueKeyRetries: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupDueKeyRetries {
+        return
+            try GroupDueKeyRetries(
+                due: FfiConverterSequenceTypeGroupPendingEpoch.read(from: &buf), 
+                nextRetryAtMs: FfiConverterOptionUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupDueKeyRetries, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeGroupPendingEpoch.write(value.due, into: &buf)
+        FfiConverterOptionUInt64.write(value.nextRetryAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupDueKeyRetries_lift(_ buf: RustBuffer) throws -> GroupDueKeyRetries {
+    return try FfiConverterTypeGroupDueKeyRetries.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupDueKeyRetries_lower(_ value: GroupDueKeyRetries) -> RustBuffer {
+    return FfiConverterTypeGroupDueKeyRetries.lower(value)
+}
+
+
 public struct GroupKeySyncRequest {
     public var groupId: Data
     public var currentEpoch: UInt32
@@ -7907,6 +8589,482 @@ public func FfiConverterTypeGroupMessageSigningPreimages_lift(_ buf: RustBuffer)
 #endif
 public func FfiConverterTypeGroupMessageSigningPreimages_lower(_ value: GroupMessageSigningPreimages) -> RustBuffer {
     return FfiConverterTypeGroupMessageSigningPreimages.lower(value)
+}
+
+
+public struct GroupOutboxEntry {
+    public var conversationId: String
+    public var messageId: String
+    public var epoch: UInt32
+    public var payload: Data
+    public var waiting: [OutboxWaitingMember]
+    public var sentOverMesh: Bool
+    public var confirmedByRelay: Bool
+    public var createdAtMs: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, messageId: String, epoch: UInt32, payload: Data, waiting: [OutboxWaitingMember], sentOverMesh: Bool, confirmedByRelay: Bool, createdAtMs: UInt64) {
+        self.conversationId = conversationId
+        self.messageId = messageId
+        self.epoch = epoch
+        self.payload = payload
+        self.waiting = waiting
+        self.sentOverMesh = sentOverMesh
+        self.confirmedByRelay = confirmedByRelay
+        self.createdAtMs = createdAtMs
+    }
+}
+
+#if compiler(>=6)
+extension GroupOutboxEntry: Sendable {}
+#endif
+
+
+extension GroupOutboxEntry: Equatable, Hashable {
+    public static func ==(lhs: GroupOutboxEntry, rhs: GroupOutboxEntry) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.messageId != rhs.messageId {
+            return false
+        }
+        if lhs.epoch != rhs.epoch {
+            return false
+        }
+        if lhs.payload != rhs.payload {
+            return false
+        }
+        if lhs.waiting != rhs.waiting {
+            return false
+        }
+        if lhs.sentOverMesh != rhs.sentOverMesh {
+            return false
+        }
+        if lhs.confirmedByRelay != rhs.confirmedByRelay {
+            return false
+        }
+        if lhs.createdAtMs != rhs.createdAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(messageId)
+        hasher.combine(epoch)
+        hasher.combine(payload)
+        hasher.combine(waiting)
+        hasher.combine(sentOverMesh)
+        hasher.combine(confirmedByRelay)
+        hasher.combine(createdAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupOutboxEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupOutboxEntry {
+        return
+            try GroupOutboxEntry(
+                conversationId: FfiConverterString.read(from: &buf), 
+                messageId: FfiConverterString.read(from: &buf), 
+                epoch: FfiConverterUInt32.read(from: &buf), 
+                payload: FfiConverterData.read(from: &buf), 
+                waiting: FfiConverterSequenceTypeOutboxWaitingMember.read(from: &buf), 
+                sentOverMesh: FfiConverterBool.read(from: &buf), 
+                confirmedByRelay: FfiConverterBool.read(from: &buf), 
+                createdAtMs: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupOutboxEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterString.write(value.messageId, into: &buf)
+        FfiConverterUInt32.write(value.epoch, into: &buf)
+        FfiConverterData.write(value.payload, into: &buf)
+        FfiConverterSequenceTypeOutboxWaitingMember.write(value.waiting, into: &buf)
+        FfiConverterBool.write(value.sentOverMesh, into: &buf)
+        FfiConverterBool.write(value.confirmedByRelay, into: &buf)
+        FfiConverterUInt64.write(value.createdAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxEntry_lift(_ buf: RustBuffer) throws -> GroupOutboxEntry {
+    return try FfiConverterTypeGroupOutboxEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxEntry_lower(_ value: GroupOutboxEntry) -> RustBuffer {
+    return FfiConverterTypeGroupOutboxEntry.lower(value)
+}
+
+
+public struct GroupOutboxMessageKey {
+    public var conversationId: String
+    public var messageId: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, messageId: String) {
+        self.conversationId = conversationId
+        self.messageId = messageId
+    }
+}
+
+#if compiler(>=6)
+extension GroupOutboxMessageKey: Sendable {}
+#endif
+
+
+extension GroupOutboxMessageKey: Equatable, Hashable {
+    public static func ==(lhs: GroupOutboxMessageKey, rhs: GroupOutboxMessageKey) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.messageId != rhs.messageId {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(messageId)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupOutboxMessageKey: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupOutboxMessageKey {
+        return
+            try GroupOutboxMessageKey(
+                conversationId: FfiConverterString.read(from: &buf), 
+                messageId: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupOutboxMessageKey, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterString.write(value.messageId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxMessageKey_lift(_ buf: RustBuffer) throws -> GroupOutboxMessageKey {
+    return try FfiConverterTypeGroupOutboxMessageKey.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxMessageKey_lower(_ value: GroupOutboxMessageKey) -> RustBuffer {
+    return FfiConverterTypeGroupOutboxMessageKey.lower(value)
+}
+
+
+public struct GroupOutboxPruneSpec {
+    public var conversationId: String
+    public var epoch: UInt32
+    public var memberFingerprints: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, epoch: UInt32, memberFingerprints: [String]) {
+        self.conversationId = conversationId
+        self.epoch = epoch
+        self.memberFingerprints = memberFingerprints
+    }
+}
+
+#if compiler(>=6)
+extension GroupOutboxPruneSpec: Sendable {}
+#endif
+
+
+extension GroupOutboxPruneSpec: Equatable, Hashable {
+    public static func ==(lhs: GroupOutboxPruneSpec, rhs: GroupOutboxPruneSpec) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.epoch != rhs.epoch {
+            return false
+        }
+        if lhs.memberFingerprints != rhs.memberFingerprints {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(epoch)
+        hasher.combine(memberFingerprints)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupOutboxPruneSpec: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupOutboxPruneSpec {
+        return
+            try GroupOutboxPruneSpec(
+                conversationId: FfiConverterString.read(from: &buf), 
+                epoch: FfiConverterUInt32.read(from: &buf), 
+                memberFingerprints: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupOutboxPruneSpec, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterUInt32.write(value.epoch, into: &buf)
+        FfiConverterSequenceString.write(value.memberFingerprints, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxPruneSpec_lift(_ buf: RustBuffer) throws -> GroupOutboxPruneSpec {
+    return try FfiConverterTypeGroupOutboxPruneSpec.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxPruneSpec_lower(_ value: GroupOutboxPruneSpec) -> RustBuffer {
+    return FfiConverterTypeGroupOutboxPruneSpec.lower(value)
+}
+
+
+public struct GroupOutboxRelayResult {
+    public var updated: GroupOutboxEntry
+    public var removedFromQueue: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(updated: GroupOutboxEntry, removedFromQueue: Bool) {
+        self.updated = updated
+        self.removedFromQueue = removedFromQueue
+    }
+}
+
+#if compiler(>=6)
+extension GroupOutboxRelayResult: Sendable {}
+#endif
+
+
+extension GroupOutboxRelayResult: Equatable, Hashable {
+    public static func ==(lhs: GroupOutboxRelayResult, rhs: GroupOutboxRelayResult) -> Bool {
+        if lhs.updated != rhs.updated {
+            return false
+        }
+        if lhs.removedFromQueue != rhs.removedFromQueue {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(updated)
+        hasher.combine(removedFromQueue)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupOutboxRelayResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupOutboxRelayResult {
+        return
+            try GroupOutboxRelayResult(
+                updated: FfiConverterTypeGroupOutboxEntry.read(from: &buf), 
+                removedFromQueue: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupOutboxRelayResult, into buf: inout [UInt8]) {
+        FfiConverterTypeGroupOutboxEntry.write(value.updated, into: &buf)
+        FfiConverterBool.write(value.removedFromQueue, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxRelayResult_lift(_ buf: RustBuffer) throws -> GroupOutboxRelayResult {
+    return try FfiConverterTypeGroupOutboxRelayResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupOutboxRelayResult_lower(_ value: GroupOutboxRelayResult) -> RustBuffer {
+    return FfiConverterTypeGroupOutboxRelayResult.lower(value)
+}
+
+
+public struct GroupPendingEpoch {
+    public var conversationId: String
+    public var newestEpoch: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, newestEpoch: UInt32) {
+        self.conversationId = conversationId
+        self.newestEpoch = newestEpoch
+    }
+}
+
+#if compiler(>=6)
+extension GroupPendingEpoch: Sendable {}
+#endif
+
+
+extension GroupPendingEpoch: Equatable, Hashable {
+    public static func ==(lhs: GroupPendingEpoch, rhs: GroupPendingEpoch) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.newestEpoch != rhs.newestEpoch {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(newestEpoch)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupPendingEpoch: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupPendingEpoch {
+        return
+            try GroupPendingEpoch(
+                conversationId: FfiConverterString.read(from: &buf), 
+                newestEpoch: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupPendingEpoch, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterUInt32.write(value.newestEpoch, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupPendingEpoch_lift(_ buf: RustBuffer) throws -> GroupPendingEpoch {
+    return try FfiConverterTypeGroupPendingEpoch.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupPendingEpoch_lower(_ value: GroupPendingEpoch) -> RustBuffer {
+    return FfiConverterTypeGroupPendingEpoch.lower(value)
+}
+
+
+public struct GroupStateAcceptedPlan {
+    public var readyPayloads: [Data]
+    public var nextRetryAtMs: UInt64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(readyPayloads: [Data], nextRetryAtMs: UInt64?) {
+        self.readyPayloads = readyPayloads
+        self.nextRetryAtMs = nextRetryAtMs
+    }
+}
+
+#if compiler(>=6)
+extension GroupStateAcceptedPlan: Sendable {}
+#endif
+
+
+extension GroupStateAcceptedPlan: Equatable, Hashable {
+    public static func ==(lhs: GroupStateAcceptedPlan, rhs: GroupStateAcceptedPlan) -> Bool {
+        if lhs.readyPayloads != rhs.readyPayloads {
+            return false
+        }
+        if lhs.nextRetryAtMs != rhs.nextRetryAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(readyPayloads)
+        hasher.combine(nextRetryAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupStateAcceptedPlan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupStateAcceptedPlan {
+        return
+            try GroupStateAcceptedPlan(
+                readyPayloads: FfiConverterSequenceData.read(from: &buf), 
+                nextRetryAtMs: FfiConverterOptionUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupStateAcceptedPlan, into buf: inout [UInt8]) {
+        FfiConverterSequenceData.write(value.readyPayloads, into: &buf)
+        FfiConverterOptionUInt64.write(value.nextRetryAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupStateAcceptedPlan_lift(_ buf: RustBuffer) throws -> GroupStateAcceptedPlan {
+    return try FfiConverterTypeGroupStateAcceptedPlan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupStateAcceptedPlan_lower(_ value: GroupStateAcceptedPlan) -> RustBuffer {
+    return FfiConverterTypeGroupStateAcceptedPlan.lower(value)
 }
 
 
@@ -8961,6 +10119,76 @@ public func FfiConverterTypeOpenedOneWayMessage_lift(_ buf: RustBuffer) throws -
 #endif
 public func FfiConverterTypeOpenedOneWayMessage_lower(_ value: OpenedOneWayMessage) -> RustBuffer {
     return FfiConverterTypeOpenedOneWayMessage.lower(value)
+}
+
+
+public struct OutboxWaitingMember {
+    public var fingerprint: String
+    public var failedAttempts: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fingerprint: String, failedAttempts: UInt32) {
+        self.fingerprint = fingerprint
+        self.failedAttempts = failedAttempts
+    }
+}
+
+#if compiler(>=6)
+extension OutboxWaitingMember: Sendable {}
+#endif
+
+
+extension OutboxWaitingMember: Equatable, Hashable {
+    public static func ==(lhs: OutboxWaitingMember, rhs: OutboxWaitingMember) -> Bool {
+        if lhs.fingerprint != rhs.fingerprint {
+            return false
+        }
+        if lhs.failedAttempts != rhs.failedAttempts {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fingerprint)
+        hasher.combine(failedAttempts)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOutboxWaitingMember: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OutboxWaitingMember {
+        return
+            try OutboxWaitingMember(
+                fingerprint: FfiConverterString.read(from: &buf), 
+                failedAttempts: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: OutboxWaitingMember, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.fingerprint, into: &buf)
+        FfiConverterUInt32.write(value.failedAttempts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOutboxWaitingMember_lift(_ buf: RustBuffer) throws -> OutboxWaitingMember {
+    return try FfiConverterTypeOutboxWaitingMember.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOutboxWaitingMember_lower(_ value: OutboxWaitingMember) -> RustBuffer {
+    return FfiConverterTypeOutboxWaitingMember.lower(value)
 }
 
 
@@ -15239,6 +16467,54 @@ fileprivate struct FfiConverterOptionTypeGroupMessageEnvelope: FfiConverterRustB
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeGroupOutboxEntry: FfiConverterRustBuffer {
+    typealias SwiftType = GroupOutboxEntry?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGroupOutboxEntry.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGroupOutboxEntry.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeGroupOutboxRelayResult: FfiConverterRustBuffer {
+    typealias SwiftType = GroupOutboxRelayResult?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGroupOutboxRelayResult.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGroupOutboxRelayResult.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeGroupStatePayload: FfiConverterRustBuffer {
     typealias SwiftType = GroupStatePayload?
 
@@ -15996,6 +17272,106 @@ fileprivate struct FfiConverterSequenceTypeGroupMember: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeGroupOutboxEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [GroupOutboxEntry]
+
+    public static func write(_ value: [GroupOutboxEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGroupOutboxEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GroupOutboxEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GroupOutboxEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGroupOutboxEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGroupOutboxMessageKey: FfiConverterRustBuffer {
+    typealias SwiftType = [GroupOutboxMessageKey]
+
+    public static func write(_ value: [GroupOutboxMessageKey], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGroupOutboxMessageKey.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GroupOutboxMessageKey] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GroupOutboxMessageKey]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGroupOutboxMessageKey.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGroupOutboxPruneSpec: FfiConverterRustBuffer {
+    typealias SwiftType = [GroupOutboxPruneSpec]
+
+    public static func write(_ value: [GroupOutboxPruneSpec], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGroupOutboxPruneSpec.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GroupOutboxPruneSpec] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GroupOutboxPruneSpec]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGroupOutboxPruneSpec.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGroupPendingEpoch: FfiConverterRustBuffer {
+    typealias SwiftType = [GroupPendingEpoch]
+
+    public static func write(_ value: [GroupPendingEpoch], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGroupPendingEpoch.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GroupPendingEpoch] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GroupPendingEpoch]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGroupPendingEpoch.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeGroupTlvField: FfiConverterRustBuffer {
     typealias SwiftType = [GroupTlvField]
 
@@ -16038,6 +17414,31 @@ fileprivate struct FfiConverterSequenceTypeLinkOwnerRef: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeLinkOwnerRef.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeOutboxWaitingMember: FfiConverterRustBuffer {
+    typealias SwiftType = [OutboxWaitingMember]
+
+    public static func write(_ value: [OutboxWaitingMember], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeOutboxWaitingMember.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [OutboxWaitingMember] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [OutboxWaitingMember]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeOutboxWaitingMember.read(from: &buf))
         }
         return seq
     }
@@ -17270,6 +18671,13 @@ public func groupIsValidName(name: String) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_group_is_valid_name(
         FfiConverterString.lower(name),$0
+    )
+})
+}
+public func groupKeyDeliveryRetryDelayMs(failures: UInt32) -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_group_key_delivery_retry_delay_ms(
+        FfiConverterUInt32.lower(failures),$0
     )
 })
 }
@@ -18868,6 +20276,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_group_is_valid_name() != 10982) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_group_key_delivery_retry_delay_ms() != 28066) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_group_key_sync_signing_content() != 56936) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19534,6 +20945,78 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_gossipsyncengine_validate_rsr() != 55201) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_can_request_key_sync() != 7970) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_clear() != 58200) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_enqueue_awaiting_invite() != 43658) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_enqueue_awaiting_key() != 3245) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_mark_key_sync_requested() != 41364) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_next_retry_at_ms() != 25951) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_on_state_accepted() != 54547) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_pending_epochs_for_reconnect() != 62958) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_pop_due_key_retries() != 21585) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_record_textless_check_in() != 10523) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupinboxbuffer_remove_group() != 13905) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupkeydeliverytracker_clear() != 56220) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupkeydeliverytracker_may_answer_key_sync() != 45374) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupkeydeliverytracker_may_replay_on_reconnect() != 45908) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupkeydeliverytracker_remove_group() != 52278) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_add() != 50985) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_clear() != 55932) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_entries() != 60269) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_find() != 33421) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_mark_sent_over_mesh() != 42331) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_prepend_restored() != 60487) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_prune() != 42081) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_record_relay_result() != 53533) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_remove_group() != 41887) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_linkauthstate_authenticated_links_for_peer() != 54148) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19784,6 +21267,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_gossipsyncengine_with_defaults() != 47723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_groupinboxbuffer_new() != 38359) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_groupkeydeliverytracker_new() != 3707) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_groupoutboxqueue_new() != 43823) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_linkauthstate_new() != 10072) {

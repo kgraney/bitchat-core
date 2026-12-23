@@ -1,0 +1,844 @@
+//! Sans-I/O Groups & Crews inbox buffering, durable outbox queue management,
+//! and key-delivery throttling / retry state machines.
+//!
+//! Shared across Android (`GroupInbox.kt`, `GroupOutbox.kt`, `GroupKeyDelivery.kt`)
+//! and iOS (`GroupMessageBuffer.swift`, `GroupMessageInbox.swift`, `GroupOutboxStore.swift`,
+//! `GroupKeyDelivery.swift`).
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+// --- GroupInbox waiting queue & retry constants ---
+pub const GROUP_INBOX_MAX_WAITING: usize = 32;
+pub const GROUP_INBOX_MAX_WAITING_BYTES: usize = 64 * 1024;
+pub const GROUP_INBOX_MAX_TOTAL_WAITING_BYTES: usize = 4 * 1024 * 1024;
+pub const GROUP_INBOX_WAIT_MS: u64 = 60_000;
+pub const GROUP_INBOX_KEY_SYNC_COOLDOWN_MS: u64 = 10_000;
+pub const GROUP_INBOX_FIRST_KEY_RETRY_MS: u64 = 10_000;
+pub const GROUP_INBOX_MAX_SEEN_TEXTLESS_CHECK_INS: usize = 64;
+
+// --- GroupOutbox queue constants ---
+pub const GROUP_OUTBOX_MAX_PER_GROUP: usize = 100;
+pub const GROUP_OUTBOX_MAX_TOTAL: usize = 400;
+pub const GROUP_OUTBOX_MAX_TOTAL_BYTES: usize = 4 * 1024 * 1024;
+pub const GROUP_OUTBOX_MAX_ATTEMPTS: u32 = 8;
+pub const GROUP_OUTBOX_MAX_AGE_MS: u64 = 24 * 60 * 60 * 1_000;
+
+// --- GroupKeyDelivery throttling & backoff constants ---
+pub const GROUP_KEY_DELIVERY_MAX_ATTEMPTS: u32 = 8;
+pub const GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS: u64 = 10_000;
+pub const GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW: usize = 6;
+pub const GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS: u64 = 60_000;
+pub const GROUP_KEY_DELIVERY_FIRST_RETRY_MS: u64 = 15_000;
+pub const GROUP_KEY_DELIVERY_MAX_RETRY_MS: u64 = 300_000;
+
+// ---------------------------------------------------------------------------
+// GroupInboxBuffer
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+struct WaitingGroupMessage {
+    conversation_id: String,
+    epoch: u32,
+    payload: Vec<u8>,
+    expires_at_ms: u64,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct KeyRetrySchedule {
+    attempt: u32,
+    at_ms: u64,
+}
+
+/// Pair of `(conversation_id, newest_observed_epoch)` for key-sync requests.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupPendingEpoch {
+    pub conversation_id: String,
+    pub newest_epoch: u32,
+}
+
+/// Result of [`GroupInboxBuffer::on_state_accepted`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupStateAcceptedPlan {
+    pub ready_payloads: Vec<Vec<u8>>,
+    pub next_retry_at_ms: Option<u64>,
+}
+
+/// Result of [`GroupInboxBuffer::pop_due_key_retries`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupDueKeyRetries {
+    pub due: Vec<GroupPendingEpoch>,
+    pub next_retry_at_ms: Option<u64>,
+}
+
+/// Computes the exponential key-sync retry delay (`10_000 << attempt`, shift capped to avoid overflow).
+pub fn group_inbox_retry_delay_ms(attempt: u32) -> u64 {
+    let shift = attempt.min(20);
+    GROUP_INBOX_FIRST_KEY_RETRY_MS.saturating_mul(1u64 << shift)
+}
+
+/// Sans-I/O inbox waiting queues, key-sync cooldowns, retry scheduling, and textless
+/// check-in deduplication for encrypted group messages.
+#[derive(Debug, Default, Clone)]
+pub struct GroupInboxBuffer {
+    awaiting_invite: VecDeque<WaitingGroupMessage>,
+    awaiting_key: HashMap<String, VecDeque<WaitingGroupMessage>>,
+    last_key_sync_ms: HashMap<(String, String), u64>,
+    key_retries: HashMap<String, KeyRetrySchedule>,
+    seen_textless_check_ins: HashMap<String, VecDeque<String>>,
+}
+
+impl GroupInboxBuffer {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn total_waiting_bytes(&self) -> usize {
+        let inv: usize = self.awaiting_invite.iter().map(|w| w.payload.len()).sum();
+        let key: usize = self
+            .awaiting_key
+            .values()
+            .flat_map(|q| q.iter())
+            .map(|w| w.payload.len())
+            .sum();
+        inv + key
+    }
+
+    fn enqueue_into(
+        queue: &mut VecDeque<WaitingGroupMessage>,
+        total_other_bytes: usize,
+        waiting: WaitingGroupMessage,
+        now_ms: u64,
+    ) -> bool {
+        queue.retain(|w| w.expires_at_ms > now_ms);
+        if waiting.payload.len() > GROUP_INBOX_MAX_WAITING_BYTES {
+            return false;
+        }
+        if queue.iter().any(|w| w.payload == waiting.payload) {
+            return false;
+        }
+        let mut own_bytes: usize = queue.iter().map(|w| w.payload.len()).sum();
+        if queue.len() >= GROUP_INBOX_MAX_WAITING {
+            if let Some(dropped) = queue.pop_front() {
+                own_bytes = own_bytes.saturating_sub(dropped.payload.len());
+            }
+        }
+        if total_other_bytes
+            .saturating_add(own_bytes)
+            .saturating_add(waiting.payload.len())
+            > GROUP_INBOX_MAX_TOTAL_WAITING_BYTES
+        {
+            return false;
+        }
+        queue.push_back(waiting);
+        true
+    }
+
+    /// Buffers a message for a group we have not yet joined (only via Nostr when epoch > departed).
+    pub fn enqueue_awaiting_invite(
+        &mut self,
+        conversation_id: String,
+        epoch: u32,
+        payload: Vec<u8>,
+        now_ms: u64,
+    ) -> bool {
+        let other_bytes: usize = self
+            .awaiting_key
+            .values()
+            .flat_map(|q| q.iter())
+            .map(|w| w.payload.len())
+            .sum();
+        Self::enqueue_into(
+            &mut self.awaiting_invite,
+            other_bytes,
+            WaitingGroupMessage {
+                conversation_id,
+                epoch,
+                payload,
+                expires_at_ms: now_ms.saturating_add(GROUP_INBOX_WAIT_MS),
+            },
+            now_ms,
+        )
+    }
+
+    /// Buffers a message for a known group whose key/epoch we are missing and ensures a retry
+    /// is scheduled. Returns `next_retry_at_ms` across all groups.
+    pub fn enqueue_awaiting_key(
+        &mut self,
+        conversation_id: String,
+        epoch: u32,
+        payload: Vec<u8>,
+        now_ms: u64,
+    ) -> Option<u64> {
+        let total_before = self.total_waiting_bytes();
+        let own_before: usize = self
+            .awaiting_key
+            .get(&conversation_id)
+            .map(|q| q.iter().map(|w| w.payload.len()).sum())
+            .unwrap_or(0);
+        let other_bytes = total_before.saturating_sub(own_before);
+        let queue = self.awaiting_key.entry(conversation_id.clone()).or_default();
+        let _ = Self::enqueue_into(
+            queue,
+            other_bytes,
+            WaitingGroupMessage {
+                conversation_id: conversation_id.clone(),
+                epoch,
+                payload,
+                expires_at_ms: now_ms.saturating_add(GROUP_INBOX_WAIT_MS),
+            },
+            now_ms,
+        );
+        self.key_retries
+            .entry(conversation_id)
+            .or_insert(KeyRetrySchedule {
+                attempt: 0,
+                at_ms: now_ms.saturating_add(GROUP_INBOX_FIRST_KEY_RETRY_MS),
+            });
+        self.next_retry_at_ms()
+    }
+
+    /// Releases buffered messages matching `new_epoch` after a state update is accepted.
+    pub fn on_state_accepted(
+        &mut self,
+        conversation_id: &str,
+        new_epoch: u32,
+        now_ms: u64,
+    ) -> GroupStateAcceptedPlan {
+        self.last_key_sync_ms
+            .retain(|(cid, _), _| cid != conversation_id);
+        self.key_retries.remove(conversation_id);
+
+        let mut ready = Vec::new();
+        let mut keep_invite = VecDeque::with_capacity(self.awaiting_invite.len());
+        while let Some(item) = self.awaiting_invite.pop_front() {
+            if item.conversation_id == conversation_id {
+                ready.push(item);
+            } else {
+                keep_invite.push_back(item);
+            }
+        }
+        self.awaiting_invite = keep_invite;
+
+        if let Some(queue) = self.awaiting_key.remove(conversation_id) {
+            let mut later = VecDeque::new();
+            for item in queue {
+                if item.epoch > new_epoch {
+                    later.push_back(item);
+                } else {
+                    ready.push(item);
+                }
+            }
+            if !later.is_empty() {
+                self.awaiting_key.insert(conversation_id.to_owned(), later);
+                self.key_retries
+                    .entry(conversation_id.to_owned())
+                    .or_insert(KeyRetrySchedule {
+                        attempt: 0,
+                        at_ms: now_ms.saturating_add(GROUP_INBOX_FIRST_KEY_RETRY_MS),
+                    });
+            }
+        }
+
+        let ready_payloads = ready
+            .into_iter()
+            .filter(|w| w.epoch == new_epoch && w.expires_at_ms > now_ms)
+            .map(|w| w.payload)
+            .collect();
+
+        GroupStateAcceptedPlan {
+            ready_payloads,
+            next_retry_at_ms: self.next_retry_at_ms(),
+        }
+    }
+
+    /// Returns `(conversation_id, newest_epoch)` for every group still waiting on a key after
+    /// pruning expired items (used when an admin peer reconnects).
+    pub fn pending_epochs_for_reconnect(&mut self, now_ms: u64) -> Vec<GroupPendingEpoch> {
+        let mut out = Vec::new();
+        self.awaiting_key.retain(|cid, queue| {
+            queue.retain(|w| w.expires_at_ms > now_ms);
+            if let Some(newest) = queue.iter().map(|w| w.epoch).max() {
+                out.push(GroupPendingEpoch {
+                    conversation_id: cid.clone(),
+                    newest_epoch: newest,
+                });
+                true
+            } else {
+                false
+            }
+        });
+        out.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        out
+    }
+
+    /// Evaluates due key-sync retries at `now_ms`, advancing exponential backoff for active queues
+    /// and cleaning up expired ones.
+    pub fn pop_due_key_retries(&mut self, now_ms: u64) -> GroupDueKeyRetries {
+        let mut due = Vec::new();
+        let due_ids: Vec<String> = self
+            .key_retries
+            .iter()
+            .filter(|(_, sched)| sched.at_ms <= now_ms)
+            .map(|(cid, _)| cid.clone())
+            .collect();
+
+        for cid in due_ids {
+            let newest = self.awaiting_key.get_mut(&cid).and_then(|queue| {
+                queue.retain(|w| w.expires_at_ms > now_ms);
+                queue.iter().map(|w| w.epoch).max()
+            });
+            match newest {
+                Some(newest_epoch) => {
+                    due.push(GroupPendingEpoch {
+                        conversation_id: cid.clone(),
+                        newest_epoch,
+                    });
+                    if let Some(sched) = self.key_retries.get_mut(&cid) {
+                        sched.attempt = sched.attempt.saturating_add(1);
+                        sched.at_ms =
+                            now_ms.saturating_add(group_inbox_retry_delay_ms(sched.attempt));
+                    }
+                }
+                None => {
+                    self.awaiting_key.remove(&cid);
+                    self.key_retries.remove(&cid);
+                }
+            }
+        }
+
+        due.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        GroupDueKeyRetries {
+            due,
+            next_retry_at_ms: self.next_retry_at_ms(),
+        }
+    }
+
+    pub fn next_retry_at_ms(&self) -> Option<u64> {
+        self.key_retries.values().map(|s| s.at_ms).min()
+    }
+
+    /// Checks whether a key-sync request to `admin_fingerprint` is outside the 10-second cooldown.
+    pub fn can_request_key_sync(
+        &self,
+        conversation_id: &str,
+        admin_fingerprint: &str,
+        now_ms: u64,
+        ignore_cooldown: bool,
+    ) -> bool {
+        if ignore_cooldown {
+            return true;
+        }
+        match self
+            .last_key_sync_ms
+            .get(&(conversation_id.to_owned(), admin_fingerprint.to_owned()))
+        {
+            None => true,
+            Some(&last_ms) => {
+                now_ms >= last_ms && (now_ms - last_ms) >= GROUP_INBOX_KEY_SYNC_COOLDOWN_MS
+            }
+        }
+    }
+
+    pub fn mark_key_sync_requested(
+        &mut self,
+        conversation_id: String,
+        admin_fingerprint: String,
+        now_ms: u64,
+    ) {
+        self.last_key_sync_ms
+            .insert((conversation_id, admin_fingerprint), now_ms);
+    }
+
+    /// Deduplicates textless check-in notices (bounded FIFO 64 per group).
+    /// Returns `true` if newly recorded, `false` if duplicate.
+    pub fn record_textless_check_in(&mut self, conversation_id: String, message_id: String) -> bool {
+        let seen = self
+            .seen_textless_check_ins
+            .entry(conversation_id)
+            .or_default();
+        if seen.iter().any(|id| id == &message_id) {
+            return false;
+        }
+        if seen.len() >= GROUP_INBOX_MAX_SEEN_TEXTLESS_CHECK_INS {
+            seen.pop_front();
+        }
+        seen.push_back(message_id);
+        true
+    }
+
+    pub fn remove_group(&mut self, conversation_id: &str) {
+        self.awaiting_key.remove(conversation_id);
+        self.awaiting_invite
+            .retain(|w| w.conversation_id != conversation_id);
+        self.last_key_sync_ms
+            .retain(|(cid, _), _| cid != conversation_id);
+        self.key_retries.remove(conversation_id);
+        self.seen_textless_check_ins.remove(conversation_id);
+    }
+
+    pub fn clear(&mut self) {
+        self.awaiting_invite.clear();
+        self.awaiting_key.clear();
+        self.last_key_sync_ms.clear();
+        self.key_retries.clear();
+        self.seen_textless_check_ins.clear();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// GroupOutboxQueue
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutboxWaitingMember {
+    pub fingerprint: String,
+    pub failed_attempts: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupOutboxEntry {
+    pub conversation_id: String,
+    pub message_id: String,
+    pub epoch: u32,
+    pub payload: Vec<u8>,
+    pub waiting: Vec<OutboxWaitingMember>,
+    pub sent_over_mesh: bool,
+    pub confirmed_by_relay: bool,
+    pub created_at_ms: u64,
+}
+
+impl GroupOutboxEntry {
+    pub fn is_undelivered(&self) -> bool {
+        !self.sent_over_mesh && !self.confirmed_by_relay
+    }
+}
+
+/// Active group membership snapshot passed to [`GroupOutboxQueue::prune`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupOutboxPruneSpec {
+    pub conversation_id: String,
+    pub epoch: u32,
+    pub member_fingerprints: Vec<String>,
+}
+
+/// Result of [`GroupOutboxQueue::record_relay_result`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupOutboxRelayResult {
+    pub updated: GroupOutboxEntry,
+    pub removed_from_queue: bool,
+}
+
+/// Sans-I/O bounded ciphertext outbox queue for group messages.
+/// Every mutating method that evicts entries returns the dropped entries so the caller can
+/// notify the UI for any `is_undelivered()` messages and persist the remaining queue.
+#[derive(Debug, Default, Clone)]
+pub struct GroupOutboxQueue {
+    entries: Vec<GroupOutboxEntry>,
+}
+
+impl GroupOutboxQueue {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Prepends restored entries ahead of any entries enqueued before disk load completed.
+    pub fn prepend_restored(&mut self, mut restored: Vec<GroupOutboxEntry>) {
+        restored.append(&mut self.entries);
+        self.entries = restored;
+    }
+
+    pub fn entries(&self) -> &[GroupOutboxEntry] {
+        &self.entries
+    }
+
+    pub fn find(&self, conversation_id: &str, message_id: &str) -> Option<GroupOutboxEntry> {
+        self.entries
+            .iter()
+            .find(|e| e.conversation_id == conversation_id && e.message_id == message_id)
+            .cloned()
+    }
+
+    /// Appends `entry`, enforcing per-group (100), total (400), and total-byte (4 MiB) caps.
+    /// Returns any dropped entries.
+    pub fn add(&mut self, entry: GroupOutboxEntry) -> Vec<GroupOutboxEntry> {
+        let mut kept = self.entries.clone();
+        let target_cid = entry.conversation_id.clone();
+        kept.push(entry);
+
+        // Enforce per-group cap: keep only the newest GROUP_OUTBOX_MAX_PER_GROUP for target_cid.
+        let own_count = kept
+            .iter()
+            .filter(|e| e.conversation_id == target_cid)
+            .count();
+        if own_count > GROUP_OUTBOX_MAX_PER_GROUP {
+            let mut to_drop = own_count - GROUP_OUTBOX_MAX_PER_GROUP;
+            kept.retain(|e| {
+                if e.conversation_id == target_cid && to_drop > 0 {
+                    to_drop -= 1;
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+
+        // Enforce total count cap (keep newest).
+        if kept.len() > GROUP_OUTBOX_MAX_TOTAL {
+            let drain = kept.len() - GROUP_OUTBOX_MAX_TOTAL;
+            kept.drain(0..drain);
+        }
+
+        // Enforce total byte cap (keep at least 1 newest message).
+        let mut total_bytes: usize = kept.iter().map(|e| e.payload.len()).sum();
+        while total_bytes > GROUP_OUTBOX_MAX_TOTAL_BYTES && kept.len() > 1 {
+            let dropped = kept.remove(0);
+            total_bytes = total_bytes.saturating_sub(dropped.payload.len());
+        }
+
+        self.replace(kept)
+    }
+
+    /// Marks matching `(conversation_id, message_id)` entries as `sent_over_mesh = true`.
+    /// Returns `true` if any entry changed.
+    pub fn mark_sent_over_mesh(&mut self, ids: &[(String, String)]) -> bool {
+        if ids.is_empty() {
+            return false;
+        }
+        let target: HashSet<(&str, &str)> = ids
+            .iter()
+            .map(|(c, m)| (c.as_str(), m.as_str()))
+            .collect();
+        let mut changed = false;
+        for entry in &mut self.entries {
+            if !entry.sent_over_mesh
+                && target.contains(&(entry.conversation_id.as_str(), entry.message_id.as_str()))
+            {
+                entry.sent_over_mesh = true;
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Records a relay accept/reject for `(conversation_id, message_id, fingerprint)`.
+    pub fn record_relay_result(
+        &mut self,
+        conversation_id: &str,
+        message_id: &str,
+        fingerprint: &str,
+        accepted: bool,
+    ) -> Option<GroupOutboxRelayResult> {
+        let pos = self
+            .entries
+            .iter()
+            .position(|e| e.conversation_id == conversation_id && e.message_id == message_id)?;
+        let entry = &mut self.entries[pos];
+        let Some(member_pos) = entry
+            .waiting
+            .iter()
+            .position(|w| w.fingerprint == fingerprint)
+        else {
+            return Some(GroupOutboxRelayResult {
+                updated: entry.clone(),
+                removed_from_queue: false,
+            });
+        };
+
+        let attempts = entry.waiting[member_pos].failed_attempts.saturating_add(1);
+        if accepted || attempts >= GROUP_OUTBOX_MAX_ATTEMPTS {
+            entry.waiting.remove(member_pos);
+        } else {
+            entry.waiting[member_pos].failed_attempts = attempts;
+        }
+        entry.confirmed_by_relay = entry.confirmed_by_relay || accepted;
+        let updated = entry.clone();
+        let removed_from_queue = updated.waiting.is_empty();
+        if removed_from_queue {
+            self.entries.remove(pos);
+        }
+        Some(GroupOutboxRelayResult {
+            updated,
+            removed_from_queue,
+        })
+    }
+
+    /// Prunes entries for missing groups, >24h old, wrong epoch, or with no remaining members.
+    /// Returns dropped entries.
+    pub fn prune(
+        &mut self,
+        now_ms: u64,
+        active_groups: &[GroupOutboxPruneSpec],
+    ) -> Vec<GroupOutboxEntry> {
+        let groups: HashMap<&str, (u32, HashSet<&str>)> = active_groups
+            .iter()
+            .map(|g| {
+                (
+                    g.conversation_id.as_str(),
+                    (
+                        g.epoch,
+                        g.member_fingerprints.iter().map(String::as_str).collect(),
+                    ),
+                )
+            })
+            .collect();
+
+        let mut next = Vec::with_capacity(self.entries.len());
+        for entry in &self.entries {
+            let Some((group_epoch, members)) = groups.get(entry.conversation_id.as_str()) else {
+                continue;
+            };
+            if now_ms.saturating_sub(entry.created_at_ms) > GROUP_OUTBOX_MAX_AGE_MS
+                || entry.epoch != *group_epoch
+            {
+                continue;
+            }
+            let waiting: Vec<OutboxWaitingMember> = entry
+                .waiting
+                .iter()
+                .filter(|w| members.contains(w.fingerprint.as_str()))
+                .cloned()
+                .collect();
+            if waiting.is_empty() {
+                continue;
+            }
+            let mut kept_entry = entry.clone();
+            kept_entry.waiting = waiting;
+            next.push(kept_entry);
+        }
+        self.replace(next)
+    }
+
+    pub fn remove_group(&mut self, conversation_id: &str) -> Vec<GroupOutboxEntry> {
+        let next: Vec<GroupOutboxEntry> = self
+            .entries
+            .iter()
+            .filter(|e| e.conversation_id != conversation_id)
+            .cloned()
+            .collect();
+        self.replace(next)
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+
+    fn replace(&mut self, next: Vec<GroupOutboxEntry>) -> Vec<GroupOutboxEntry> {
+        if next == self.entries {
+            return Vec::new();
+        }
+        let kept_ids: HashSet<(&str, &str)> = next
+            .iter()
+            .map(|e| (e.conversation_id.as_str(), e.message_id.as_str()))
+            .collect();
+        let dropped: Vec<GroupOutboxEntry> = self
+            .entries
+            .iter()
+            .filter(|e| !kept_ids.contains(&(e.conversation_id.as_str(), e.message_id.as_str())))
+            .cloned()
+            .collect();
+        self.entries = next;
+        dropped
+    }
+}
+
+// ---------------------------------------------------------------------------
+// GroupKeyDeliveryTracker
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+struct KeySyncAnswerWindow {
+    newest_request_ms: u64,
+    sent_at_ms: Vec<u64>,
+}
+
+/// Computes exponential relay retry delay for key delivery (`15s * 2^(failures - 1)` capped at 300s).
+pub fn group_key_delivery_retry_delay_ms(failures: u32) -> u64 {
+    let shift = failures.saturating_sub(1).min(10);
+    GROUP_KEY_DELIVERY_FIRST_RETRY_MS
+        .saturating_mul(1u64 << shift)
+        .min(GROUP_KEY_DELIVERY_MAX_RETRY_MS)
+}
+
+/// Sans-I/O throttling & rate-limit tracker for `GroupKeyDelivery`:
+/// - Strictly-newer key-sync answer gating + 6 answers / 60 s per recipient
+/// - 10 s mesh replay cooldown on peer reconnect
+#[derive(Debug, Default, Clone)]
+pub struct GroupKeyDeliveryTracker {
+    last_replay_ms: HashMap<(String, String), u64>,
+    answered: HashMap<(String, String), KeySyncAnswerWindow>,
+}
+
+impl GroupKeyDeliveryTracker {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Returns `true` and records the answer iff `request_timestamp_ms` is strictly newer than
+    /// any previously answered request for `(conversation_id, sender_fingerprint)` AND fewer than
+    /// `GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW` (6) answers were sent in the past 60 s.
+    pub fn may_answer_key_sync(
+        &mut self,
+        conversation_id: String,
+        sender_fingerprint: String,
+        request_timestamp_ms: u64,
+        now_ms: u64,
+    ) -> bool {
+        let key = (conversation_id, sender_fingerprint);
+        if let Some(prev) = self.answered.get(&key) {
+            if request_timestamp_ms <= prev.newest_request_ms {
+                return false;
+            }
+            let recent: Vec<u64> = prev
+                .sent_at_ms
+                .iter()
+                .copied()
+                .filter(|&ts| now_ms < ts || (now_ms - ts) < GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS)
+                .collect();
+            if recent.len() >= GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW {
+                return false;
+            }
+            let mut next = recent;
+            next.push(now_ms);
+            self.answered.insert(
+                key,
+                KeySyncAnswerWindow {
+                    newest_request_ms: request_timestamp_ms,
+                    sent_at_ms: next,
+                },
+            );
+            true
+        } else {
+            self.answered.insert(
+                key,
+                KeySyncAnswerWindow {
+                    newest_request_ms: request_timestamp_ms,
+                    sent_at_ms: vec![now_ms],
+                },
+            );
+            true
+        }
+    }
+
+    /// Returns `true` and records timestamp iff at least 10 s elapsed since last mesh replay.
+    pub fn may_replay_on_reconnect(
+        &mut self,
+        conversation_id: String,
+        fingerprint: String,
+        now_ms: u64,
+    ) -> bool {
+        let key = (conversation_id, fingerprint);
+        if let Some(&last_ms) = self.last_replay_ms.get(&key) {
+            if now_ms < last_ms || (now_ms - last_ms) < GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS {
+                return false;
+            }
+        }
+        self.last_replay_ms.insert(key, now_ms);
+        true
+    }
+
+    pub fn remove_group(&mut self, conversation_id: &str) {
+        self.last_replay_ms
+            .retain(|(cid, _), _| cid != conversation_id);
+        self.answered.retain(|(cid, _), _| cid != conversation_id);
+    }
+
+    pub fn clear(&mut self) {
+        self.last_replay_ms.clear();
+        self.answered.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn group_inbox_buffer_waiting_retry_and_state_acceptance() {
+        let mut inbox = GroupInboxBuffer::new();
+        assert!(inbox.enqueue_awaiting_invite("g1".into(), 2, vec![1, 2], 1_000));
+        // Duplicate payload rejected
+        assert!(!inbox.enqueue_awaiting_invite("g1".into(), 2, vec![1, 2], 1_500));
+        // Oversized payload rejected
+        assert!(!inbox.enqueue_awaiting_invite(
+            "g1".into(),
+            2,
+            vec![0u8; GROUP_INBOX_MAX_WAITING_BYTES + 1],
+            1_500
+        ));
+
+        let next = inbox.enqueue_awaiting_key("g1".into(), 3, vec![9, 9], 2_000);
+        assert_eq!(next, Some(12_000));
+
+        // State accepted at epoch 2 releases invite payload, keeps epoch 3 waiting
+        let plan = inbox.on_state_accepted("g1", 2, 3_000);
+        assert_eq!(plan.ready_payloads, vec![vec![1, 2]]);
+        assert_eq!(plan.next_retry_at_ms, Some(13_000));
+
+        // Due key retry advances exponential backoff (10s -> 20s)
+        let due = inbox.pop_due_key_retries(13_000);
+        assert_eq!(
+            due.due,
+            vec![GroupPendingEpoch {
+                conversation_id: "g1".into(),
+                newest_epoch: 3
+            }]
+        );
+        assert_eq!(due.next_retry_at_ms, Some(33_000));
+
+        // Textless check-in dedup
+        assert!(inbox.record_textless_check_in("g1".into(), "m1".into()));
+        assert!(!inbox.record_textless_check_in("g1".into(), "m1".into()));
+    }
+
+    #[test]
+    fn group_outbox_queue_caps_relay_results_and_pruning() {
+        let mut outbox = GroupOutboxQueue::new();
+        let e1 = GroupOutboxEntry {
+            conversation_id: "g1".into(),
+            message_id: "m1".into(),
+            epoch: 1,
+            payload: vec![1, 2, 3],
+            waiting: vec![OutboxWaitingMember {
+                fingerprint: "fp-bob".into(),
+                failed_attempts: 0,
+            }],
+            sent_over_mesh: false,
+            confirmed_by_relay: false,
+            created_at_ms: 1_000,
+        };
+        assert!(outbox.add(e1).is_empty());
+
+        let r1 = outbox
+            .record_relay_result("g1", "m1", "fp-bob", false)
+            .unwrap();
+        assert!(!r1.removed_from_queue);
+        assert_eq!(r1.updated.waiting[0].failed_attempts, 1);
+
+        let r2 = outbox
+            .record_relay_result("g1", "m1", "fp-bob", true)
+            .unwrap();
+        assert!(r2.removed_from_queue);
+        assert!(r2.updated.confirmed_by_relay);
+        assert!(outbox.entries().is_empty());
+    }
+
+    #[test]
+    fn group_key_delivery_throttling_and_retry_backoff() {
+        assert_eq!(group_key_delivery_retry_delay_ms(1), 15_000);
+        assert_eq!(group_key_delivery_retry_delay_ms(2), 30_000);
+        assert_eq!(group_key_delivery_retry_delay_ms(5), 240_000);
+        assert_eq!(group_key_delivery_retry_delay_ms(6), 300_000);
+        assert_eq!(group_key_delivery_retry_delay_ms(u32::MAX), 300_000);
+
+        let mut tracker = GroupKeyDeliveryTracker::new();
+        for i in 1..=6u64 {
+            assert!(tracker.may_answer_key_sync("g1".into(), "fp".into(), i * 100, 1_000 + i));
+        }
+        // 7th within 60s window blocked
+        assert!(!tracker.may_answer_key_sync("g1".into(), "fp".into(), 700, 2_000));
+        // Duplicate/older request timestamp blocked even after window
+        assert!(!tracker.may_answer_key_sync("g1".into(), "fp".into(), 600, 100_000));
+        // Newer request after 60s window allowed
+        assert!(tracker.may_answer_key_sync("g1".into(), "fp".into(), 800, 100_000));
+    }
+}

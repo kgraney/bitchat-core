@@ -1,7 +1,10 @@
 //! UniFFI bindings for BitChat Private Groups & Crews (wire codecs, crypto, Crew telemetry,
 //! and epoch-safety state transition validation).
 
+use std::sync::Mutex;
+
 use bitchat_crypto as crypto;
+use bitchat_protocol as protocol;
 use bitchat_wire as wire;
 
 use crate::WireError;
@@ -1006,4 +1009,446 @@ pub fn group_evaluate_state_transition(
         is_invite,
     )
     .into()
+}
+
+// ---------------------------------------------------------------------------
+// Groups & Crews Inbox Buffering, Outbox Queue & Key Delivery State Machines
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupPendingEpoch {
+    pub conversation_id: String,
+    pub newest_epoch: u32,
+}
+
+impl From<protocol::GroupPendingEpoch> for GroupPendingEpoch {
+    fn from(p: protocol::GroupPendingEpoch) -> Self {
+        Self {
+            conversation_id: p.conversation_id,
+            newest_epoch: p.newest_epoch,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupStateAcceptedPlan {
+    pub ready_payloads: Vec<Vec<u8>>,
+    pub next_retry_at_ms: Option<u64>,
+}
+
+impl From<protocol::GroupStateAcceptedPlan> for GroupStateAcceptedPlan {
+    fn from(p: protocol::GroupStateAcceptedPlan) -> Self {
+        Self {
+            ready_payloads: p.ready_payloads,
+            next_retry_at_ms: p.next_retry_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupDueKeyRetries {
+    pub due: Vec<GroupPendingEpoch>,
+    pub next_retry_at_ms: Option<u64>,
+}
+
+impl From<protocol::GroupDueKeyRetries> for GroupDueKeyRetries {
+    fn from(d: protocol::GroupDueKeyRetries) -> Self {
+        Self {
+            due: d.due.into_iter().map(Into::into).collect(),
+            next_retry_at_ms: d.next_retry_at_ms,
+        }
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct GroupInboxBuffer {
+    inner: Mutex<protocol::GroupInboxBuffer>,
+}
+
+#[uniffi::export]
+impl GroupInboxBuffer {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::GroupInboxBuffer::new()),
+        }
+    }
+
+    pub fn enqueue_awaiting_invite(
+        &self,
+        conversation_id: String,
+        epoch: u32,
+        payload: Vec<u8>,
+        now_ms: u64,
+    ) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .enqueue_awaiting_invite(conversation_id, epoch, payload, now_ms)
+    }
+
+    pub fn enqueue_awaiting_key(
+        &self,
+        conversation_id: String,
+        epoch: u32,
+        payload: Vec<u8>,
+        now_ms: u64,
+    ) -> Option<u64> {
+        self.inner
+            .lock()
+            .unwrap()
+            .enqueue_awaiting_key(conversation_id, epoch, payload, now_ms)
+    }
+
+    pub fn on_state_accepted(
+        &self,
+        conversation_id: String,
+        new_epoch: u32,
+        now_ms: u64,
+    ) -> GroupStateAcceptedPlan {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_state_accepted(&conversation_id, new_epoch, now_ms)
+            .into()
+    }
+
+    pub fn pending_epochs_for_reconnect(&self, now_ms: u64) -> Vec<GroupPendingEpoch> {
+        self.inner
+            .lock()
+            .unwrap()
+            .pending_epochs_for_reconnect(now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn pop_due_key_retries(&self, now_ms: u64) -> GroupDueKeyRetries {
+        self.inner
+            .lock()
+            .unwrap()
+            .pop_due_key_retries(now_ms)
+            .into()
+    }
+
+    pub fn next_retry_at_ms(&self) -> Option<u64> {
+        self.inner.lock().unwrap().next_retry_at_ms()
+    }
+
+    pub fn can_request_key_sync(
+        &self,
+        conversation_id: String,
+        admin_fingerprint: String,
+        now_ms: u64,
+        ignore_cooldown: bool,
+    ) -> bool {
+        self.inner.lock().unwrap().can_request_key_sync(
+            &conversation_id,
+            &admin_fingerprint,
+            now_ms,
+            ignore_cooldown,
+        )
+    }
+
+    pub fn mark_key_sync_requested(
+        &self,
+        conversation_id: String,
+        admin_fingerprint: String,
+        now_ms: u64,
+    ) {
+        self.inner.lock().unwrap().mark_key_sync_requested(
+            conversation_id,
+            admin_fingerprint,
+            now_ms,
+        );
+    }
+
+    pub fn record_textless_check_in(&self, conversation_id: String, message_id: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_textless_check_in(conversation_id, message_id)
+    }
+
+    pub fn remove_group(&self, conversation_id: String) {
+        self.inner.lock().unwrap().remove_group(&conversation_id);
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+}
+
+impl Default for GroupInboxBuffer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct OutboxWaitingMember {
+    pub fingerprint: String,
+    pub failed_attempts: u32,
+}
+
+impl From<protocol::OutboxWaitingMember> for OutboxWaitingMember {
+    fn from(w: protocol::OutboxWaitingMember) -> Self {
+        Self {
+            fingerprint: w.fingerprint,
+            failed_attempts: w.failed_attempts,
+        }
+    }
+}
+
+impl From<OutboxWaitingMember> for protocol::OutboxWaitingMember {
+    fn from(w: OutboxWaitingMember) -> Self {
+        Self {
+            fingerprint: w.fingerprint,
+            failed_attempts: w.failed_attempts,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupOutboxEntry {
+    pub conversation_id: String,
+    pub message_id: String,
+    pub epoch: u32,
+    pub payload: Vec<u8>,
+    pub waiting: Vec<OutboxWaitingMember>,
+    pub sent_over_mesh: bool,
+    pub confirmed_by_relay: bool,
+    pub created_at_ms: u64,
+}
+
+impl From<protocol::GroupOutboxEntry> for GroupOutboxEntry {
+    fn from(e: protocol::GroupOutboxEntry) -> Self {
+        Self {
+            conversation_id: e.conversation_id,
+            message_id: e.message_id,
+            epoch: e.epoch,
+            payload: e.payload,
+            waiting: e.waiting.into_iter().map(Into::into).collect(),
+            sent_over_mesh: e.sent_over_mesh,
+            confirmed_by_relay: e.confirmed_by_relay,
+            created_at_ms: e.created_at_ms,
+        }
+    }
+}
+
+impl From<GroupOutboxEntry> for protocol::GroupOutboxEntry {
+    fn from(e: GroupOutboxEntry) -> Self {
+        Self {
+            conversation_id: e.conversation_id,
+            message_id: e.message_id,
+            epoch: e.epoch,
+            payload: e.payload,
+            waiting: e.waiting.into_iter().map(Into::into).collect(),
+            sent_over_mesh: e.sent_over_mesh,
+            confirmed_by_relay: e.confirmed_by_relay,
+            created_at_ms: e.created_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupOutboxPruneSpec {
+    pub conversation_id: String,
+    pub epoch: u32,
+    pub member_fingerprints: Vec<String>,
+}
+
+impl From<GroupOutboxPruneSpec> for protocol::GroupOutboxPruneSpec {
+    fn from(s: GroupOutboxPruneSpec) -> Self {
+        Self {
+            conversation_id: s.conversation_id,
+            epoch: s.epoch,
+            member_fingerprints: s.member_fingerprints,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupOutboxRelayResult {
+    pub updated: GroupOutboxEntry,
+    pub removed_from_queue: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupOutboxMessageKey {
+    pub conversation_id: String,
+    pub message_id: String,
+}
+
+#[derive(uniffi::Object)]
+pub struct GroupOutboxQueue {
+    inner: Mutex<protocol::GroupOutboxQueue>,
+}
+
+#[uniffi::export]
+impl GroupOutboxQueue {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::GroupOutboxQueue::new()),
+        }
+    }
+
+    pub fn prepend_restored(&self, restored: Vec<GroupOutboxEntry>) {
+        self.inner
+            .lock()
+            .unwrap()
+            .prepend_restored(restored.into_iter().map(Into::into).collect());
+    }
+
+    pub fn entries(&self) -> Vec<GroupOutboxEntry> {
+        self.inner
+            .lock()
+            .unwrap()
+            .entries()
+            .iter()
+            .cloned()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn find(&self, conversation_id: String, message_id: String) -> Option<GroupOutboxEntry> {
+        self.inner
+            .lock()
+            .unwrap()
+            .find(&conversation_id, &message_id)
+            .map(Into::into)
+    }
+
+    pub fn add(&self, entry: GroupOutboxEntry) -> Vec<GroupOutboxEntry> {
+        self.inner
+            .lock()
+            .unwrap()
+            .add(entry.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn mark_sent_over_mesh(&self, keys: Vec<GroupOutboxMessageKey>) -> bool {
+        let pairs: Vec<(String, String)> = keys
+            .into_iter()
+            .map(|k| (k.conversation_id, k.message_id))
+            .collect();
+        self.inner.lock().unwrap().mark_sent_over_mesh(&pairs)
+    }
+
+    pub fn record_relay_result(
+        &self,
+        conversation_id: String,
+        message_id: String,
+        fingerprint: String,
+        accepted: bool,
+    ) -> Option<GroupOutboxRelayResult> {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_relay_result(&conversation_id, &message_id, &fingerprint, accepted)
+            .map(|r| GroupOutboxRelayResult {
+                updated: r.updated.into(),
+                removed_from_queue: r.removed_from_queue,
+            })
+    }
+
+    pub fn prune(
+        &self,
+        now_ms: u64,
+        active_groups: Vec<GroupOutboxPruneSpec>,
+    ) -> Vec<GroupOutboxEntry> {
+        let specs: Vec<protocol::GroupOutboxPruneSpec> =
+            active_groups.into_iter().map(Into::into).collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .prune(now_ms, &specs)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn remove_group(&self, conversation_id: String) -> Vec<GroupOutboxEntry> {
+        self.inner
+            .lock()
+            .unwrap()
+            .remove_group(&conversation_id)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+}
+
+impl Default for GroupOutboxQueue {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[uniffi::export]
+pub fn group_key_delivery_retry_delay_ms(failures: u32) -> u64 {
+    protocol::group_key_delivery_retry_delay_ms(failures)
+}
+
+#[derive(uniffi::Object)]
+pub struct GroupKeyDeliveryTracker {
+    inner: Mutex<protocol::GroupKeyDeliveryTracker>,
+}
+
+#[uniffi::export]
+impl GroupKeyDeliveryTracker {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::GroupKeyDeliveryTracker::new()),
+        }
+    }
+
+    pub fn may_answer_key_sync(
+        &self,
+        conversation_id: String,
+        sender_fingerprint: String,
+        request_timestamp_ms: u64,
+        now_ms: u64,
+    ) -> bool {
+        self.inner.lock().unwrap().may_answer_key_sync(
+            conversation_id,
+            sender_fingerprint,
+            request_timestamp_ms,
+            now_ms,
+        )
+    }
+
+    pub fn may_replay_on_reconnect(
+        &self,
+        conversation_id: String,
+        fingerprint: String,
+        now_ms: u64,
+    ) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .may_replay_on_reconnect(conversation_id, fingerprint, now_ms)
+    }
+
+    pub fn remove_group(&self, conversation_id: String) {
+        self.inner.lock().unwrap().remove_group(&conversation_id);
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+}
+
+impl Default for GroupKeyDeliveryTracker {
+    fn default() -> Self {
+        Self::new()
+    }
 }

@@ -9,6 +9,11 @@ use crate::bridge::{
     BridgeOutboundPolicy, CARRIER_MAX_EVENT_AGE_MS, GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS,
 };
 use crate::graph::MeshTopologyGraph;
+use crate::groups_delivery::{
+    group_inbox_retry_delay_ms, group_key_delivery_retry_delay_ms,
+    GROUP_INBOX_FIRST_KEY_RETRY_MS, GROUP_KEY_DELIVERY_FIRST_RETRY_MS,
+    GROUP_KEY_DELIVERY_MAX_RETRY_MS,
+};
 use crate::relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
     is_timestamp_within_standard_skew, FRAGMENT_RELAY_TTL_CAP_DENSE, HIGH_DEGREE_THRESHOLD,
@@ -655,5 +660,25 @@ fn proof_carrier_freshness_and_nip40_expiration_exact() {
     };
     if now_i128 - event_ms > max_past {
         assert!(!actual_gw);
+    }
+}
+
+/// Exhaustive symbolic proof over ALL `u32` attempt/failure counts verifying overflow-free
+/// exponential retry schedules for GroupInbox and GroupKeyDelivery.
+#[kani::proof]
+fn proof_group_delivery_retry_backoff_bounds() {
+    let attempt: u32 = kani::any();
+    let inbox_delay = group_inbox_retry_delay_ms(attempt);
+    assert!(inbox_delay >= GROUP_INBOX_FIRST_KEY_RETRY_MS);
+    if attempt < 20 {
+        assert!(group_inbox_retry_delay_ms(attempt + 1) >= inbox_delay);
+    }
+
+    let failures: u32 = kani::any();
+    let key_delay = group_key_delivery_retry_delay_ms(failures);
+    assert!(key_delay >= GROUP_KEY_DELIVERY_FIRST_RETRY_MS);
+    assert!(key_delay <= GROUP_KEY_DELIVERY_MAX_RETRY_MS);
+    if failures < u32::MAX {
+        assert!(group_key_delivery_retry_delay_ms(failures + 1) >= key_delay);
     }
 }

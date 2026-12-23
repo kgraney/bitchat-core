@@ -1,6 +1,7 @@
 pub mod bridge;
 pub mod error;
 pub mod graph;
+pub mod groups_delivery;
 pub mod relay;
 pub mod router;
 pub mod security;
@@ -28,6 +29,19 @@ pub use graph::{
     GraphEdge, GraphNode, GraphSnapshot, MeshTopologyGraph, PeerIdBytes,
     DEFAULT_MAX_INTERMEDIATE_HOPS, DEFAULT_MAX_TRACKED_NODES, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
     DEFAULT_TOPOLOGY_ENTRY_TTL_MS, MAX_NEIGHBORS_PER_PEER,
+};
+pub use groups_delivery::{
+    group_inbox_retry_delay_ms, group_key_delivery_retry_delay_ms, GroupDueKeyRetries,
+    GroupInboxBuffer, GroupKeyDeliveryTracker, GroupOutboxEntry, GroupOutboxPruneSpec,
+    GroupOutboxQueue, GroupOutboxRelayResult, GroupPendingEpoch, GroupStateAcceptedPlan,
+    OutboxWaitingMember, GROUP_INBOX_FIRST_KEY_RETRY_MS, GROUP_INBOX_KEY_SYNC_COOLDOWN_MS,
+    GROUP_INBOX_MAX_SEEN_TEXTLESS_CHECK_INS, GROUP_INBOX_MAX_TOTAL_WAITING_BYTES,
+    GROUP_INBOX_MAX_WAITING, GROUP_INBOX_MAX_WAITING_BYTES, GROUP_INBOX_WAIT_MS,
+    GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS, GROUP_KEY_DELIVERY_FIRST_RETRY_MS,
+    GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW, GROUP_KEY_DELIVERY_MAX_ATTEMPTS,
+    GROUP_KEY_DELIVERY_MAX_RETRY_MS, GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS,
+    GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS, GROUP_OUTBOX_MAX_PER_GROUP,
+    GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
 };
 pub use relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,

@@ -27,6 +27,7 @@ This document specifies the binary wire format and codecs in [`crates/bitchat-wi
   - [7. Internet Bridge & Gateway (`bridge.rs`)](#7-internet-bridge--gateway-bridgers)
   - [8. Groups & Crews Delivery & Crew Radar (`groups_delivery.rs`)](#8-groups--crews-delivery--crew-radar-groups_deliveryrs)
   - [9. IRC Slash Commands & Mention Autocomplete (`commands.rs`)](#9-irc-slash-commands--mention-autocomplete-commandsrs)
+  - [10. Geohash Location Privacy & `PrivacyMode` (`privacy.rs`)](#10-geohash-location-privacy--privacymode-privacyrs)
 
 ---
 
@@ -303,3 +304,18 @@ Sans-I/O coordination for relaying public mesh messages and Place Feed events be
 - **`parse_slash_command`:** Parses `/j`/`/join`, `/m`/`/msg` (preserving internal whitespace in the body), `/pay` (with trailing `public` confirmation), `/w`/`/who`, `/clear`, `/pass`, `/block`/`/ban`, `/unblock`, `/hug`, `/slap`, `/channels`, `/group`, and `Unknown`. Block, unblock, hug and slap take the rest of the line as the nickname, so names may contain spaces.
 - **`command_suggestions`:** Context-aware, alias-matching, alphabetically sorted command catalog that adds `/pass` in named channels, hides `/pay` in public geohash channels, and hides `/group` in geohash/Nostr contexts (`is_geohash_command_context`).
 - **Mention Autocomplete:** `split_nickname_suffix`, `is_unannounced_nickname` (filters bare `anon` / `anon#xxxx` while keeping announced names like `anon1234`), `extract_mention_query`, `apply_mention_suggestion`, and case-insensitive prefix-filtered, deduplicated, sorted `filter_mention_candidates`.
+
+### 10. Geohash Location Privacy & `PrivacyMode` (`privacy.rs`)
+
+Pure policy functions and stateful consent-epoch enforcement for geohash relay exposure and Stealth Mode ([`crates/bitchat-protocol/src/privacy.rs`](../crates/bitchat-protocol/src/privacy.rs)):
+
+- **Geohash Channel Precision Ceilings:**
+  - `PASSIVE_SAMPLING_MAX_PRECISION = 5` (`City`): Passive background relay sampling (`filter_passive_sampling_targets`) caps live location cells at `{Region (2), Province (4), City (5)}` so fine-grained cells (`Neighborhood (6)`, `Block (7)`, `Building (8)`) are never passively leaked to Nostr relays; explicit user-bookmarked channels remain eligible at any valid base32 precision (`1..=12`), and the currently active channel is excluded to avoid duplicate subscriptions.
+  - `PRESENCE_ALLOWED_PRECISIONS = [2, 4, 5]`: `kind 20001` presence heartbeats (`filter_presence_targets`) are restricted to foreground-only emission at `{Region, Province, City}` with randomized loop intervals (`40–80 s`) and per-channel decorrelation delays (`2–5 s`), and `should_warn_share_precision` flags sharing any cell of precision `>= 6`.
+  - **Opaque Subscription IDs:** `generate_opaque_subscription_id` produces non-identifying random hex IDs (`<prefix>-<16hex>`) instead of embedding geohash strings in NIP-01 `REQ`/`CLOSE` subscription identifiers.
+- **`LiveLocationAccessPolicy` & Subscription Revocation:**
+  - Monotonic consent-epoch state machine (`capture_token` / `accepts_token` / `set_enabled` / `invalidate`): disabling live location immediately increments the generation epoch so in-flight async callbacks carrying an earlier token fail closed—and re-enabling live location later **never** revives a previously revoked token (proven in Kani).
+  - `plan_live_subscription_revocation` separates live-derived relay subscriptions from explicitly bookmarked ones when live location is revoked so only live-derived subscriptions are closed.
+- **PRV-1 `PrivacyMode` Policy Matrix (`Everyday` vs. `Stealth`):**
+  - `effective_privacy_policy(mode, prefs)` computes the authoritative 18-flag policy bundle (`EffectivePrivacyPolicy`): `Stealth` unconditionally forces Tor (`force_tor = true`), disables persisted private history, read receipts, kind-10050 DM relay publication, `NOSTR_ROUTE_EXCHANGE`, Internet Bridge, clearnet geocoding, Crew location sharing, Wi-Fi bulk/tri-band transfers, nearby notifications, live voice auto-play, and remote media auto-fetch, while hiding notification previews/app-switcher screenshots, disabling keyboard learning, and arming triple-tap panic wipe (`panic_wipe_next_mode` preserves `Stealth`).
+  - `should_wipe_persisted_state_on_transition` requires wiping persisted conversation history on `Everyday -> Stealth` transitions (proven across all $`2^9`$ mode/preference combinations in Kani).

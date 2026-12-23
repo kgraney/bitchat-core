@@ -23,7 +23,8 @@ All secret key material is zeroized on `Drop` and after intermediate key derivat
   - [NIP-44 v2 Authenticated Encryption](#nip-44-v2-authenticated-encryption)
   - [Legacy BitChat `v2:` Envelope Compatibility](#legacy-bitchat-v2-envelope-compatibility)
   - [NIP-17 / NIP-59 Gift-Wrapping & `bitchat1:` Embedded Packets](#nip-17--nip-59-gift-wrapping--bitchat1-embedded-packets)
-  - [Place Feed, Blossom Auth, Friend Invites & Kind-10050 Interop](#place-feed-blossom-auth-friend-invites--kind-10050-interop)
+  - [NIP-01 Relay Admission, Quarantine & Anti-Eclipse Geo-Relay Directory](#nip-01-relay-admission-quarantine--anti-eclipse-geo-relay-directory)
+  - [Favorites, Friend Invites, Place Feed, Blossom Auth & Kind-10050 Interop](#favorites-friend-invites-place-feed-blossom-auth--kind-10050-interop)
 - [7. Memory Zeroization Summary](#7-memory-zeroization-summary)
 
 ---
@@ -227,22 +228,32 @@ k = \text{HKDF-SHA256}\!\left(\text{salt} = \varepsilon,\; \text{ikm} = P_{\text
 \text{output} = \texttt{"v2:"} \parallel \text{Base64URL}_{\text{nopad}}\!\left(\text{nonce}_{24} \parallel \text{XChaCha20-Poly1305}_k(\text{nonce}_{24}, \text{pt})\right)
 ```
 
-Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y (`0x02`) and odd-Y (`0x03`) SEC1 point lifts when deriving the shared point. Encryption fails if the envelope would exceed the 87,472-byte limit that decryption enforces.
+Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y (`0x02`) and odd-Y (`0x03`) SEC1 point lifts when deriving the shared point. The standard envelope ceiling is `87,472` bytes (`MAX_PRIVATE_ENVELOPE_CIPHERTEXT_BYTES`), while `encrypt_legacy_v2_with_limit` / `decrypt_legacy_v2_with_limit` support up to `MAX_LEGACY_V2_CIPHERTEXT_BYTES` (`640 KiB`) for large group messages that exceed NIP-44 v2's 65,535-byte plaintext limit.
 
 ### NIP-17 / NIP-59 Gift-Wrapping & `bitchat1:` Embedded Packets
 
 - **3-Layer Privacy Envelope (`protocol.rs`):** `Rumor (unsigned kind 14)` → `Seal (kind 13, signed by real sender, empty tags)` → `Gift Wrap (kind 1059, signed by ephemeral keypair)`.
-- **Timestamp Obfuscation:** NIP-17 / NIP-44 v2 gift-wraps randomize `created_at` backward by up to `NIP17_DEFAULT_MAX_PAST_SECONDS = 172_800` (48 h); legacy `v2:` envelopes apply `±900 s`.
-- **Linked-Device Sync:** `create_nip17_self_copy` wraps a copy addressed to the sender's own pubkey carrying a `bitchat-mid` tag.
-- **Strict 5-Step Decryption (`decrypt_private_message`):** Verifies outer size/kind/recipient `p`-tag/Schnorr signature, inner seal kind/empty-tags/Schnorr signature, **anti-downgrade** `inner_format == outer_format`, unsigned kind-14 rumor, and **anti-forgery** `seal.pubkey == rumor.pubkey`.
-- **Unlinkable Geohash DMs (`embedded.rs`):** `bitchat1:` base64url embedded packets generate fresh random 8-byte `sender_id`s for recipient-less geohash DMs/acks.
+- **Configurable Timestamp Obfuscation (`TimestampRandomization`):** Supports `Backdate { max_past_secs }` (`[now - max_past_secs, now]`, defaulting to `NIP17_DEFAULT_MAX_PAST_SECONDS = 172_800` (48 h), with `ANDROID_NIP17_MAX_PAST_SECONDS = 79_200` (22 h) available for 24 h lookback windows) and `SymmetricJitter { max_jitter_secs }` (`LEGACY_V2_JITTER_SECONDS = ±900 s`).
+- **Single-Rumor Linked-Device Sync:** `create_nip17_private_message_with_self_copy` constructs **one** canonical unsigned kind-14 rumor (carrying recipient `p` tag and optional `bitchat-mid` / `bitchat-wire` tags) and wraps the identical `rumor_id` into both `to_recipient` and `self_copy` gift-wraps; `create_bitchat_private_message` automatically selects NIP-44 v2 when within size limits and falls back to `640 KiB` legacy `v2:` for oversized BitChat group payloads.
+- **Strict 5-Step Decryption (`decrypt_private_message` / `decrypt_private_message_with_options`):** Verifies outer size/kind/recipient `p`-tag/Schnorr signature, inner seal kind/empty-tags/Schnorr signature, **anti-downgrade** `inner_format == outer_format`, unsigned kind-14 rumor, and **anti-forgery** `seal.pubkey == rumor.pubkey`. Also provides `geodm_conversation_key` and deterministic `nip17_fallback_message_id` derivation when `bitchat-mid` is absent.
+- **Unlinkable Geohash DMs & Group Embeds (`embedded.rs`):** `bitchat1:` base64url embedded packets generate fresh random 8-byte `sender_id`s for recipient-less geohash DMs/acks, enforce a pre-decode base64 ceiling, and support `encode_group_payload_for_nostr` for relay-routed group envelopes.
 
-### Place Feed, Blossom Auth, Friend Invites & Kind-10050 Interop
+### NIP-01 Relay Admission, Quarantine & Anti-Eclipse Geo-Relay Directory
 
-- **SSRF-Hardened URLs (`relays.rs`):** Validates public `wss://` (and valid v3 `.onion` `ws://`) relay URLs and public `https://` remote URLs, blocking loopback, RFC 1918, CGNAT, link-local, documentation/multicast/reserved IPv4/IPv6 ranges, trailing-dot DNS bypasses, percent-encoded hosts, and credentials (proven in Kani & Proptest).
+- **NIP-01 Wire & Filter Codec (`relay_admission.rs`):** Deterministic sorted-key `NostrFilter` JSON serialization and client-side matching (case-insensitive `#g`/`#G` geohash matching; case-sensitive `#p`/`#e`/`#d`/`#r`/`#x`), `encode_client_event` / `encode_client_req` / `encode_client_close`, inbound relay frame parsing (`EVENT`, `EOSE`, `OK`, `NOTICE`, `CLOSED`, `AUTH`, `COUNT`) capped at `256 KiB`, and `closed_should_keep_subscription` reconnect classification.
+- **Verify-Before-Dedup `RelayInboundAdmissionGate`:** Prevents malicious relays from poisoning the event deduplicator with forged signatures sharing a legitimate `event.id`—signature verification runs **before** deduplication insertion, and only verified events enter the LRU cache (supporting `observe_only` mode and subscription filter/scope matching).
+- **Forged-Signature Relay Quarantine:** Tracks invalid-signature strikes per relay (`8` strikes within a `60 s` rolling window), quarantining offending relays along an escalating cooldown ladder (`60 s → 120 s → 300 s` cap) and resetting escalation after `5 min` of healthy connected uptime with zero strikes.
+- **SSRF-Hardened URLs (`relays.rs`):** Validates public `wss://` (and valid v3 `.onion` `ws://`) relay URLs and public `https://` remote URLs, blocking loopback, RFC 1918, CGNAT, link-local, documentation/multicast/reserved IPv4/IPv6 ranges, trailing-dot DNS bypasses, percent-encoded hosts, credentials, and legacy non-canonical IPv4 notations (octal `0177.0.0.1`, hex `0x7f000001`, shorthand `127.1`, and decimal integer `2130706433`).
+- **Strict Anti-Eclipse Geo-Relay Directory CSV Validation (`relay_directory.rs`):** All-or-nothing parser enforcing `<= 512 KiB`, `<= 5,000` rows/entries, UTF-8 with no BOM, strict header, printable-ASCII RFC 1123 DNS hostnames (`>= 2` labels, no raw/legacy IPv4 or homoglyphs), finite coordinates with conflicting-coordinate rejection for duplicate hosts, `>= 50` entries on live remote refreshes, and **`>= 50%` exact `(url, lat, lon)` retention** against the trusted baseline directory.
+
+### Favorites, Friend Invites, Place Feed, Blossom Auth & Kind-10050 Interop
+
+- **Favorites & Anti-Hijacking (`favorites.rs`, `friend_invite.rs`):**
+  - Signed `bitchat://invite?...` and `https://bitchat.free/invite#...` friend-invite links binding Noise static, Ed25519 signing, and Nostr pubkeys.
+  - Signed 250-byte BLE `[FAVORITED]` / `[UNFAVORITED]` control encoding with Ed25519 binding verification, `NOSTR_ROUTE_EXCHANGE (0x22)` evaluation, and fail-closed `evaluate_inbound_favorite_control` anti-hijacking admission (preventing an attacker from overwriting an established favorite's Nostr pubkey).
+  - Stateful `FavoritesStore` (JSON persistence, dual-key lookup by Noise key / fingerprint / peer ID / Nostr pubkey), `NostrPeerRouteStore` (bounded LRU route cache), and `FavoriteNotificationQueue` (retry queue for offline or pre-identity favorite notifications).
 - **Place Feed (`place_feed.rs`):** NIP-10 thread parsing, NIP-13 PoW validation, NIP-25 single-emoji reaction normalization & target extraction, NIP-40 expiration parsing & `created_at` skew clamping (proven in Kani), NIP-92 `imeta` encoding & fail-closed parsing, post organizer/scoring, and bounded author-scoped NIP-09 `PlaceFeedDeletionTracker`.
 - **Blossom Media (`blossom.rs`):** BUD-01/02/11 upload/delete authorization event builders (`kind 24242`), HTTP `Authorization: Nostr ...` header encoding, and MIME/size/URL validation.
-- **Friend Invites (`friend_invite.rs`):** Signed `bitchat://invite?...` and `https://bitchat.free/invite#...` links and builder/verifier binding Noise static, Ed25519 signing, and Nostr pubkeys.
 - **Event Filtering & Interop (`policy.rs`, `interop.rs`):** `VerifiedEventFilter`, DM timestamp clamping & reconnect backoff schedules (proven in Kani), O(1) LRU `NostrEventDeduplicator`, bounded v1-JSON `NostrPeerInteropState` (modes, DM relays, `nostr_<16hex>` aliases, 72 h own-outgoing rumors), `DmRelayListRetrySchedule` (proven in Kani), and `DmRelayListResolverState` (concurrency/pending caps, cooldowns, kind-10050 Schnorr verification, and strict version monotonicity).
 
 ---

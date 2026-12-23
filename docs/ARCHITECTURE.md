@@ -34,7 +34,7 @@
    - Every decoder enforces bounded allocations, per-type payload/frame caps, DEFLATE expansion limits, bounded CBOR nesting depth (Cashu), and bounded stream/dedup/LRU caches.
 
 5. **Thin Vendored FFI Boundary**
-   - `bitchat-ffi` exposes immutable value types (`Sendable` in Swift 6, `data class` in Kotlin) and 38 `Mutex`-guarded stateful objects via **UniFFI 0.29**.
+   - `bitchat-ffi` exposes immutable value types (`Sendable` in Swift 6, `data class` in Kotlin) and 40 `Mutex`-guarded stateful objects via **UniFFI 0.29**.
    - Prebuilt binaries are generated reproducibly with pinned toolchains, golden-snapshot-verified bindings, `PROVENANCE.json`, and `SHA256SUMS` (see [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md)).
 
 ---
@@ -49,10 +49,10 @@ flowchart TD
     end
 
     subgraph Core["bitchat-core (Pure Rust, Sans-I/O)"]
-        FFI["crates/bitchat-ffi (cdylib / staticlib — 7 FFI modules, 38 stateful objects)"]
-        Proto["bitchat-protocol (Routing, Relay, Gossip, Router, Spam, Security/0x21, Bridge, Groups/Crew, Commands)"]
+        FFI["crates/bitchat-ffi (cdylib / staticlib — 9 FFI modules, 40 stateful objects)"]
+        Proto["bitchat-protocol (Routing, Relay, Gossip, Router, Spam, Security/0x21, Privacy, Bridge, Groups/Crew, Commands)"]
         Crypto["bitchat-crypto (Noise XX/IK/NK/X, Ed25519, Groups, Remote Media, Rotation, Verification, Channel Enc)"]
-        Nostr["bitchat-nostr (k256 Schnorr, NIP-44/17/59, Legacy v2:, Place Feed, Blossom, Invites, Interop/10050)"]
+        Nostr["bitchat-nostr (k256 Schnorr, NIP-01/44/17/59, Relay Admission, Geo-Relay CSV, Favorites, Place Feed, Blossom, Interop)"]
         Wire["bitchat-wire (BinaryProtocol, TLV/Group/Voice/Courier/Cashu Codecs, GCS, Fragments)"]
 
         FFI --> Proto
@@ -71,8 +71,8 @@ flowchart TD
 - Outer v1/v2 binary packet framing, compression, PKCS#7 padding, signing preimages, and sync packet IDs.
 - All inner TLV, binary, and structured codecs (`Announcement`, `AuthenticatedPeerState`, `NoisePayload`, `PrivateMessage`, `ChatMessage`, `FilePacket`, `Fragment`, `RequestSync`, Groups & Crews envelopes/telemetry, `MeshPing`, `VoiceBurst`, `CourierEnvelope`, `PrekeyBundle`, `AnnounceV2`, `NostrCarrier`, reactions/stable IDs/remote media descriptors, Cashu V3/V4 CBOR tokens), Golomb-Coded Set (GCS) filters, and stateful fragment/voice reassembly.
 - Noise Protocol (`XX`, `IK`, `NK`, `X`) handshakes, transport AEAD, RFC 6479 sliding-window replay protection, Ed25519 signing/verification, peer-ID binding, verification QR/challenge-response, Groups & Crews cryptography & epoch transitions, Blossom AES-256-GCM remote media sealing, courier tags & rotating peer IDs, and legacy PBKDF2-HMAC-SHA256 + AES-256-GCM password-protected channel encryption.
-- Nostr cryptography and protocol engines (BIP-340 Schnorr, NIP-44 v2, legacy `v2:`, NIP-17/59 gift-wrapping, NIP-13 PoW, Bech32, `bitchat1:` embedded packets, geohash math, SSRF-hardened relay/HTTPS URL normalization, Place Feed NIP-10/13/25/40/92 parsing/ranking & NIP-09 deletion tracking, Blossom BUD-01/02/11 auth, Friend Invites, `VerifiedEventFilter`, event LRU deduplication, peer interop state, and kind-10050 DM relay resolution & retry).
-- Mesh topology graph, source-route planning, relay deduplication/forwarding/throttling, gossip sync & RSR validation, multi-transport message routing, multi-layer anti-spam filtering, direct-link Noise auth & rate limiting, peer-state `0x21` generation coordination, HSTS private-media send/transfer planning, Internet Bridge & Gateway state machines, Groups & Crews inbox/outbox/key-delivery/radar/resend state machines, and IRC slash-command parsing & autocomplete.
+- Nostr cryptography and protocol engines (BIP-340 Schnorr, NIP-01 wire/filter codecs, verify-before-dedup `RelayInboundAdmissionGate` with forged-signature quarantine, NIP-44 v2, legacy `v2:`, NIP-17/59 gift-wrapping & single-rumor self-copies, NIP-13 PoW, Bech32, `bitchat1:` embedded packets & group embeds, geohash math, SSRF-hardened relay/HTTPS URL normalization including legacy IPv4 forms, strict anti-eclipse geo-relay directory CSV validation, Place Feed NIP-10/13/25/40/92 parsing/ranking & NIP-09 deletion tracking, Blossom BUD-01/02/11 auth, Favorites & Friend Invites with anti-hijacking admission, `VerifiedEventFilter`, event LRU deduplication, peer interop state, and kind-10050 DM relay resolution & retry).
+- Mesh topology graph, source-route planning, relay deduplication/forwarding/throttling, gossip sync & RSR validation, multi-transport message routing, multi-layer anti-spam filtering, direct-link Noise auth & rate limiting, peer-state `0x21` generation coordination, HSTS private-media send/transfer planning, geohash/live-location privacy & PRV-1 `PrivacyMode` policy enforcement, Internet Bridge & Gateway state machines, Groups & Crews inbox/outbox/key-delivery/radar/resend state machines, and IRC slash-command parsing & autocomplete.
 
 ### Owned by `bitchat-ios` and `bitchat-android`
 - Hardware & OS transports: CoreBluetooth / Android BLE GATT, Wi-Fi Aware, Nostr WebSocket pools, Arti Tor embedding, HTTP upload/download to Blossom servers.
@@ -98,10 +98,10 @@ flowchart TD
 | Crate | Purpose | Key External Dependencies |
 |---|---|---|
 | [`crates/bitchat-wire`](../crates/bitchat-wire) | Outer v1/v2 framing, padding, DEFLATE, admission limits, inner TLV/group/voice/courier/prekey/carrier/interaction/Cashu codecs, fragmentation, GCS filters | `flate2` (`rust_backend`), `sha2`, `hex`, `base64`, `serde`, `serde_json`, `unicode-segmentation`, `thiserror` |
-| [`crates/bitchat-nostr`](../crates/bitchat-nostr) | Nostr keys, BIP-340 Schnorr, Bech32, NIP-01/09/10/13/17/25/40/44/59/92, legacy `v2:`, `bitchat1:`, geohash, relay/HTTPS SSRF hardening, Place Feed, Blossom, Friend Invites, event dedup, peer interop, kind-10050 resolver | `k256`, `ed25519-dalek`, `chacha20`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `base64`, `hex`, `serde`, `serde_json`, `url`, `zeroize`, `subtle`, `getrandom`, `bitchat-wire` |
+| [`crates/bitchat-nostr`](../crates/bitchat-nostr) | Nostr keys, BIP-340 Schnorr, Bech32, NIP-01/09/10/13/17/25/40/44/59/92, verify-before-dedup relay admission & quarantine, legacy `v2:`, `bitchat1:`, geohash, relay/HTTPS SSRF hardening, strict anti-eclipse geo-relay CSV validation, Place Feed, Blossom, Favorites & Friend Invites, event dedup, peer interop, kind-10050 resolver | `k256`, `ed25519-dalek`, `chacha20`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `base64`, `hex`, `serde`, `serde_json`, `url`, `zeroize`, `subtle`, `getrandom`, `bitchat-wire` |
 | [`crates/bitchat-crypto`](../crates/bitchat-crypto) | Noise Protocol (`25519_ChaChaPoly_SHA256`), replay window, `NoiseSession`, Ed25519, peer-ID binding, verification QR/challenge-response, Groups & Crews AEAD/epoch state, Blossom AES-256-GCM remote media, peer ID rotation & courier tags, PBKDF2-HMAC-SHA256 + AES-256-GCM channel encryption | `x25519-dalek`, `ed25519-dalek`, `chacha20poly1305`, `aes-gcm`, `k256`, `hkdf`, `hmac`, `sha2`, `base64`, `hex`, `serde`, `serde_json`, `subtle`, `zeroize`, `getrandom`, `bitchat-wire` |
-| [`crates/bitchat-protocol`](../crates/bitchat-protocol) | `MeshTopologyGraph`, `RelayEngine`, `PacketDeduplicator`, `GossipSyncEngine`, `RequestSyncTracker`, `MessageRouter`, `SpamFilter`, security/link-auth/rate-limiter/peer-state `0x21`/private-media framing, Bridge & Gateway (`CarrierRelayState`, `BridgeTimelineTracker`), Groups & Crews (`GroupInboxBuffer`, `GroupOutboxQueue`, `GroupKeyDeliveryTracker`, `CrewRadarState`, `GroupMeshResendTracker`), IRC slash commands & mention autocomplete | `bitchat-wire`, `icu_normalizer`, `icu_properties`, `thiserror` |
-| [`crates/bitchat-ffi`](../crates/bitchat-ffi) | UniFFI 0.29 proc-macro bindings (`cdylib` + `staticlib`) exported across 7 modules to Swift, Kotlin, and Python | `uniffi`, `hex`, `thiserror`, `zeroize`, all four core crates |
+| [`crates/bitchat-protocol`](../crates/bitchat-protocol) | `MeshTopologyGraph`, `RelayEngine`, `PacketDeduplicator`, `GossipSyncEngine`, `RequestSyncTracker`, `MessageRouter`, `SpamFilter`, security/link-auth/rate-limiter/peer-state `0x21`/private-media framing, geohash privacy & `LiveLocationAccessPolicy` / `PrivacyMode`, Bridge & Gateway (`CarrierRelayState`, `BridgeTimelineTracker`, `GatewaySession`, `BridgeSession`), Groups & Crews (`GroupInboxBuffer`, `GroupOutboxQueue`, `GroupKeyDeliveryTracker`, `CrewRadarState`, `GroupMeshResendTracker`), IRC slash commands & mention autocomplete | `bitchat-wire`, `icu_normalizer`, `icu_properties`, `thiserror` |
+| [`crates/bitchat-ffi`](../crates/bitchat-ffi) | UniFFI 0.29 proc-macro bindings (`cdylib` + `staticlib`) exported across 9 modules to Swift, Kotlin, and Python | `uniffi`, `hex`, `thiserror`, `zeroize`, all four core crates |
 | [`tools/uniffi-bindgen`](../tools/uniffi-bindgen) | Workspace CLI wrapping `uniffi::uniffi_bindgen_main()` for deterministic binding generation | `uniffi` (`cli`) |
 
 ---
@@ -138,16 +138,16 @@ Outbound messages follow the inverse path: `MessageRouter` selects a transport (
 ## Thread Safety & Concurrency Model
 
 - **Stateless Functions:** All encoding, decoding, hashing, signing, URL/SSRF validation, Cashu parsing, command parsing, and single-shot encryption functions are pure, re-entrant, and free of global mutable state.
-- **Stateful UniFFI Objects (38 Handles):** Every stateful engine exported from `bitchat-ffi` wraps its inner Rust struct in `std::sync::Mutex` (see the full catalog in [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md)), making every handle safe to share across Swift 6 actors (`-strict-concurrency=complete`) and Kotlin coroutine dispatchers without data races.
+- **Stateful UniFFI Objects (40 Handles):** Every stateful engine exported from `bitchat-ffi` wraps its inner Rust struct in `std::sync::Mutex` (see the full catalog in [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md)), making every handle safe to share across Swift 6 actors (`-strict-concurrency=complete`) and Kotlin coroutine dispatchers without data races.
 - **Zero Background Threads:** Because `bitchat-core` spawns no threads or executors, platform hosts retain complete control over battery usage, wake locks, and iOS background task budgets.
 
 ---
 
 ## Further Reading
 
-- [WIRE_AND_PROTOCOL.md](WIRE_AND_PROTOCOL.md) — Binary wire format, TLV/group/voice/Cashu codecs, GCS sync, routing, relay, spam, security/peer-state `0x21`, bridge/gateway, group delivery/radar, and IRC command internals.
-- [CRYPTOGRAPHY.md](CRYPTOGRAPHY.md) — Noise Protocol, replay protection, Ed25519 & verification QR, Groups & Crews crypto, Blossom remote media, peer rotation, PBKDF2 channel encryption, NIP-44 v2, legacy `v2:`, NIP-17/59, and zeroization.
-- [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) — UniFFI architecture across all 7 modules and 38 stateful objects, Android Gradle/JNA integration (including 16 KiB alignment), and iOS/macOS SwiftPM XCFramework integration.
-- [FORMAL_VERIFICATION.md](FORMAL_VERIFICATION.md) — 3-layer formal verification (60 Kani CBMC proofs, 6 TLA+/TLC specs with 32 invariants, 23 `proptest` refinement & oracle suites) and CI quality gates.
+- [WIRE_AND_PROTOCOL.md](WIRE_AND_PROTOCOL.md) — Binary wire format, TLV/group/voice/Cashu codecs, GCS sync, routing, relay, spam, security/peer-state `0x21`, geohash/live-location privacy & `PrivacyMode`, bridge/gateway, group delivery/radar, and IRC command internals.
+- [CRYPTOGRAPHY.md](CRYPTOGRAPHY.md) — Noise Protocol, replay protection, Ed25519 & verification QR, Groups & Crews crypto, Blossom remote media, peer rotation, PBKDF2 channel encryption, NIP-01/44/17/59, legacy `v2:`, relay admission & anti-eclipse CSV validation, favorites anti-hijacking, and zeroization.
+- [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) — UniFFI architecture across all 9 modules and 40 stateful objects, Android Gradle/JNA integration (including 16 KiB alignment), and iOS/macOS SwiftPM XCFramework integration.
+- [FORMAL_VERIFICATION.md](FORMAL_VERIFICATION.md) — 3-layer formal verification (61 Kani CBMC proofs, 6 TLA+/TLC specs with 32 invariants, 23 `proptest` refinement & oracle suites) and CI quality gates.
 - [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md) — Reproducible native artifact builds, pinned toolchains, and SHA-256 verification.
 - [MOTIVATION.md](MOTIVATION.md) — Project background, design tradeoffs, and historical iOS/Android reconciliation.

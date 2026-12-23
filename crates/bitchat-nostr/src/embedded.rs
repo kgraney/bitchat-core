@@ -9,6 +9,9 @@ use crate::legacy_v2::{decode_base64url_lenient, encode_base64url};
 
 pub const BITCHAT_EMBEDDED_PREFIX: &str = "bitchat1:";
 pub const EMBEDDED_DEFAULT_TTL: u8 = 7;
+/// Maximum decoded wire frame size permitted inside a `bitchat1:` envelope before allocating
+/// (matches Android `BinaryProtocol.MAX_WIRE_FRAME_LENGTH`).
+pub const MAX_EMBEDDED_BITCHAT_DECODED_BYTES: usize = 1_182_156;
 
 /// Encode a directed private message as a `bitchat1:<base64url>` BitChat packet for Nostr DMs.
 ///
@@ -177,14 +180,65 @@ pub fn encode_ack_for_nostr_no_recipient(
     })
 }
 
-/// Decode a `bitchat1:<base64url>` string back into a `BitchatPacket`.
+/// Encode a group state/message/key-sync packet (`GROUP_STATE`, `GROUP_MESSAGE`, etc.)
+/// as `bitchat1:<base64url>`, automatically selecting packet `version = 2` when `payload.len() > 0xFFFF`.
+pub fn encode_group_payload_for_nostr(
+    packet_type: u8,
+    payload: &[u8],
+    sender_peer_id_hex: &str,
+    recipient_pubkey_or_peer_id_hex: Option<&str>,
+    timestamp_millis: u64,
+) -> Result<String, NostrError> {
+    if payload.len() > MAX_EMBEDDED_BITCHAT_DECODED_BYTES {
+        return Err(NostrError::InvalidEmbeddedPayload(
+            "group payload exceeds embedded wire frame ceiling",
+        ));
+    }
+    let sender_id = normalize_peer_id_bytes(sender_peer_id_hex)?;
+    let recipient_id = match recipient_pubkey_or_peer_id_hex {
+        Some(raw) => Some(normalize_peer_id_bytes(raw)?),
+        None => None,
+    };
+    let version = if payload.len() > u16::MAX as usize {
+        2
+    } else {
+        1
+    };
+    encode_embedded_packet(BitchatPacket {
+        version,
+        packet_type,
+        sender_id,
+        recipient_id,
+        timestamp: timestamp_millis,
+        payload: payload.to_vec(),
+        signature: None,
+        ttl: EMBEDDED_DEFAULT_TTL,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    })
+}
+
+/// Decode a `bitchat1:<base64url>` string back into a `BitchatPacket`, rejecting oversized
+/// base64 strings before allocating.
 pub fn decode_embedded_bitchat(embedded: &str) -> Result<BitchatPacket, NostrError> {
     let Some(b64) = embedded.strip_prefix(BITCHAT_EMBEDDED_PREFIX) else {
         return Err(NostrError::InvalidEmbeddedPayload(
             "missing bitchat1: prefix",
         ));
     };
+    let max_b64_len = MAX_EMBEDDED_BITCHAT_DECODED_BYTES.div_ceil(3) * 4 + 4;
+    if b64.len() > max_b64_len {
+        return Err(NostrError::InvalidEmbeddedPayload(
+            "embedded bitchat1 payload exceeds maximum frame length",
+        ));
+    }
     let bytes = decode_base64url_lenient(b64)?;
+    if bytes.len() > MAX_EMBEDDED_BITCHAT_DECODED_BYTES {
+        return Err(NostrError::InvalidEmbeddedPayload(
+            "embedded bitchat1 decoded bytes exceed maximum frame length",
+        ));
+    }
     decode_wire_packet(&bytes)
         .map_err(|_| NostrError::InvalidEmbeddedPayload("invalid embedded BitchatPacket"))
 }

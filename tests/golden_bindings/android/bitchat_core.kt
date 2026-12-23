@@ -2472,6 +2472,24 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2857,15 +2875,21 @@ fun uniffi_bitchat_core_checksum_func_nostr_closed_should_keep_subscription(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_compute_event_id(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_create_bitchat_private_message(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_create_dm_relay_list_event(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_create_ephemeral_geohash_event(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_create_geohash_presence_event(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_create_nip17_private_message_with_self_copy(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_create_nip17_self_copy(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_create_private_message(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_create_private_message_configured(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_decode_embedded_bitchat(
 ): Short
@@ -2875,7 +2899,11 @@ fun uniffi_bitchat_core_checksum_func_nostr_decode_nsec(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2_with_limit(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message_with_options(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_default_dm_relays(
 ): Short
@@ -2901,6 +2929,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_encode_client_req(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_encode_favorite_control(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_encode_group_payload_embedded(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_encode_npub(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_encode_nsec(
@@ -2912,6 +2942,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded_no_recipient(
 fun uniffi_bitchat_core_checksum_func_nostr_encode_signed_favorite_control(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2_with_limit(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_evaluate_inbound_favorite_control(
 ): Short
@@ -2949,6 +2981,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_friend_invite_verify_ed25519_binding
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_generate_keypair(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_geodm_conversation_key(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_is_favorite_control_content(
@@ -2960,6 +2994,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_is_plausible_rumor_timestamp(
 fun uniffi_bitchat_core_checksum_func_nostr_is_valid_private_key_hex(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_missed_inbox_relays(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_nip17_fallback_message_id(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_nip44_conversation_key(
 ): Short
@@ -5698,15 +5734,21 @@ fun uniffi_bitchat_core_fn_func_nostr_closed_should_keep_subscription(`message`:
 ): Byte
 fun uniffi_bitchat_core_fn_func_nostr_compute_event_id(`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_create_bitchat_private_message(`content`: RustBuffer.ByValue,`recipientPubkeyHex`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`preferredFormat`: RustBuffer.ByValue,`rumorCreatedAt`: Long,`nowUnixSecs`: Long,`maxPastSecs`: Long,`maxLegacyCiphertextBytes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_create_dm_relay_list_event(`relayUrls`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`nowUnixSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_create_ephemeral_geohash_event(`content`: RustBuffer.ByValue,`geohash`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`nickname`: RustBuffer.ByValue,`teleported`: Byte,`nowUnixSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_create_geohash_presence_event(`geohash`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`nowUnixSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_create_nip17_private_message_with_self_copy(`content`: RustBuffer.ByValue,`recipientPubkeyHex`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`extraRumorTags`: RustBuffer.ByValue,`rumorCreatedAt`: Long,`nowUnixSecs`: Long,`maxPastSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_create_nip17_self_copy(`content`: RustBuffer.ByValue,`peerRecipientPubkeyHex`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`originalMessageId`: RustBuffer.ByValue,`nowUnixSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_create_private_message(`content`: RustBuffer.ByValue,`recipientPubkeyHex`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`format`: RustBuffer.ByValue,`nowUnixSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_create_private_message_configured(`content`: RustBuffer.ByValue,`recipientPubkeyHex`: RustBuffer.ByValue,`senderPrivateKeyHex`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_decode_embedded_bitchat(`embedded`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -5716,7 +5758,11 @@ fun uniffi_bitchat_core_fn_func_nostr_decode_nsec(`nsec`: RustBuffer.ByValue,uni
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2(`ciphertext`: RustBuffer.ByValue,`recipientPrivateKey`: RustBuffer.ByValue,`senderXonlyPubkey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2_with_limit(`ciphertext`: RustBuffer.ByValue,`recipientPrivateKey`: RustBuffer.ByValue,`senderXonlyPubkey`: RustBuffer.ByValue,`maxCiphertextBytes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_decrypt_private_message(`giftWrap`: RustBuffer.ByValue,`recipientPrivateKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_decrypt_private_message_with_options(`giftWrap`: RustBuffer.ByValue,`recipientPrivateKeyHex`: RustBuffer.ByValue,`maxLegacyCiphertextBytes`: Int,`verifyOuterSignature`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_default_dm_relays(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -5742,6 +5788,8 @@ fun uniffi_bitchat_core_fn_func_nostr_encode_client_req(`subscriptionId`: RustBu
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_encode_favorite_control(`isFavorite`: Byte,`npub`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_encode_group_payload_embedded(`packetType`: Byte,`payload`: RustBuffer.ByValue,`senderPeerIdHex`: RustBuffer.ByValue,`recipientPubkeyOrPeerIdHex`: RustBuffer.ByValue,`timestampMillis`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_encode_npub(`pubkeyBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_encode_nsec(`privkeyBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -5753,6 +5801,8 @@ fun uniffi_bitchat_core_fn_func_nostr_encode_pm_embedded_no_recipient(`content`:
 fun uniffi_bitchat_core_fn_func_nostr_encode_signed_favorite_control(`nostrNpub`: RustBuffer.ByValue,`noisePublicKey`: RustBuffer.ByValue,`signingPublicKey`: RustBuffer.ByValue,`bindingSignature`: RustBuffer.ByValue,`ed25519BindingSignature`: RustBuffer.ByValue,`routeRefresh`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(`plaintext`: RustBuffer.ByValue,`senderPrivateKey`: RustBuffer.ByValue,`recipientXonlyPubkey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2_with_limit(`plaintext`: RustBuffer.ByValue,`senderPrivateKey`: RustBuffer.ByValue,`recipientXonlyPubkey`: RustBuffer.ByValue,`maxCiphertextBytes`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_evaluate_inbound_favorite_control(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -5790,6 +5840,8 @@ fun uniffi_bitchat_core_fn_func_nostr_friend_invite_verify_ed25519_binding(`nois
 ): Byte
 fun uniffi_bitchat_core_fn_func_nostr_generate_keypair(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_geodm_conversation_key(`pubkeyHex`: RustBuffer.ByValue,`geohash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_is_acceptable_gift_wrap_timestamp(`createdAtSecs`: Long,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_nostr_is_favorite_control_content(`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -5801,6 +5853,8 @@ fun uniffi_bitchat_core_fn_func_nostr_is_plausible_rumor_timestamp(`tsSecs`: Lon
 fun uniffi_bitchat_core_fn_func_nostr_is_valid_private_key_hex(`privateKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_nostr_missed_inbox_relays(`resolvedRelays`: RustBuffer.ByValue,`alreadySentTo`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_nip17_fallback_message_id(`senderPubkeyHex`: RustBuffer.ByValue,`rumorTimestampSecs`: Long,`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_nip44_conversation_key(`privateKey`: RustBuffer.ByValue,`peerXonlyPubkey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -6737,6 +6791,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_compute_event_id() != 35747.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_create_bitchat_private_message() != 59232.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_create_dm_relay_list_event() != 62415.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -6746,10 +6803,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_create_geohash_presence_event() != 42986.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_create_nip17_private_message_with_self_copy() != 28385.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_create_nip17_self_copy() != 51085.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_create_private_message() != 45391.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_create_private_message_configured() != 4962.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_decode_embedded_bitchat() != 45994.toShort()) {
@@ -6764,7 +6827,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2() != 17749.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2_with_limit() != 19174.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message() != 46495.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message_with_options() != 14329.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_default_dm_relays() != 60823.toShort()) {
@@ -6803,6 +6872,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_encode_favorite_control() != 40116.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_encode_group_payload_embedded() != 1380.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_encode_npub() != 9231.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -6819,6 +6891,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2() != 44341.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2_with_limit() != 358.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_evaluate_inbound_favorite_control() != 57551.toShort()) {
@@ -6875,6 +6950,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_generate_keypair() != 48231.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_geodm_conversation_key() != 27208.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp() != 17668.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -6891,6 +6969,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_missed_inbox_relays() != 51587.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_nip17_fallback_message_id() != 42475.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_nip44_conversation_key() != 38962.toShort()) {
@@ -25622,7 +25703,9 @@ data class DecryptedPrivateMessage (
     var `timestamp`: kotlin.Long, 
     var `format`: EnvelopeFormat, 
     var `rumorId`: kotlin.String, 
-    var `rumorTags`: List<List<kotlin.String>>
+    var `rumorTags`: List<List<kotlin.String>>, 
+    var `originalMessageId`: kotlin.String?, 
+    var `wireModeHint`: kotlin.String?
 ) {
     
     companion object
@@ -25640,6 +25723,8 @@ public object FfiConverterTypeDecryptedPrivateMessage: FfiConverterRustBuffer<De
             FfiConverterTypeEnvelopeFormat.read(buf),
             FfiConverterString.read(buf),
             FfiConverterSequenceSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -25649,7 +25734,9 @@ public object FfiConverterTypeDecryptedPrivateMessage: FfiConverterRustBuffer<De
             FfiConverterLong.allocationSize(value.`timestamp`) +
             FfiConverterTypeEnvelopeFormat.allocationSize(value.`format`) +
             FfiConverterString.allocationSize(value.`rumorId`) +
-            FfiConverterSequenceSequenceString.allocationSize(value.`rumorTags`)
+            FfiConverterSequenceSequenceString.allocationSize(value.`rumorTags`) +
+            FfiConverterOptionalString.allocationSize(value.`originalMessageId`) +
+            FfiConverterOptionalString.allocationSize(value.`wireModeHint`)
     )
 
     override fun write(value: DecryptedPrivateMessage, buf: ByteBuffer) {
@@ -25659,6 +25746,8 @@ public object FfiConverterTypeDecryptedPrivateMessage: FfiConverterRustBuffer<De
             FfiConverterTypeEnvelopeFormat.write(value.`format`, buf)
             FfiConverterString.write(value.`rumorId`, buf)
             FfiConverterSequenceSequenceString.write(value.`rumorTags`, buf)
+            FfiConverterOptionalString.write(value.`originalMessageId`, buf)
+            FfiConverterOptionalString.write(value.`wireModeHint`, buf)
     }
 }
 
@@ -27824,6 +27913,42 @@ public object FfiConverterTypeMeshPingPayload: FfiConverterRustBuffer<MeshPingPa
 
 
 
+data class Nip17OutgoingPairFfi (
+    var `rumorId`: kotlin.String, 
+    var `toRecipient`: NostrEvent, 
+    var `selfCopy`: NostrEvent
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNip17OutgoingPairFfi: FfiConverterRustBuffer<Nip17OutgoingPairFfi> {
+    override fun read(buf: ByteBuffer): Nip17OutgoingPairFfi {
+        return Nip17OutgoingPairFfi(
+            FfiConverterString.read(buf),
+            FfiConverterTypeNostrEvent.read(buf),
+            FfiConverterTypeNostrEvent.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Nip17OutgoingPairFfi) = (
+            FfiConverterString.allocationSize(value.`rumorId`) +
+            FfiConverterTypeNostrEvent.allocationSize(value.`toRecipient`) +
+            FfiConverterTypeNostrEvent.allocationSize(value.`selfCopy`)
+    )
+
+    override fun write(value: Nip17OutgoingPairFfi, buf: ByteBuffer) {
+            FfiConverterString.write(value.`rumorId`, buf)
+            FfiConverterTypeNostrEvent.write(value.`toRecipient`, buf)
+            FfiConverterTypeNostrEvent.write(value.`selfCopy`, buf)
+    }
+}
+
+
+
 data class NoiseDecryptionResult (
     var `plaintext`: kotlin.ByteArray, 
     var `authenticatedSession`: AuthenticatedNoiseSession, 
@@ -29083,6 +29208,62 @@ public object FfiConverterTypePrivacyUserPreferencesFfi: FfiConverterRustBuffer<
             FfiConverterBoolean.write(value.`crewLocationSharingEnabled`, buf)
             FfiConverterBoolean.write(value.`wifiAwareEnabled`, buf)
             FfiConverterBoolean.write(value.`liveVoiceAutoPlayEnabled`, buf)
+    }
+}
+
+
+
+data class PrivateMessageOptionsFfi (
+    var `format`: EnvelopeFormat, 
+    var `extraRumorTags`: List<List<kotlin.String>>, 
+    var `wrapRecipientPubkeyHex`: kotlin.String?, 
+    var `rumorCreatedAt`: kotlin.Long, 
+    var `nowUnixSecs`: kotlin.Long, 
+    var `timestampRandomization`: TimestampRandomizationFfi?, 
+    var `includeLegacyRecipientPTag`: kotlin.Boolean, 
+    var `maxLegacyCiphertextBytes`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivateMessageOptionsFfi: FfiConverterRustBuffer<PrivateMessageOptionsFfi> {
+    override fun read(buf: ByteBuffer): PrivateMessageOptionsFfi {
+        return PrivateMessageOptionsFfi(
+            FfiConverterTypeEnvelopeFormat.read(buf),
+            FfiConverterSequenceSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterOptionalTypeTimestampRandomizationFfi.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PrivateMessageOptionsFfi) = (
+            FfiConverterTypeEnvelopeFormat.allocationSize(value.`format`) +
+            FfiConverterSequenceSequenceString.allocationSize(value.`extraRumorTags`) +
+            FfiConverterOptionalString.allocationSize(value.`wrapRecipientPubkeyHex`) +
+            FfiConverterLong.allocationSize(value.`rumorCreatedAt`) +
+            FfiConverterLong.allocationSize(value.`nowUnixSecs`) +
+            FfiConverterOptionalTypeTimestampRandomizationFfi.allocationSize(value.`timestampRandomization`) +
+            FfiConverterBoolean.allocationSize(value.`includeLegacyRecipientPTag`) +
+            FfiConverterUInt.allocationSize(value.`maxLegacyCiphertextBytes`)
+    )
+
+    override fun write(value: PrivateMessageOptionsFfi, buf: ByteBuffer) {
+            FfiConverterTypeEnvelopeFormat.write(value.`format`, buf)
+            FfiConverterSequenceSequenceString.write(value.`extraRumorTags`, buf)
+            FfiConverterOptionalString.write(value.`wrapRecipientPubkeyHex`, buf)
+            FfiConverterLong.write(value.`rumorCreatedAt`, buf)
+            FfiConverterLong.write(value.`nowUnixSecs`, buf)
+            FfiConverterOptionalTypeTimestampRandomizationFfi.write(value.`timestampRandomization`, buf)
+            FfiConverterBoolean.write(value.`includeLegacyRecipientPTag`, buf)
+            FfiConverterUInt.write(value.`maxLegacyCiphertextBytes`, buf)
     }
 }
 
@@ -35079,6 +35260,76 @@ public object FfiConverterTypeSpamVerdict: FfiConverterRustBuffer<SpamVerdict> {
 
 
 
+sealed class TimestampRandomizationFfi {
+    
+    data class Backdate(
+        val `maxPastSecs`: kotlin.Long) : TimestampRandomizationFfi() {
+        companion object
+    }
+    
+    data class SymmetricJitter(
+        val `maxJitterSecs`: kotlin.Long) : TimestampRandomizationFfi() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTimestampRandomizationFfi : FfiConverterRustBuffer<TimestampRandomizationFfi>{
+    override fun read(buf: ByteBuffer): TimestampRandomizationFfi {
+        return when(buf.getInt()) {
+            1 -> TimestampRandomizationFfi.Backdate(
+                FfiConverterLong.read(buf),
+                )
+            2 -> TimestampRandomizationFfi.SymmetricJitter(
+                FfiConverterLong.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: TimestampRandomizationFfi) = when(value) {
+        is TimestampRandomizationFfi.Backdate -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterLong.allocationSize(value.`maxPastSecs`)
+            )
+        }
+        is TimestampRandomizationFfi.SymmetricJitter -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterLong.allocationSize(value.`maxJitterSecs`)
+            )
+        }
+    }
+
+    override fun write(value: TimestampRandomizationFfi, buf: ByteBuffer) {
+        when(value) {
+            is TimestampRandomizationFfi.Backdate -> {
+                buf.putInt(1)
+                FfiConverterLong.write(value.`maxPastSecs`, buf)
+                Unit
+            }
+            is TimestampRandomizationFfi.SymmetricJitter -> {
+                buf.putInt(2)
+                FfiConverterLong.write(value.`maxJitterSecs`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 
 enum class TransportKind {
     
@@ -37273,6 +37524,38 @@ public object FfiConverterOptionalTypeParsedSlashCommand: FfiConverterRustBuffer
         } else {
             buf.put(1)
             FfiConverterTypeParsedSlashCommand.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeTimestampRandomizationFfi: FfiConverterRustBuffer<TimestampRandomizationFfi?> {
+    override fun read(buf: ByteBuffer): TimestampRandomizationFfi? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTimestampRandomizationFfi.read(buf)
+    }
+
+    override fun allocationSize(value: TimestampRandomizationFfi?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTimestampRandomizationFfi.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TimestampRandomizationFfi?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTimestampRandomizationFfi.write(value, buf)
         }
     }
 }
@@ -40515,6 +40798,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+    @Throws(NostrException::class) fun `nostrCreateBitchatPrivateMessage`(`content`: kotlin.String, `recipientPubkeyHex`: kotlin.String, `senderPrivateKeyHex`: kotlin.String, `preferredFormat`: EnvelopeFormat, `rumorCreatedAt`: kotlin.Long, `nowUnixSecs`: kotlin.Long, `maxPastSecs`: kotlin.Long, `maxLegacyCiphertextBytes`: kotlin.UInt): NostrEvent {
+            return FfiConverterTypeNostrEvent.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_create_bitchat_private_message(
+        FfiConverterString.lower(`content`),FfiConverterString.lower(`recipientPubkeyHex`),FfiConverterString.lower(`senderPrivateKeyHex`),FfiConverterTypeEnvelopeFormat.lower(`preferredFormat`),FfiConverterLong.lower(`rumorCreatedAt`),FfiConverterLong.lower(`nowUnixSecs`),FfiConverterLong.lower(`maxPastSecs`),FfiConverterUInt.lower(`maxLegacyCiphertextBytes`),_status)
+}
+    )
+    }
+    
+
     @Throws(NostrException::class) fun `nostrCreateDmRelayListEvent`(`relayUrls`: List<kotlin.String>, `senderPrivateKeyHex`: kotlin.String, `nowUnixSecs`: kotlin.Long): NostrEvent {
             return FfiConverterTypeNostrEvent.lift(
     uniffiRustCallWithError(NostrException) { _status ->
@@ -40545,6 +40838,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+    @Throws(NostrException::class) fun `nostrCreateNip17PrivateMessageWithSelfCopy`(`content`: kotlin.String, `recipientPubkeyHex`: kotlin.String, `senderPrivateKeyHex`: kotlin.String, `extraRumorTags`: List<List<kotlin.String>>, `rumorCreatedAt`: kotlin.Long, `nowUnixSecs`: kotlin.Long, `maxPastSecs`: kotlin.Long): Nip17OutgoingPairFfi {
+            return FfiConverterTypeNip17OutgoingPairFfi.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_create_nip17_private_message_with_self_copy(
+        FfiConverterString.lower(`content`),FfiConverterString.lower(`recipientPubkeyHex`),FfiConverterString.lower(`senderPrivateKeyHex`),FfiConverterSequenceSequenceString.lower(`extraRumorTags`),FfiConverterLong.lower(`rumorCreatedAt`),FfiConverterLong.lower(`nowUnixSecs`),FfiConverterLong.lower(`maxPastSecs`),_status)
+}
+    )
+    }
+    
+
     @Throws(NostrException::class) fun `nostrCreateNip17SelfCopy`(`content`: kotlin.String, `peerRecipientPubkeyHex`: kotlin.String, `senderPrivateKeyHex`: kotlin.String, `originalMessageId`: kotlin.String?, `nowUnixSecs`: kotlin.Long): NostrEvent {
             return FfiConverterTypeNostrEvent.lift(
     uniffiRustCallWithError(NostrException) { _status ->
@@ -40560,6 +40863,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_create_private_message(
         FfiConverterString.lower(`content`),FfiConverterString.lower(`recipientPubkeyHex`),FfiConverterString.lower(`senderPrivateKeyHex`),FfiConverterTypeEnvelopeFormat.lower(`format`),FfiConverterLong.lower(`nowUnixSecs`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `nostrCreatePrivateMessageConfigured`(`content`: kotlin.String, `recipientPubkeyHex`: kotlin.String, `senderPrivateKeyHex`: kotlin.String, `options`: PrivateMessageOptionsFfi): NostrEvent {
+            return FfiConverterTypeNostrEvent.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_create_private_message_configured(
+        FfiConverterString.lower(`content`),FfiConverterString.lower(`recipientPubkeyHex`),FfiConverterString.lower(`senderPrivateKeyHex`),FfiConverterTypePrivateMessageOptionsFfi.lower(`options`),_status)
 }
     )
     }
@@ -40605,11 +40918,31 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+    @Throws(NostrException::class) fun `nostrDecryptLegacyV2WithLimit`(`ciphertext`: kotlin.String, `recipientPrivateKey`: kotlin.ByteArray, `senderXonlyPubkey`: kotlin.ByteArray, `maxCiphertextBytes`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2_with_limit(
+        FfiConverterString.lower(`ciphertext`),FfiConverterByteArray.lower(`recipientPrivateKey`),FfiConverterByteArray.lower(`senderXonlyPubkey`),FfiConverterUInt.lower(`maxCiphertextBytes`),_status)
+}
+    )
+    }
+    
+
     @Throws(NostrException::class) fun `nostrDecryptPrivateMessage`(`giftWrap`: NostrEvent, `recipientPrivateKeyHex`: kotlin.String): DecryptedPrivateMessage {
             return FfiConverterTypeDecryptedPrivateMessage.lift(
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_decrypt_private_message(
         FfiConverterTypeNostrEvent.lower(`giftWrap`),FfiConverterString.lower(`recipientPrivateKeyHex`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `nostrDecryptPrivateMessageWithOptions`(`giftWrap`: NostrEvent, `recipientPrivateKeyHex`: kotlin.String, `maxLegacyCiphertextBytes`: kotlin.UInt, `verifyOuterSignature`: kotlin.Boolean): DecryptedPrivateMessage {
+            return FfiConverterTypeDecryptedPrivateMessage.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_decrypt_private_message_with_options(
+        FfiConverterTypeNostrEvent.lower(`giftWrap`),FfiConverterString.lower(`recipientPrivateKeyHex`),FfiConverterUInt.lower(`maxLegacyCiphertextBytes`),FfiConverterBoolean.lower(`verifyOuterSignature`),_status)
 }
     )
     }
@@ -40731,6 +41064,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+    @Throws(NostrException::class) fun `nostrEncodeGroupPayloadEmbedded`(`packetType`: kotlin.UByte, `payload`: kotlin.ByteArray, `senderPeerIdHex`: kotlin.String, `recipientPubkeyOrPeerIdHex`: kotlin.String?, `timestampMillis`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_encode_group_payload_embedded(
+        FfiConverterUByte.lower(`packetType`),FfiConverterByteArray.lower(`payload`),FfiConverterString.lower(`senderPeerIdHex`),FfiConverterOptionalString.lower(`recipientPubkeyOrPeerIdHex`),FfiConverterULong.lower(`timestampMillis`),_status)
+}
+    )
+    }
+    
+
     @Throws(NostrException::class) fun `nostrEncodeNpub`(`pubkeyBytes`: kotlin.ByteArray): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(NostrException) { _status ->
@@ -40786,6 +41129,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(
         FfiConverterString.lower(`plaintext`),FfiConverterByteArray.lower(`senderPrivateKey`),FfiConverterByteArray.lower(`recipientXonlyPubkey`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `nostrEncryptLegacyV2WithLimit`(`plaintext`: kotlin.String, `senderPrivateKey`: kotlin.ByteArray, `recipientXonlyPubkey`: kotlin.ByteArray, `maxCiphertextBytes`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2_with_limit(
+        FfiConverterString.lower(`plaintext`),FfiConverterByteArray.lower(`senderPrivateKey`),FfiConverterByteArray.lower(`recipientXonlyPubkey`),FfiConverterUInt.lower(`maxCiphertextBytes`),_status)
 }
     )
     }
@@ -40963,6 +41316,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `nostrGeodmConversationKey`(`pubkeyHex`: kotlin.String, `geohash`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_geodm_conversation_key(
+        FfiConverterString.lower(`pubkeyHex`),FfiConverterString.lower(`geohash`),_status)
+}
+    )
+    }
+    
  fun `nostrIsAcceptableGiftWrapTimestamp`(`createdAtSecs`: kotlin.Long, `nowSecs`: kotlin.Long): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCall() { _status ->
@@ -41013,6 +41375,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_missed_inbox_relays(
         FfiConverterSequenceString.lower(`resolvedRelays`),FfiConverterSequenceString.lower(`alreadySentTo`),_status)
+}
+    )
+    }
+    
+ fun `nostrNip17FallbackMessageId`(`senderPubkeyHex`: kotlin.String, `rumorTimestampSecs`: kotlin.Long, `content`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_nip17_fallback_message_id(
+        FfiConverterString.lower(`senderPubkeyHex`),FfiConverterLong.lower(`rumorTimestampSecs`),FfiConverterString.lower(`content`),_status)
 }
     )
     }

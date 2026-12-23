@@ -32,8 +32,8 @@ pub use blossom::{
 };
 pub use embedded::{
     decode_embedded_bitchat, encode_ack_for_nostr, encode_ack_for_nostr_no_recipient,
-    encode_pm_for_nostr, encode_pm_for_nostr_no_recipient, BITCHAT_EMBEDDED_PREFIX,
-    EMBEDDED_DEFAULT_TTL,
+    encode_group_payload_for_nostr, encode_pm_for_nostr, encode_pm_for_nostr_no_recipient,
+    BITCHAT_EMBEDDED_PREFIX, EMBEDDED_DEFAULT_TTL, MAX_EMBEDDED_BITCHAT_DECODED_BYTES,
 };
 pub use error::NostrError;
 pub use event::{
@@ -79,8 +79,10 @@ pub use keys::{
     sign_schnorr_with_aux, verify_schnorr, NostrKeypair, GEOHASH_IDENTITY_MAX_ITERATIONS,
 };
 pub use legacy_v2::{
-    decrypt_legacy_v2, derive_legacy_v2_key, encrypt_legacy_v2, encrypt_legacy_v2_with_nonce,
-    LEGACY_V2_PREFIX, MAX_PRIVATE_ENVELOPE_CIPHERTEXT_BYTES,
+    decrypt_legacy_v2, decrypt_legacy_v2_with_limit, derive_legacy_v2_key, encrypt_legacy_v2,
+    encrypt_legacy_v2_with_limit, encrypt_legacy_v2_with_nonce,
+    encrypt_legacy_v2_with_nonce_and_limit, LEGACY_V2_PREFIX, MAX_LEGACY_V2_CIPHERTEXT_BYTES,
+    MAX_PRIVATE_ENVELOPE_CIPHERTEXT_BYTES,
 };
 pub use nip44::{
     calc_padded_length as nip44_calc_padded_length, conversation_key as nip44_conversation_key,
@@ -119,11 +121,14 @@ pub use pow::{
     mine_event as pow_mine_event, validate_difficulty as pow_validate_difficulty,
 };
 pub use protocol::{
-    create_dm_relay_list_event, create_ephemeral_geohash_event, create_geohash_presence_event,
-    create_nip17_self_copy, create_private_message, create_private_message_with_options,
-    decrypt_private_message, is_gift_wrap_addressed_to, parse_dm_relay_list,
-    DecryptedPrivateMessage, EnvelopeFormat, LEGACY_V2_JITTER_SECONDS,
-    NIP17_DEFAULT_MAX_PAST_SECONDS,
+    create_bitchat_private_message, create_dm_relay_list_event, create_ephemeral_geohash_event,
+    create_geohash_presence_event, create_nip17_private_message_with_self_copy,
+    create_nip17_self_copy, create_private_message, create_private_message_configured,
+    create_private_message_with_options, decrypt_private_message,
+    decrypt_private_message_with_options, geodm_conversation_key, is_gift_wrap_addressed_to,
+    nip17_fallback_message_id, parse_dm_relay_list, DecryptedPrivateMessage, EnvelopeFormat,
+    Nip17OutgoingPair, PrivateMessageOptions, TimestampRandomization,
+    ANDROID_NIP17_MAX_PAST_SECONDS, LEGACY_V2_JITTER_SECONDS, NIP17_DEFAULT_MAX_PAST_SECONDS,
 };
 pub use relay_admission::{
     closed_should_keep_subscription, encode_client_close, encode_client_event, encode_client_req,

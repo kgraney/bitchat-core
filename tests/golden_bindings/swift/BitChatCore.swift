@@ -12572,16 +12572,20 @@ public struct DecryptedPrivateMessage {
     public var format: EnvelopeFormat
     public var rumorId: String
     public var rumorTags: [[String]]
+    public var originalMessageId: String?
+    public var wireModeHint: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(content: String, senderPubkey: String, timestamp: Int64, format: EnvelopeFormat, rumorId: String, rumorTags: [[String]]) {
+    public init(content: String, senderPubkey: String, timestamp: Int64, format: EnvelopeFormat, rumorId: String, rumorTags: [[String]], originalMessageId: String?, wireModeHint: String?) {
         self.content = content
         self.senderPubkey = senderPubkey
         self.timestamp = timestamp
         self.format = format
         self.rumorId = rumorId
         self.rumorTags = rumorTags
+        self.originalMessageId = originalMessageId
+        self.wireModeHint = wireModeHint
     }
 }
 
@@ -12610,6 +12614,12 @@ extension DecryptedPrivateMessage: Equatable, Hashable {
         if lhs.rumorTags != rhs.rumorTags {
             return false
         }
+        if lhs.originalMessageId != rhs.originalMessageId {
+            return false
+        }
+        if lhs.wireModeHint != rhs.wireModeHint {
+            return false
+        }
         return true
     }
 
@@ -12620,6 +12630,8 @@ extension DecryptedPrivateMessage: Equatable, Hashable {
         hasher.combine(format)
         hasher.combine(rumorId)
         hasher.combine(rumorTags)
+        hasher.combine(originalMessageId)
+        hasher.combine(wireModeHint)
     }
 }
 
@@ -12637,7 +12649,9 @@ public struct FfiConverterTypeDecryptedPrivateMessage: FfiConverterRustBuffer {
                 timestamp: FfiConverterInt64.read(from: &buf), 
                 format: FfiConverterTypeEnvelopeFormat.read(from: &buf), 
                 rumorId: FfiConverterString.read(from: &buf), 
-                rumorTags: FfiConverterSequenceSequenceString.read(from: &buf)
+                rumorTags: FfiConverterSequenceSequenceString.read(from: &buf), 
+                originalMessageId: FfiConverterOptionString.read(from: &buf), 
+                wireModeHint: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -12648,6 +12662,8 @@ public struct FfiConverterTypeDecryptedPrivateMessage: FfiConverterRustBuffer {
         FfiConverterTypeEnvelopeFormat.write(value.format, into: &buf)
         FfiConverterString.write(value.rumorId, into: &buf)
         FfiConverterSequenceSequenceString.write(value.rumorTags, into: &buf)
+        FfiConverterOptionString.write(value.originalMessageId, into: &buf)
+        FfiConverterOptionString.write(value.wireModeHint, into: &buf)
     }
 }
 
@@ -17305,6 +17321,84 @@ public func FfiConverterTypeMeshPingPayload_lower(_ value: MeshPingPayload) -> R
 }
 
 
+public struct Nip17OutgoingPairFfi {
+    public var rumorId: String
+    public var toRecipient: NostrEvent
+    public var selfCopy: NostrEvent
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(rumorId: String, toRecipient: NostrEvent, selfCopy: NostrEvent) {
+        self.rumorId = rumorId
+        self.toRecipient = toRecipient
+        self.selfCopy = selfCopy
+    }
+}
+
+#if compiler(>=6)
+extension Nip17OutgoingPairFfi: Sendable {}
+#endif
+
+
+extension Nip17OutgoingPairFfi: Equatable, Hashable {
+    public static func ==(lhs: Nip17OutgoingPairFfi, rhs: Nip17OutgoingPairFfi) -> Bool {
+        if lhs.rumorId != rhs.rumorId {
+            return false
+        }
+        if lhs.toRecipient != rhs.toRecipient {
+            return false
+        }
+        if lhs.selfCopy != rhs.selfCopy {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(rumorId)
+        hasher.combine(toRecipient)
+        hasher.combine(selfCopy)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNip17OutgoingPairFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Nip17OutgoingPairFfi {
+        return
+            try Nip17OutgoingPairFfi(
+                rumorId: FfiConverterString.read(from: &buf), 
+                toRecipient: FfiConverterTypeNostrEvent.read(from: &buf), 
+                selfCopy: FfiConverterTypeNostrEvent.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Nip17OutgoingPairFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.rumorId, into: &buf)
+        FfiConverterTypeNostrEvent.write(value.toRecipient, into: &buf)
+        FfiConverterTypeNostrEvent.write(value.selfCopy, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNip17OutgoingPairFfi_lift(_ buf: RustBuffer) throws -> Nip17OutgoingPairFfi {
+    return try FfiConverterTypeNip17OutgoingPairFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNip17OutgoingPairFfi_lower(_ value: Nip17OutgoingPairFfi) -> RustBuffer {
+    return FfiConverterTypeNip17OutgoingPairFfi.lower(value)
+}
+
+
 public struct NoiseDecryptionResult {
     public var plaintext: Data
     public var authenticatedSession: AuthenticatedNoiseSession
@@ -20016,6 +20110,124 @@ public func FfiConverterTypePrivacyUserPreferencesFfi_lift(_ buf: RustBuffer) th
 #endif
 public func FfiConverterTypePrivacyUserPreferencesFfi_lower(_ value: PrivacyUserPreferencesFfi) -> RustBuffer {
     return FfiConverterTypePrivacyUserPreferencesFfi.lower(value)
+}
+
+
+public struct PrivateMessageOptionsFfi {
+    public var format: EnvelopeFormat
+    public var extraRumorTags: [[String]]
+    public var wrapRecipientPubkeyHex: String?
+    public var rumorCreatedAt: Int64
+    public var nowUnixSecs: Int64
+    public var timestampRandomization: TimestampRandomizationFfi?
+    public var includeLegacyRecipientPTag: Bool
+    public var maxLegacyCiphertextBytes: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(format: EnvelopeFormat, extraRumorTags: [[String]], wrapRecipientPubkeyHex: String?, rumorCreatedAt: Int64, nowUnixSecs: Int64, timestampRandomization: TimestampRandomizationFfi?, includeLegacyRecipientPTag: Bool, maxLegacyCiphertextBytes: UInt32) {
+        self.format = format
+        self.extraRumorTags = extraRumorTags
+        self.wrapRecipientPubkeyHex = wrapRecipientPubkeyHex
+        self.rumorCreatedAt = rumorCreatedAt
+        self.nowUnixSecs = nowUnixSecs
+        self.timestampRandomization = timestampRandomization
+        self.includeLegacyRecipientPTag = includeLegacyRecipientPTag
+        self.maxLegacyCiphertextBytes = maxLegacyCiphertextBytes
+    }
+}
+
+#if compiler(>=6)
+extension PrivateMessageOptionsFfi: Sendable {}
+#endif
+
+
+extension PrivateMessageOptionsFfi: Equatable, Hashable {
+    public static func ==(lhs: PrivateMessageOptionsFfi, rhs: PrivateMessageOptionsFfi) -> Bool {
+        if lhs.format != rhs.format {
+            return false
+        }
+        if lhs.extraRumorTags != rhs.extraRumorTags {
+            return false
+        }
+        if lhs.wrapRecipientPubkeyHex != rhs.wrapRecipientPubkeyHex {
+            return false
+        }
+        if lhs.rumorCreatedAt != rhs.rumorCreatedAt {
+            return false
+        }
+        if lhs.nowUnixSecs != rhs.nowUnixSecs {
+            return false
+        }
+        if lhs.timestampRandomization != rhs.timestampRandomization {
+            return false
+        }
+        if lhs.includeLegacyRecipientPTag != rhs.includeLegacyRecipientPTag {
+            return false
+        }
+        if lhs.maxLegacyCiphertextBytes != rhs.maxLegacyCiphertextBytes {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(format)
+        hasher.combine(extraRumorTags)
+        hasher.combine(wrapRecipientPubkeyHex)
+        hasher.combine(rumorCreatedAt)
+        hasher.combine(nowUnixSecs)
+        hasher.combine(timestampRandomization)
+        hasher.combine(includeLegacyRecipientPTag)
+        hasher.combine(maxLegacyCiphertextBytes)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePrivateMessageOptionsFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PrivateMessageOptionsFfi {
+        return
+            try PrivateMessageOptionsFfi(
+                format: FfiConverterTypeEnvelopeFormat.read(from: &buf), 
+                extraRumorTags: FfiConverterSequenceSequenceString.read(from: &buf), 
+                wrapRecipientPubkeyHex: FfiConverterOptionString.read(from: &buf), 
+                rumorCreatedAt: FfiConverterInt64.read(from: &buf), 
+                nowUnixSecs: FfiConverterInt64.read(from: &buf), 
+                timestampRandomization: FfiConverterOptionTypeTimestampRandomizationFfi.read(from: &buf), 
+                includeLegacyRecipientPTag: FfiConverterBool.read(from: &buf), 
+                maxLegacyCiphertextBytes: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PrivateMessageOptionsFfi, into buf: inout [UInt8]) {
+        FfiConverterTypeEnvelopeFormat.write(value.format, into: &buf)
+        FfiConverterSequenceSequenceString.write(value.extraRumorTags, into: &buf)
+        FfiConverterOptionString.write(value.wrapRecipientPubkeyHex, into: &buf)
+        FfiConverterInt64.write(value.rumorCreatedAt, into: &buf)
+        FfiConverterInt64.write(value.nowUnixSecs, into: &buf)
+        FfiConverterOptionTypeTimestampRandomizationFfi.write(value.timestampRandomization, into: &buf)
+        FfiConverterBool.write(value.includeLegacyRecipientPTag, into: &buf)
+        FfiConverterUInt32.write(value.maxLegacyCiphertextBytes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivateMessageOptionsFfi_lift(_ buf: RustBuffer) throws -> PrivateMessageOptionsFfi {
+    return try FfiConverterTypePrivateMessageOptionsFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivateMessageOptionsFfi_lower(_ value: PrivateMessageOptionsFfi) -> RustBuffer {
+    return FfiConverterTypePrivateMessageOptionsFfi.lower(value)
 }
 
 
@@ -27834,6 +28046,82 @@ extension SpamVerdict: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum TimestampRandomizationFfi {
+    
+    case backdate(maxPastSecs: Int64
+    )
+    case symmetricJitter(maxJitterSecs: Int64
+    )
+}
+
+
+#if compiler(>=6)
+extension TimestampRandomizationFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTimestampRandomizationFfi: FfiConverterRustBuffer {
+    typealias SwiftType = TimestampRandomizationFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TimestampRandomizationFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .backdate(maxPastSecs: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        case 2: return .symmetricJitter(maxJitterSecs: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TimestampRandomizationFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .backdate(maxPastSecs):
+            writeInt(&buf, Int32(1))
+            FfiConverterInt64.write(maxPastSecs, into: &buf)
+            
+        
+        case let .symmetricJitter(maxJitterSecs):
+            writeInt(&buf, Int32(2))
+            FfiConverterInt64.write(maxJitterSecs, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTimestampRandomizationFfi_lift(_ buf: RustBuffer) throws -> TimestampRandomizationFfi {
+    return try FfiConverterTypeTimestampRandomizationFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTimestampRandomizationFfi_lower(_ value: TimestampRandomizationFfi) -> RustBuffer {
+    return FfiConverterTypeTimestampRandomizationFfi.lower(value)
+}
+
+
+extension TimestampRandomizationFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum TransportKind {
     
     case bleMesh
@@ -29570,6 +29858,30 @@ fileprivate struct FfiConverterOptionTypeParsedSlashCommand: FfiConverterRustBuf
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeParsedSlashCommand.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTimestampRandomizationFfi: FfiConverterRustBuffer {
+    typealias SwiftType = TimestampRandomizationFfi?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTimestampRandomizationFfi.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTimestampRandomizationFfi.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -32354,6 +32666,20 @@ public func nostrComputeEventId(event: NostrEvent)throws  -> String  {
     )
 })
 }
+public func nostrCreateBitchatPrivateMessage(content: String, recipientPubkeyHex: String, senderPrivateKeyHex: String, preferredFormat: EnvelopeFormat, rumorCreatedAt: Int64, nowUnixSecs: Int64, maxPastSecs: Int64, maxLegacyCiphertextBytes: UInt32)throws  -> NostrEvent  {
+    return try  FfiConverterTypeNostrEvent_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_create_bitchat_private_message(
+        FfiConverterString.lower(content),
+        FfiConverterString.lower(recipientPubkeyHex),
+        FfiConverterString.lower(senderPrivateKeyHex),
+        FfiConverterTypeEnvelopeFormat_lower(preferredFormat),
+        FfiConverterInt64.lower(rumorCreatedAt),
+        FfiConverterInt64.lower(nowUnixSecs),
+        FfiConverterInt64.lower(maxPastSecs),
+        FfiConverterUInt32.lower(maxLegacyCiphertextBytes),$0
+    )
+})
+}
 public func nostrCreateDmRelayListEvent(relayUrls: [String], senderPrivateKeyHex: String, nowUnixSecs: Int64)throws  -> NostrEvent  {
     return try  FfiConverterTypeNostrEvent_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_create_dm_relay_list_event(
@@ -32384,6 +32710,19 @@ public func nostrCreateGeohashPresenceEvent(geohash: String, senderPrivateKeyHex
     )
 })
 }
+public func nostrCreateNip17PrivateMessageWithSelfCopy(content: String, recipientPubkeyHex: String, senderPrivateKeyHex: String, extraRumorTags: [[String]], rumorCreatedAt: Int64, nowUnixSecs: Int64, maxPastSecs: Int64)throws  -> Nip17OutgoingPairFfi  {
+    return try  FfiConverterTypeNip17OutgoingPairFfi_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_create_nip17_private_message_with_self_copy(
+        FfiConverterString.lower(content),
+        FfiConverterString.lower(recipientPubkeyHex),
+        FfiConverterString.lower(senderPrivateKeyHex),
+        FfiConverterSequenceSequenceString.lower(extraRumorTags),
+        FfiConverterInt64.lower(rumorCreatedAt),
+        FfiConverterInt64.lower(nowUnixSecs),
+        FfiConverterInt64.lower(maxPastSecs),$0
+    )
+})
+}
 public func nostrCreateNip17SelfCopy(content: String, peerRecipientPubkeyHex: String, senderPrivateKeyHex: String, originalMessageId: String?, nowUnixSecs: Int64)throws  -> NostrEvent  {
     return try  FfiConverterTypeNostrEvent_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_create_nip17_self_copy(
@@ -32403,6 +32742,16 @@ public func nostrCreatePrivateMessage(content: String, recipientPubkeyHex: Strin
         FfiConverterString.lower(senderPrivateKeyHex),
         FfiConverterTypeEnvelopeFormat_lower(format),
         FfiConverterInt64.lower(nowUnixSecs),$0
+    )
+})
+}
+public func nostrCreatePrivateMessageConfigured(content: String, recipientPubkeyHex: String, senderPrivateKeyHex: String, options: PrivateMessageOptionsFfi)throws  -> NostrEvent  {
+    return try  FfiConverterTypeNostrEvent_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_create_private_message_configured(
+        FfiConverterString.lower(content),
+        FfiConverterString.lower(recipientPubkeyHex),
+        FfiConverterString.lower(senderPrivateKeyHex),
+        FfiConverterTypePrivateMessageOptionsFfi_lower(options),$0
     )
 })
 }
@@ -32436,11 +32785,31 @@ public func nostrDecryptLegacyV2(ciphertext: String, recipientPrivateKey: Data, 
     )
 })
 }
+public func nostrDecryptLegacyV2WithLimit(ciphertext: String, recipientPrivateKey: Data, senderXonlyPubkey: Data, maxCiphertextBytes: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2_with_limit(
+        FfiConverterString.lower(ciphertext),
+        FfiConverterData.lower(recipientPrivateKey),
+        FfiConverterData.lower(senderXonlyPubkey),
+        FfiConverterUInt32.lower(maxCiphertextBytes),$0
+    )
+})
+}
 public func nostrDecryptPrivateMessage(giftWrap: NostrEvent, recipientPrivateKeyHex: String)throws  -> DecryptedPrivateMessage  {
     return try  FfiConverterTypeDecryptedPrivateMessage_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_decrypt_private_message(
         FfiConverterTypeNostrEvent_lower(giftWrap),
         FfiConverterString.lower(recipientPrivateKeyHex),$0
+    )
+})
+}
+public func nostrDecryptPrivateMessageWithOptions(giftWrap: NostrEvent, recipientPrivateKeyHex: String, maxLegacyCiphertextBytes: UInt32, verifyOuterSignature: Bool)throws  -> DecryptedPrivateMessage  {
+    return try  FfiConverterTypeDecryptedPrivateMessage_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_decrypt_private_message_with_options(
+        FfiConverterTypeNostrEvent_lower(giftWrap),
+        FfiConverterString.lower(recipientPrivateKeyHex),
+        FfiConverterUInt32.lower(maxLegacyCiphertextBytes),
+        FfiConverterBool.lower(verifyOuterSignature),$0
     )
 })
 }
@@ -32538,6 +32907,17 @@ public func nostrEncodeFavoriteControl(isFavorite: Bool, npub: String?) -> Strin
     )
 })
 }
+public func nostrEncodeGroupPayloadEmbedded(packetType: UInt8, payload: Data, senderPeerIdHex: String, recipientPubkeyOrPeerIdHex: String?, timestampMillis: UInt64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_encode_group_payload_embedded(
+        FfiConverterUInt8.lower(packetType),
+        FfiConverterData.lower(payload),
+        FfiConverterString.lower(senderPeerIdHex),
+        FfiConverterOptionString.lower(recipientPubkeyOrPeerIdHex),
+        FfiConverterUInt64.lower(timestampMillis),$0
+    )
+})
+}
 public func nostrEncodeNpub(pubkeyBytes: Data)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_encode_npub(
@@ -32592,6 +32972,16 @@ public func nostrEncryptLegacyV2(plaintext: String, senderPrivateKey: Data, reci
         FfiConverterString.lower(plaintext),
         FfiConverterData.lower(senderPrivateKey),
         FfiConverterData.lower(recipientXonlyPubkey),$0
+    )
+})
+}
+public func nostrEncryptLegacyV2WithLimit(plaintext: String, senderPrivateKey: Data, recipientXonlyPubkey: Data, maxCiphertextBytes: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2_with_limit(
+        FfiConverterString.lower(plaintext),
+        FfiConverterData.lower(senderPrivateKey),
+        FfiConverterData.lower(recipientXonlyPubkey),
+        FfiConverterUInt32.lower(maxCiphertextBytes),$0
     )
 })
 }
@@ -32748,6 +33138,14 @@ public func nostrGenerateKeypair()throws  -> NostrKeypair  {
     )
 })
 }
+public func nostrGeodmConversationKey(pubkeyHex: String, geohash: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_geodm_conversation_key(
+        FfiConverterString.lower(pubkeyHex),
+        FfiConverterString.lower(geohash),$0
+    )
+})
+}
 public func nostrIsAcceptableGiftWrapTimestamp(createdAtSecs: Int64, nowSecs: Int64) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_nostr_is_acceptable_gift_wrap_timestamp(
@@ -32791,6 +33189,15 @@ public func nostrMissedInboxRelays(resolvedRelays: [String], alreadySentTo: [Str
     uniffi_bitchat_core_fn_func_nostr_missed_inbox_relays(
         FfiConverterSequenceString.lower(resolvedRelays),
         FfiConverterSequenceString.lower(alreadySentTo),$0
+    )
+})
+}
+public func nostrNip17FallbackMessageId(senderPubkeyHex: String, rumorTimestampSecs: Int64, content: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_nip17_fallback_message_id(
+        FfiConverterString.lower(senderPubkeyHex),
+        FfiConverterInt64.lower(rumorTimestampSecs),
+        FfiConverterString.lower(content),$0
     )
 })
 }
@@ -34379,6 +34786,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_compute_event_id() != 35747) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_create_bitchat_private_message() != 59232) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_create_dm_relay_list_event() != 62415) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34388,10 +34798,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_create_geohash_presence_event() != 42986) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_create_nip17_private_message_with_self_copy() != 28385) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_create_nip17_self_copy() != 51085) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_create_private_message() != 45391) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_create_private_message_configured() != 4962) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_decode_embedded_bitchat() != 45994) {
@@ -34406,7 +34822,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2() != 17749) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2_with_limit() != 19174) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message() != 46495) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message_with_options() != 14329) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_default_dm_relays() != 60823) {
@@ -34445,6 +34867,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_encode_favorite_control() != 40116) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_encode_group_payload_embedded() != 1380) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_encode_npub() != 9231) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34461,6 +34886,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2() != 44341) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2_with_limit() != 358) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_evaluate_inbound_favorite_control() != 57551) {
@@ -34517,6 +34945,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_generate_keypair() != 48231) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_geodm_conversation_key() != 27208) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp() != 17668) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34533,6 +34964,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_missed_inbox_relays() != 51587) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_nip17_fallback_message_id() != 42475) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_nip44_conversation_key() != 38962) {

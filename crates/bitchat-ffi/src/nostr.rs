@@ -179,10 +179,14 @@ pub struct DecryptedPrivateMessage {
     pub format: EnvelopeFormat,
     pub rumor_id: String,
     pub rumor_tags: Vec<Vec<String>>,
+    pub original_message_id: Option<String>,
+    pub wire_mode_hint: Option<String>,
 }
 
 impl From<nostr::DecryptedPrivateMessage> for DecryptedPrivateMessage {
     fn from(m: nostr::DecryptedPrivateMessage) -> Self {
+        let original_message_id = m.original_message_id();
+        let wire_mode_hint = m.wire_mode_hint();
         Self {
             content: m.content,
             sender_pubkey: m.sender_pubkey,
@@ -190,6 +194,8 @@ impl From<nostr::DecryptedPrivateMessage> for DecryptedPrivateMessage {
             format: m.format.into(),
             rumor_id: m.rumor_id,
             rumor_tags: m.rumor_tags,
+            original_message_id,
+            wire_mode_hint,
         }
     }
 }
@@ -1694,4 +1700,206 @@ pub fn nostr_missed_inbox_relays(
     already_sent_to: Vec<String>,
 ) -> Vec<String> {
     nostr::missed_inbox_relays(&resolved_relays, &already_sent_to)
+}
+
+// --- NIP-17 / Legacy v2: & GeoDM Pipeline Reconciliation ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum TimestampRandomizationFfi {
+    Backdate { max_past_secs: i64 },
+    SymmetricJitter { max_jitter_secs: i64 },
+}
+
+impl From<TimestampRandomizationFfi> for nostr::TimestampRandomization {
+    fn from(m: TimestampRandomizationFfi) -> Self {
+        match m {
+            TimestampRandomizationFfi::Backdate { max_past_secs } => {
+                Self::Backdate { max_past_secs }
+            }
+            TimestampRandomizationFfi::SymmetricJitter { max_jitter_secs } => {
+                Self::SymmetricJitter { max_jitter_secs }
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PrivateMessageOptionsFfi {
+    pub format: EnvelopeFormat,
+    pub extra_rumor_tags: Vec<Vec<String>>,
+    pub wrap_recipient_pubkey_hex: Option<String>,
+    pub rumor_created_at: i64,
+    pub now_unix_secs: i64,
+    pub timestamp_randomization: Option<TimestampRandomizationFfi>,
+    pub include_legacy_recipient_p_tag: bool,
+    pub max_legacy_ciphertext_bytes: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Nip17OutgoingPairFfi {
+    pub rumor_id: String,
+    pub to_recipient: NostrEvent,
+    pub self_copy: NostrEvent,
+}
+
+#[uniffi::export]
+pub fn nostr_encrypt_legacy_v2_with_limit(
+    plaintext: String,
+    sender_private_key: Vec<u8>,
+    recipient_xonly_pubkey: Vec<u8>,
+    max_ciphertext_bytes: u32,
+) -> Result<String, NostrError> {
+    nostr::encrypt_legacy_v2_with_limit(
+        &plaintext,
+        &sender_private_key,
+        &recipient_xonly_pubkey,
+        max_ciphertext_bytes as usize,
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decrypt_legacy_v2_with_limit(
+    ciphertext: String,
+    recipient_private_key: Vec<u8>,
+    sender_xonly_pubkey: Vec<u8>,
+    max_ciphertext_bytes: u32,
+) -> Result<String, NostrError> {
+    nostr::decrypt_legacy_v2_with_limit(
+        &ciphertext,
+        &recipient_private_key,
+        &sender_xonly_pubkey,
+        max_ciphertext_bytes as usize,
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_private_message_configured(
+    content: String,
+    recipient_pubkey_hex: String,
+    sender_private_key_hex: String,
+    options: PrivateMessageOptionsFfi,
+) -> Result<NostrEvent, NostrError> {
+    let core_opts = nostr::PrivateMessageOptions {
+        format: options.format.into(),
+        extra_rumor_tags: options.extra_rumor_tags,
+        wrap_recipient_pubkey_hex: options.wrap_recipient_pubkey_hex,
+        rumor_created_at: options.rumor_created_at,
+        now_unix_secs: options.now_unix_secs,
+        timestamp_randomization: options.timestamp_randomization.map(Into::into),
+        include_legacy_recipient_p_tag: options.include_legacy_recipient_p_tag,
+        max_legacy_ciphertext_bytes: options.max_legacy_ciphertext_bytes as usize,
+    };
+    nostr::create_private_message_configured(
+        &content,
+        &recipient_pubkey_hex,
+        &sender_private_key_hex,
+        &core_opts,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn nostr_create_nip17_private_message_with_self_copy(
+    content: String,
+    recipient_pubkey_hex: String,
+    sender_private_key_hex: String,
+    extra_rumor_tags: Vec<Vec<String>>,
+    rumor_created_at: i64,
+    now_unix_secs: i64,
+    max_past_secs: i64,
+) -> Result<Nip17OutgoingPairFfi, NostrError> {
+    let pair = nostr::create_nip17_private_message_with_self_copy(
+        &content,
+        &recipient_pubkey_hex,
+        &sender_private_key_hex,
+        &extra_rumor_tags,
+        rumor_created_at,
+        now_unix_secs,
+        max_past_secs,
+    )?;
+    Ok(Nip17OutgoingPairFfi {
+        rumor_id: pair.rumor_id,
+        to_recipient: pair.to_recipient.into(),
+        self_copy: pair.self_copy.into(),
+    })
+}
+
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn nostr_create_bitchat_private_message(
+    content: String,
+    recipient_pubkey_hex: String,
+    sender_private_key_hex: String,
+    preferred_format: EnvelopeFormat,
+    rumor_created_at: i64,
+    now_unix_secs: i64,
+    max_past_secs: i64,
+    max_legacy_ciphertext_bytes: u32,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_bitchat_private_message(
+        &content,
+        &recipient_pubkey_hex,
+        &sender_private_key_hex,
+        preferred_format.into(),
+        rumor_created_at,
+        now_unix_secs,
+        max_past_secs,
+        max_legacy_ciphertext_bytes as usize,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decrypt_private_message_with_options(
+    gift_wrap: NostrEvent,
+    recipient_private_key_hex: String,
+    max_legacy_ciphertext_bytes: u32,
+    verify_outer_signature: bool,
+) -> Result<DecryptedPrivateMessage, NostrError> {
+    let inner: nostr::NostrEvent = gift_wrap.into();
+    nostr::decrypt_private_message_with_options(
+        &inner,
+        &recipient_private_key_hex,
+        max_legacy_ciphertext_bytes as usize,
+        verify_outer_signature,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_geodm_conversation_key(pubkey_hex: String, geohash: String) -> String {
+    nostr::geodm_conversation_key(&pubkey_hex, &geohash)
+}
+
+#[uniffi::export]
+pub fn nostr_nip17_fallback_message_id(
+    sender_pubkey_hex: String,
+    rumor_timestamp_secs: i64,
+    content: String,
+) -> String {
+    nostr::nip17_fallback_message_id(&sender_pubkey_hex, rumor_timestamp_secs, &content)
+}
+
+#[uniffi::export]
+pub fn nostr_encode_group_payload_embedded(
+    packet_type: u8,
+    payload: Vec<u8>,
+    sender_peer_id_hex: String,
+    recipient_pubkey_or_peer_id_hex: Option<String>,
+    timestamp_millis: u64,
+) -> Result<String, NostrError> {
+    nostr::encode_group_payload_for_nostr(
+        packet_type,
+        &payload,
+        &sender_peer_id_hex,
+        recipient_pubkey_or_peer_id_hex.as_deref(),
+        timestamp_millis,
+    )
+    .map_err(Into::into)
 }

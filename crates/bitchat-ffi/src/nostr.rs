@@ -600,6 +600,8 @@ pub struct FavoriteControlMessage {
     pub signing_public_key: Option<Vec<u8>>,
     pub binding_signature: Option<Vec<u8>>,
     pub ed25519_binding_signature: Option<Vec<u8>>,
+    pub raw_npub_token: Option<String>,
+    pub is_route_refresh: bool,
 }
 
 impl From<nostr::FavoriteControlMessage> for FavoriteControlMessage {
@@ -611,6 +613,8 @@ impl From<nostr::FavoriteControlMessage> for FavoriteControlMessage {
             signing_public_key: m.signing_public_key.map(|k| k.to_vec()),
             binding_signature: m.binding_signature.map(|s| s.to_vec()),
             ed25519_binding_signature: m.ed25519_binding_signature.map(|s| s.to_vec()),
+            raw_npub_token: m.raw_npub_token,
+            is_route_refresh: m.is_route_refresh,
         }
     }
 }

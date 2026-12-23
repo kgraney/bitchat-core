@@ -4,6 +4,7 @@ use bitchat_wire as wire;
 
 pub mod bridge;
 pub mod crypto;
+pub mod favorites;
 pub mod groups;
 pub mod nostr;
 pub mod protocol;

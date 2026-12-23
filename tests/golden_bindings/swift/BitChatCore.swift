@@ -3044,6 +3044,518 @@ public func FfiConverterTypeEarlyCiphertextBuffer_lower(_ value: EarlyCiphertext
 
 
 
+public protocol FavoriteNotificationQueueProtocol: AnyObject, Sendable {
+    
+    func cancel(peerId: String)  -> Bool
+    
+    func clear() 
+    
+    func enqueue(peerId: String, isFavorite: Bool, cachedNostrNpub: String?, senderNostrPubkeyHex: String?, customFavoritePayload: String?) 
+    
+    func isEmpty()  -> Bool
+    
+    func len()  -> UInt64
+    
+    func peekAll()  -> [PendingFavoriteNotificationRecord]
+    
+    func takeAllReady(currentSenderPubkeyHex: String?)  -> [PendingFavoriteNotificationRecord]
+    
+    func takeReadyForPeer(peerId: String, currentSenderPubkeyHex: String?)  -> PendingFavoriteNotificationRecord?
+    
+}
+open class FavoriteNotificationQueue: FavoriteNotificationQueueProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_favoritenotificationqueue(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_favoritenotificationqueue_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_favoritenotificationqueue(pointer, $0) }
+    }
+
+    
+
+    
+open func cancel(peerId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_cancel(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerId),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func enqueue(peerId: String, isFavorite: Bool, cachedNostrNpub: String?, senderNostrPubkeyHex: String?, customFavoritePayload: String?)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_enqueue(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerId),
+        FfiConverterBool.lower(isFavorite),
+        FfiConverterOptionString.lower(cachedNostrNpub),
+        FfiConverterOptionString.lower(senderNostrPubkeyHex),
+        FfiConverterOptionString.lower(customFavoritePayload),$0
+    )
+}
+}
+    
+open func isEmpty() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_is_empty(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func len() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_len(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func peekAll() -> [PendingFavoriteNotificationRecord]  {
+    return try!  FfiConverterSequenceTypePendingFavoriteNotificationRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_all(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func takeAllReady(currentSenderPubkeyHex: String?) -> [PendingFavoriteNotificationRecord]  {
+    return try!  FfiConverterSequenceTypePendingFavoriteNotificationRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_all_ready(self.uniffiClonePointer(),
+        FfiConverterOptionString.lower(currentSenderPubkeyHex),$0
+    )
+})
+}
+    
+open func takeReadyForPeer(peerId: String, currentSenderPubkeyHex: String?) -> PendingFavoriteNotificationRecord?  {
+    return try!  FfiConverterOptionTypePendingFavoriteNotificationRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_ready_for_peer(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerId),
+        FfiConverterOptionString.lower(currentSenderPubkeyHex),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoriteNotificationQueue: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = FavoriteNotificationQueue
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> FavoriteNotificationQueue {
+        return FavoriteNotificationQueue(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: FavoriteNotificationQueue) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoriteNotificationQueue {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: FavoriteNotificationQueue, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteNotificationQueue_lift(_ pointer: UnsafeMutableRawPointer) throws -> FavoriteNotificationQueue {
+    return try FfiConverterTypeFavoriteNotificationQueue.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteNotificationQueue_lower(_ value: FavoriteNotificationQueue) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeFavoriteNotificationQueue.lower(value)
+}
+
+
+
+
+
+
+public protocol FavoritesStoreProtocol: AnyObject, Sendable {
+    
+    func addFavorite(noisePublicKey: Data, peerNickname: String, peerNostrPubkey: String?, nowMs: Int64) throws  -> FavoriteRelationshipRecord
+    
+    func all()  -> [FavoriteRelationshipRecord]
+    
+    func clearAll() 
+    
+    func clearRelationship(noisePublicKey: Data)  -> FavoriteRelationshipRecord?
+    
+    func establishMutualFavorite(noisePublicKey: Data, peerNickname: String, peerNostrPubkey: String?, nowMs: Int64) throws  -> FavoriteRelationshipRecord
+    
+    func findByNostrPubkey(npubOrHex: String)  -> FavoriteRelationshipRecord?
+    
+    func findByShortPeerId(shortPeerId: String)  -> FavoriteRelationshipRecord?
+    
+    func get(noisePublicKey: Data)  -> FavoriteRelationshipRecord?
+    
+    func isEmpty()  -> Bool
+    
+    func isFavorite(noisePublicKey: Data)  -> Bool
+    
+    func isMutual(noisePublicKey: Data)  -> Bool
+    
+    func len()  -> UInt64
+    
+    func mutualFavorites()  -> [FavoriteRelationshipRecord]
+    
+    func ourFavorites()  -> [FavoriteRelationshipRecord]
+    
+    func removeFavorite(noisePublicKey: Data, nowMs: Int64)  -> FavoriteRelationshipRecord?
+    
+    func toJson() throws  -> String
+    
+    func updateNostrPublicKey(noisePublicKey: Data, nostrPubkey: String, nowMs: Int64)  -> Bool
+    
+    func updatePeerFavoritedUs(noisePublicKey: Data, favorited: Bool, peerNickname: String?, peerNostrPubkey: String?, nowMs: Int64) throws  -> FavoritePeerUpdateOutcomeRecord
+    
+}
+open class FavoritesStore: FavoritesStoreProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_favoritesstore(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_favoritesstore_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_favoritesstore(pointer, $0) }
+    }
+
+    
+public static func fromJson(raw: String)throws  -> FavoritesStore  {
+    return try  FfiConverterTypeFavoritesStore_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_constructor_favoritesstore_from_json(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+    
+
+    
+open func addFavorite(noisePublicKey: Data, peerNickname: String, peerNostrPubkey: String?, nowMs: Int64)throws  -> FavoriteRelationshipRecord  {
+    return try  FfiConverterTypeFavoriteRelationshipRecord_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_method_favoritesstore_add_favorite(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterString.lower(peerNickname),
+        FfiConverterOptionString.lower(peerNostrPubkey),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func all() -> [FavoriteRelationshipRecord]  {
+    return try!  FfiConverterSequenceTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_all(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func clearAll()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_clear_all(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func clearRelationship(noisePublicKey: Data) -> FavoriteRelationshipRecord?  {
+    return try!  FfiConverterOptionTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_clear_relationship(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),$0
+    )
+})
+}
+    
+open func establishMutualFavorite(noisePublicKey: Data, peerNickname: String, peerNostrPubkey: String?, nowMs: Int64)throws  -> FavoriteRelationshipRecord  {
+    return try  FfiConverterTypeFavoriteRelationshipRecord_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_method_favoritesstore_establish_mutual_favorite(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterString.lower(peerNickname),
+        FfiConverterOptionString.lower(peerNostrPubkey),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func findByNostrPubkey(npubOrHex: String) -> FavoriteRelationshipRecord?  {
+    return try!  FfiConverterOptionTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_find_by_nostr_pubkey(self.uniffiClonePointer(),
+        FfiConverterString.lower(npubOrHex),$0
+    )
+})
+}
+    
+open func findByShortPeerId(shortPeerId: String) -> FavoriteRelationshipRecord?  {
+    return try!  FfiConverterOptionTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_find_by_short_peer_id(self.uniffiClonePointer(),
+        FfiConverterString.lower(shortPeerId),$0
+    )
+})
+}
+    
+open func get(noisePublicKey: Data) -> FavoriteRelationshipRecord?  {
+    return try!  FfiConverterOptionTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_get(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),$0
+    )
+})
+}
+    
+open func isEmpty() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_is_empty(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func isFavorite(noisePublicKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_is_favorite(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),$0
+    )
+})
+}
+    
+open func isMutual(noisePublicKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_is_mutual(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),$0
+    )
+})
+}
+    
+open func len() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_len(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func mutualFavorites() -> [FavoriteRelationshipRecord]  {
+    return try!  FfiConverterSequenceTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_mutual_favorites(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func ourFavorites() -> [FavoriteRelationshipRecord]  {
+    return try!  FfiConverterSequenceTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_our_favorites(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func removeFavorite(noisePublicKey: Data, nowMs: Int64) -> FavoriteRelationshipRecord?  {
+    return try!  FfiConverterOptionTypeFavoriteRelationshipRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_remove_favorite(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func toJson()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_method_favoritesstore_to_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func updateNostrPublicKey(noisePublicKey: Data, nostrPubkey: String, nowMs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritesstore_update_nostr_public_key(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterString.lower(nostrPubkey),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func updatePeerFavoritedUs(noisePublicKey: Data, favorited: Bool, peerNickname: String?, peerNostrPubkey: String?, nowMs: Int64)throws  -> FavoritePeerUpdateOutcomeRecord  {
+    return try  FfiConverterTypeFavoritePeerUpdateOutcomeRecord_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_method_favoritesstore_update_peer_favorited_us(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterBool.lower(favorited),
+        FfiConverterOptionString.lower(peerNickname),
+        FfiConverterOptionString.lower(peerNostrPubkey),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoritesStore: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = FavoritesStore
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> FavoritesStore {
+        return FavoritesStore(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: FavoritesStore) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoritesStore {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: FavoritesStore, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoritesStore_lift(_ pointer: UnsafeMutableRawPointer) throws -> FavoritesStore {
+    return try FfiConverterTypeFavoritesStore.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoritesStore_lower(_ value: FavoritesStore) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeFavoritesStore.lower(value)
+}
+
+
+
+
+
+
 /**
  * Thread-safe stateful fragment reassembler exported to Swift, Kotlin, and Python.
  */
@@ -7076,6 +7588,241 @@ public func FfiConverterTypeNostrPeerInteropState_lift(_ pointer: UnsafeMutableR
 #endif
 public func FfiConverterTypeNostrPeerInteropState_lower(_ value: NostrPeerInteropState) -> UnsafeMutableRawPointer {
     return FfiConverterTypeNostrPeerInteropState.lower(value)
+}
+
+
+
+
+
+
+public protocol NostrPeerRouteStoreProtocol: AnyObject, Sendable {
+    
+    func all()  -> [NostrPeerRouteRecord]
+    
+    func clear() 
+    
+    func isEmpty()  -> Bool
+    
+    func len()  -> UInt64
+    
+    func remove(noisePublicKey: Data)  -> NostrPeerRouteRecord?
+    
+    func routeForNoiseKey(noisePublicKey: Data)  -> NostrPeerRouteRecord?
+    
+    func routeForNostrPubkey(npubOrHex: String)  -> NostrPeerRouteRecord?
+    
+    func routeForShortPeerId(shortPeerId: String)  -> NostrPeerRouteRecord?
+    
+    func toJson() throws  -> String
+    
+    func upsert(peerNoisePublicKey: Data, nostrPubkeyOrNpub: String, peerNickname: String, nowMs: Int64, authenticatedOverNoise: Bool)  -> Bool
+    
+}
+open class NostrPeerRouteStore: NostrPeerRouteStoreProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_nostrpeerroutestore(self.pointer, $0) }
+    }
+public convenience init(maxRoutes: UInt32) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_new(
+        FfiConverterUInt32.lower(maxRoutes),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_nostrpeerroutestore(pointer, $0) }
+    }
+
+    
+public static func fromJson(raw: String, maxRoutes: UInt32)throws  -> NostrPeerRouteStore  {
+    return try  FfiConverterTypeNostrPeerRouteStore_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_from_json(
+        FfiConverterString.lower(raw),
+        FfiConverterUInt32.lower(maxRoutes),$0
+    )
+})
+}
+    
+public static func withDefaults() -> NostrPeerRouteStore  {
+    return try!  FfiConverterTypeNostrPeerRouteStore_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_with_defaults($0
+    )
+})
+}
+    
+
+    
+open func all() -> [NostrPeerRouteRecord]  {
+    return try!  FfiConverterSequenceTypeNostrPeerRouteRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_all(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func isEmpty() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_is_empty(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func len() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_len(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func remove(noisePublicKey: Data) -> NostrPeerRouteRecord?  {
+    return try!  FfiConverterOptionTypeNostrPeerRouteRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_remove(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),$0
+    )
+})
+}
+    
+open func routeForNoiseKey(noisePublicKey: Data) -> NostrPeerRouteRecord?  {
+    return try!  FfiConverterOptionTypeNostrPeerRouteRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_noise_key(self.uniffiClonePointer(),
+        FfiConverterData.lower(noisePublicKey),$0
+    )
+})
+}
+    
+open func routeForNostrPubkey(npubOrHex: String) -> NostrPeerRouteRecord?  {
+    return try!  FfiConverterOptionTypeNostrPeerRouteRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_nostr_pubkey(self.uniffiClonePointer(),
+        FfiConverterString.lower(npubOrHex),$0
+    )
+})
+}
+    
+open func routeForShortPeerId(shortPeerId: String) -> NostrPeerRouteRecord?  {
+    return try!  FfiConverterOptionTypeNostrPeerRouteRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_short_peer_id(self.uniffiClonePointer(),
+        FfiConverterString.lower(shortPeerId),$0
+    )
+})
+}
+    
+open func toJson()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_to_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func upsert(peerNoisePublicKey: Data, nostrPubkeyOrNpub: String, peerNickname: String, nowMs: Int64, authenticatedOverNoise: Bool) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_nostrpeerroutestore_upsert(self.uniffiClonePointer(),
+        FfiConverterData.lower(peerNoisePublicKey),
+        FfiConverterString.lower(nostrPubkeyOrNpub),
+        FfiConverterString.lower(peerNickname),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterBool.lower(authenticatedOverNoise),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNostrPeerRouteStore: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = NostrPeerRouteStore
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> NostrPeerRouteStore {
+        return NostrPeerRouteStore(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: NostrPeerRouteStore) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NostrPeerRouteStore {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: NostrPeerRouteStore, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNostrPeerRouteStore_lift(_ pointer: UnsafeMutableRawPointer) throws -> NostrPeerRouteStore {
+    return try FfiConverterTypeNostrPeerRouteStore.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNostrPeerRouteStore_lower(_ value: NostrPeerRouteStore) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeNostrPeerRouteStore.lower(value)
 }
 
 
@@ -11835,6 +12582,140 @@ public func FfiConverterTypeDownlinkDrainBatch_lower(_ value: DownlinkDrainBatch
 }
 
 
+public struct FavoriteControlAdmissionInputFfi {
+    public var content: String
+    public var transport: FavoriteControlTransportFfi
+    public var localNoisePublicKey: Data
+    public var isSenderBlocked: Bool
+    public var storesLoaded: Bool
+    public var existingNpubOwnerNoiseKey: Data?
+    public var existingStoredNostrPubkeyForTarget: String?
+    public var isLocallyKnownContact: Bool
+    public var pinnedSigningKey: Data?
+    public var authenticatedNoiseSigningKey: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(content: String, transport: FavoriteControlTransportFfi, localNoisePublicKey: Data, isSenderBlocked: Bool, storesLoaded: Bool, existingNpubOwnerNoiseKey: Data?, existingStoredNostrPubkeyForTarget: String?, isLocallyKnownContact: Bool, pinnedSigningKey: Data?, authenticatedNoiseSigningKey: Data?) {
+        self.content = content
+        self.transport = transport
+        self.localNoisePublicKey = localNoisePublicKey
+        self.isSenderBlocked = isSenderBlocked
+        self.storesLoaded = storesLoaded
+        self.existingNpubOwnerNoiseKey = existingNpubOwnerNoiseKey
+        self.existingStoredNostrPubkeyForTarget = existingStoredNostrPubkeyForTarget
+        self.isLocallyKnownContact = isLocallyKnownContact
+        self.pinnedSigningKey = pinnedSigningKey
+        self.authenticatedNoiseSigningKey = authenticatedNoiseSigningKey
+    }
+}
+
+#if compiler(>=6)
+extension FavoriteControlAdmissionInputFfi: Sendable {}
+#endif
+
+
+extension FavoriteControlAdmissionInputFfi: Equatable, Hashable {
+    public static func ==(lhs: FavoriteControlAdmissionInputFfi, rhs: FavoriteControlAdmissionInputFfi) -> Bool {
+        if lhs.content != rhs.content {
+            return false
+        }
+        if lhs.transport != rhs.transport {
+            return false
+        }
+        if lhs.localNoisePublicKey != rhs.localNoisePublicKey {
+            return false
+        }
+        if lhs.isSenderBlocked != rhs.isSenderBlocked {
+            return false
+        }
+        if lhs.storesLoaded != rhs.storesLoaded {
+            return false
+        }
+        if lhs.existingNpubOwnerNoiseKey != rhs.existingNpubOwnerNoiseKey {
+            return false
+        }
+        if lhs.existingStoredNostrPubkeyForTarget != rhs.existingStoredNostrPubkeyForTarget {
+            return false
+        }
+        if lhs.isLocallyKnownContact != rhs.isLocallyKnownContact {
+            return false
+        }
+        if lhs.pinnedSigningKey != rhs.pinnedSigningKey {
+            return false
+        }
+        if lhs.authenticatedNoiseSigningKey != rhs.authenticatedNoiseSigningKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(content)
+        hasher.combine(transport)
+        hasher.combine(localNoisePublicKey)
+        hasher.combine(isSenderBlocked)
+        hasher.combine(storesLoaded)
+        hasher.combine(existingNpubOwnerNoiseKey)
+        hasher.combine(existingStoredNostrPubkeyForTarget)
+        hasher.combine(isLocallyKnownContact)
+        hasher.combine(pinnedSigningKey)
+        hasher.combine(authenticatedNoiseSigningKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoriteControlAdmissionInputFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoriteControlAdmissionInputFfi {
+        return
+            try FavoriteControlAdmissionInputFfi(
+                content: FfiConverterString.read(from: &buf), 
+                transport: FfiConverterTypeFavoriteControlTransportFfi.read(from: &buf), 
+                localNoisePublicKey: FfiConverterData.read(from: &buf), 
+                isSenderBlocked: FfiConverterBool.read(from: &buf), 
+                storesLoaded: FfiConverterBool.read(from: &buf), 
+                existingNpubOwnerNoiseKey: FfiConverterOptionData.read(from: &buf), 
+                existingStoredNostrPubkeyForTarget: FfiConverterOptionString.read(from: &buf), 
+                isLocallyKnownContact: FfiConverterBool.read(from: &buf), 
+                pinnedSigningKey: FfiConverterOptionData.read(from: &buf), 
+                authenticatedNoiseSigningKey: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FavoriteControlAdmissionInputFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.content, into: &buf)
+        FfiConverterTypeFavoriteControlTransportFfi.write(value.transport, into: &buf)
+        FfiConverterData.write(value.localNoisePublicKey, into: &buf)
+        FfiConverterBool.write(value.isSenderBlocked, into: &buf)
+        FfiConverterBool.write(value.storesLoaded, into: &buf)
+        FfiConverterOptionData.write(value.existingNpubOwnerNoiseKey, into: &buf)
+        FfiConverterOptionString.write(value.existingStoredNostrPubkeyForTarget, into: &buf)
+        FfiConverterBool.write(value.isLocallyKnownContact, into: &buf)
+        FfiConverterOptionData.write(value.pinnedSigningKey, into: &buf)
+        FfiConverterOptionData.write(value.authenticatedNoiseSigningKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlAdmissionInputFfi_lift(_ buf: RustBuffer) throws -> FavoriteControlAdmissionInputFfi {
+    return try FfiConverterTypeFavoriteControlAdmissionInputFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlAdmissionInputFfi_lower(_ value: FavoriteControlAdmissionInputFfi) -> RustBuffer {
+    return FfiConverterTypeFavoriteControlAdmissionInputFfi.lower(value)
+}
+
+
 public struct FavoriteControlMessage {
     public var isFavorite: Bool
     public var npub: String?
@@ -11842,16 +12723,20 @@ public struct FavoriteControlMessage {
     public var signingPublicKey: Data?
     public var bindingSignature: Data?
     public var ed25519BindingSignature: Data?
+    public var rawNpubToken: String?
+    public var isRouteRefresh: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(isFavorite: Bool, npub: String?, noisePublicKey: Data?, signingPublicKey: Data?, bindingSignature: Data?, ed25519BindingSignature: Data?) {
+    public init(isFavorite: Bool, npub: String?, noisePublicKey: Data?, signingPublicKey: Data?, bindingSignature: Data?, ed25519BindingSignature: Data?, rawNpubToken: String?, isRouteRefresh: Bool) {
         self.isFavorite = isFavorite
         self.npub = npub
         self.noisePublicKey = noisePublicKey
         self.signingPublicKey = signingPublicKey
         self.bindingSignature = bindingSignature
         self.ed25519BindingSignature = ed25519BindingSignature
+        self.rawNpubToken = rawNpubToken
+        self.isRouteRefresh = isRouteRefresh
     }
 }
 
@@ -11880,6 +12765,12 @@ extension FavoriteControlMessage: Equatable, Hashable {
         if lhs.ed25519BindingSignature != rhs.ed25519BindingSignature {
             return false
         }
+        if lhs.rawNpubToken != rhs.rawNpubToken {
+            return false
+        }
+        if lhs.isRouteRefresh != rhs.isRouteRefresh {
+            return false
+        }
         return true
     }
 
@@ -11890,6 +12781,8 @@ extension FavoriteControlMessage: Equatable, Hashable {
         hasher.combine(signingPublicKey)
         hasher.combine(bindingSignature)
         hasher.combine(ed25519BindingSignature)
+        hasher.combine(rawNpubToken)
+        hasher.combine(isRouteRefresh)
     }
 }
 
@@ -11907,7 +12800,9 @@ public struct FfiConverterTypeFavoriteControlMessage: FfiConverterRustBuffer {
                 noisePublicKey: FfiConverterOptionData.read(from: &buf), 
                 signingPublicKey: FfiConverterOptionData.read(from: &buf), 
                 bindingSignature: FfiConverterOptionData.read(from: &buf), 
-                ed25519BindingSignature: FfiConverterOptionData.read(from: &buf)
+                ed25519BindingSignature: FfiConverterOptionData.read(from: &buf), 
+                rawNpubToken: FfiConverterOptionString.read(from: &buf), 
+                isRouteRefresh: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -11918,6 +12813,8 @@ public struct FfiConverterTypeFavoriteControlMessage: FfiConverterRustBuffer {
         FfiConverterOptionData.write(value.signingPublicKey, into: &buf)
         FfiConverterOptionData.write(value.bindingSignature, into: &buf)
         FfiConverterOptionData.write(value.ed25519BindingSignature, into: &buf)
+        FfiConverterOptionString.write(value.rawNpubToken, into: &buf)
+        FfiConverterBool.write(value.isRouteRefresh, into: &buf)
     }
 }
 
@@ -11934,6 +12831,194 @@ public func FfiConverterTypeFavoriteControlMessage_lift(_ buf: RustBuffer) throw
 #endif
 public func FfiConverterTypeFavoriteControlMessage_lower(_ value: FavoriteControlMessage) -> RustBuffer {
     return FfiConverterTypeFavoriteControlMessage.lower(value)
+}
+
+
+public struct FavoritePeerUpdateOutcomeRecord {
+    public var stateChanged: Bool
+    public var relationship: FavoriteRelationshipRecord?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(stateChanged: Bool, relationship: FavoriteRelationshipRecord?) {
+        self.stateChanged = stateChanged
+        self.relationship = relationship
+    }
+}
+
+#if compiler(>=6)
+extension FavoritePeerUpdateOutcomeRecord: Sendable {}
+#endif
+
+
+extension FavoritePeerUpdateOutcomeRecord: Equatable, Hashable {
+    public static func ==(lhs: FavoritePeerUpdateOutcomeRecord, rhs: FavoritePeerUpdateOutcomeRecord) -> Bool {
+        if lhs.stateChanged != rhs.stateChanged {
+            return false
+        }
+        if lhs.relationship != rhs.relationship {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(stateChanged)
+        hasher.combine(relationship)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoritePeerUpdateOutcomeRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoritePeerUpdateOutcomeRecord {
+        return
+            try FavoritePeerUpdateOutcomeRecord(
+                stateChanged: FfiConverterBool.read(from: &buf), 
+                relationship: FfiConverterOptionTypeFavoriteRelationshipRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FavoritePeerUpdateOutcomeRecord, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.stateChanged, into: &buf)
+        FfiConverterOptionTypeFavoriteRelationshipRecord.write(value.relationship, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoritePeerUpdateOutcomeRecord_lift(_ buf: RustBuffer) throws -> FavoritePeerUpdateOutcomeRecord {
+    return try FfiConverterTypeFavoritePeerUpdateOutcomeRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoritePeerUpdateOutcomeRecord_lower(_ value: FavoritePeerUpdateOutcomeRecord) -> RustBuffer {
+    return FfiConverterTypeFavoritePeerUpdateOutcomeRecord.lower(value)
+}
+
+
+public struct FavoriteRelationshipRecord {
+    public var peerNoisePublicKey: Data
+    public var peerNostrPublicKey: String?
+    public var peerNickname: String
+    public var isFavorite: Bool
+    public var theyFavoritedUs: Bool
+    public var isMutual: Bool
+    public var favoritedAtMs: Int64
+    public var lastUpdatedMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peerNoisePublicKey: Data, peerNostrPublicKey: String?, peerNickname: String, isFavorite: Bool, theyFavoritedUs: Bool, isMutual: Bool, favoritedAtMs: Int64, lastUpdatedMs: Int64) {
+        self.peerNoisePublicKey = peerNoisePublicKey
+        self.peerNostrPublicKey = peerNostrPublicKey
+        self.peerNickname = peerNickname
+        self.isFavorite = isFavorite
+        self.theyFavoritedUs = theyFavoritedUs
+        self.isMutual = isMutual
+        self.favoritedAtMs = favoritedAtMs
+        self.lastUpdatedMs = lastUpdatedMs
+    }
+}
+
+#if compiler(>=6)
+extension FavoriteRelationshipRecord: Sendable {}
+#endif
+
+
+extension FavoriteRelationshipRecord: Equatable, Hashable {
+    public static func ==(lhs: FavoriteRelationshipRecord, rhs: FavoriteRelationshipRecord) -> Bool {
+        if lhs.peerNoisePublicKey != rhs.peerNoisePublicKey {
+            return false
+        }
+        if lhs.peerNostrPublicKey != rhs.peerNostrPublicKey {
+            return false
+        }
+        if lhs.peerNickname != rhs.peerNickname {
+            return false
+        }
+        if lhs.isFavorite != rhs.isFavorite {
+            return false
+        }
+        if lhs.theyFavoritedUs != rhs.theyFavoritedUs {
+            return false
+        }
+        if lhs.isMutual != rhs.isMutual {
+            return false
+        }
+        if lhs.favoritedAtMs != rhs.favoritedAtMs {
+            return false
+        }
+        if lhs.lastUpdatedMs != rhs.lastUpdatedMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(peerNoisePublicKey)
+        hasher.combine(peerNostrPublicKey)
+        hasher.combine(peerNickname)
+        hasher.combine(isFavorite)
+        hasher.combine(theyFavoritedUs)
+        hasher.combine(isMutual)
+        hasher.combine(favoritedAtMs)
+        hasher.combine(lastUpdatedMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoriteRelationshipRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoriteRelationshipRecord {
+        return
+            try FavoriteRelationshipRecord(
+                peerNoisePublicKey: FfiConverterData.read(from: &buf), 
+                peerNostrPublicKey: FfiConverterOptionString.read(from: &buf), 
+                peerNickname: FfiConverterString.read(from: &buf), 
+                isFavorite: FfiConverterBool.read(from: &buf), 
+                theyFavoritedUs: FfiConverterBool.read(from: &buf), 
+                isMutual: FfiConverterBool.read(from: &buf), 
+                favoritedAtMs: FfiConverterInt64.read(from: &buf), 
+                lastUpdatedMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FavoriteRelationshipRecord, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.peerNoisePublicKey, into: &buf)
+        FfiConverterOptionString.write(value.peerNostrPublicKey, into: &buf)
+        FfiConverterString.write(value.peerNickname, into: &buf)
+        FfiConverterBool.write(value.isFavorite, into: &buf)
+        FfiConverterBool.write(value.theyFavoritedUs, into: &buf)
+        FfiConverterBool.write(value.isMutual, into: &buf)
+        FfiConverterInt64.write(value.favoritedAtMs, into: &buf)
+        FfiConverterInt64.write(value.lastUpdatedMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteRelationshipRecord_lift(_ buf: RustBuffer) throws -> FavoriteRelationshipRecord {
+    return try FfiConverterTypeFavoriteRelationshipRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteRelationshipRecord_lower(_ value: FavoriteRelationshipRecord) -> RustBuffer {
+    return FfiConverterTypeFavoriteRelationshipRecord.lower(value)
 }
 
 
@@ -12224,6 +13309,124 @@ public func FfiConverterTypeFragmentReassemblerPolicy_lift(_ buf: RustBuffer) th
 #endif
 public func FfiConverterTypeFragmentReassemblerPolicy_lower(_ value: FragmentReassemblerPolicy) -> RustBuffer {
     return FfiConverterTypeFragmentReassemblerPolicy.lower(value)
+}
+
+
+public struct FriendInviteRecord {
+    public var version: String
+    public var nickname: String
+    public var noisePublicKey: Data
+    public var signingPublicKey: Data
+    public var nostrNpub: String
+    public var nostrPubkeyHex: String
+    public var bindingSignature: Data
+    public var ed25519BindingSignature: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(version: String, nickname: String, noisePublicKey: Data, signingPublicKey: Data, nostrNpub: String, nostrPubkeyHex: String, bindingSignature: Data, ed25519BindingSignature: Data?) {
+        self.version = version
+        self.nickname = nickname
+        self.noisePublicKey = noisePublicKey
+        self.signingPublicKey = signingPublicKey
+        self.nostrNpub = nostrNpub
+        self.nostrPubkeyHex = nostrPubkeyHex
+        self.bindingSignature = bindingSignature
+        self.ed25519BindingSignature = ed25519BindingSignature
+    }
+}
+
+#if compiler(>=6)
+extension FriendInviteRecord: Sendable {}
+#endif
+
+
+extension FriendInviteRecord: Equatable, Hashable {
+    public static func ==(lhs: FriendInviteRecord, rhs: FriendInviteRecord) -> Bool {
+        if lhs.version != rhs.version {
+            return false
+        }
+        if lhs.nickname != rhs.nickname {
+            return false
+        }
+        if lhs.noisePublicKey != rhs.noisePublicKey {
+            return false
+        }
+        if lhs.signingPublicKey != rhs.signingPublicKey {
+            return false
+        }
+        if lhs.nostrNpub != rhs.nostrNpub {
+            return false
+        }
+        if lhs.nostrPubkeyHex != rhs.nostrPubkeyHex {
+            return false
+        }
+        if lhs.bindingSignature != rhs.bindingSignature {
+            return false
+        }
+        if lhs.ed25519BindingSignature != rhs.ed25519BindingSignature {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(version)
+        hasher.combine(nickname)
+        hasher.combine(noisePublicKey)
+        hasher.combine(signingPublicKey)
+        hasher.combine(nostrNpub)
+        hasher.combine(nostrPubkeyHex)
+        hasher.combine(bindingSignature)
+        hasher.combine(ed25519BindingSignature)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFriendInviteRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FriendInviteRecord {
+        return
+            try FriendInviteRecord(
+                version: FfiConverterString.read(from: &buf), 
+                nickname: FfiConverterString.read(from: &buf), 
+                noisePublicKey: FfiConverterData.read(from: &buf), 
+                signingPublicKey: FfiConverterData.read(from: &buf), 
+                nostrNpub: FfiConverterString.read(from: &buf), 
+                nostrPubkeyHex: FfiConverterString.read(from: &buf), 
+                bindingSignature: FfiConverterData.read(from: &buf), 
+                ed25519BindingSignature: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FriendInviteRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.version, into: &buf)
+        FfiConverterString.write(value.nickname, into: &buf)
+        FfiConverterData.write(value.noisePublicKey, into: &buf)
+        FfiConverterData.write(value.signingPublicKey, into: &buf)
+        FfiConverterString.write(value.nostrNpub, into: &buf)
+        FfiConverterString.write(value.nostrPubkeyHex, into: &buf)
+        FfiConverterData.write(value.bindingSignature, into: &buf)
+        FfiConverterOptionData.write(value.ed25519BindingSignature, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFriendInviteRecord_lift(_ buf: RustBuffer) throws -> FriendInviteRecord {
+    return try FfiConverterTypeFriendInviteRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFriendInviteRecord_lower(_ value: FriendInviteRecord) -> RustBuffer {
+    return FfiConverterTypeFriendInviteRecord.lower(value)
 }
 
 
@@ -16211,6 +17414,92 @@ public func FfiConverterTypeNostrPeerModeEntry_lower(_ value: NostrPeerModeEntry
 }
 
 
+public struct NostrPeerRouteRecord {
+    public var peerNoisePublicKey: Data
+    public var nostrPubkeyHex: String
+    public var peerNickname: String
+    public var updatedAtMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peerNoisePublicKey: Data, nostrPubkeyHex: String, peerNickname: String, updatedAtMs: Int64) {
+        self.peerNoisePublicKey = peerNoisePublicKey
+        self.nostrPubkeyHex = nostrPubkeyHex
+        self.peerNickname = peerNickname
+        self.updatedAtMs = updatedAtMs
+    }
+}
+
+#if compiler(>=6)
+extension NostrPeerRouteRecord: Sendable {}
+#endif
+
+
+extension NostrPeerRouteRecord: Equatable, Hashable {
+    public static func ==(lhs: NostrPeerRouteRecord, rhs: NostrPeerRouteRecord) -> Bool {
+        if lhs.peerNoisePublicKey != rhs.peerNoisePublicKey {
+            return false
+        }
+        if lhs.nostrPubkeyHex != rhs.nostrPubkeyHex {
+            return false
+        }
+        if lhs.peerNickname != rhs.peerNickname {
+            return false
+        }
+        if lhs.updatedAtMs != rhs.updatedAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(peerNoisePublicKey)
+        hasher.combine(nostrPubkeyHex)
+        hasher.combine(peerNickname)
+        hasher.combine(updatedAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNostrPeerRouteRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NostrPeerRouteRecord {
+        return
+            try NostrPeerRouteRecord(
+                peerNoisePublicKey: FfiConverterData.read(from: &buf), 
+                nostrPubkeyHex: FfiConverterString.read(from: &buf), 
+                peerNickname: FfiConverterString.read(from: &buf), 
+                updatedAtMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NostrPeerRouteRecord, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.peerNoisePublicKey, into: &buf)
+        FfiConverterString.write(value.nostrPubkeyHex, into: &buf)
+        FfiConverterString.write(value.peerNickname, into: &buf)
+        FfiConverterInt64.write(value.updatedAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNostrPeerRouteRecord_lift(_ buf: RustBuffer) throws -> NostrPeerRouteRecord {
+    return try FfiConverterTypeNostrPeerRouteRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNostrPeerRouteRecord_lower(_ value: NostrPeerRouteRecord) -> RustBuffer {
+    return FfiConverterTypeNostrPeerRouteRecord.lower(value)
+}
+
+
 public struct OpenedOneWayMessage {
     public var plaintext: Data
     public var senderStaticPublicKey: Data
@@ -16998,6 +18287,100 @@ public func FfiConverterTypePendingDownlinkItem_lift(_ buf: RustBuffer) throws -
 #endif
 public func FfiConverterTypePendingDownlinkItem_lower(_ value: PendingDownlinkItem) -> RustBuffer {
     return FfiConverterTypePendingDownlinkItem.lower(value)
+}
+
+
+public struct PendingFavoriteNotificationRecord {
+    public var peerId: String
+    public var isFavorite: Bool
+    public var cachedNostrNpub: String?
+    public var senderNostrPubkeyHex: String?
+    public var customFavoritePayload: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peerId: String, isFavorite: Bool, cachedNostrNpub: String?, senderNostrPubkeyHex: String?, customFavoritePayload: String?) {
+        self.peerId = peerId
+        self.isFavorite = isFavorite
+        self.cachedNostrNpub = cachedNostrNpub
+        self.senderNostrPubkeyHex = senderNostrPubkeyHex
+        self.customFavoritePayload = customFavoritePayload
+    }
+}
+
+#if compiler(>=6)
+extension PendingFavoriteNotificationRecord: Sendable {}
+#endif
+
+
+extension PendingFavoriteNotificationRecord: Equatable, Hashable {
+    public static func ==(lhs: PendingFavoriteNotificationRecord, rhs: PendingFavoriteNotificationRecord) -> Bool {
+        if lhs.peerId != rhs.peerId {
+            return false
+        }
+        if lhs.isFavorite != rhs.isFavorite {
+            return false
+        }
+        if lhs.cachedNostrNpub != rhs.cachedNostrNpub {
+            return false
+        }
+        if lhs.senderNostrPubkeyHex != rhs.senderNostrPubkeyHex {
+            return false
+        }
+        if lhs.customFavoritePayload != rhs.customFavoritePayload {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(peerId)
+        hasher.combine(isFavorite)
+        hasher.combine(cachedNostrNpub)
+        hasher.combine(senderNostrPubkeyHex)
+        hasher.combine(customFavoritePayload)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePendingFavoriteNotificationRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PendingFavoriteNotificationRecord {
+        return
+            try PendingFavoriteNotificationRecord(
+                peerId: FfiConverterString.read(from: &buf), 
+                isFavorite: FfiConverterBool.read(from: &buf), 
+                cachedNostrNpub: FfiConverterOptionString.read(from: &buf), 
+                senderNostrPubkeyHex: FfiConverterOptionString.read(from: &buf), 
+                customFavoritePayload: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PendingFavoriteNotificationRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.peerId, into: &buf)
+        FfiConverterBool.write(value.isFavorite, into: &buf)
+        FfiConverterOptionString.write(value.cachedNostrNpub, into: &buf)
+        FfiConverterOptionString.write(value.senderNostrPubkeyHex, into: &buf)
+        FfiConverterOptionString.write(value.customFavoritePayload, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePendingFavoriteNotificationRecord_lift(_ buf: RustBuffer) throws -> PendingFavoriteNotificationRecord {
+    return try FfiConverterTypePendingFavoriteNotificationRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePendingFavoriteNotificationRecord_lower(_ value: PendingFavoriteNotificationRecord) -> RustBuffer {
+    return FfiConverterTypePendingFavoriteNotificationRecord.lower(value)
 }
 
 
@@ -20982,6 +22365,284 @@ extension FailureReason: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum FavoriteControlAdmissionFfi {
+    
+    case admit(isFavorite: Bool, noisePublicKey: Data, bindNostrNpub: String?, verifiedSigningPublicKey: Data?, pinSigningKey: Bool, authenticatedOverNoise: Bool, shouldSendDeliveredAck: Bool
+    )
+    case reject(reason: FavoriteControlRejectReasonFfi
+    )
+}
+
+
+#if compiler(>=6)
+extension FavoriteControlAdmissionFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoriteControlAdmissionFfi: FfiConverterRustBuffer {
+    typealias SwiftType = FavoriteControlAdmissionFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoriteControlAdmissionFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .admit(isFavorite: try FfiConverterBool.read(from: &buf), noisePublicKey: try FfiConverterData.read(from: &buf), bindNostrNpub: try FfiConverterOptionString.read(from: &buf), verifiedSigningPublicKey: try FfiConverterOptionData.read(from: &buf), pinSigningKey: try FfiConverterBool.read(from: &buf), authenticatedOverNoise: try FfiConverterBool.read(from: &buf), shouldSendDeliveredAck: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 2: return .reject(reason: try FfiConverterTypeFavoriteControlRejectReasonFfi.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FavoriteControlAdmissionFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .admit(isFavorite,noisePublicKey,bindNostrNpub,verifiedSigningPublicKey,pinSigningKey,authenticatedOverNoise,shouldSendDeliveredAck):
+            writeInt(&buf, Int32(1))
+            FfiConverterBool.write(isFavorite, into: &buf)
+            FfiConverterData.write(noisePublicKey, into: &buf)
+            FfiConverterOptionString.write(bindNostrNpub, into: &buf)
+            FfiConverterOptionData.write(verifiedSigningPublicKey, into: &buf)
+            FfiConverterBool.write(pinSigningKey, into: &buf)
+            FfiConverterBool.write(authenticatedOverNoise, into: &buf)
+            FfiConverterBool.write(shouldSendDeliveredAck, into: &buf)
+            
+        
+        case let .reject(reason):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeFavoriteControlRejectReasonFfi.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlAdmissionFfi_lift(_ buf: RustBuffer) throws -> FavoriteControlAdmissionFfi {
+    return try FfiConverterTypeFavoriteControlAdmissionFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlAdmissionFfi_lower(_ value: FavoriteControlAdmissionFfi) -> RustBuffer {
+    return FfiConverterTypeFavoriteControlAdmissionFfi.lower(value)
+}
+
+
+extension FavoriteControlAdmissionFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum FavoriteControlRejectReasonFfi {
+    
+    case notFavoriteControl
+    case geohashDmForbidden
+    case storesNotLoaded
+    case senderBlocked
+    case selfSender
+    case npubMismatchWithAuthenticatedSender
+    case unverifiedIdentityBinding
+    case npubOwnedByAnotherPeer
+}
+
+
+#if compiler(>=6)
+extension FavoriteControlRejectReasonFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoriteControlRejectReasonFfi: FfiConverterRustBuffer {
+    typealias SwiftType = FavoriteControlRejectReasonFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoriteControlRejectReasonFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .notFavoriteControl
+        
+        case 2: return .geohashDmForbidden
+        
+        case 3: return .storesNotLoaded
+        
+        case 4: return .senderBlocked
+        
+        case 5: return .selfSender
+        
+        case 6: return .npubMismatchWithAuthenticatedSender
+        
+        case 7: return .unverifiedIdentityBinding
+        
+        case 8: return .npubOwnedByAnotherPeer
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FavoriteControlRejectReasonFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .notFavoriteControl:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .geohashDmForbidden:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .storesNotLoaded:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .senderBlocked:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .selfSender:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .npubMismatchWithAuthenticatedSender:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .unverifiedIdentityBinding:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .npubOwnedByAnotherPeer:
+            writeInt(&buf, Int32(8))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlRejectReasonFfi_lift(_ buf: RustBuffer) throws -> FavoriteControlRejectReasonFfi {
+    return try FfiConverterTypeFavoriteControlRejectReasonFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlRejectReasonFfi_lower(_ value: FavoriteControlRejectReasonFfi) -> RustBuffer {
+    return FfiConverterTypeFavoriteControlRejectReasonFfi.lower(value)
+}
+
+
+extension FavoriteControlRejectReasonFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum FavoriteControlTransportFfi {
+    
+    case bleMesh(senderNoisePublicKey: Data
+    )
+    case nostrAccountDm(authenticatedSenderPubkeyHex: String, resolvedNoisePublicKey: Data?
+    )
+    case nostrGeohashDm
+}
+
+
+#if compiler(>=6)
+extension FavoriteControlTransportFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFavoriteControlTransportFfi: FfiConverterRustBuffer {
+    typealias SwiftType = FavoriteControlTransportFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FavoriteControlTransportFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .bleMesh(senderNoisePublicKey: try FfiConverterData.read(from: &buf)
+        )
+        
+        case 2: return .nostrAccountDm(authenticatedSenderPubkeyHex: try FfiConverterString.read(from: &buf), resolvedNoisePublicKey: try FfiConverterOptionData.read(from: &buf)
+        )
+        
+        case 3: return .nostrGeohashDm
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FavoriteControlTransportFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .bleMesh(senderNoisePublicKey):
+            writeInt(&buf, Int32(1))
+            FfiConverterData.write(senderNoisePublicKey, into: &buf)
+            
+        
+        case let .nostrAccountDm(authenticatedSenderPubkeyHex,resolvedNoisePublicKey):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(authenticatedSenderPubkeyHex, into: &buf)
+            FfiConverterOptionData.write(resolvedNoisePublicKey, into: &buf)
+            
+        
+        case .nostrGeohashDm:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlTransportFfi_lift(_ buf: RustBuffer) throws -> FavoriteControlTransportFfi {
+    return try FfiConverterTypeFavoriteControlTransportFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFavoriteControlTransportFfi_lower(_ value: FavoriteControlTransportFfi) -> RustBuffer {
+    return FfiConverterTypeFavoriteControlTransportFfi.lower(value)
+}
+
+
+extension FavoriteControlTransportFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum FrameLengthCheck {
     
     case incomplete
@@ -22340,6 +24001,83 @@ public func FfiConverterTypeNostrPeerWireMode_lower(_ value: NostrPeerWireMode) 
 
 
 extension NostrPeerWireMode: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum NostrRouteExchangeAdmissionFfi {
+    
+    case admit(nostrPubkeyHex: String, nostrNpub: String, signingPublicKey: Data, pinSigningKey: Bool, isRouteRefresh: Bool
+    )
+    case reject
+}
+
+
+#if compiler(>=6)
+extension NostrRouteExchangeAdmissionFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNostrRouteExchangeAdmissionFfi: FfiConverterRustBuffer {
+    typealias SwiftType = NostrRouteExchangeAdmissionFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NostrRouteExchangeAdmissionFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .admit(nostrPubkeyHex: try FfiConverterString.read(from: &buf), nostrNpub: try FfiConverterString.read(from: &buf), signingPublicKey: try FfiConverterData.read(from: &buf), pinSigningKey: try FfiConverterBool.read(from: &buf), isRouteRefresh: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 2: return .reject
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NostrRouteExchangeAdmissionFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .admit(nostrPubkeyHex,nostrNpub,signingPublicKey,pinSigningKey,isRouteRefresh):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(nostrPubkeyHex, into: &buf)
+            FfiConverterString.write(nostrNpub, into: &buf)
+            FfiConverterData.write(signingPublicKey, into: &buf)
+            FfiConverterBool.write(pinSigningKey, into: &buf)
+            FfiConverterBool.write(isRouteRefresh, into: &buf)
+            
+        
+        case .reject:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNostrRouteExchangeAdmissionFfi_lift(_ buf: RustBuffer) throws -> NostrRouteExchangeAdmissionFfi {
+    return try FfiConverterTypeNostrRouteExchangeAdmissionFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNostrRouteExchangeAdmissionFfi_lower(_ value: NostrRouteExchangeAdmissionFfi) -> RustBuffer {
+    return FfiConverterTypeNostrRouteExchangeAdmissionFfi.lower(value)
+}
+
+
+extension NostrRouteExchangeAdmissionFfi: Equatable, Hashable {}
 
 
 
@@ -25390,6 +27128,54 @@ fileprivate struct FfiConverterOptionTypeFavoriteControlMessage: FfiConverterRus
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeFavoriteRelationshipRecord: FfiConverterRustBuffer {
+    typealias SwiftType = FavoriteRelationshipRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeFavoriteRelationshipRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeFavoriteRelationshipRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeFriendInviteRecord: FfiConverterRustBuffer {
+    typealias SwiftType = FriendInviteRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeFriendInviteRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeFriendInviteRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeGroupKeySyncRequest: FfiConverterRustBuffer {
     typealias SwiftType = GroupKeySyncRequest?
 
@@ -25606,6 +27392,30 @@ fileprivate struct FfiConverterOptionTypeNostrEvent: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeNostrPeerRouteRecord: FfiConverterRustBuffer {
+    typealias SwiftType = NostrPeerRouteRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNostrPeerRouteRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNostrPeerRouteRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeParsedPlaceFeedDeletion: FfiConverterRustBuffer {
     typealias SwiftType = ParsedPlaceFeedDeletion?
 
@@ -25718,6 +27528,30 @@ fileprivate struct FfiConverterOptionTypePendingDownlinkItem: FfiConverterRustBu
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypePendingDownlinkItem.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePendingFavoriteNotificationRecord: FfiConverterRustBuffer {
+    typealias SwiftType = PendingFavoriteNotificationRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePendingFavoriteNotificationRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePendingFavoriteNotificationRecord.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -26484,6 +28318,31 @@ fileprivate struct FfiConverterSequenceTypeDmRelayStartedLookup: FfiConverterRus
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeFavoriteRelationshipRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [FavoriteRelationshipRecord]
+
+    public static func write(_ value: [FavoriteRelationshipRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFavoriteRelationshipRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FavoriteRelationshipRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FavoriteRelationshipRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFavoriteRelationshipRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeFragmentPayload: FfiConverterRustBuffer {
     typealias SwiftType = [FragmentPayload]
 
@@ -26859,6 +28718,31 @@ fileprivate struct FfiConverterSequenceTypeNostrPeerModeEntry: FfiConverterRustB
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNostrPeerRouteRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [NostrPeerRouteRecord]
+
+    public static func write(_ value: [NostrPeerRouteRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNostrPeerRouteRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NostrPeerRouteRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NostrPeerRouteRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNostrPeerRouteRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeOutboxWaitingMember: FfiConverterRustBuffer {
     typealias SwiftType = [OutboxWaitingMember]
 
@@ -26926,6 +28810,31 @@ fileprivate struct FfiConverterSequenceTypePendingDownlinkItem: FfiConverterRust
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypePendingDownlinkItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePendingFavoriteNotificationRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [PendingFavoriteNotificationRecord]
+
+    public static func write(_ value: [PendingFavoriteNotificationRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePendingFavoriteNotificationRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PendingFavoriteNotificationRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PendingFavoriteNotificationRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePendingFavoriteNotificationRecord.read(from: &buf))
         }
         return seq
     }
@@ -28784,12 +30693,44 @@ public func nostrEncodePmEmbeddedNoRecipient(content: String, messageId: String,
     )
 })
 }
+public func nostrEncodeSignedFavoriteControl(nostrNpub: String, noisePublicKey: Data, signingPublicKey: Data, bindingSignature: Data, ed25519BindingSignature: Data?, routeRefresh: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_encode_signed_favorite_control(
+        FfiConverterString.lower(nostrNpub),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterData.lower(signingPublicKey),
+        FfiConverterData.lower(bindingSignature),
+        FfiConverterOptionData.lower(ed25519BindingSignature),
+        FfiConverterBool.lower(routeRefresh),$0
+    )
+})
+}
 public func nostrEncryptLegacyV2(plaintext: String, senderPrivateKey: Data, recipientXonlyPubkey: Data)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(
         FfiConverterString.lower(plaintext),
         FfiConverterData.lower(senderPrivateKey),
         FfiConverterData.lower(recipientXonlyPubkey),$0
+    )
+})
+}
+public func nostrEvaluateInboundFavoriteControl(input: FavoriteControlAdmissionInputFfi) -> FavoriteControlAdmissionFfi  {
+    return try!  FfiConverterTypeFavoriteControlAdmissionFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_evaluate_inbound_favorite_control(
+        FfiConverterTypeFavoriteControlAdmissionInputFfi_lower(input),$0
+    )
+})
+}
+public func nostrEvaluateRouteExchangeInbound(payloadUtf8: String, senderNoisePublicKey: Data, localNoisePublicKey: Data, allowNostrRouteExchange: Bool, hasLocalConsent: Bool, isSenderOrNostrBlocked: Bool, existingNpubOwnerNoiseKey: Data?) -> NostrRouteExchangeAdmissionFfi  {
+    return try!  FfiConverterTypeNostrRouteExchangeAdmissionFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_evaluate_route_exchange_inbound(
+        FfiConverterString.lower(payloadUtf8),
+        FfiConverterData.lower(senderNoisePublicKey),
+        FfiConverterData.lower(localNoisePublicKey),
+        FfiConverterBool.lower(allowNostrRouteExchange),
+        FfiConverterBool.lower(hasLocalConsent),
+        FfiConverterBool.lower(isSenderOrNostrBlocked),
+        FfiConverterOptionData.lower(existingNpubOwnerNoiseKey),$0
     )
 })
 }
@@ -28815,6 +30756,17 @@ public func nostrFriendInviteBindingDigest(noisePublicKey: Data, signingPublicKe
     )
 })
 }
+public func nostrFriendInviteCreateSigned(nickname: String, noisePublicKey: Data, signingPublicKey: Data, nostrPrivateKeyHex: String, ed25519SigningSeed: Data?)throws  -> FriendInviteRecord  {
+    return try  FfiConverterTypeFriendInviteRecord_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_friend_invite_create_signed(
+        FfiConverterString.lower(nickname),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterData.lower(signingPublicKey),
+        FfiConverterString.lower(nostrPrivateKeyHex),
+        FfiConverterOptionData.lower(ed25519SigningSeed),$0
+    )
+})
+}
 public func nostrFriendInviteEd25519BindingDigest(noisePublicKey: Data, signingPublicKey: Data, nostrNpub: String) -> Data?  {
     return try!  FfiConverterOptionData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_nostr_friend_invite_ed25519_binding_digest(
@@ -28824,12 +30776,53 @@ public func nostrFriendInviteEd25519BindingDigest(noisePublicKey: Data, signingP
     )
 })
 }
+public func nostrFriendInviteParseFromText(input: String) -> FriendInviteRecord?  {
+    return try!  FfiConverterOptionTypeFriendInviteRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_friend_invite_parse_from_text(
+        FfiConverterString.lower(input),$0
+    )
+})
+}
 public func nostrFriendInviteSignBinding(nostrPrivateKey: Data, noisePublicKey: Data, signingPublicKey: Data)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_friend_invite_sign_binding(
         FfiConverterData.lower(nostrPrivateKey),
         FfiConverterData.lower(noisePublicKey),
         FfiConverterData.lower(signingPublicKey),$0
+    )
+})
+}
+public func nostrFriendInviteSignEd25519Binding(ed25519SigningSeed: Data, noisePublicKey: Data, signingPublicKey: Data, nostrNpub: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_friend_invite_sign_ed25519_binding(
+        FfiConverterData.lower(ed25519SigningSeed),
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterData.lower(signingPublicKey),
+        FfiConverterString.lower(nostrNpub),$0
+    )
+})
+}
+public func nostrFriendInviteToDeepLinkUrl(invite: FriendInviteRecord)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_friend_invite_to_deep_link_url(
+        FfiConverterTypeFriendInviteRecord_lower(invite),$0
+    )
+})
+}
+public func nostrFriendInviteToFavoriteAcceptancePayload(invite: FriendInviteRecord, includeEd25519: Bool, routeRefresh: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_friend_invite_to_favorite_acceptance_payload(
+        FfiConverterTypeFriendInviteRecord_lower(invite),
+        FfiConverterBool.lower(includeEd25519),
+        FfiConverterBool.lower(routeRefresh),$0
+    )
+})
+}
+public func nostrFriendInviteToUniversalUrl(invite: FriendInviteRecord, useFragment: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_friend_invite_to_universal_url(
+        FfiConverterTypeFriendInviteRecord_lower(invite),
+        FfiConverterBool.lower(useFragment),$0
     )
 })
 }
@@ -28864,6 +30857,13 @@ public func nostrIsAcceptableGiftWrapTimestamp(createdAtSecs: Int64, nowSecs: In
     uniffi_bitchat_core_fn_func_nostr_is_acceptable_gift_wrap_timestamp(
         FfiConverterInt64.lower(createdAtSecs),
         FfiConverterInt64.lower(nowSecs),$0
+    )
+})
+}
+public func nostrIsFavoriteControlContent(content: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_is_favorite_control_content(
+        FfiConverterString.lower(content),$0
     )
 })
 }
@@ -30434,7 +32434,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded_no_recipient() != 4127) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_encode_signed_favorite_control() != 18813) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2() != 44341) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_evaluate_inbound_favorite_control() != 57551) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_evaluate_route_exchange_inbound() != 41452) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_event_from_json() != 52658) {
@@ -30446,10 +32455,28 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_binding_digest() != 53957) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_create_signed() != 28507) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_ed25519_binding_digest() != 4931) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_parse_from_text() != 19207) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_sign_binding() != 3143) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_sign_ed25519_binding() != 62008) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_deep_link_url() != 59301) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_favorite_acceptance_payload() != 18006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_universal_url() != 30972) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_friend_invite_verify_binding() != 17502) {
@@ -30462,6 +32489,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp() != 17668) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_is_favorite_control_content() != 4338) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_is_gift_wrap_addressed_to() != 36788) {
@@ -31178,6 +33208,84 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_earlyciphertextbuffer_total_count() != 6485) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_cancel() != 17434) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_clear() != 8616) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_enqueue() != 27489) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_is_empty() != 57567) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_len() != 4617) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_all() != 3724) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_take_all_ready() != 51486) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_take_ready_for_peer() != 17996) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_add_favorite() != 56730) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_all() != 6460) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_clear_all() != 38567) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_clear_relationship() != 60534) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_establish_mutual_favorite() != 35935) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_find_by_nostr_pubkey() != 47848) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_find_by_short_peer_id() != 14659) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_get() != 55209) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_is_empty() != 64209) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_is_favorite() != 13423) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_is_mutual() != 37308) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_len() != 43378) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_mutual_favorites() != 49163) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_our_favorites() != 41953) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_remove_favorite() != 49625) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_to_json() != 25006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_update_nostr_public_key() != 2152) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritesstore_update_peer_favorited_us() != 29952) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_fragmentreassembler_active_fragment_ids() != 24743) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -31739,6 +33847,36 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor() != 24818) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_all() != 19791) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_clear() != 39128) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_is_empty() != 54220) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_len() != 40525) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_remove() != 40608) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_noise_key() != 15209) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_nostr_pubkey() != 10746) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_short_peer_id() != 31623) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_to_json() != 28362) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_nostrpeerroutestore_upsert() != 31380) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert() != 11836) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -31934,6 +34072,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_constructor_earlyciphertextbuffer_new() != 64494) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_constructor_favoritenotificationqueue_new() != 59879) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_favoritesstore_from_json() != 8645) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_favoritesstore_new() != 27769) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_fragmentreassembler_android_compat() != 859) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -32010,6 +34157,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new() != 4175) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_from_json() != 35787) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_new() != 9842) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_with_defaults() != 8690) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_packetdeduplicator_new() != 24489) {

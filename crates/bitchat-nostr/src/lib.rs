@@ -3,6 +3,7 @@ pub mod blossom;
 pub mod embedded;
 pub mod error;
 pub mod event;
+pub mod favorites;
 pub mod friend_invite;
 pub mod geohash;
 pub mod interop;
@@ -36,11 +37,23 @@ pub use error::NostrError;
 pub use event::{
     EventKind, NostrEvent, MAX_EVENT_TAGS, MAX_EVENT_TAG_VALUES, MAX_EVENT_TAG_VALUE_BYTES,
 };
+pub use favorites::{
+    can_bind_nostr_identity_from_unauthenticated_channel, evaluate_inbound_favorite_control,
+    evaluate_nostr_route_exchange_inbound, FavoriteControlAdmission, FavoriteControlAdmissionInput,
+    FavoriteControlRejectReason, FavoriteControlTransport, FavoriteNotificationQueue,
+    FavoritePeerUpdateOutcome, FavoriteRelationship, FavoritesStore, NostrPeerRoute,
+    NostrPeerRouteStore, NostrRouteExchangeAdmission, PendingFavoriteNotification,
+    UnauthenticatedBindingContext, MAX_NOSTR_PEER_ROUTES,
+};
 pub use friend_invite::{
-    friend_invite_binding_digest, friend_invite_ed25519_binding_digest, friend_invite_sign_binding,
-    friend_invite_verify_binding, friend_invite_verify_ed25519_binding, normalize_nostr_pubkey,
-    parse_remote_media_strict_https, FavoriteControlMessage, FRIEND_INVITE_BINDING_DOMAIN,
-    FRIEND_INVITE_ED25519_BINDING_DOMAIN,
+    encode_signed_favorite_control, friend_invite_binding_digest,
+    friend_invite_ed25519_binding_digest, friend_invite_sign_binding,
+    friend_invite_sign_ed25519_binding, friend_invite_verify_binding,
+    friend_invite_verify_ed25519_binding, is_favorite_control_content, normalize_nostr_pubkey,
+    parse_remote_media_strict_https, FavoriteControlMessage, FriendInvite,
+    FRIEND_INVITE_BINDING_DOMAIN, FRIEND_INVITE_ED25519_BINDING_DOMAIN,
+    FRIEND_INVITE_MAX_NICKNAME_CHARS, FRIEND_INVITE_PATH, FRIEND_INVITE_UNIVERSAL_HOST,
+    FRIEND_INVITE_VERSION, ROUTE_REFRESH_TOKEN,
 };
 pub use geohash::{
     decode_bounds as geohash_decode_bounds, decode_center as geohash_decode_center,

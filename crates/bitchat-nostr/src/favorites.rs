@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::error::NostrError;
 use crate::friend_invite::{normalize_nostr_pubkey, FavoriteControlMessage};
@@ -31,7 +32,7 @@ impl FavoriteRelationship {
     }
 
     pub fn short_peer_id(&self) -> String {
-        hex::encode(&self.peer_noise_public_key[..8])
+        hex::encode(&Sha256::digest(self.peer_noise_public_key)[..8])
     }
 }
 
@@ -881,7 +882,7 @@ pub struct NostrPeerRoute {
 
 impl NostrPeerRoute {
     pub fn short_peer_id(&self) -> String {
-        hex::encode(&self.peer_noise_public_key[..8])
+        hex::encode(&Sha256::digest(self.peer_noise_public_key)[..8])
     }
 }
 
@@ -1156,14 +1157,19 @@ impl FavoriteNotificationQueue {
         let norm_sender = sender_nostr_pubkey_hex
             .and_then(normalize_nostr_pubkey)
             .map(|(h, _)| h);
-        let norm_npub = cached_nostr_npub
-            .and_then(normalize_nostr_pubkey)
-            .map(|(_, n)| n)
-            .or_else(|| existing.as_ref().and_then(|e| e.cached_nostr_npub.clone()));
-
         let same_sender = existing
             .as_ref()
             .is_some_and(|e| e.sender_nostr_pubkey_hex == norm_sender);
+        let norm_npub = cached_nostr_npub
+            .and_then(normalize_nostr_pubkey)
+            .map(|(_, n)| n)
+            .or_else(|| {
+                if same_sender {
+                    existing.as_ref().and_then(|e| e.cached_nostr_npub.clone())
+                } else {
+                    None
+                }
+            });
         let resolved_payload = if is_favorite {
             custom_favorite_payload.map(str::to_string).or_else(|| {
                 if same_sender {
@@ -1190,14 +1196,51 @@ impl FavoriteNotificationQueue {
         );
     }
 
+    /// Non-destructive alias-aware lookup matching `peer_id` or its canonical 16-hex short peer ID.
+    pub fn peek_for_peer(&self, peer_id: &str) -> Option<PendingFavoriteNotification> {
+        let canonical = peer_id.trim().to_ascii_lowercase();
+        let target_short = short_hex_alias(&canonical);
+        self.pending
+            .iter()
+            .find(|(k, _)| {
+                k.as_str() == canonical
+                    || target_short
+                        .as_deref()
+                        .is_some_and(|s| short_hex_alias(k).as_deref() == Some(s))
+            })
+            .map(|(_, v)| v.clone())
+    }
+
+    /// Drops any queued entry bound to a different sender pubkey than `current_sender_pubkey_hex`,
+    /// leaving unbound entries (`None`) and matching entries intact. Returns the number removed.
+    pub fn prune_mismatched_sender(&mut self, current_sender_pubkey_hex: &str) -> usize {
+        let Some((current_hex, _)) = normalize_nostr_pubkey(current_sender_pubkey_hex) else {
+            return 0;
+        };
+        let before = self.pending.len();
+        self.pending.retain(|_, entry| {
+            entry
+                .sender_nostr_pubkey_hex
+                .as_deref()
+                .is_none_or(|expected| expected == current_hex)
+        });
+        before - self.pending.len()
+    }
+
     /// Take and remove any pending notification matching `peer_id` (or its 16-hex short alias).
-    /// Drops the entry if `current_sender_pubkey_hex` is `Some` and differs from the entry's bound sender.
+    /// - If the entry is bound to a specific sender and `current_sender_pubkey_hex` is `None`,
+    ///   keeps the entry queued and returns `None` (wait until local identity is ready).
+    /// - If `current_sender_pubkey_hex` is `Some` and differs from the bound sender, drops it.
     pub fn take_ready_for_peer(
         &mut self,
         peer_id: &str,
         current_sender_pubkey_hex: Option<&str>,
     ) -> Option<PendingFavoriteNotification> {
         let canonical = peer_id.trim().to_ascii_lowercase();
+        let peeked = self.peek_for_peer(&canonical)?;
+        if peeked.sender_nostr_pubkey_hex.is_some() && current_sender_pubkey_hex.is_none() {
+            return None;
+        }
         let entry = self.remove_matching_aliases(&canonical)?;
         if sender_identity_matches(&entry, current_sender_pubkey_hex) {
             Some(entry)
@@ -1206,15 +1249,23 @@ impl FavoriteNotificationQueue {
         }
     }
 
-    /// Drain all pending notifications, dropping any whose bound sender identity no longer matches.
+    /// Drain all pending notifications ready for `current_sender_pubkey_hex`.
+    /// Entries bound to a sender stay queued when `current_sender_pubkey_hex` is `None`;
+    /// entries bound to a different sender are dropped.
     pub fn take_all_ready(
         &mut self,
         current_sender_pubkey_hex: Option<&str>,
     ) -> Vec<PendingFavoriteNotification> {
         let all = std::mem::take(&mut self.pending);
-        all.into_values()
-            .filter(|e| sender_identity_matches(e, current_sender_pubkey_hex))
-            .collect()
+        let mut ready = Vec::new();
+        for (k, entry) in all {
+            if entry.sender_nostr_pubkey_hex.is_some() && current_sender_pubkey_hex.is_none() {
+                self.pending.insert(k, entry);
+            } else if sender_identity_matches(&entry, current_sender_pubkey_hex) {
+                ready.push(entry);
+            }
+        }
+        ready
     }
 
     /// Cancel any pending notifications for `peer_id` or its 16-hex short alias (e.g., on block).
@@ -1259,22 +1310,32 @@ impl FavoriteNotificationQueue {
 
 fn short_hex_alias(peer_id: &str) -> Option<String> {
     let clean = peer_id.trim().to_ascii_lowercase();
-    if (clean.len() == 16 || clean.len() == 64) && clean.bytes().all(|b| b.is_ascii_hexdigit()) {
-        Some(clean[..16].to_string())
-    } else {
-        None
+    if let Some(fp) = clean.strip_prefix("contact_") {
+        if fp.len() == 64 && fp.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Some(fp[..16].to_string());
+        }
+        return None;
     }
+    let bare = clean.strip_prefix("noise:").unwrap_or(&clean);
+    if bare.len() == 16 && bare.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(bare.to_string());
+    }
+    if bare.len() == 64 && bare.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let bytes = hex::decode(bare).ok()?;
+        return Some(hex::encode(&Sha256::digest(&bytes)[..8]));
+    }
+    None
 }
 
 fn sender_identity_matches(
     entry: &PendingFavoriteNotification,
     current_sender_pubkey_hex: Option<&str>,
 ) -> bool {
-    let (Some(expected), Some(current_raw)) = (
-        entry.sender_nostr_pubkey_hex.as_deref(),
-        current_sender_pubkey_hex,
-    ) else {
+    let Some(expected) = entry.sender_nostr_pubkey_hex.as_deref() else {
         return true;
+    };
+    let Some(current_raw) = current_sender_pubkey_hex else {
+        return false;
     };
     match normalize_nostr_pubkey(current_raw) {
         Some((current_hex, _)) => current_hex == expected,

@@ -443,10 +443,30 @@ fn favorites_store_fsm_route_store_and_notification_queue() {
     let rrestored = NostrPeerRouteStore::from_json(&rjson, 2).unwrap();
     assert_eq!(rrestored.len(), 2);
 
-    // FavoriteNotificationQueue: alias coalescing, npub preservation on fav->unfav, sender guard.
+    // FavoriteNotificationQueue: SHA-256 short-ID alias coalescing, npub preservation on
+    // fav->unfav (gated on same_sender), non-destructive peek/prune, and sender guard.
     let mut queue = FavoriteNotificationQueue::new();
     let full_a = hex::encode(nk_a);
-    let short_a = hex::encode(&nk_a[..8]);
+    let fp_a = bitchat_wire::public_key_fingerprint_hex(&nk_a);
+    let short_a = bitchat_wire::short_peer_id_hex(&nk_a);
+    let contact_a = format!("contact_{fp_a}");
+    let noise_a = format!("noise:{full_a}");
+    assert_eq!(store.get(&nk_a).unwrap().short_peer_id(), short_a);
+    assert_eq!(
+        store
+            .find_by_short_peer_id(&short_a)
+            .unwrap()
+            .peer_noise_public_key,
+        nk_a
+    );
+    assert_eq!(
+        routes
+            .route_for_short_peer_id(&bitchat_wire::short_peer_id_hex(&nk_c))
+            .unwrap()
+            .peer_noise_public_key,
+        nk_c
+    );
+
     let sender_hex = bitchat_nostr::normalize_nostr_pubkey(&npub_b).unwrap().0;
     let other_sender_hex = bitchat_nostr::normalize_nostr_pubkey(&npub_c).unwrap().0;
     queue.enqueue(
@@ -456,8 +476,16 @@ fn favorites_store_fsm_route_store_and_notification_queue() {
         Some(&sender_hex),
         Some("[FAVORITED]:signed"),
     );
-    // Coalesce via short alias to unfavorite: preserves cached npub, drops custom favorite payload.
+    // Peek works across full noise key, SHA-256 16-hex peer ID, contact_<fp>, and noise:<key>.
+    assert!(queue.peek_for_peer(&short_a).is_some());
+    assert!(queue.peek_for_peer(&contact_a).is_some());
+    assert!(queue.peek_for_peer(&noise_a).is_some());
+
+    // Coalesce via SHA-256 short alias to unfavorite: preserves cached npub, drops custom favorite payload.
     queue.enqueue(&short_a, false, None, Some(&sender_hex), None);
+    assert_eq!(queue.len(), 1);
+    // When local sender identity is temporarily unavailable (None), bound entry stays queued!
+    assert!(queue.take_ready_for_peer(&contact_a, None).is_none());
     assert_eq!(queue.len(), 1);
     let ready = queue
         .take_ready_for_peer(&full_a, Some(&sender_hex))
@@ -465,6 +493,16 @@ fn favorites_store_fsm_route_store_and_notification_queue() {
     assert!(!ready.is_favorite);
     assert_eq!(ready.cached_nostr_npub.as_deref(), Some(npub_a.as_str()));
     assert!(ready.custom_favorite_payload.is_none());
+
+    // Cross-identity enqueue does NOT inherit previous sender's cached_nostr_npub.
+    queue.enqueue(&full_a, true, Some(&npub_a), Some(&sender_hex), None);
+    queue.enqueue(&contact_a, false, None, Some(&other_sender_hex), None);
+    let cross = queue
+        .peek_for_peer(&short_a)
+        .expect("coalesced under new sender");
+    assert_eq!(cross.cached_nostr_npub, None);
+    assert_eq!(queue.prune_mismatched_sender(&sender_hex), 1);
+    assert!(queue.is_empty());
 
     // Drops entry if local sender identity rotated.
     queue.enqueue(&full_a, true, Some(&npub_a), Some(&sender_hex), None);

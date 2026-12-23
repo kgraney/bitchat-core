@@ -813,6 +813,21 @@ impl FavoriteNotificationQueue {
         );
     }
 
+    pub fn peek_for_peer(&self, peer_id: String) -> Option<PendingFavoriteNotificationRecord> {
+        self.inner
+            .lock()
+            .unwrap()
+            .peek_for_peer(&peer_id)
+            .map(Into::into)
+    }
+
+    pub fn prune_mismatched_sender(&self, current_sender_pubkey_hex: String) -> u64 {
+        self.inner
+            .lock()
+            .unwrap()
+            .prune_mismatched_sender(&current_sender_pubkey_hex) as u64
+    }
+
     pub fn take_ready_for_peer(
         &self,
         peer_id: String,

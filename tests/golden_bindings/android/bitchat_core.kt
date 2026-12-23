@@ -2518,6 +2518,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -3556,6 +3560,10 @@ fun uniffi_bitchat_core_checksum_method_favoritenotificationqueue_is_empty(
 fun uniffi_bitchat_core_checksum_method_favoritenotificationqueue_len(
 ): Short
 fun uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_all(
+): Short
+fun uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_for_peer(
+): Short
+fun uniffi_bitchat_core_checksum_method_favoritenotificationqueue_prune_mismatched_sender(
 ): Short
 fun uniffi_bitchat_core_checksum_method_favoritenotificationqueue_take_all_ready(
 ): Short
@@ -4652,6 +4660,10 @@ fun uniffi_bitchat_core_fn_method_favoritenotificationqueue_len(`ptr`: Pointer,u
 ): Long
 fun uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_all(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_for_peer(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_favoritenotificationqueue_prune_mismatched_sender(`ptr`: Pointer,`currentSenderPubkeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 fun uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_all_ready(`ptr`: Pointer,`currentSenderPubkeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_ready_for_peer(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`currentSenderPubkeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -7854,6 +7866,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_all() != 3724.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_for_peer() != 61099.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_favoritenotificationqueue_prune_mismatched_sender() != 8657.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_favoritenotificationqueue_take_all_ready() != 51486.toShort()) {
@@ -13763,6 +13781,10 @@ public interface FavoriteNotificationQueueInterface {
     
     fun `peekAll`(): List<PendingFavoriteNotificationRecord>
     
+    fun `peekForPeer`(`peerId`: kotlin.String): PendingFavoriteNotificationRecord?
+    
+    fun `pruneMismatchedSender`(`currentSenderPubkeyHex`: kotlin.String): kotlin.ULong
+    
     fun `takeAllReady`(`currentSenderPubkeyHex`: kotlin.String?): List<PendingFavoriteNotificationRecord>
     
     fun `takeReadyForPeer`(`peerId`: kotlin.String, `currentSenderPubkeyHex`: kotlin.String?): PendingFavoriteNotificationRecord?
@@ -13923,6 +13945,30 @@ open class FavoriteNotificationQueue: Disposable, AutoCloseable, FavoriteNotific
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_all(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `peekForPeer`(`peerId`: kotlin.String): PendingFavoriteNotificationRecord? {
+            return FfiConverterOptionalTypePendingFavoriteNotificationRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_for_peer(
+        it, FfiConverterString.lower(`peerId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `pruneMismatchedSender`(`currentSenderPubkeyHex`: kotlin.String): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_favoritenotificationqueue_prune_mismatched_sender(
+        it, FfiConverterString.lower(`currentSenderPubkeyHex`),_status)
 }
     }
     )

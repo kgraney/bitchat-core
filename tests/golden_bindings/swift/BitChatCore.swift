@@ -3259,6 +3259,10 @@ public protocol FavoriteNotificationQueueProtocol: AnyObject, Sendable {
     
     func peekAll()  -> [PendingFavoriteNotificationRecord]
     
+    func peekForPeer(peerId: String)  -> PendingFavoriteNotificationRecord?
+    
+    func pruneMismatchedSender(currentSenderPubkeyHex: String)  -> UInt64
+    
     func takeAllReady(currentSenderPubkeyHex: String?)  -> [PendingFavoriteNotificationRecord]
     
     func takeReadyForPeer(peerId: String, currentSenderPubkeyHex: String?)  -> PendingFavoriteNotificationRecord?
@@ -3365,6 +3369,22 @@ open func len() -> UInt64  {
 open func peekAll() -> [PendingFavoriteNotificationRecord]  {
     return try!  FfiConverterSequenceTypePendingFavoriteNotificationRecord.lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_all(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func peekForPeer(peerId: String) -> PendingFavoriteNotificationRecord?  {
+    return try!  FfiConverterOptionTypePendingFavoriteNotificationRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_for_peer(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerId),$0
+    )
+})
+}
+    
+open func pruneMismatchedSender(currentSenderPubkeyHex: String) -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_favoritenotificationqueue_prune_mismatched_sender(self.uniffiClonePointer(),
+        FfiConverterString.lower(currentSenderPubkeyHex),$0
     )
 })
 }
@@ -36215,6 +36235,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_all() != 3724) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_peek_for_peer() != 61099) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_prune_mismatched_sender() != 8657) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_favoritenotificationqueue_take_all_ready() != 51486) {

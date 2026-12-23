@@ -38,6 +38,7 @@ SPECS=(
     "RequestSyncRSR"
     "MessageRouter"
     "NoiseSessionLifecycle"
+    "GroupEpochSafety"
 )
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then

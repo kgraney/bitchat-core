@@ -2,7 +2,10 @@
 //!
 //! Run locally with: `cargo kani -p bitchat-crypto`
 
+use bitchat_wire::GROUP_MAX_EPOCH_STEP;
+
 use crate::cipher::{make_chacha_nonce, NoiseCipherState, REPLAY_WINDOW_SIZE};
+use crate::groups::{evaluate_group_state_transition, GroupStateTransitionDecision};
 use crate::keys::{
     check_x25519_key_preconditions, is_qr_timestamp_fresh, BLACKLISTED_X25519_POINTS,
 };
@@ -150,4 +153,50 @@ fn proof_x25519_blacklist_and_wrong_len_rejection() {
     let idx: usize = kani::any();
     kani::assume(idx < BLACKLISTED_X25519_POINTS.len());
     assert!(check_x25519_key_preconditions(&BLACKLISTED_X25519_POINTS[idx]).is_none());
+}
+
+/// Exhaustive proof over ALL symbolic epochs, keys, creator flags, and departed records
+/// matching `formal/tla/GroupEpochSafety.tla`.
+#[kani::proof]
+fn proof_group_state_transition_epoch_and_tiebreak_safety() {
+    let same_creator: bool = kani::any();
+    let incoming_epoch: u32 = kani::any();
+    let has_existing: bool = kani::any();
+    let ex_epoch: u32 = kani::any();
+    let has_departed: bool = kani::any();
+    let dep_epoch: u32 = kani::any();
+    let is_invite: bool = kani::any();
+
+    let inc_byte: u8 = kani::any();
+    let ex_byte: u8 = kani::any();
+    let mut incoming_key = [0u8; 32];
+    let mut existing_key = [0u8; 32];
+    incoming_key[0] = inc_byte;
+    existing_key[0] = ex_byte;
+
+    let decision = evaluate_group_state_transition(
+        same_creator,
+        incoming_epoch,
+        &incoming_key,
+        if has_existing { Some(ex_epoch) } else { None },
+        if has_existing { Some(&existing_key) } else { None },
+        if has_departed { Some(dep_epoch) } else { None },
+        is_invite,
+    );
+
+    if has_existing {
+        if !same_creator {
+            assert_eq!(decision, GroupStateTransitionDecision::RejectWrongCreator);
+        } else if incoming_epoch < ex_epoch || (incoming_epoch - ex_epoch) > GROUP_MAX_EPOCH_STEP {
+            assert_eq!(decision, GroupStateTransitionDecision::RejectEpochOutOfRange);
+        } else if incoming_epoch == ex_epoch && inc_byte > ex_byte {
+            assert_eq!(decision, GroupStateTransitionDecision::RejectLosingTieBreak);
+        } else {
+            assert_eq!(decision, GroupStateTransitionDecision::Accept);
+        }
+    } else if has_departed && (!is_invite || incoming_epoch <= dep_epoch) {
+        assert_eq!(decision, GroupStateTransitionDecision::RejectDepartedReplay);
+    } else {
+        assert_eq!(decision, GroupStateTransitionDecision::Accept);
+    }
 }

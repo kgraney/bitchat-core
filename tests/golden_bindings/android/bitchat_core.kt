@@ -1310,6 +1310,78 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1336,6 +1408,20 @@ fun uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size(
 fun uniffi_bitchat_core_checksum_func_compute_packet_id(
 ): Short
 fun uniffi_bitchat_core_checksum_func_core_version(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_checkin_decode(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_checkin_encode(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_checkin_fallback_text(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_location_decode(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_location_encode(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_location_from_degrees(
+): Short
+fun uniffi_bitchat_core_checksum_func_crew_relative_vector(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_courier_candidate_tags(
 ): Short
@@ -1496,6 +1582,64 @@ fun uniffi_bitchat_core_checksum_func_geohash_encode(
 fun uniffi_bitchat_core_checksum_func_geohash_is_valid(
 ): Short
 fun uniffi_bitchat_core_checksum_func_geohash_neighbors(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_crew_telemetry_signing_content(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_decode_envelope(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_decode_key_sync_request(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_decode_roster(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_decode_state(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_encode_envelope(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_encode_key_sync_request(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_encode_roster(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_encode_state(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_encode_tlv(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_evaluate_state_transition(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_id_from_peer_id(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_is_group_peer_id(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_is_valid_message_id(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_is_valid_name(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_key_sync_signing_content(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_make_nostr_binding(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_make_nostr_binding_with_ed25519_sig(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_message_signing_preimages(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_nostr_binding_content(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_open_message(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_parse_tlv(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_peer_id(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_seal_message(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_seal_message_with_signatures(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_state_signing_preimages(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_verify_key_sync_request(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_verify_nostr_binding(
+): Short
+fun uniffi_bitchat_core_checksum_func_group_verify_state(
 ): Short
 fun uniffi_bitchat_core_checksum_func_is_stable_private_media_id(
 ): Short
@@ -2194,6 +2338,20 @@ fun uniffi_bitchat_core_fn_func_compute_packet_id(`packet`: RustBuffer.ByValue,u
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_core_version(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_checkin_decode(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_checkin_encode(`payload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_checkin_fallback_text(`status`: RustBuffer.ByValue,`batteryPercent`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_location_decode(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_location_encode(`beacon`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_location_from_degrees(`latitude`: Double,`longitude`: Double,`accuracyMeters`: Int,`headingDegrees`: RustBuffer.ByValue,`batteryPercent`: RustBuffer.ByValue,`ttlSeconds`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crew_relative_vector(`fromLat`: Double,`fromLon`: Double,`toLat`: Double,`toLon`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_courier_candidate_tags(`noiseStaticKey`: RustBuffer.ByValue,`unixSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_courier_epoch_day(`unixSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -2354,6 +2512,64 @@ fun uniffi_bitchat_core_fn_func_geohash_is_valid(`geohash`: RustBuffer.ByValue,u
 ): Byte
 fun uniffi_bitchat_core_fn_func_geohash_neighbors(`geohash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_crew_telemetry_signing_content(`groupId`: RustBuffer.ByValue,`epoch`: Int,`messageId`: RustBuffer.ByValue,`timestampMs`: Long,`locationBytes`: RustBuffer.ByValue,`checkInBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_decode_envelope(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_decode_key_sync_request(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_decode_roster(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_decode_state(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_encode_envelope(`envelope`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_encode_key_sync_request(`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_encode_roster(`members`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_encode_state(`state`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_encode_tlv(`fields`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_evaluate_state_transition(`sameCreator`: Byte,`incomingEpoch`: Int,`incomingKey`: RustBuffer.ByValue,`existingEpoch`: RustBuffer.ByValue,`existingKey`: RustBuffer.ByValue,`departedEpoch`: RustBuffer.ByValue,`isInvite`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_id_from_peer_id(`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_is_group_peer_id(`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_group_is_valid_message_id(`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_group_is_valid_name(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_group_key_sync_signing_content(`groupId`: RustBuffer.ByValue,`currentEpoch`: Int,`observedEpoch`: Int,`requesterFingerprint`: RustBuffer.ByValue,`timestampMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_make_nostr_binding(`ed25519Seed`: RustBuffer.ByValue,`nostrPrivateKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_make_nostr_binding_with_ed25519_sig(`senderSigningKey`: RustBuffer.ByValue,`ed25519Signature`: RustBuffer.ByValue,`nostrPrivateKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_message_signing_preimages(`groupId`: RustBuffer.ByValue,`epoch`: Int,`messageId`: RustBuffer.ByValue,`senderNickname`: RustBuffer.ByValue,`timestampMs`: Long,`content`: RustBuffer.ByValue,`crew`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_nostr_binding_content(`senderSigningKey`: RustBuffer.ByValue,`nostrPubkey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_open_message(`envelope`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_parse_tlv(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_peer_id(`groupId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_seal_message(`content`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`senderNickname`: RustBuffer.ByValue,`ed25519Seed`: RustBuffer.ByValue,`senderNostrBinding`: RustBuffer.ByValue,`timestampMs`: Long,`groupId`: RustBuffer.ByValue,`epoch`: Int,`key`: RustBuffer.ByValue,`crew`: RustBuffer.ByValue,`nonce`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_seal_message_with_signatures(`content`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`senderNickname`: RustBuffer.ByValue,`senderSigningKey`: RustBuffer.ByValue,`senderNostrBinding`: RustBuffer.ByValue,`timestampMs`: Long,`groupId`: RustBuffer.ByValue,`epoch`: Int,`key`: RustBuffer.ByValue,`crew`: RustBuffer.ByValue,`nonce`: RustBuffer.ByValue,`signatureV2`: RustBuffer.ByValue,`legacySignatureV1`: RustBuffer.ByValue,`telemetrySignature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_state_signing_preimages(`group`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`signerFingerprint`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_group_verify_key_sync_request(`request`: RustBuffer.ByValue,`signingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_group_verify_nostr_binding(`binding`: RustBuffer.ByValue,`senderSigningKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_group_verify_state(`state`: RustBuffer.ByValue,`existing`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_is_stable_private_media_id(`candidate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_max_deflate_ratio_for_type(`packetType`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -2714,6 +2930,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_core_version() != 60372.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_checkin_decode() != 16468.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_checkin_encode() != 7474.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_checkin_fallback_text() != 15872.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_location_decode() != 60793.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_location_encode() != 8314.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_location_from_degrees() != 2223.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crew_relative_vector() != 54341.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_courier_candidate_tags() != 56434.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2952,6 +3189,93 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_geohash_neighbors() != 61383.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_crew_telemetry_signing_content() != 39198.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_decode_envelope() != 21759.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_decode_key_sync_request() != 44276.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_decode_roster() != 27130.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_decode_state() != 18444.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_encode_envelope() != 37979.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_encode_key_sync_request() != 29082.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_encode_roster() != 55718.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_encode_state() != 22957.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_encode_tlv() != 1123.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_evaluate_state_transition() != 33498.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_id_from_peer_id() != 13284.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_is_group_peer_id() != 16533.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_is_valid_message_id() != 9284.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_is_valid_name() != 10982.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_key_sync_signing_content() != 56936.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_make_nostr_binding() != 39191.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_make_nostr_binding_with_ed25519_sig() != 19572.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_message_signing_preimages() != 32727.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_nostr_binding_content() != 41871.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_open_message() != 28889.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_parse_tlv() != 43767.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_peer_id() != 33271.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_seal_message() != 49878.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_seal_message_with_signatures() != 34886.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_state_signing_preimages() != 53108.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_verify_key_sync_request() != 64566.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_verify_nostr_binding() != 2405.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_group_verify_state() != 23268.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_is_stable_private_media_id() != 1372.toShort()) {
@@ -7302,6 +7626,58 @@ public object FfiConverterTypeBech32Decoded: FfiConverterRustBuffer<Bech32Decode
 
 
 
+data class BitchatGroup (
+    var `groupId`: kotlin.ByteArray, 
+    var `name`: kotlin.String, 
+    var `epoch`: kotlin.UInt, 
+    var `members`: List<GroupMember>, 
+    var `creatorFingerprint`: kotlin.String, 
+    var `adminFingerprints`: List<kotlin.String>, 
+    var `crewModeEnabled`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBitchatGroup: FfiConverterRustBuffer<BitchatGroup> {
+    override fun read(buf: ByteBuffer): BitchatGroup {
+        return BitchatGroup(
+            FfiConverterByteArray.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeGroupMember.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BitchatGroup) = (
+            FfiConverterByteArray.allocationSize(value.`groupId`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterUInt.allocationSize(value.`epoch`) +
+            FfiConverterSequenceTypeGroupMember.allocationSize(value.`members`) +
+            FfiConverterString.allocationSize(value.`creatorFingerprint`) +
+            FfiConverterSequenceString.allocationSize(value.`adminFingerprints`) +
+            FfiConverterBoolean.allocationSize(value.`crewModeEnabled`)
+    )
+
+    override fun write(value: BitchatGroup, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`groupId`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterUInt.write(value.`epoch`, buf)
+            FfiConverterSequenceTypeGroupMember.write(value.`members`, buf)
+            FfiConverterString.write(value.`creatorFingerprint`, buf)
+            FfiConverterSequenceString.write(value.`adminFingerprints`, buf)
+            FfiConverterBoolean.write(value.`crewModeEnabled`, buf)
+    }
+}
+
+
+
 data class BitchatPacket (
     var `version`: kotlin.UByte, 
     var `packetType`: kotlin.UByte, 
@@ -7485,6 +7861,154 @@ public object FfiConverterTypeCourierEnvelope: FfiConverterRustBuffer<CourierEnv
             FfiConverterByteArray.write(value.`ciphertext`, buf)
             FfiConverterUByte.write(value.`copies`, buf)
             FfiConverterOptionalUInt.write(value.`prekeyId`, buf)
+    }
+}
+
+
+
+data class CrewCheckInPayload (
+    var `status`: CrewCheckInStatus, 
+    var `batteryPercent`: kotlin.UByte?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCrewCheckInPayload: FfiConverterRustBuffer<CrewCheckInPayload> {
+    override fun read(buf: ByteBuffer): CrewCheckInPayload {
+        return CrewCheckInPayload(
+            FfiConverterTypeCrewCheckInStatus.read(buf),
+            FfiConverterOptionalUByte.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CrewCheckInPayload) = (
+            FfiConverterTypeCrewCheckInStatus.allocationSize(value.`status`) +
+            FfiConverterOptionalUByte.allocationSize(value.`batteryPercent`)
+    )
+
+    override fun write(value: CrewCheckInPayload, buf: ByteBuffer) {
+            FfiConverterTypeCrewCheckInStatus.write(value.`status`, buf)
+            FfiConverterOptionalUByte.write(value.`batteryPercent`, buf)
+    }
+}
+
+
+
+data class CrewLocationBeacon (
+    var `latitudeMicrodegrees`: kotlin.Int, 
+    var `longitudeMicrodegrees`: kotlin.Int, 
+    var `accuracyMeters`: kotlin.UShort, 
+    var `headingDegrees`: kotlin.UShort?, 
+    var `batteryPercent`: kotlin.UByte?, 
+    var `ttlSeconds`: kotlin.UShort
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCrewLocationBeacon: FfiConverterRustBuffer<CrewLocationBeacon> {
+    override fun read(buf: ByteBuffer): CrewLocationBeacon {
+        return CrewLocationBeacon(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterOptionalUShort.read(buf),
+            FfiConverterOptionalUByte.read(buf),
+            FfiConverterUShort.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CrewLocationBeacon) = (
+            FfiConverterInt.allocationSize(value.`latitudeMicrodegrees`) +
+            FfiConverterInt.allocationSize(value.`longitudeMicrodegrees`) +
+            FfiConverterUShort.allocationSize(value.`accuracyMeters`) +
+            FfiConverterOptionalUShort.allocationSize(value.`headingDegrees`) +
+            FfiConverterOptionalUByte.allocationSize(value.`batteryPercent`) +
+            FfiConverterUShort.allocationSize(value.`ttlSeconds`)
+    )
+
+    override fun write(value: CrewLocationBeacon, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`latitudeMicrodegrees`, buf)
+            FfiConverterInt.write(value.`longitudeMicrodegrees`, buf)
+            FfiConverterUShort.write(value.`accuracyMeters`, buf)
+            FfiConverterOptionalUShort.write(value.`headingDegrees`, buf)
+            FfiConverterOptionalUByte.write(value.`batteryPercent`, buf)
+            FfiConverterUShort.write(value.`ttlSeconds`, buf)
+    }
+}
+
+
+
+data class CrewRelativeVector (
+    var `distanceMeters`: kotlin.Double, 
+    var `bearingDegrees`: kotlin.Double, 
+    var `cardinal`: CrewCardinal
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCrewRelativeVector: FfiConverterRustBuffer<CrewRelativeVector> {
+    override fun read(buf: ByteBuffer): CrewRelativeVector {
+        return CrewRelativeVector(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeCrewCardinal.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CrewRelativeVector) = (
+            FfiConverterDouble.allocationSize(value.`distanceMeters`) +
+            FfiConverterDouble.allocationSize(value.`bearingDegrees`) +
+            FfiConverterTypeCrewCardinal.allocationSize(value.`cardinal`)
+    )
+
+    override fun write(value: CrewRelativeVector, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`distanceMeters`, buf)
+            FfiConverterDouble.write(value.`bearingDegrees`, buf)
+            FfiConverterTypeCrewCardinal.write(value.`cardinal`, buf)
+    }
+}
+
+
+
+data class CrewTelemetry (
+    var `location`: CrewLocationBeacon?, 
+    var `checkIn`: CrewCheckInPayload?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCrewTelemetry: FfiConverterRustBuffer<CrewTelemetry> {
+    override fun read(buf: ByteBuffer): CrewTelemetry {
+        return CrewTelemetry(
+            FfiConverterOptionalTypeCrewLocationBeacon.read(buf),
+            FfiConverterOptionalTypeCrewCheckInPayload.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CrewTelemetry) = (
+            FfiConverterOptionalTypeCrewLocationBeacon.allocationSize(value.`location`) +
+            FfiConverterOptionalTypeCrewCheckInPayload.allocationSize(value.`checkIn`)
+    )
+
+    override fun write(value: CrewTelemetry, buf: ByteBuffer) {
+            FfiConverterOptionalTypeCrewLocationBeacon.write(value.`location`, buf)
+            FfiConverterOptionalTypeCrewCheckInPayload.write(value.`checkIn`, buf)
     }
 }
 
@@ -8198,6 +8722,334 @@ public object FfiConverterTypeGraphSnapshot: FfiConverterRustBuffer<GraphSnapsho
 
 
 
+data class GroupKeySyncRequest (
+    var `groupId`: kotlin.ByteArray, 
+    var `currentEpoch`: kotlin.UInt, 
+    var `observedEpoch`: kotlin.UInt, 
+    var `requesterFingerprint`: kotlin.String, 
+    var `timestampMs`: kotlin.Long, 
+    var `signature`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupKeySyncRequest: FfiConverterRustBuffer<GroupKeySyncRequest> {
+    override fun read(buf: ByteBuffer): GroupKeySyncRequest {
+        return GroupKeySyncRequest(
+            FfiConverterByteArray.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupKeySyncRequest) = (
+            FfiConverterByteArray.allocationSize(value.`groupId`) +
+            FfiConverterUInt.allocationSize(value.`currentEpoch`) +
+            FfiConverterUInt.allocationSize(value.`observedEpoch`) +
+            FfiConverterString.allocationSize(value.`requesterFingerprint`) +
+            FfiConverterLong.allocationSize(value.`timestampMs`) +
+            FfiConverterByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: GroupKeySyncRequest, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`groupId`, buf)
+            FfiConverterUInt.write(value.`currentEpoch`, buf)
+            FfiConverterUInt.write(value.`observedEpoch`, buf)
+            FfiConverterString.write(value.`requesterFingerprint`, buf)
+            FfiConverterLong.write(value.`timestampMs`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
+data class GroupMember (
+    var `fingerprint`: kotlin.String, 
+    var `signingKey`: kotlin.ByteArray, 
+    var `nickname`: kotlin.String, 
+    var `nostrPubkeyHex`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupMember: FfiConverterRustBuffer<GroupMember> {
+    override fun read(buf: ByteBuffer): GroupMember {
+        return GroupMember(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupMember) = (
+            FfiConverterString.allocationSize(value.`fingerprint`) +
+            FfiConverterByteArray.allocationSize(value.`signingKey`) +
+            FfiConverterString.allocationSize(value.`nickname`) +
+            FfiConverterOptionalString.allocationSize(value.`nostrPubkeyHex`)
+    )
+
+    override fun write(value: GroupMember, buf: ByteBuffer) {
+            FfiConverterString.write(value.`fingerprint`, buf)
+            FfiConverterByteArray.write(value.`signingKey`, buf)
+            FfiConverterString.write(value.`nickname`, buf)
+            FfiConverterOptionalString.write(value.`nostrPubkeyHex`, buf)
+    }
+}
+
+
+
+data class GroupMessageEnvelope (
+    var `groupId`: kotlin.ByteArray, 
+    var `epoch`: kotlin.UInt, 
+    var `nonce`: kotlin.ByteArray, 
+    var `ciphertext`: kotlin.ByteArray, 
+    var `isSilentTelemetry`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupMessageEnvelope: FfiConverterRustBuffer<GroupMessageEnvelope> {
+    override fun read(buf: ByteBuffer): GroupMessageEnvelope {
+        return GroupMessageEnvelope(
+            FfiConverterByteArray.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupMessageEnvelope) = (
+            FfiConverterByteArray.allocationSize(value.`groupId`) +
+            FfiConverterUInt.allocationSize(value.`epoch`) +
+            FfiConverterByteArray.allocationSize(value.`nonce`) +
+            FfiConverterByteArray.allocationSize(value.`ciphertext`) +
+            FfiConverterBoolean.allocationSize(value.`isSilentTelemetry`)
+    )
+
+    override fun write(value: GroupMessageEnvelope, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`groupId`, buf)
+            FfiConverterUInt.write(value.`epoch`, buf)
+            FfiConverterByteArray.write(value.`nonce`, buf)
+            FfiConverterByteArray.write(value.`ciphertext`, buf)
+            FfiConverterBoolean.write(value.`isSilentTelemetry`, buf)
+    }
+}
+
+
+
+data class GroupMessagePlaintext (
+    var `messageId`: kotlin.String, 
+    var `senderSigningKey`: kotlin.ByteArray, 
+    var `senderNickname`: kotlin.String, 
+    var `timestampMs`: kotlin.Long, 
+    var `content`: kotlin.String, 
+    var `senderNostrPubkeyHex`: kotlin.String?, 
+    var `crew`: CrewTelemetry?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupMessagePlaintext: FfiConverterRustBuffer<GroupMessagePlaintext> {
+    override fun read(buf: ByteBuffer): GroupMessagePlaintext {
+        return GroupMessagePlaintext(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeCrewTelemetry.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupMessagePlaintext) = (
+            FfiConverterString.allocationSize(value.`messageId`) +
+            FfiConverterByteArray.allocationSize(value.`senderSigningKey`) +
+            FfiConverterString.allocationSize(value.`senderNickname`) +
+            FfiConverterLong.allocationSize(value.`timestampMs`) +
+            FfiConverterString.allocationSize(value.`content`) +
+            FfiConverterOptionalString.allocationSize(value.`senderNostrPubkeyHex`) +
+            FfiConverterOptionalTypeCrewTelemetry.allocationSize(value.`crew`)
+    )
+
+    override fun write(value: GroupMessagePlaintext, buf: ByteBuffer) {
+            FfiConverterString.write(value.`messageId`, buf)
+            FfiConverterByteArray.write(value.`senderSigningKey`, buf)
+            FfiConverterString.write(value.`senderNickname`, buf)
+            FfiConverterLong.write(value.`timestampMs`, buf)
+            FfiConverterString.write(value.`content`, buf)
+            FfiConverterOptionalString.write(value.`senderNostrPubkeyHex`, buf)
+            FfiConverterOptionalTypeCrewTelemetry.write(value.`crew`, buf)
+    }
+}
+
+
+
+data class GroupMessageSigningPreimages (
+    var `signatureV2Preimage`: kotlin.ByteArray, 
+    var `legacyV1Preimage`: kotlin.ByteArray, 
+    var `crewTelemetryPreimage`: kotlin.ByteArray?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupMessageSigningPreimages: FfiConverterRustBuffer<GroupMessageSigningPreimages> {
+    override fun read(buf: ByteBuffer): GroupMessageSigningPreimages {
+        return GroupMessageSigningPreimages(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupMessageSigningPreimages) = (
+            FfiConverterByteArray.allocationSize(value.`signatureV2Preimage`) +
+            FfiConverterByteArray.allocationSize(value.`legacyV1Preimage`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`crewTelemetryPreimage`)
+    )
+
+    override fun write(value: GroupMessageSigningPreimages, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`signatureV2Preimage`, buf)
+            FfiConverterByteArray.write(value.`legacyV1Preimage`, buf)
+            FfiConverterOptionalByteArray.write(value.`crewTelemetryPreimage`, buf)
+    }
+}
+
+
+
+data class GroupStatePayload (
+    var `group`: BitchatGroup, 
+    var `key`: kotlin.ByteArray, 
+    var `signerFingerprint`: kotlin.String, 
+    var `iosLegacySignature`: kotlin.ByteArray?, 
+    var `signature`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupStatePayload: FfiConverterRustBuffer<GroupStatePayload> {
+    override fun read(buf: ByteBuffer): GroupStatePayload {
+        return GroupStatePayload(
+            FfiConverterTypeBitchatGroup.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupStatePayload) = (
+            FfiConverterTypeBitchatGroup.allocationSize(value.`group`) +
+            FfiConverterByteArray.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`signerFingerprint`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`iosLegacySignature`) +
+            FfiConverterByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: GroupStatePayload, buf: ByteBuffer) {
+            FfiConverterTypeBitchatGroup.write(value.`group`, buf)
+            FfiConverterByteArray.write(value.`key`, buf)
+            FfiConverterString.write(value.`signerFingerprint`, buf)
+            FfiConverterOptionalByteArray.write(value.`iosLegacySignature`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
+data class GroupStateSigningPreimages (
+    var `signatureV3Preimage`: kotlin.ByteArray, 
+    var `legacyPreimage`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupStateSigningPreimages: FfiConverterRustBuffer<GroupStateSigningPreimages> {
+    override fun read(buf: ByteBuffer): GroupStateSigningPreimages {
+        return GroupStateSigningPreimages(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupStateSigningPreimages) = (
+            FfiConverterByteArray.allocationSize(value.`signatureV3Preimage`) +
+            FfiConverterByteArray.allocationSize(value.`legacyPreimage`)
+    )
+
+    override fun write(value: GroupStateSigningPreimages, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`signatureV3Preimage`, buf)
+            FfiConverterByteArray.write(value.`legacyPreimage`, buf)
+    }
+}
+
+
+
+data class GroupTlvField (
+    var `fieldType`: kotlin.UByte, 
+    var `value`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupTlvField: FfiConverterRustBuffer<GroupTlvField> {
+    override fun read(buf: ByteBuffer): GroupTlvField {
+        return GroupTlvField(
+            FfiConverterUByte.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GroupTlvField) = (
+            FfiConverterUByte.allocationSize(value.`fieldType`) +
+            FfiConverterByteArray.allocationSize(value.`value`)
+    )
+
+    override fun write(value: GroupTlvField, buf: ByteBuffer) {
+            FfiConverterUByte.write(value.`fieldType`, buf)
+            FfiConverterByteArray.write(value.`value`, buf)
+    }
+}
+
+
+
 data class KeypairBytes (
     var `privateKey`: kotlin.ByteArray, 
     var `publicKey`: kotlin.ByteArray
@@ -8898,6 +9750,42 @@ public object FfiConverterTypeSealedRemoteMedia: FfiConverterRustBuffer<SealedRe
 
 
 
+data class SignedNostrBinding (
+    var `nostrPubkey`: kotlin.ByteArray, 
+    var `ed25519Signature`: kotlin.ByteArray, 
+    var `schnorrSignature`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSignedNostrBinding: FfiConverterRustBuffer<SignedNostrBinding> {
+    override fun read(buf: ByteBuffer): SignedNostrBinding {
+        return SignedNostrBinding(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SignedNostrBinding) = (
+            FfiConverterByteArray.allocationSize(value.`nostrPubkey`) +
+            FfiConverterByteArray.allocationSize(value.`ed25519Signature`) +
+            FfiConverterByteArray.allocationSize(value.`schnorrSignature`)
+    )
+
+    override fun write(value: SignedNostrBinding, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`nostrPubkey`, buf)
+            FfiConverterByteArray.write(value.`ed25519Signature`, buf)
+            FfiConverterByteArray.write(value.`schnorrSignature`, buf)
+    }
+}
+
+
+
 data class SpamAlignmentPeak (
     var `shift`: kotlin.Int, 
     var `matches`: kotlin.UInt
@@ -9159,6 +10047,75 @@ public object FfiConverterTypeVoiceBurstPacket: FfiConverterRustBuffer<VoiceBurs
             FfiConverterOptionalByteArray.write(value.`groupId`, buf)
     }
 }
+
+
+
+
+enum class CrewCardinal {
+    
+    N,
+    NE,
+    E,
+    SE,
+    S,
+    SW,
+    W,
+    NW;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCrewCardinal: FfiConverterRustBuffer<CrewCardinal> {
+    override fun read(buf: ByteBuffer) = try {
+        CrewCardinal.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CrewCardinal) = 4UL
+
+    override fun write(value: CrewCardinal, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class CrewCheckInStatus {
+    
+    SAFE,
+    MOVING,
+    AT_MEETUP,
+    NEED_HELP,
+    SOS;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCrewCheckInStatus: FfiConverterRustBuffer<CrewCheckInStatus> {
+    override fun read(buf: ByteBuffer) = try {
+        CrewCheckInStatus.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CrewCheckInStatus) = 4UL
+
+    override fun write(value: CrewCheckInStatus, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -9668,6 +10625,152 @@ public object FfiConverterTypeFrameLengthCheck : FfiConverterRustBuffer<FrameLen
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+
+sealed class GroupCryptoException: kotlin.Exception() {
+    
+    class MalformedPayload(
+        ) : GroupCryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class SigningFailed(
+        ) : GroupCryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class SealFailed(
+        ) : GroupCryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class DecryptionFailed(
+        ) : GroupCryptoException() {
+        override val message
+            get() = ""
+    }
+    
+    class BadSenderSignature(
+        ) : GroupCryptoException() {
+        override val message
+            get() = ""
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<GroupCryptoException> {
+        override fun lift(error_buf: RustBuffer.ByValue): GroupCryptoException = FfiConverterTypeGroupCryptoError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupCryptoError : FfiConverterRustBuffer<GroupCryptoException> {
+    override fun read(buf: ByteBuffer): GroupCryptoException {
+        
+
+        return when(buf.getInt()) {
+            1 -> GroupCryptoException.MalformedPayload()
+            2 -> GroupCryptoException.SigningFailed()
+            3 -> GroupCryptoException.SealFailed()
+            4 -> GroupCryptoException.DecryptionFailed()
+            5 -> GroupCryptoException.BadSenderSignature()
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: GroupCryptoException): ULong {
+        return when(value) {
+            is GroupCryptoException.MalformedPayload -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is GroupCryptoException.SigningFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is GroupCryptoException.SealFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is GroupCryptoException.DecryptionFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is GroupCryptoException.BadSenderSignature -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: GroupCryptoException, buf: ByteBuffer) {
+        when(value) {
+            is GroupCryptoException.MalformedPayload -> {
+                buf.putInt(1)
+                Unit
+            }
+            is GroupCryptoException.SigningFailed -> {
+                buf.putInt(2)
+                Unit
+            }
+            is GroupCryptoException.SealFailed -> {
+                buf.putInt(3)
+                Unit
+            }
+            is GroupCryptoException.DecryptionFailed -> {
+                buf.putInt(4)
+                Unit
+            }
+            is GroupCryptoException.BadSenderSignature -> {
+                buf.putInt(5)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+
+enum class GroupStateTransitionDecision {
+    
+    ACCEPT,
+    REJECT_WRONG_CREATOR,
+    REJECT_EPOCH_OUT_OF_RANGE,
+    REJECT_LOSING_TIE_BREAK,
+    REJECT_DEPARTED_REPLAY;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGroupStateTransitionDecision: FfiConverterRustBuffer<GroupStateTransitionDecision> {
+    override fun read(buf: ByteBuffer) = try {
+        GroupStateTransitionDecision.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: GroupStateTransitionDecision) = 4UL
+
+    override fun write(value: GroupStateTransitionDecision, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -11548,6 +12651,38 @@ public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalInt: FfiConverterRustBuffer<kotlin.Int?> {
+    override fun read(buf: ByteBuffer): kotlin.Int? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Int?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Int?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalULong: FfiConverterRustBuffer<kotlin.ULong?> {
     override fun read(buf: ByteBuffer): kotlin.ULong? {
         if (buf.get().toInt() == 0) {
@@ -11644,6 +12779,38 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeBitchatGroup: FfiConverterRustBuffer<BitchatGroup?> {
+    override fun read(buf: ByteBuffer): BitchatGroup? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeBitchatGroup.read(buf)
+    }
+
+    override fun allocationSize(value: BitchatGroup?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeBitchatGroup.allocationSize(value)
+        }
+    }
+
+    override fun write(value: BitchatGroup?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeBitchatGroup.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeBitchatPacket: FfiConverterRustBuffer<BitchatPacket?> {
     override fun read(buf: ByteBuffer): BitchatPacket? {
         if (buf.get().toInt() == 0) {
@@ -11676,6 +12843,102 @@ public object FfiConverterOptionalTypeBitchatPacket: FfiConverterRustBuffer<Bitc
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeCrewCheckInPayload: FfiConverterRustBuffer<CrewCheckInPayload?> {
+    override fun read(buf: ByteBuffer): CrewCheckInPayload? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCrewCheckInPayload.read(buf)
+    }
+
+    override fun allocationSize(value: CrewCheckInPayload?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCrewCheckInPayload.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CrewCheckInPayload?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCrewCheckInPayload.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeCrewLocationBeacon: FfiConverterRustBuffer<CrewLocationBeacon?> {
+    override fun read(buf: ByteBuffer): CrewLocationBeacon? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCrewLocationBeacon.read(buf)
+    }
+
+    override fun allocationSize(value: CrewLocationBeacon?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCrewLocationBeacon.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CrewLocationBeacon?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCrewLocationBeacon.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeCrewTelemetry: FfiConverterRustBuffer<CrewTelemetry?> {
+    override fun read(buf: ByteBuffer): CrewTelemetry? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCrewTelemetry.read(buf)
+    }
+
+    override fun allocationSize(value: CrewTelemetry?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCrewTelemetry.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CrewTelemetry?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCrewTelemetry.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeFavoriteControlMessage: FfiConverterRustBuffer<FavoriteControlMessage?> {
     override fun read(buf: ByteBuffer): FavoriteControlMessage? {
         if (buf.get().toInt() == 0) {
@@ -11698,6 +12961,134 @@ public object FfiConverterOptionalTypeFavoriteControlMessage: FfiConverterRustBu
         } else {
             buf.put(1)
             FfiConverterTypeFavoriteControlMessage.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeGroupKeySyncRequest: FfiConverterRustBuffer<GroupKeySyncRequest?> {
+    override fun read(buf: ByteBuffer): GroupKeySyncRequest? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGroupKeySyncRequest.read(buf)
+    }
+
+    override fun allocationSize(value: GroupKeySyncRequest?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGroupKeySyncRequest.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GroupKeySyncRequest?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGroupKeySyncRequest.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeGroupMessageEnvelope: FfiConverterRustBuffer<GroupMessageEnvelope?> {
+    override fun read(buf: ByteBuffer): GroupMessageEnvelope? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGroupMessageEnvelope.read(buf)
+    }
+
+    override fun allocationSize(value: GroupMessageEnvelope?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGroupMessageEnvelope.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GroupMessageEnvelope?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGroupMessageEnvelope.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeGroupStatePayload: FfiConverterRustBuffer<GroupStatePayload?> {
+    override fun read(buf: ByteBuffer): GroupStatePayload? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGroupStatePayload.read(buf)
+    }
+
+    override fun allocationSize(value: GroupStatePayload?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGroupStatePayload.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GroupStatePayload?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGroupStatePayload.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeGroupStateSigningPreimages: FfiConverterRustBuffer<GroupStateSigningPreimages?> {
+    override fun read(buf: ByteBuffer): GroupStateSigningPreimages? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGroupStateSigningPreimages.read(buf)
+    }
+
+    override fun allocationSize(value: GroupStateSigningPreimages?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGroupStateSigningPreimages.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GroupStateSigningPreimages?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGroupStateSigningPreimages.write(value, buf)
         }
     }
 }
@@ -11836,6 +13227,38 @@ public object FfiConverterOptionalTypeRemoteMediaDescriptor: FfiConverterRustBuf
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSignedNostrBinding: FfiConverterRustBuffer<SignedNostrBinding?> {
+    override fun read(buf: ByteBuffer): SignedNostrBinding? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSignedNostrBinding.read(buf)
+    }
+
+    override fun allocationSize(value: SignedNostrBinding?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSignedNostrBinding.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SignedNostrBinding?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSignedNostrBinding.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeTransportKind: FfiConverterRustBuffer<TransportKind?> {
     override fun read(buf: ByteBuffer): TransportKind? {
         if (buf.get().toInt() == 0) {
@@ -11954,6 +13377,70 @@ public object FfiConverterOptionalSequenceByteArray: FfiConverterRustBuffer<List
         } else {
             buf.put(1)
             FfiConverterSequenceByteArray.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceTypeGroupMember: FfiConverterRustBuffer<List<GroupMember>?> {
+    override fun read(buf: ByteBuffer): List<GroupMember>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeGroupMember.read(buf)
+    }
+
+    override fun allocationSize(value: List<GroupMember>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeGroupMember.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<GroupMember>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeGroupMember.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceTypeGroupTlvField: FfiConverterRustBuffer<List<GroupTlvField>?> {
+    override fun read(buf: ByteBuffer): List<GroupTlvField>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeGroupTlvField.read(buf)
+    }
+
+    override fun allocationSize(value: List<GroupTlvField>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeGroupTlvField.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<GroupTlvField>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeGroupTlvField.write(value, buf)
         }
     }
 }
@@ -12244,6 +13731,62 @@ public object FfiConverterSequenceTypeGraphNode: FfiConverterRustBuffer<List<Gra
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeGroupMember: FfiConverterRustBuffer<List<GroupMember>> {
+    override fun read(buf: ByteBuffer): List<GroupMember> {
+        val len = buf.getInt()
+        return List<GroupMember>(len) {
+            FfiConverterTypeGroupMember.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GroupMember>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGroupMember.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GroupMember>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGroupMember.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGroupTlvField: FfiConverterRustBuffer<List<GroupTlvField>> {
+    override fun read(buf: ByteBuffer): List<GroupTlvField> {
+        val len = buf.getInt()
+        return List<GroupTlvField>(len) {
+            FfiConverterTypeGroupTlvField.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GroupTlvField>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGroupTlvField.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GroupTlvField>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGroupTlvField.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypePeerReachability: FfiConverterRustBuffer<List<PeerReachability>> {
     override fun read(buf: ByteBuffer): List<PeerReachability> {
         val len = buf.getInt()
@@ -12455,6 +13998,69 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_core_version(
         _status)
+}
+    )
+    }
+    
+ fun `crewCheckinDecode`(`data`: kotlin.ByteArray): CrewCheckInPayload? {
+            return FfiConverterOptionalTypeCrewCheckInPayload.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_checkin_decode(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `crewCheckinEncode`(`payload`: CrewCheckInPayload): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_checkin_encode(
+        FfiConverterTypeCrewCheckInPayload.lower(`payload`),_status)
+}
+    )
+    }
+    
+ fun `crewCheckinFallbackText`(`status`: CrewCheckInStatus, `batteryPercent`: kotlin.UByte?): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_checkin_fallback_text(
+        FfiConverterTypeCrewCheckInStatus.lower(`status`),FfiConverterOptionalUByte.lower(`batteryPercent`),_status)
+}
+    )
+    }
+    
+ fun `crewLocationDecode`(`data`: kotlin.ByteArray): CrewLocationBeacon? {
+            return FfiConverterOptionalTypeCrewLocationBeacon.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_location_decode(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `crewLocationEncode`(`beacon`: CrewLocationBeacon): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_location_encode(
+        FfiConverterTypeCrewLocationBeacon.lower(`beacon`),_status)
+}
+    )
+    }
+    
+ fun `crewLocationFromDegrees`(`latitude`: kotlin.Double, `longitude`: kotlin.Double, `accuracyMeters`: kotlin.Int, `headingDegrees`: kotlin.Int?, `batteryPercent`: kotlin.Int?, `ttlSeconds`: kotlin.Int): CrewLocationBeacon? {
+            return FfiConverterOptionalTypeCrewLocationBeacon.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_location_from_degrees(
+        FfiConverterDouble.lower(`latitude`),FfiConverterDouble.lower(`longitude`),FfiConverterInt.lower(`accuracyMeters`),FfiConverterOptionalInt.lower(`headingDegrees`),FfiConverterOptionalInt.lower(`batteryPercent`),FfiConverterInt.lower(`ttlSeconds`),_status)
+}
+    )
+    }
+    
+ fun `crewRelativeVector`(`fromLat`: kotlin.Double, `fromLon`: kotlin.Double, `toLat`: kotlin.Double, `toLon`: kotlin.Double): CrewRelativeVector {
+            return FfiConverterTypeCrewRelativeVector.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crew_relative_vector(
+        FfiConverterDouble.lower(`fromLat`),FfiConverterDouble.lower(`fromLon`),FfiConverterDouble.lower(`toLat`),FfiConverterDouble.lower(`toLon`),_status)
 }
     )
     }
@@ -13217,6 +14823,273 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_geohash_neighbors(
         FfiConverterString.lower(`geohash`),_status)
+}
+    )
+    }
+    
+ fun `groupCrewTelemetrySigningContent`(`groupId`: kotlin.ByteArray, `epoch`: kotlin.UInt, `messageId`: kotlin.String, `timestampMs`: kotlin.Long, `locationBytes`: kotlin.ByteArray?, `checkInBytes`: kotlin.ByteArray?): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_crew_telemetry_signing_content(
+        FfiConverterByteArray.lower(`groupId`),FfiConverterUInt.lower(`epoch`),FfiConverterString.lower(`messageId`),FfiConverterLong.lower(`timestampMs`),FfiConverterOptionalByteArray.lower(`locationBytes`),FfiConverterOptionalByteArray.lower(`checkInBytes`),_status)
+}
+    )
+    }
+    
+ fun `groupDecodeEnvelope`(`data`: kotlin.ByteArray): GroupMessageEnvelope? {
+            return FfiConverterOptionalTypeGroupMessageEnvelope.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_decode_envelope(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `groupDecodeKeySyncRequest`(`data`: kotlin.ByteArray): GroupKeySyncRequest? {
+            return FfiConverterOptionalTypeGroupKeySyncRequest.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_decode_key_sync_request(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `groupDecodeRoster`(`data`: kotlin.ByteArray): List<GroupMember>? {
+            return FfiConverterOptionalSequenceTypeGroupMember.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_decode_roster(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `groupDecodeState`(`data`: kotlin.ByteArray): GroupStatePayload? {
+            return FfiConverterOptionalTypeGroupStatePayload.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_decode_state(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+
+    @Throws(WireException::class) fun `groupEncodeEnvelope`(`envelope`: GroupMessageEnvelope): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(WireException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_encode_envelope(
+        FfiConverterTypeGroupMessageEnvelope.lower(`envelope`),_status)
+}
+    )
+    }
+    
+ fun `groupEncodeKeySyncRequest`(`request`: GroupKeySyncRequest): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_encode_key_sync_request(
+        FfiConverterTypeGroupKeySyncRequest.lower(`request`),_status)
+}
+    )
+    }
+    
+ fun `groupEncodeRoster`(`members`: List<GroupMember>): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_encode_roster(
+        FfiConverterSequenceTypeGroupMember.lower(`members`),_status)
+}
+    )
+    }
+    
+ fun `groupEncodeState`(`state`: GroupStatePayload): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_encode_state(
+        FfiConverterTypeGroupStatePayload.lower(`state`),_status)
+}
+    )
+    }
+    
+
+    @Throws(WireException::class) fun `groupEncodeTlv`(`fields`: List<GroupTlvField>): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(WireException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_encode_tlv(
+        FfiConverterSequenceTypeGroupTlvField.lower(`fields`),_status)
+}
+    )
+    }
+    
+ fun `groupEvaluateStateTransition`(`sameCreator`: kotlin.Boolean, `incomingEpoch`: kotlin.UInt, `incomingKey`: kotlin.ByteArray, `existingEpoch`: kotlin.UInt?, `existingKey`: kotlin.ByteArray?, `departedEpoch`: kotlin.UInt?, `isInvite`: kotlin.Boolean): GroupStateTransitionDecision {
+            return FfiConverterTypeGroupStateTransitionDecision.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_evaluate_state_transition(
+        FfiConverterBoolean.lower(`sameCreator`),FfiConverterUInt.lower(`incomingEpoch`),FfiConverterByteArray.lower(`incomingKey`),FfiConverterOptionalUInt.lower(`existingEpoch`),FfiConverterOptionalByteArray.lower(`existingKey`),FfiConverterOptionalUInt.lower(`departedEpoch`),FfiConverterBoolean.lower(`isInvite`),_status)
+}
+    )
+    }
+    
+ fun `groupIdFromPeerId`(`peerId`: kotlin.String): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_id_from_peer_id(
+        FfiConverterString.lower(`peerId`),_status)
+}
+    )
+    }
+    
+ fun `groupIsGroupPeerId`(`peerId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_is_group_peer_id(
+        FfiConverterString.lower(`peerId`),_status)
+}
+    )
+    }
+    
+ fun `groupIsValidMessageId`(`messageId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_is_valid_message_id(
+        FfiConverterString.lower(`messageId`),_status)
+}
+    )
+    }
+    
+ fun `groupIsValidName`(`name`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_is_valid_name(
+        FfiConverterString.lower(`name`),_status)
+}
+    )
+    }
+    
+ fun `groupKeySyncSigningContent`(`groupId`: kotlin.ByteArray, `currentEpoch`: kotlin.UInt, `observedEpoch`: kotlin.UInt, `requesterFingerprint`: kotlin.String, `timestampMs`: kotlin.Long): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_key_sync_signing_content(
+        FfiConverterByteArray.lower(`groupId`),FfiConverterUInt.lower(`currentEpoch`),FfiConverterUInt.lower(`observedEpoch`),FfiConverterString.lower(`requesterFingerprint`),FfiConverterLong.lower(`timestampMs`),_status)
+}
+    )
+    }
+    
+ fun `groupMakeNostrBinding`(`ed25519Seed`: kotlin.ByteArray, `nostrPrivateKey`: kotlin.ByteArray): SignedNostrBinding? {
+            return FfiConverterOptionalTypeSignedNostrBinding.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_make_nostr_binding(
+        FfiConverterByteArray.lower(`ed25519Seed`),FfiConverterByteArray.lower(`nostrPrivateKey`),_status)
+}
+    )
+    }
+    
+ fun `groupMakeNostrBindingWithEd25519Sig`(`senderSigningKey`: kotlin.ByteArray, `ed25519Signature`: kotlin.ByteArray, `nostrPrivateKey`: kotlin.ByteArray): SignedNostrBinding? {
+            return FfiConverterOptionalTypeSignedNostrBinding.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_make_nostr_binding_with_ed25519_sig(
+        FfiConverterByteArray.lower(`senderSigningKey`),FfiConverterByteArray.lower(`ed25519Signature`),FfiConverterByteArray.lower(`nostrPrivateKey`),_status)
+}
+    )
+    }
+    
+
+    @Throws(GroupCryptoException::class) fun `groupMessageSigningPreimages`(`groupId`: kotlin.ByteArray, `epoch`: kotlin.UInt, `messageId`: kotlin.String, `senderNickname`: kotlin.String, `timestampMs`: kotlin.Long, `content`: kotlin.String, `crew`: CrewTelemetry?): GroupMessageSigningPreimages {
+            return FfiConverterTypeGroupMessageSigningPreimages.lift(
+    uniffiRustCallWithError(GroupCryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_message_signing_preimages(
+        FfiConverterByteArray.lower(`groupId`),FfiConverterUInt.lower(`epoch`),FfiConverterString.lower(`messageId`),FfiConverterString.lower(`senderNickname`),FfiConverterLong.lower(`timestampMs`),FfiConverterString.lower(`content`),FfiConverterOptionalTypeCrewTelemetry.lower(`crew`),_status)
+}
+    )
+    }
+    
+ fun `groupNostrBindingContent`(`senderSigningKey`: kotlin.ByteArray, `nostrPubkey`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_nostr_binding_content(
+        FfiConverterByteArray.lower(`senderSigningKey`),FfiConverterByteArray.lower(`nostrPubkey`),_status)
+}
+    )
+    }
+    
+
+    @Throws(GroupCryptoException::class) fun `groupOpenMessage`(`envelope`: GroupMessageEnvelope, `key`: kotlin.ByteArray): GroupMessagePlaintext {
+            return FfiConverterTypeGroupMessagePlaintext.lift(
+    uniffiRustCallWithError(GroupCryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_open_message(
+        FfiConverterTypeGroupMessageEnvelope.lower(`envelope`),FfiConverterByteArray.lower(`key`),_status)
+}
+    )
+    }
+    
+ fun `groupParseTlv`(`data`: kotlin.ByteArray): List<GroupTlvField>? {
+            return FfiConverterOptionalSequenceTypeGroupTlvField.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_parse_tlv(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `groupPeerId`(`groupId`: kotlin.ByteArray): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_peer_id(
+        FfiConverterByteArray.lower(`groupId`),_status)
+}
+    )
+    }
+    
+
+    @Throws(GroupCryptoException::class) fun `groupSealMessage`(`content`: kotlin.String, `messageId`: kotlin.String, `senderNickname`: kotlin.String, `ed25519Seed`: kotlin.ByteArray, `senderNostrBinding`: SignedNostrBinding?, `timestampMs`: kotlin.Long, `groupId`: kotlin.ByteArray, `epoch`: kotlin.UInt, `key`: kotlin.ByteArray, `crew`: CrewTelemetry?, `nonce`: kotlin.ByteArray?): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(GroupCryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_seal_message(
+        FfiConverterString.lower(`content`),FfiConverterString.lower(`messageId`),FfiConverterString.lower(`senderNickname`),FfiConverterByteArray.lower(`ed25519Seed`),FfiConverterOptionalTypeSignedNostrBinding.lower(`senderNostrBinding`),FfiConverterLong.lower(`timestampMs`),FfiConverterByteArray.lower(`groupId`),FfiConverterUInt.lower(`epoch`),FfiConverterByteArray.lower(`key`),FfiConverterOptionalTypeCrewTelemetry.lower(`crew`),FfiConverterOptionalByteArray.lower(`nonce`),_status)
+}
+    )
+    }
+    
+
+    @Throws(GroupCryptoException::class) fun `groupSealMessageWithSignatures`(`content`: kotlin.String, `messageId`: kotlin.String, `senderNickname`: kotlin.String, `senderSigningKey`: kotlin.ByteArray, `senderNostrBinding`: SignedNostrBinding?, `timestampMs`: kotlin.Long, `groupId`: kotlin.ByteArray, `epoch`: kotlin.UInt, `key`: kotlin.ByteArray, `crew`: CrewTelemetry?, `nonce`: kotlin.ByteArray?, `signatureV2`: kotlin.ByteArray, `legacySignatureV1`: kotlin.ByteArray, `telemetrySignature`: kotlin.ByteArray?): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(GroupCryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_seal_message_with_signatures(
+        FfiConverterString.lower(`content`),FfiConverterString.lower(`messageId`),FfiConverterString.lower(`senderNickname`),FfiConverterByteArray.lower(`senderSigningKey`),FfiConverterOptionalTypeSignedNostrBinding.lower(`senderNostrBinding`),FfiConverterLong.lower(`timestampMs`),FfiConverterByteArray.lower(`groupId`),FfiConverterUInt.lower(`epoch`),FfiConverterByteArray.lower(`key`),FfiConverterOptionalTypeCrewTelemetry.lower(`crew`),FfiConverterOptionalByteArray.lower(`nonce`),FfiConverterByteArray.lower(`signatureV2`),FfiConverterByteArray.lower(`legacySignatureV1`),FfiConverterOptionalByteArray.lower(`telemetrySignature`),_status)
+}
+    )
+    }
+    
+ fun `groupStateSigningPreimages`(`group`: BitchatGroup, `key`: kotlin.ByteArray, `signerFingerprint`: kotlin.String): GroupStateSigningPreimages? {
+            return FfiConverterOptionalTypeGroupStateSigningPreimages.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_state_signing_preimages(
+        FfiConverterTypeBitchatGroup.lower(`group`),FfiConverterByteArray.lower(`key`),FfiConverterString.lower(`signerFingerprint`),_status)
+}
+    )
+    }
+    
+ fun `groupVerifyKeySyncRequest`(`request`: GroupKeySyncRequest, `signingKey`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_verify_key_sync_request(
+        FfiConverterTypeGroupKeySyncRequest.lower(`request`),FfiConverterByteArray.lower(`signingKey`),_status)
+}
+    )
+    }
+    
+ fun `groupVerifyNostrBinding`(`binding`: SignedNostrBinding, `senderSigningKey`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_verify_nostr_binding(
+        FfiConverterTypeSignedNostrBinding.lower(`binding`),FfiConverterByteArray.lower(`senderSigningKey`),_status)
+}
+    )
+    }
+    
+ fun `groupVerifyState`(`state`: GroupStatePayload, `existing`: BitchatGroup?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_group_verify_state(
+        FfiConverterTypeGroupStatePayload.lower(`state`),FfiConverterOptionalTypeBitchatGroup.lower(`existing`),_status)
 }
     )
     }

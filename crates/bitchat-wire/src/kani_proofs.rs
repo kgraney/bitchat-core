@@ -6,6 +6,10 @@ use crate::fragment::{
     compute_outbound_fragment_data_size, FragmentPayload, FRAGMENT_HEADER_SIZE,
     FRAGMENT_SIZE_THRESHOLD, MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE,
 };
+use crate::groups::{
+    parse_group_tlv, CrewCheckInPayload, CrewCheckInStatus, CrewLocationBeacon,
+    CREW_LOCATION_MIN_TTL_SECONDS, CREW_LOCATION_WIRE_SIZE,
+};
 use crate::limits::{DecodeLimits, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO};
 use crate::mesh_ping::{MeshPingPayload, MESH_PING_ENCODED_SIZE};
 use crate::noise_payload::PrivateMessagePacket;
@@ -266,7 +270,9 @@ fn proof_mesh_ping_roundtrip_and_hop_count() {
             assert!(origin_ttl >= received_ttl);
             assert!(hops >= 1 && hops <= 256);
         }
-        None => assert!(received_ttl > origin_ttl),
+        None => {
+            assert!(received_ttl > origin_ttl);
+        }
     }
 }
 
@@ -285,4 +291,46 @@ fn proof_voice_burst_decode_panic_free_and_adts_header() {
     assert_eq!(framed[1], 0xF1);
     assert_eq!(&framed[7..], &aac);
     assert!(VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES == 8_184);
+}
+
+/// Proves Crew Mode binary telemetry codecs (15-byte location beacon & 2-byte check-in)
+/// enforce globe bounds, heading/battery/TTL clamping, and lossless roundtrip over all byte patterns.
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_crew_telemetry_codecs_and_group_tlv_panic_free() {
+    let raw_loc: [u8; CREW_LOCATION_WIRE_SIZE] = kani::any();
+    if let Some(decoded) = CrewLocationBeacon::decode(&raw_loc) {
+        assert!(decoded.latitude_microdegrees >= -90_000_000);
+        assert!(decoded.latitude_microdegrees <= 90_000_000);
+        assert!(decoded.longitude_microdegrees >= -180_000_000);
+        assert!(decoded.longitude_microdegrees <= 180_000_000);
+        if let Some(h) = decoded.heading_degrees {
+            assert!(h < 360);
+        }
+        if let Some(b) = decoded.battery_percent {
+            assert!(b <= 100);
+        }
+        assert!(decoded.ttl_seconds >= CREW_LOCATION_MIN_TTL_SECONDS);
+        let reencoded = decoded.encode();
+        assert_eq!(CrewLocationBeacon::decode(&reencoded), Some(decoded));
+    }
+
+    let raw_chk: [u8; 2] = kani::any();
+    if let Some(chk) = CrewCheckInPayload::decode(&raw_chk) {
+        assert!(chk.status.wire_value() <= 4);
+        if let Some(b) = chk.battery_percent {
+            assert!(b <= 100);
+        }
+        assert_eq!(CrewCheckInStatus::from_wire(chk.status.wire_value()), Some(chk.status));
+        let reencoded = chk.encode();
+        assert_eq!(CrewCheckInPayload::decode(&reencoded), Some(chk));
+    } else {
+        assert!(raw_chk[0] > 4);
+    }
+
+    // Group TLV parser never panics on arbitrary bounded byte streams.
+    let buf: [u8; 10] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len());
+    let _ = parse_group_tlv(&buf[..len]);
 }

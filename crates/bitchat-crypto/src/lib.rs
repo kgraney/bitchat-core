@@ -1,5 +1,6 @@
 pub mod cipher;
 pub mod error;
+pub mod groups;
 pub mod handshake;
 pub mod keys;
 pub mod peer_rotation;
@@ -15,6 +16,15 @@ pub use cipher::{
     TRANSPORT_NONCE_BYTES,
 };
 pub use error::CryptoError;
+pub use groups::{
+    evaluate_group_state_transition, group_message_signing_preimages,
+    group_state_signing_preimages, make_group_nostr_binding,
+    make_group_nostr_binding_with_ed25519_sig, open_group_message, seal_group_message,
+    seal_group_message_with_signatures, sign_group_key_sync_request, sign_group_state,
+    verify_group_key_sync_request, verify_group_nostr_binding, verify_group_state,
+    GroupCryptoError, GroupMessagePlaintext, GroupMessageSigningPreimages,
+    GroupStateSigningPreimages, GroupStateTransitionDecision, SignedNostrBinding,
+};
 pub use handshake::{NoiseHandshakeState, NoisePattern, NoiseRole, NoiseTransportPair};
 pub use keys::{
     ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh, random_bytes,

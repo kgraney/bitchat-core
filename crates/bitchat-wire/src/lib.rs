@@ -7,6 +7,7 @@ pub mod error;
 pub mod file_packet;
 pub mod fragment;
 pub mod gcs;
+pub mod groups;
 pub mod interactions;
 pub mod limits;
 pub mod mesh_ping;
@@ -49,6 +50,26 @@ pub use gcs::{
     decode_to_sorted_set as gcs_decode_to_sorted_set, derive_p as gcs_derive_p,
     estimate_max_elements as gcs_estimate_max_elements, hash64 as gcs_hash64, GcsFilterParams,
     GCS_MAX_P,
+};
+pub use groups::{
+    crew_relative_vector, crew_telemetry_signing_content, decode_fixed_hex_32,
+    decode_group_admins, decode_group_roster, decode_group_routing, encode_group_admins,
+    encode_group_roster, encode_group_routing, encode_group_tlv, group_admin_digest,
+    group_id_from_peer_id, group_key_sync_signing_content,
+    group_message_legacy_signing_content_v1, group_message_signing_content_v2,
+    group_nostr_binding_content, group_peer_id, group_state_carries_admin_fields,
+    group_state_legacy_signing_content, group_state_signing_content_v3, is_group_peer_id,
+    is_lowercase_hex_64, is_valid_group_message_id, is_valid_group_name, parse_group_tlv,
+    BitchatGroup, CrewCardinal, CrewCheckInPayload, CrewCheckInStatus, CrewLocationBeacon,
+    CrewRelativeVector, CrewTelemetry, GroupKeySyncRequest, GroupMember, GroupMessageEnvelope,
+    GroupStatePayload, GroupTlvField, CREW_CHECKIN_WIRE_SIZE, CREW_LOCATION_DEFAULT_TTL_SECONDS,
+    CREW_LOCATION_MIN_TTL_SECONDS, CREW_LOCATION_WIRE_SIZE, CREW_TELEMETRY_SIGNING_DOMAIN,
+    GROUP_ID_LENGTH, GROUP_KEYSYNC_MAGIC, GROUP_KEYSYNC_SIGNING_DOMAIN, GROUP_KEY_LENGTH,
+    GROUP_MAX_EPOCH, GROUP_MAX_EPOCH_STEP, GROUP_MAX_GROUPS, GROUP_MAX_MEMBERS,
+    GROUP_MAX_MESSAGE_ID_BYTES, GROUP_MAX_NAME_LENGTH, GROUP_MAX_NAME_UTF8_BYTES,
+    GROUP_MAX_UNSOLICITED, GROUP_MAX_UNSOLICITED_PER_CREATOR, GROUP_MSG_SIGNING_DOMAIN_V1,
+    GROUP_MSG_SIGNING_DOMAIN_V2, GROUP_NOSTR_BINDING_DOMAIN, GROUP_ROSTER_MAX_NICKNAME_BYTES,
+    GROUP_STATE_SIGNING_DOMAIN_V1, GROUP_STATE_SIGNING_DOMAIN_V2, GROUP_STATE_SIGNING_DOMAIN_V3,
 };
 pub use interactions::{
     decode_remote_media_key, encode_reaction, encode_reply, encode_reply_bounded,

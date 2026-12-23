@@ -1,0 +1,1009 @@
+//! UniFFI bindings for BitChat Private Groups & Crews (wire codecs, crypto, Crew telemetry,
+//! and epoch-safety state transition validation).
+
+use bitchat_crypto as crypto;
+use bitchat_wire as wire;
+
+use crate::WireError;
+
+// ---------------------------------------------------------------------------
+// Error & Enums
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum GroupCryptoError {
+    #[error("malformed group payload")]
+    MalformedPayload,
+    #[error("group message signing failed")]
+    SigningFailed,
+    #[error("group message sealing failed")]
+    SealFailed,
+    #[error("group message decryption failed")]
+    DecryptionFailed,
+    #[error("bad group sender signature")]
+    BadSenderSignature,
+}
+
+impl From<crypto::GroupCryptoError> for GroupCryptoError {
+    fn from(e: crypto::GroupCryptoError) -> Self {
+        match e {
+            crypto::GroupCryptoError::MalformedPayload => Self::MalformedPayload,
+            crypto::GroupCryptoError::SigningFailed => Self::SigningFailed,
+            crypto::GroupCryptoError::SealFailed => Self::SealFailed,
+            crypto::GroupCryptoError::DecryptionFailed => Self::DecryptionFailed,
+            crypto::GroupCryptoError::BadSenderSignature => Self::BadSenderSignature,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CrewCheckInStatus {
+    Safe,
+    Moving,
+    AtMeetup,
+    NeedHelp,
+    Sos,
+}
+
+impl From<wire::CrewCheckInStatus> for CrewCheckInStatus {
+    fn from(s: wire::CrewCheckInStatus) -> Self {
+        match s {
+            wire::CrewCheckInStatus::Safe => Self::Safe,
+            wire::CrewCheckInStatus::Moving => Self::Moving,
+            wire::CrewCheckInStatus::AtMeetup => Self::AtMeetup,
+            wire::CrewCheckInStatus::NeedHelp => Self::NeedHelp,
+            wire::CrewCheckInStatus::Sos => Self::Sos,
+        }
+    }
+}
+
+impl From<CrewCheckInStatus> for wire::CrewCheckInStatus {
+    fn from(s: CrewCheckInStatus) -> Self {
+        match s {
+            CrewCheckInStatus::Safe => Self::Safe,
+            CrewCheckInStatus::Moving => Self::Moving,
+            CrewCheckInStatus::AtMeetup => Self::AtMeetup,
+            CrewCheckInStatus::NeedHelp => Self::NeedHelp,
+            CrewCheckInStatus::Sos => Self::Sos,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CrewCardinal {
+    N,
+    NE,
+    E,
+    SE,
+    S,
+    SW,
+    W,
+    NW,
+}
+
+impl From<wire::CrewCardinal> for CrewCardinal {
+    fn from(c: wire::CrewCardinal) -> Self {
+        match c {
+            wire::CrewCardinal::N => Self::N,
+            wire::CrewCardinal::NE => Self::NE,
+            wire::CrewCardinal::E => Self::E,
+            wire::CrewCardinal::SE => Self::SE,
+            wire::CrewCardinal::S => Self::S,
+            wire::CrewCardinal::SW => Self::SW,
+            wire::CrewCardinal::W => Self::W,
+            wire::CrewCardinal::NW => Self::NW,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum GroupStateTransitionDecision {
+    Accept,
+    RejectWrongCreator,
+    RejectEpochOutOfRange,
+    RejectLosingTieBreak,
+    RejectDepartedReplay,
+}
+
+impl From<crypto::GroupStateTransitionDecision> for GroupStateTransitionDecision {
+    fn from(d: crypto::GroupStateTransitionDecision) -> Self {
+        match d {
+            crypto::GroupStateTransitionDecision::Accept => Self::Accept,
+            crypto::GroupStateTransitionDecision::RejectWrongCreator => Self::RejectWrongCreator,
+            crypto::GroupStateTransitionDecision::RejectEpochOutOfRange => {
+                Self::RejectEpochOutOfRange
+            }
+            crypto::GroupStateTransitionDecision::RejectLosingTieBreak => {
+                Self::RejectLosingTieBreak
+            }
+            crypto::GroupStateTransitionDecision::RejectDepartedReplay => {
+                Self::RejectDepartedReplay
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Records
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupTlvField {
+    pub field_type: u8,
+    pub value: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupMember {
+    pub fingerprint: String,
+    pub signing_key: Vec<u8>,
+    pub nickname: String,
+    pub nostr_pubkey_hex: Option<String>,
+}
+
+impl TryFrom<GroupMember> for wire::GroupMember {
+    type Error = GroupCryptoError;
+    fn try_from(m: GroupMember) -> Result<Self, Self::Error> {
+        let signing_key: [u8; 32] = m
+            .signing_key
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        Ok(Self {
+            fingerprint: m.fingerprint,
+            signing_key,
+            nickname: m.nickname,
+            nostr_pubkey_hex: m.nostr_pubkey_hex,
+        })
+    }
+}
+
+impl From<wire::GroupMember> for GroupMember {
+    fn from(m: wire::GroupMember) -> Self {
+        Self {
+            fingerprint: m.fingerprint,
+            signing_key: m.signing_key.to_vec(),
+            nickname: m.nickname,
+            nostr_pubkey_hex: m.nostr_pubkey_hex,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BitchatGroup {
+    pub group_id: Vec<u8>,
+    pub name: String,
+    pub epoch: u32,
+    pub members: Vec<GroupMember>,
+    pub creator_fingerprint: String,
+    pub admin_fingerprints: Vec<String>,
+    pub crew_mode_enabled: bool,
+}
+
+impl TryFrom<BitchatGroup> for wire::BitchatGroup {
+    type Error = GroupCryptoError;
+    fn try_from(g: BitchatGroup) -> Result<Self, Self::Error> {
+        let group_id: [u8; wire::GROUP_ID_LENGTH] = g
+            .group_id
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        let members = g
+            .members
+            .into_iter()
+            .map(TryInto::try_into)
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            group_id,
+            name: g.name,
+            epoch: g.epoch,
+            members,
+            creator_fingerprint: g.creator_fingerprint,
+            admin_fingerprints: g.admin_fingerprints,
+            crew_mode_enabled: g.crew_mode_enabled,
+        })
+    }
+}
+
+impl From<wire::BitchatGroup> for BitchatGroup {
+    fn from(g: wire::BitchatGroup) -> Self {
+        Self {
+            group_id: g.group_id.to_vec(),
+            name: g.name,
+            epoch: g.epoch,
+            members: g.members.into_iter().map(Into::into).collect(),
+            creator_fingerprint: g.creator_fingerprint,
+            admin_fingerprints: g.admin_fingerprints,
+            crew_mode_enabled: g.crew_mode_enabled,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupMessageEnvelope {
+    pub group_id: Vec<u8>,
+    pub epoch: u32,
+    pub nonce: Vec<u8>,
+    pub ciphertext: Vec<u8>,
+    pub is_silent_telemetry: bool,
+}
+
+impl TryFrom<GroupMessageEnvelope> for wire::GroupMessageEnvelope {
+    type Error = GroupCryptoError;
+    fn try_from(e: GroupMessageEnvelope) -> Result<Self, Self::Error> {
+        let group_id: [u8; wire::GROUP_ID_LENGTH] = e
+            .group_id
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        let nonce: [u8; 12] = e
+            .nonce
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        Ok(Self {
+            group_id,
+            epoch: e.epoch,
+            nonce,
+            ciphertext: e.ciphertext,
+            is_silent_telemetry: e.is_silent_telemetry,
+        })
+    }
+}
+
+impl From<wire::GroupMessageEnvelope> for GroupMessageEnvelope {
+    fn from(e: wire::GroupMessageEnvelope) -> Self {
+        Self {
+            group_id: e.group_id.to_vec(),
+            epoch: e.epoch,
+            nonce: e.nonce.to_vec(),
+            ciphertext: e.ciphertext,
+            is_silent_telemetry: e.is_silent_telemetry,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CrewLocationBeacon {
+    pub latitude_microdegrees: i32,
+    pub longitude_microdegrees: i32,
+    pub accuracy_meters: u16,
+    pub heading_degrees: Option<u16>,
+    pub battery_percent: Option<u8>,
+    pub ttl_seconds: u16,
+}
+
+impl From<wire::CrewLocationBeacon> for CrewLocationBeacon {
+    fn from(b: wire::CrewLocationBeacon) -> Self {
+        Self {
+            latitude_microdegrees: b.latitude_microdegrees,
+            longitude_microdegrees: b.longitude_microdegrees,
+            accuracy_meters: b.accuracy_meters,
+            heading_degrees: b.heading_degrees,
+            battery_percent: b.battery_percent,
+            ttl_seconds: b.ttl_seconds,
+        }
+    }
+}
+
+impl From<CrewLocationBeacon> for wire::CrewLocationBeacon {
+    fn from(b: CrewLocationBeacon) -> Self {
+        Self {
+            latitude_microdegrees: b.latitude_microdegrees,
+            longitude_microdegrees: b.longitude_microdegrees,
+            accuracy_meters: b.accuracy_meters,
+            heading_degrees: b.heading_degrees,
+            battery_percent: b.battery_percent,
+            ttl_seconds: b.ttl_seconds,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CrewCheckInPayload {
+    pub status: CrewCheckInStatus,
+    pub battery_percent: Option<u8>,
+}
+
+impl From<wire::CrewCheckInPayload> for CrewCheckInPayload {
+    fn from(c: wire::CrewCheckInPayload) -> Self {
+        Self {
+            status: c.status.into(),
+            battery_percent: c.battery_percent,
+        }
+    }
+}
+
+impl From<CrewCheckInPayload> for wire::CrewCheckInPayload {
+    fn from(c: CrewCheckInPayload) -> Self {
+        Self {
+            status: c.status.into(),
+            battery_percent: c.battery_percent,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CrewTelemetry {
+    pub location: Option<CrewLocationBeacon>,
+    pub check_in: Option<CrewCheckInPayload>,
+}
+
+impl From<wire::CrewTelemetry> for CrewTelemetry {
+    fn from(t: wire::CrewTelemetry) -> Self {
+        Self {
+            location: t.location.map(Into::into),
+            check_in: t.check_in.map(Into::into),
+        }
+    }
+}
+
+impl TryFrom<CrewTelemetry> for wire::CrewTelemetry {
+    type Error = GroupCryptoError;
+    fn try_from(t: CrewTelemetry) -> Result<Self, Self::Error> {
+        wire::CrewTelemetry::new(t.location.map(Into::into), t.check_in.map(Into::into))
+            .ok_or(GroupCryptoError::MalformedPayload)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct CrewRelativeVector {
+    pub distance_meters: f64,
+    pub bearing_degrees: f64,
+    pub cardinal: CrewCardinal,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SignedNostrBinding {
+    pub nostr_pubkey: Vec<u8>,
+    pub ed25519_signature: Vec<u8>,
+    pub schnorr_signature: Vec<u8>,
+}
+
+impl TryFrom<SignedNostrBinding> for crypto::SignedNostrBinding {
+    type Error = GroupCryptoError;
+    fn try_from(b: SignedNostrBinding) -> Result<Self, Self::Error> {
+        Ok(Self {
+            nostr_pubkey: b
+                .nostr_pubkey
+                .try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+            ed25519_signature: b
+                .ed25519_signature
+                .try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+            schnorr_signature: b
+                .schnorr_signature
+                .try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+        })
+    }
+}
+
+impl From<crypto::SignedNostrBinding> for SignedNostrBinding {
+    fn from(b: crypto::SignedNostrBinding) -> Self {
+        Self {
+            nostr_pubkey: b.nostr_pubkey.to_vec(),
+            ed25519_signature: b.ed25519_signature.to_vec(),
+            schnorr_signature: b.schnorr_signature.to_vec(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupMessagePlaintext {
+    pub message_id: String,
+    pub sender_signing_key: Vec<u8>,
+    pub sender_nickname: String,
+    pub timestamp_ms: i64,
+    pub content: String,
+    pub sender_nostr_pubkey_hex: Option<String>,
+    pub crew: Option<CrewTelemetry>,
+}
+
+impl From<crypto::GroupMessagePlaintext> for GroupMessagePlaintext {
+    fn from(p: crypto::GroupMessagePlaintext) -> Self {
+        Self {
+            message_id: p.message_id,
+            sender_signing_key: p.sender_signing_key.to_vec(),
+            sender_nickname: p.sender_nickname,
+            timestamp_ms: p.timestamp_ms,
+            content: p.content,
+            sender_nostr_pubkey_hex: p.sender_nostr_pubkey_hex,
+            crew: p.crew.map(Into::into),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupMessageSigningPreimages {
+    pub signature_v2_preimage: Vec<u8>,
+    pub legacy_v1_preimage: Vec<u8>,
+    pub crew_telemetry_preimage: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupStateSigningPreimages {
+    pub signature_v3_preimage: Vec<u8>,
+    pub legacy_preimage: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupStatePayload {
+    pub group: BitchatGroup,
+    pub key: Vec<u8>,
+    pub signer_fingerprint: String,
+    pub ios_legacy_signature: Option<Vec<u8>>,
+    pub signature: Vec<u8>,
+}
+
+impl TryFrom<GroupStatePayload> for wire::GroupStatePayload {
+    type Error = GroupCryptoError;
+    fn try_from(s: GroupStatePayload) -> Result<Self, Self::Error> {
+        let group: wire::BitchatGroup = s.group.try_into()?;
+        let key: [u8; wire::GROUP_KEY_LENGTH] = s
+            .key
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        let signature: [u8; 64] = s
+            .signature
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        let ios_legacy_signature: Option<[u8; 64]> = match s.ios_legacy_signature {
+            Some(b) => Some(b.try_into().map_err(|_| GroupCryptoError::MalformedPayload)?),
+            None => None,
+        };
+        Ok(Self {
+            group,
+            key,
+            signer_fingerprint: s.signer_fingerprint,
+            ios_legacy_signature,
+            signature,
+        })
+    }
+}
+
+impl From<wire::GroupStatePayload> for GroupStatePayload {
+    fn from(s: wire::GroupStatePayload) -> Self {
+        Self {
+            group: s.group.into(),
+            key: s.key.to_vec(),
+            signer_fingerprint: s.signer_fingerprint,
+            ios_legacy_signature: s.ios_legacy_signature.map(|a| a.to_vec()),
+            signature: s.signature.to_vec(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupKeySyncRequest {
+    pub group_id: Vec<u8>,
+    pub current_epoch: u32,
+    pub observed_epoch: u32,
+    pub requester_fingerprint: String,
+    pub timestamp_ms: i64,
+    pub signature: Vec<u8>,
+}
+
+impl TryFrom<GroupKeySyncRequest> for wire::GroupKeySyncRequest {
+    type Error = GroupCryptoError;
+    fn try_from(r: GroupKeySyncRequest) -> Result<Self, Self::Error> {
+        Ok(Self {
+            group_id: r
+                .group_id
+                .try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+            current_epoch: r.current_epoch,
+            observed_epoch: r.observed_epoch,
+            requester_fingerprint: r.requester_fingerprint,
+            timestamp_ms: r.timestamp_ms,
+            signature: r
+                .signature
+                .try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+        })
+    }
+}
+
+impl From<wire::GroupKeySyncRequest> for GroupKeySyncRequest {
+    fn from(r: wire::GroupKeySyncRequest) -> Self {
+        Self {
+            group_id: r.group_id.to_vec(),
+            current_epoch: r.current_epoch,
+            observed_epoch: r.observed_epoch,
+            requester_fingerprint: r.requester_fingerprint,
+            timestamp_ms: r.timestamp_ms,
+            signature: r.signature.to_vec(),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Exported Wire & Crew Functions
+// ---------------------------------------------------------------------------
+
+#[uniffi::export]
+pub fn group_encode_tlv(fields: Vec<GroupTlvField>) -> Result<Vec<u8>, WireError> {
+    let refs: Vec<(u8, &[u8])> = fields
+        .iter()
+        .map(|f| (f.field_type, f.value.as_slice()))
+        .collect();
+    wire::encode_group_tlv(&refs).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_parse_tlv(data: Vec<u8>) -> Option<Vec<GroupTlvField>> {
+    wire::parse_group_tlv(&data).map(|fs| {
+        fs.into_iter()
+            .map(|f| GroupTlvField {
+                field_type: f.field_type,
+                value: f.value,
+            })
+            .collect()
+    })
+}
+
+#[uniffi::export]
+pub fn group_peer_id(group_id: Vec<u8>) -> Option<String> {
+    let arr: [u8; wire::GROUP_ID_LENGTH] = group_id.try_into().ok()?;
+    Some(wire::group_peer_id(&arr))
+}
+
+#[uniffi::export]
+pub fn group_id_from_peer_id(peer_id: String) -> Option<Vec<u8>> {
+    wire::group_id_from_peer_id(&peer_id).map(|a| a.to_vec())
+}
+
+#[uniffi::export]
+pub fn group_is_group_peer_id(peer_id: String) -> bool {
+    wire::is_group_peer_id(&peer_id)
+}
+
+#[uniffi::export]
+pub fn group_is_valid_name(name: String) -> bool {
+    wire::is_valid_group_name(&name)
+}
+
+#[uniffi::export]
+pub fn group_is_valid_message_id(message_id: String) -> bool {
+    wire::is_valid_group_message_id(&message_id)
+}
+
+#[uniffi::export]
+pub fn group_encode_roster(members: Vec<GroupMember>) -> Option<Vec<u8>> {
+    let inner: Vec<wire::GroupMember> = members
+        .into_iter()
+        .map(TryInto::try_into)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    wire::encode_group_roster(&inner)
+}
+
+#[uniffi::export]
+pub fn group_decode_roster(data: Vec<u8>) -> Option<Vec<GroupMember>> {
+    wire::decode_group_roster(&data).map(|ms| ms.into_iter().map(Into::into).collect())
+}
+
+#[uniffi::export]
+pub fn group_encode_envelope(envelope: GroupMessageEnvelope) -> Result<Vec<u8>, WireError> {
+    let inner: wire::GroupMessageEnvelope = envelope
+        .try_into()
+        .map_err(|_| WireError::InvalidPayload {
+            reason: "invalid group envelope field sizes".into(),
+        })?;
+    inner.encode().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_decode_envelope(data: Vec<u8>) -> Option<GroupMessageEnvelope> {
+    wire::GroupMessageEnvelope::decode(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crew_location_from_degrees(
+    latitude: f64,
+    longitude: f64,
+    accuracy_meters: i32,
+    heading_degrees: Option<i32>,
+    battery_percent: Option<i32>,
+    ttl_seconds: i32,
+) -> Option<CrewLocationBeacon> {
+    wire::CrewLocationBeacon::from_degrees(
+        latitude,
+        longitude,
+        accuracy_meters,
+        heading_degrees,
+        battery_percent,
+        ttl_seconds,
+    )
+    .map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crew_location_encode(beacon: CrewLocationBeacon) -> Vec<u8> {
+    wire::CrewLocationBeacon::from(beacon).encode().to_vec()
+}
+
+#[uniffi::export]
+pub fn crew_location_decode(data: Vec<u8>) -> Option<CrewLocationBeacon> {
+    wire::CrewLocationBeacon::decode(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crew_checkin_encode(payload: CrewCheckInPayload) -> Vec<u8> {
+    wire::CrewCheckInPayload::from(payload).encode().to_vec()
+}
+
+#[uniffi::export]
+pub fn crew_checkin_decode(data: Vec<u8>) -> Option<CrewCheckInPayload> {
+    wire::CrewCheckInPayload::decode(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crew_checkin_fallback_text(
+    status: CrewCheckInStatus,
+    battery_percent: Option<u8>,
+) -> String {
+    wire::CrewCheckInStatus::from(status).fallback_text(battery_percent)
+}
+
+#[uniffi::export]
+pub fn crew_relative_vector(
+    from_lat: f64,
+    from_lon: f64,
+    to_lat: f64,
+    to_lon: f64,
+) -> CrewRelativeVector {
+    let v = wire::crew_relative_vector(from_lat, from_lon, to_lat, to_lon);
+    CrewRelativeVector {
+        distance_meters: v.distance_meters,
+        bearing_degrees: v.bearing_degrees,
+        cardinal: v.cardinal.into(),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Exported Crypto, Signing, Verification & State-Transition Functions
+// ---------------------------------------------------------------------------
+
+#[uniffi::export]
+pub fn group_nostr_binding_content(
+    sender_signing_key: Vec<u8>,
+    nostr_pubkey: Vec<u8>,
+) -> Option<Vec<u8>> {
+    let sk: [u8; 32] = sender_signing_key.try_into().ok()?;
+    let pk: [u8; 32] = nostr_pubkey.try_into().ok()?;
+    Some(wire::group_nostr_binding_content(&sk, &pk))
+}
+
+#[uniffi::export]
+pub fn group_make_nostr_binding_with_ed25519_sig(
+    sender_signing_key: Vec<u8>,
+    ed25519_signature: Vec<u8>,
+    nostr_private_key: Vec<u8>,
+) -> Option<SignedNostrBinding> {
+    let sk: [u8; 32] = sender_signing_key.try_into().ok()?;
+    let sig: [u8; 64] = ed25519_signature.try_into().ok()?;
+    let npk: [u8; 32] = nostr_private_key.try_into().ok()?;
+    crypto::make_group_nostr_binding_with_ed25519_sig(&sk, &sig, &npk).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_make_nostr_binding(
+    ed25519_seed: Vec<u8>,
+    nostr_private_key: Vec<u8>,
+) -> Option<SignedNostrBinding> {
+    let seed: [u8; 32] = ed25519_seed.try_into().ok()?;
+    let npk: [u8; 32] = nostr_private_key.try_into().ok()?;
+    crypto::make_group_nostr_binding(&seed, &npk).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_verify_nostr_binding(
+    binding: SignedNostrBinding,
+    sender_signing_key: Vec<u8>,
+) -> bool {
+    let Ok(inner): Result<crypto::SignedNostrBinding, _> = binding.try_into() else {
+        return false;
+    };
+    let Ok(sk): Result<[u8; 32], _> = sender_signing_key.try_into() else {
+        return false;
+    };
+    crypto::verify_group_nostr_binding(&inner, &sk)
+}
+
+#[uniffi::export]
+pub fn group_message_signing_preimages(
+    group_id: Vec<u8>,
+    epoch: u32,
+    message_id: String,
+    sender_nickname: String,
+    timestamp_ms: i64,
+    content: String,
+    crew: Option<CrewTelemetry>,
+) -> Result<GroupMessageSigningPreimages, GroupCryptoError> {
+    let gid: [u8; wire::GROUP_ID_LENGTH] = group_id
+        .try_into()
+        .map_err(|_| GroupCryptoError::MalformedPayload)?;
+    let crew_inner: Option<wire::CrewTelemetry> = match crew {
+        Some(c) => Some(c.try_into()?),
+        None => None,
+    };
+    let pre = crypto::group_message_signing_preimages(
+        &gid,
+        epoch,
+        &message_id,
+        &sender_nickname,
+        timestamp_ms,
+        &content,
+        crew_inner.as_ref(),
+    )?;
+    Ok(GroupMessageSigningPreimages {
+        signature_v2_preimage: pre.signature_v2_preimage,
+        legacy_v1_preimage: pre.legacy_v1_preimage,
+        crew_telemetry_preimage: pre.crew_telemetry_preimage,
+    })
+}
+
+#[uniffi::export]
+pub fn group_crew_telemetry_signing_content(
+    group_id: Vec<u8>,
+    epoch: u32,
+    message_id: String,
+    timestamp_ms: i64,
+    location_bytes: Option<Vec<u8>>,
+    check_in_bytes: Option<Vec<u8>>,
+) -> Option<Vec<u8>> {
+    let gid: [u8; wire::GROUP_ID_LENGTH] = group_id.try_into().ok()?;
+    wire::crew_telemetry_signing_content(
+        &gid,
+        epoch,
+        &message_id,
+        timestamp_ms,
+        location_bytes.as_deref(),
+        check_in_bytes.as_deref(),
+    )
+}
+
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn group_seal_message_with_signatures(
+    content: String,
+    message_id: String,
+    sender_nickname: String,
+    sender_signing_key: Vec<u8>,
+    sender_nostr_binding: Option<SignedNostrBinding>,
+    timestamp_ms: i64,
+    group_id: Vec<u8>,
+    epoch: u32,
+    key: Vec<u8>,
+    crew: Option<CrewTelemetry>,
+    nonce: Option<Vec<u8>>,
+    signature_v2: Vec<u8>,
+    legacy_signature_v1: Vec<u8>,
+    telemetry_signature: Option<Vec<u8>>,
+) -> Result<Vec<u8>, GroupCryptoError> {
+    let sk: [u8; 32] = sender_signing_key
+        .try_into()
+        .map_err(|_| GroupCryptoError::MalformedPayload)?;
+    let gid: [u8; wire::GROUP_ID_LENGTH] = group_id
+        .try_into()
+        .map_err(|_| GroupCryptoError::MalformedPayload)?;
+    let k: [u8; wire::GROUP_KEY_LENGTH] = key
+        .try_into()
+        .map_err(|_| GroupCryptoError::MalformedPayload)?;
+    let sig_v2: [u8; 64] = signature_v2
+        .try_into()
+        .map_err(|_| GroupCryptoError::SigningFailed)?;
+    let sig_legacy: [u8; 64] = legacy_signature_v1
+        .try_into()
+        .map_err(|_| GroupCryptoError::SigningFailed)?;
+    let sig_tel: Option<[u8; 64]> = match telemetry_signature {
+        Some(s) => Some(s.try_into().map_err(|_| GroupCryptoError::SigningFailed)?),
+        None => None,
+    };
+    let nonce_arr: Option<[u8; 12]> = match nonce {
+        Some(n) => Some(n.try_into().map_err(|_| GroupCryptoError::MalformedPayload)?),
+        None => None,
+    };
+    let binding_inner: Option<crypto::SignedNostrBinding> = match sender_nostr_binding {
+        Some(b) => Some(b.try_into()?),
+        None => None,
+    };
+    let crew_inner: Option<wire::CrewTelemetry> = match crew {
+        Some(c) => Some(c.try_into()?),
+        None => None,
+    };
+    crypto::seal_group_message_with_signatures(
+        &content,
+        &message_id,
+        &sender_nickname,
+        &sk,
+        binding_inner.as_ref(),
+        timestamp_ms,
+        &gid,
+        epoch,
+        &k,
+        crew_inner.as_ref(),
+        nonce_arr.as_ref(),
+        &sig_v2,
+        &sig_legacy,
+        sig_tel.as_ref(),
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn group_seal_message(
+    content: String,
+    message_id: String,
+    sender_nickname: String,
+    ed25519_seed: Vec<u8>,
+    sender_nostr_binding: Option<SignedNostrBinding>,
+    timestamp_ms: i64,
+    group_id: Vec<u8>,
+    epoch: u32,
+    key: Vec<u8>,
+    crew: Option<CrewTelemetry>,
+    nonce: Option<Vec<u8>>,
+) -> Result<Vec<u8>, GroupCryptoError> {
+    let seed: [u8; 32] = ed25519_seed
+        .try_into()
+        .map_err(|_| GroupCryptoError::SigningFailed)?;
+    let gid: [u8; wire::GROUP_ID_LENGTH] = group_id
+        .try_into()
+        .map_err(|_| GroupCryptoError::MalformedPayload)?;
+    let k: [u8; wire::GROUP_KEY_LENGTH] = key
+        .try_into()
+        .map_err(|_| GroupCryptoError::MalformedPayload)?;
+    let nonce_arr: Option<[u8; 12]> = match nonce {
+        Some(n) => Some(n.try_into().map_err(|_| GroupCryptoError::MalformedPayload)?),
+        None => None,
+    };
+    let binding_inner: Option<crypto::SignedNostrBinding> = match sender_nostr_binding {
+        Some(b) => Some(b.try_into()?),
+        None => None,
+    };
+    let crew_inner: Option<wire::CrewTelemetry> = match crew {
+        Some(c) => Some(c.try_into()?),
+        None => None,
+    };
+    crypto::seal_group_message(
+        &content,
+        &message_id,
+        &sender_nickname,
+        &seed,
+        binding_inner.as_ref(),
+        timestamp_ms,
+        &gid,
+        epoch,
+        &k,
+        crew_inner.as_ref(),
+        nonce_arr.as_ref(),
+    )
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_open_message(
+    envelope: GroupMessageEnvelope,
+    key: Vec<u8>,
+) -> Result<GroupMessagePlaintext, GroupCryptoError> {
+    let inner_env: wire::GroupMessageEnvelope = envelope.try_into()?;
+    let k: [u8; wire::GROUP_KEY_LENGTH] = key
+        .try_into()
+        .map_err(|_| GroupCryptoError::DecryptionFailed)?;
+    crypto::open_group_message(&inner_env, &k)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_state_signing_preimages(
+    group: BitchatGroup,
+    key: Vec<u8>,
+    signer_fingerprint: String,
+) -> Option<GroupStateSigningPreimages> {
+    let g: wire::BitchatGroup = group.try_into().ok()?;
+    let k: [u8; wire::GROUP_KEY_LENGTH] = key.try_into().ok()?;
+    let pre = crypto::group_state_signing_preimages(&g, &k, &signer_fingerprint)?;
+    Some(GroupStateSigningPreimages {
+        signature_v3_preimage: pre.signature_v3_preimage,
+        legacy_preimage: pre.legacy_preimage,
+    })
+}
+
+#[uniffi::export]
+pub fn group_encode_state(state: GroupStatePayload) -> Option<Vec<u8>> {
+    let inner: wire::GroupStatePayload = state.try_into().ok()?;
+    inner.encode()
+}
+
+#[uniffi::export]
+pub fn group_decode_state(data: Vec<u8>) -> Option<GroupStatePayload> {
+    wire::GroupStatePayload::decode(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_verify_state(state: GroupStatePayload, existing: Option<BitchatGroup>) -> bool {
+    let Ok(inner): Result<wire::GroupStatePayload, _> = state.try_into() else {
+        return false;
+    };
+    let existing_inner: Option<wire::BitchatGroup> = match existing {
+        Some(g) => match g.try_into() {
+            Ok(v) => Some(v),
+            Err(_) => return false,
+        },
+        None => None,
+    };
+    crypto::verify_group_state(&inner, existing_inner.as_ref())
+}
+
+#[uniffi::export]
+pub fn group_key_sync_signing_content(
+    group_id: Vec<u8>,
+    current_epoch: u32,
+    observed_epoch: u32,
+    requester_fingerprint: String,
+    timestamp_ms: i64,
+) -> Option<Vec<u8>> {
+    let gid: [u8; wire::GROUP_ID_LENGTH] = group_id.try_into().ok()?;
+    wire::group_key_sync_signing_content(
+        &gid,
+        current_epoch,
+        observed_epoch,
+        &requester_fingerprint,
+        timestamp_ms,
+    )
+}
+
+#[uniffi::export]
+pub fn group_encode_key_sync_request(request: GroupKeySyncRequest) -> Option<Vec<u8>> {
+    let inner: wire::GroupKeySyncRequest = request.try_into().ok()?;
+    inner.encode()
+}
+
+#[uniffi::export]
+pub fn group_decode_key_sync_request(data: Vec<u8>) -> Option<GroupKeySyncRequest> {
+    wire::GroupKeySyncRequest::decode(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn group_verify_key_sync_request(request: GroupKeySyncRequest, signing_key: Vec<u8>) -> bool {
+    let Ok(inner): Result<wire::GroupKeySyncRequest, _> = request.try_into() else {
+        return false;
+    };
+    let Ok(sk): Result<[u8; 32], _> = signing_key.try_into() else {
+        return false;
+    };
+    crypto::verify_group_key_sync_request(&inner, &sk)
+}
+
+#[uniffi::export]
+pub fn group_evaluate_state_transition(
+    same_creator: bool,
+    incoming_epoch: u32,
+    incoming_key: Vec<u8>,
+    existing_epoch: Option<u32>,
+    existing_key: Option<Vec<u8>>,
+    departed_epoch: Option<u32>,
+    is_invite: bool,
+) -> GroupStateTransitionDecision {
+    let Ok(inc_k): Result<[u8; wire::GROUP_KEY_LENGTH], _> = incoming_key.try_into() else {
+        return GroupStateTransitionDecision::RejectEpochOutOfRange;
+    };
+    let ex_k: Option<[u8; wire::GROUP_KEY_LENGTH]> = match existing_key {
+        Some(b) => match b.try_into() {
+            Ok(arr) => Some(arr),
+            Err(_) => return GroupStateTransitionDecision::RejectEpochOutOfRange,
+        },
+        None => None,
+    };
+    crypto::evaluate_group_state_transition(
+        same_creator,
+        incoming_epoch,
+        &inc_k,
+        existing_epoch,
+        ex_k.as_ref(),
+        departed_epoch,
+        is_invite,
+    )
+    .into()
+}

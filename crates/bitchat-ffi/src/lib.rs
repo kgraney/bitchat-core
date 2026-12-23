@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use bitchat_wire as wire;
 
 pub mod crypto;
+pub mod groups;
 pub mod nostr;
 pub mod protocol;
 

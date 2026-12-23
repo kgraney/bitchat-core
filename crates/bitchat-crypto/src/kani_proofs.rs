@@ -4,6 +4,10 @@
 
 use bitchat_wire::GROUP_MAX_EPOCH_STEP;
 
+use crate::channel_encryption::{
+    constant_time_ascii_eq_ignore_case, is_valid_channel_ciphertext_len,
+    CHANNEL_CIPHERTEXT_MIN_BYTES,
+};
 use crate::cipher::{make_chacha_nonce, NoiseCipherState, REPLAY_WINDOW_SIZE};
 use crate::groups::{evaluate_group_state_transition, GroupStateTransitionDecision};
 use crate::keys::{
@@ -244,4 +248,41 @@ fn proof_verification_skew_and_tlv_panic_free() {
     assert_eq!(r_noise, noise.as_bytes());
     assert_eq!(r_nonce, &nonce);
     assert_eq!(r_sig, &sig);
+}
+
+/// Exhaustive symbolic proof of channel ciphertext length bounds and constant-time ASCII
+/// case-insensitive commitment comparison (reflexive, symmetric, exact byte-wise spec).
+#[kani::proof]
+#[kani::unwind(10)]
+fn proof_channel_ciphertext_bounds_and_commitment_ct() {
+    let len: usize = kani::any();
+    assert_eq!(
+        is_valid_channel_ciphertext_len(len),
+        len >= CHANNEL_CIPHERTEXT_MIN_BYTES
+    );
+
+    let a: [u8; 4] = kani::any();
+    let b: [u8; 4] = kani::any();
+    let la: usize = kani::any();
+    let lb: usize = kani::any();
+    kani::assume(la <= a.len() && lb <= b.len());
+
+    let sa = &a[..la];
+    let sb = &b[..lb];
+    assert!(constant_time_ascii_eq_ignore_case(sa, sa));
+    let ab = constant_time_ascii_eq_ignore_case(sa, sb);
+    let ba = constant_time_ascii_eq_ignore_case(sb, sa);
+    assert_eq!(ab, ba);
+
+    let mut expected = la == lb;
+    if expected {
+        let mut i = 0;
+        while i < la {
+            if sa[i].to_ascii_lowercase() != sb[i].to_ascii_lowercase() {
+                expected = false;
+            }
+            i += 1;
+        }
+    }
+    assert_eq!(ab, expected);
 }

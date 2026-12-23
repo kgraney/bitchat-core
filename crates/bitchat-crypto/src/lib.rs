@@ -1,3 +1,4 @@
+pub mod channel_encryption;
 pub mod cipher;
 pub mod error;
 pub mod groups;
@@ -12,6 +13,15 @@ pub mod verification;
 #[cfg(kani)]
 mod kani_proofs;
 
+pub use channel_encryption::{
+    channel_key_commitment, constant_time_ascii_eq_ignore_case, create_channel_key_packet,
+    decrypt_channel_message_with_key, derive_channel_key, encrypt_channel_message_with_key,
+    encrypt_channel_message_with_key_and_nonce, is_valid_channel_ciphertext_len,
+    pbkdf2_hmac_sha256, process_channel_key_packet, verify_channel_key_commitment,
+    ChannelEncryptionError, ChannelEncryptionStore, ChannelKeyPacket,
+    CHANNEL_CIPHERTEXT_MIN_BYTES, CHANNEL_GCM_NONCE_BYTES, CHANNEL_GCM_TAG_BYTES,
+    CHANNEL_KEY_BYTES, CHANNEL_PBKDF2_ITERATIONS,
+};
 pub use cipher::{
     NoiseCipherState, POLY1305_TAG_BYTES, REPLAY_WINDOW_SIZE, TRANSPORT_CIPHERTEXT_OVERHEAD,
     TRANSPORT_NONCE_BYTES,

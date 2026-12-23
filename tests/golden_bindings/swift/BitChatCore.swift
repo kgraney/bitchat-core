@@ -1550,6 +1550,233 @@ public func FfiConverterTypeCarrierRelayState_lower(_ value: CarrierRelayState) 
 
 
 /**
+ * Thread-safe, zeroizing in-memory store for legacy password-protected channel encryption.
+ */
+public protocol ChannelEncryptionStoreProtocol: AnyObject, Sendable {
+    
+    func activeChannels()  -> [String]
+    
+    func calculateKeyCommitment(channel: String)  -> String?
+    
+    func clear() 
+    
+    func decryptMessage(encryptedData: Data, channel: String) throws  -> String
+    
+    func encryptMessage(message: String, channel: String) throws  -> Data
+    
+    func getChannelPassword(channel: String)  -> String?
+    
+    func hasChannelKey(channel: String)  -> Bool
+    
+    func removeChannelPassword(channel: String)  -> Bool
+    
+    func setChannelPassword(password: String, channel: String)  -> Bool
+    
+    func verifyKeyCommitment(channel: String, commitment: String)  -> Bool
+    
+}
+/**
+ * Thread-safe, zeroizing in-memory store for legacy password-protected channel encryption.
+ */
+open class ChannelEncryptionStore: ChannelEncryptionStoreProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_channelencryptionstore(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_channelencryptionstore_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_channelencryptionstore(pointer, $0) }
+    }
+
+    
+
+    
+open func activeChannels() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_active_channels(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func calculateKeyCommitment(channel: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_calculate_key_commitment(self.uniffiClonePointer(),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func decryptMessage(encryptedData: Data, channel: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeChannelEncryptionError_lift) {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_decrypt_message(self.uniffiClonePointer(),
+        FfiConverterData.lower(encryptedData),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func encryptMessage(message: String, channel: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeChannelEncryptionError_lift) {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_encrypt_message(self.uniffiClonePointer(),
+        FfiConverterString.lower(message),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func getChannelPassword(channel: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_get_channel_password(self.uniffiClonePointer(),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func hasChannelKey(channel: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_has_channel_key(self.uniffiClonePointer(),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func removeChannelPassword(channel: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_remove_channel_password(self.uniffiClonePointer(),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func setChannelPassword(password: String, channel: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_set_channel_password(self.uniffiClonePointer(),
+        FfiConverterString.lower(password),
+        FfiConverterString.lower(channel),$0
+    )
+})
+}
+    
+open func verifyKeyCommitment(channel: String, commitment: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_channelencryptionstore_verify_key_commitment(self.uniffiClonePointer(),
+        FfiConverterString.lower(channel),
+        FfiConverterString.lower(commitment),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChannelEncryptionStore: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = ChannelEncryptionStore
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> ChannelEncryptionStore {
+        return ChannelEncryptionStore(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: ChannelEncryptionStore) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChannelEncryptionStore {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: ChannelEncryptionStore, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannelEncryptionStore_lift(_ pointer: UnsafeMutableRawPointer) throws -> ChannelEncryptionStore {
+    return try FfiConverterTypeChannelEncryptionStore.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannelEncryptionStore_lower(_ value: ChannelEncryptionStore) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeChannelEncryptionStore.lower(value)
+}
+
+
+
+
+
+
+/**
  * Thread-safe in-memory Crew Radar state reducer exported via UniFFI.
  */
 public protocol CrewRadarStateProtocol: AnyObject, Sendable {
@@ -7437,6 +7664,84 @@ public func FfiConverterTypeCashuTokenInfo_lift(_ buf: RustBuffer) throws -> Cas
 #endif
 public func FfiConverterTypeCashuTokenInfo_lower(_ value: CashuTokenInfo) -> RustBuffer {
     return FfiConverterTypeCashuTokenInfo.lower(value)
+}
+
+
+public struct ChannelKeyPacket {
+    public var channel: String
+    public var password: String
+    public var timestampMs: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(channel: String, password: String, timestampMs: Int64?) {
+        self.channel = channel
+        self.password = password
+        self.timestampMs = timestampMs
+    }
+}
+
+#if compiler(>=6)
+extension ChannelKeyPacket: Sendable {}
+#endif
+
+
+extension ChannelKeyPacket: Equatable, Hashable {
+    public static func ==(lhs: ChannelKeyPacket, rhs: ChannelKeyPacket) -> Bool {
+        if lhs.channel != rhs.channel {
+            return false
+        }
+        if lhs.password != rhs.password {
+            return false
+        }
+        if lhs.timestampMs != rhs.timestampMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(channel)
+        hasher.combine(password)
+        hasher.combine(timestampMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChannelKeyPacket: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChannelKeyPacket {
+        return
+            try ChannelKeyPacket(
+                channel: FfiConverterString.read(from: &buf), 
+                password: FfiConverterString.read(from: &buf), 
+                timestampMs: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChannelKeyPacket, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.channel, into: &buf)
+        FfiConverterString.write(value.password, into: &buf)
+        FfiConverterOptionInt64.write(value.timestampMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannelKeyPacket_lift(_ buf: RustBuffer) throws -> ChannelKeyPacket {
+    return try FfiConverterTypeChannelKeyPacket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannelKeyPacket_lower(_ value: ChannelKeyPacket) -> RustBuffer {
+    return FfiConverterTypeChannelKeyPacket.lower(value)
 }
 
 
@@ -15619,6 +15924,114 @@ extension BridgeOutboundPolicy: Equatable, Hashable {}
 
 
 
+
+public enum ChannelEncryptionError: Swift.Error {
+
+    
+    
+    case MissingChannelKey
+    case EmptyPassword
+    case CiphertextTooShort
+    case EncryptionFailed
+    case DecryptionFailed
+    case InvalidUtf8
+    case RngFailure
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChannelEncryptionError: FfiConverterRustBuffer {
+    typealias SwiftType = ChannelEncryptionError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChannelEncryptionError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .MissingChannelKey
+        case 2: return .EmptyPassword
+        case 3: return .CiphertextTooShort
+        case 4: return .EncryptionFailed
+        case 5: return .DecryptionFailed
+        case 6: return .InvalidUtf8
+        case 7: return .RngFailure
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ChannelEncryptionError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .MissingChannelKey:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .EmptyPassword:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .CiphertextTooShort:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .EncryptionFailed:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .DecryptionFailed:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .InvalidUtf8:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .RngFailure:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannelEncryptionError_lift(_ buf: RustBuffer) throws -> ChannelEncryptionError {
+    return try FfiConverterTypeChannelEncryptionError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannelEncryptionError_lower(_ value: ChannelEncryptionError) -> RustBuffer {
+    return FfiConverterTypeChannelEncryptionError.lower(value)
+}
+
+
+extension ChannelEncryptionError: Equatable, Hashable {}
+
+
+
+
+extension ChannelEncryptionError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+
+
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
@@ -20207,6 +20620,30 @@ fileprivate struct FfiConverterOptionTypeCashuTokenInfo: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeChannelKeyPacket: FfiConverterRustBuffer {
+    typealias SwiftType = ChannelKeyPacket?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeChannelKeyPacket.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeChannelKeyPacket.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCrewCheckInPayload: FfiConverterRustBuffer {
     typealias SwiftType = CrewCheckInPayload?
 
@@ -22165,6 +22602,15 @@ public func cryptoCourierRecipientTag(noiseStaticKey: Data, epochDay: UInt32) ->
     )
 })
 }
+public func cryptoCreateChannelKeyPacket(password: String, channel: String, timestampMs: Int64) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_create_channel_key_packet(
+        FfiConverterString.lower(password),
+        FfiConverterString.lower(channel),
+        FfiConverterInt64.lower(timestampMs),$0
+    )
+})
+}
 public func cryptoDecodeVerifyChallenge(data: Data) -> VerifyChallenge?  {
     return try!  FfiConverterOptionTypeVerifyChallenge.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_crypto_decode_verify_challenge(
@@ -22334,6 +22780,13 @@ public func cryptoPeerRotationSecret(noiseStaticPrivateKey: Data) -> Data  {
     return try!  FfiConverterData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_crypto_peer_rotation_secret(
         FfiConverterData.lower(noiseStaticPrivateKey),$0
+    )
+})
+}
+public func cryptoProcessChannelKeyPacket(data: Data) -> ChannelKeyPacket?  {
+    return try!  FfiConverterOptionTypeChannelKeyPacket.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_process_channel_key_packet(
+        FfiConverterData.lower(data),$0
     )
 })
 }
@@ -24450,6 +24903,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_crypto_courier_recipient_tag() != 64548) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_create_channel_key_packet() != 5569) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_crypto_decode_verify_challenge() != 40143) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -24514,6 +24970,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_peer_rotation_secret() != 33865) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_process_channel_key_packet() != 27525) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_qr_timestamp_skew_seconds() != 31285) {
@@ -25404,6 +25863,36 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_carrierrelaystate_take_queued_uplinks_for_drain() != 25857) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_active_channels() != 58724) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_calculate_key_commitment() != 60410) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_clear() != 16331) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_decrypt_message() != 31850) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_encrypt_message() != 37548) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_get_channel_password() != 3471) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_has_channel_key() != 40752) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_remove_channel_password() != 15132) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_set_channel_password() != 4154) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_channelencryptionstore_verify_key_commitment() != 33352) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_crewradarstate_active_shares() != 15780) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -25966,6 +26455,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_carrierrelaystate_new() != 64132) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_channelencryptionstore_new() != 58032) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_crewradarstate_new() != 16048) {

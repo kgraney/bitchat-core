@@ -726,3 +726,158 @@ pub fn crypto_peer_rotation_binding_message(
 ) -> Vec<u8> {
     crypto::peer_rotation_binding_message(epoch, &peer_id, &noise_static_public_key)
 }
+
+// --- Legacy Password-Protected Channel Encryption (PBKDF2-HMAC-SHA256 + AES-256-GCM) ---
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum ChannelEncryptionError {
+    #[error("no encryption key available for channel")]
+    MissingChannelKey,
+    #[error("password must not be empty")]
+    EmptyPassword,
+    #[error("encrypted channel payload is too short")]
+    CiphertextTooShort,
+    #[error("channel message encryption failed")]
+    EncryptionFailed,
+    #[error("channel message decryption or authentication failed")]
+    DecryptionFailed,
+    #[error("decrypted channel message is not valid UTF-8")]
+    InvalidUtf8,
+    #[error("system CSPRNG failure")]
+    RngFailure,
+}
+
+impl From<crypto::ChannelEncryptionError> for ChannelEncryptionError {
+    fn from(e: crypto::ChannelEncryptionError) -> Self {
+        match e {
+            crypto::ChannelEncryptionError::MissingChannelKey => Self::MissingChannelKey,
+            crypto::ChannelEncryptionError::EmptyPassword => Self::EmptyPassword,
+            crypto::ChannelEncryptionError::CiphertextTooShort => Self::CiphertextTooShort,
+            crypto::ChannelEncryptionError::EncryptionFailed => Self::EncryptionFailed,
+            crypto::ChannelEncryptionError::DecryptionFailed => Self::DecryptionFailed,
+            crypto::ChannelEncryptionError::InvalidUtf8 => Self::InvalidUtf8,
+            crypto::ChannelEncryptionError::RngFailure => Self::RngFailure,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ChannelKeyPacket {
+    pub channel: String,
+    pub password: String,
+    pub timestamp_ms: Option<i64>,
+}
+
+impl From<crypto::ChannelKeyPacket> for ChannelKeyPacket {
+    fn from(p: crypto::ChannelKeyPacket) -> Self {
+        Self {
+            channel: p.channel,
+            password: p.password,
+            timestamp_ms: p.timestamp_ms,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn crypto_create_channel_key_packet(
+    password: String,
+    channel: String,
+    timestamp_ms: i64,
+) -> Vec<u8> {
+    crypto::create_channel_key_packet(&password, &channel, timestamp_ms)
+}
+
+#[uniffi::export]
+pub fn crypto_process_channel_key_packet(data: Vec<u8>) -> Option<ChannelKeyPacket> {
+    crypto::process_channel_key_packet(&data).map(Into::into)
+}
+
+/// Thread-safe, zeroizing in-memory store for legacy password-protected channel encryption.
+#[derive(uniffi::Object)]
+pub struct ChannelEncryptionStore {
+    inner: Mutex<crypto::ChannelEncryptionStore>,
+}
+
+#[uniffi::export]
+impl ChannelEncryptionStore {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(crypto::ChannelEncryptionStore::new()),
+        }
+    }
+
+    pub fn set_channel_password(&self, password: String, channel: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .set_channel_password(&password, &channel)
+    }
+
+    pub fn remove_channel_password(&self, channel: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .remove_channel_password(&channel)
+    }
+
+    pub fn has_channel_key(&self, channel: String) -> bool {
+        self.inner.lock().unwrap().has_channel_key(&channel)
+    }
+
+    pub fn get_channel_password(&self, channel: String) -> Option<String> {
+        self.inner.lock().unwrap().get_channel_password(&channel)
+    }
+
+    pub fn encrypt_message(
+        &self,
+        message: String,
+        channel: String,
+    ) -> Result<Vec<u8>, ChannelEncryptionError> {
+        self.inner
+            .lock()
+            .unwrap()
+            .encrypt_message(&message, &channel)
+            .map_err(Into::into)
+    }
+
+    pub fn decrypt_message(
+        &self,
+        encrypted_data: Vec<u8>,
+        channel: String,
+    ) -> Result<String, ChannelEncryptionError> {
+        self.inner
+            .lock()
+            .unwrap()
+            .decrypt_message(&encrypted_data, &channel)
+            .map_err(Into::into)
+    }
+
+    pub fn calculate_key_commitment(&self, channel: String) -> Option<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .calculate_key_commitment(&channel)
+    }
+
+    pub fn verify_key_commitment(&self, channel: String, commitment: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .verify_key_commitment(&channel, &commitment)
+    }
+
+    pub fn active_channels(&self) -> Vec<String> {
+        self.inner.lock().unwrap().active_channels()
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+}
+
+impl Default for ChannelEncryptionStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}

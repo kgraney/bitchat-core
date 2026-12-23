@@ -197,6 +197,16 @@ pub fn verify_group_nostr_binding(
     verify_schnorr_digest(&binding.nostr_pubkey, &digest, &binding.schnorr_signature)
 }
 
+/// Returns `true` iff a group message should embed the 169-byte bidirectional `SignedNostrBinding`
+/// TLVs (`0x07..=0x09`).
+///
+/// Omitted whenever `crew.location` is present (both silent live location beacons and located
+/// Crew check-ins/SOS) so the outer BLE packet stays below the 512-byte MTU without fragmenting
+/// into peer gossip fragment caches.
+pub const fn group_should_include_nostr_binding(crew: Option<&CrewTelemetry>) -> bool {
+    !matches!(crew, Some(c) if c.location.is_some())
+}
+
 /// Builds the 2 (or 3 with Crew telemetry) preimages to sign for an outgoing group message.
 pub fn group_message_signing_preimages(
     group_id: &[u8; GROUP_ID_LENGTH],
@@ -291,10 +301,12 @@ pub fn seal_group_message_with_signatures(
         (INNER_FIELD_IOS_LEGACY_SIG, legacy_signature_v1),
         (INNER_FIELD_SIGNATURE_V2, signature_v2),
     ];
-    if let Some(binding) = sender_nostr_binding {
-        fields.push((INNER_FIELD_NOSTR_PUBKEY, &binding.nostr_pubkey));
-        fields.push((INNER_FIELD_NOSTR_ED25519_SIG, &binding.ed25519_signature));
-        fields.push((INNER_FIELD_NOSTR_SCHNORR_SIG, &binding.schnorr_signature));
+    if group_should_include_nostr_binding(crew) {
+        if let Some(binding) = sender_nostr_binding {
+            fields.push((INNER_FIELD_NOSTR_PUBKEY, &binding.nostr_pubkey));
+            fields.push((INNER_FIELD_NOSTR_ED25519_SIG, &binding.ed25519_signature));
+            fields.push((INNER_FIELD_NOSTR_SCHNORR_SIG, &binding.schnorr_signature));
+        }
     }
     if let Some(ref l) = loc_bytes {
         fields.push((INNER_FIELD_CREW_LOCATION, l));

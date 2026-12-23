@@ -2,6 +2,7 @@ pub mod bridge;
 pub mod commands;
 pub mod error;
 pub mod graph;
+pub mod group_registry;
 pub mod groups_delivery;
 pub mod peer_registry;
 pub mod privacy;
@@ -42,24 +43,30 @@ pub use graph::{
     DEFAULT_MAX_INTERMEDIATE_HOPS, DEFAULT_MAX_TRACKED_NODES, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
     DEFAULT_TOPOLOGY_ENTRY_TTL_MS, MAX_NEIGHBORS_PER_PEER,
 };
+pub use group_registry::{
+    GroupRegistry, GroupRegistryRecord, GroupRegistrySnapshot, GroupUpsertOutcome,
+    PendingKeyDelivery, VerifiedMemberNostrBinding, GROUP_MAX_DEPARTED,
+};
 pub use groups_delivery::{
     crew_check_in_expires_at_ms, crew_field_should_accept, crew_location_expires_at_ms,
     group_inbox_retry_delay_ms, group_initial_delivery_status, group_is_valid_message_content,
     group_key_delivery_retry_delay_ms, CrewGroupPinSnapshot, CrewGroupShareEntry, CrewMemberPin,
     CrewRadarState, CrewShare, CrewShareDuration, CrewTimedCheckIn, CrewTimedLocation,
-    GroupDueKeyRetries, GroupInboxBuffer, GroupInitialDeliveryStatus, GroupKeyDeliveryTracker,
-    GroupMeshResendCandidate, GroupMeshResendTracker, GroupOutboxEntry, GroupOutboxPruneSpec,
-    GroupOutboxQueue, GroupOutboxRelayResult, GroupPendingEpoch, GroupStateAcceptedPlan,
-    OutboxWaitingMember, CREW_CHECK_IN_TTL_MS, CREW_SHARE_EIGHT_HOURS_MS, CREW_SHARE_ONE_HOUR_MS,
-    CREW_SHARE_THREE_HOURS_MS, GROUP_DELIVERY_RETRY_MS, GROUP_INBOX_FIRST_KEY_RETRY_MS,
-    GROUP_INBOX_KEY_SYNC_COOLDOWN_MS, GROUP_INBOX_MAX_SEEN_TEXTLESS_CHECK_INS,
-    GROUP_INBOX_MAX_TOTAL_WAITING_BYTES, GROUP_INBOX_MAX_WAITING, GROUP_INBOX_MAX_WAITING_BYTES,
-    GROUP_INBOX_WAIT_MS, GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS, GROUP_KEY_DELIVERY_FIRST_RETRY_MS,
+    GroupDueKeyRetries, GroupInboxBuffer, GroupInitialDeliveryStatus, GroupKeyAttempt,
+    GroupKeyDeliveryTracker, GroupKeyRecipient, GroupMeshResendCandidate, GroupMeshResendTracker,
+    GroupOutboxEntry, GroupOutboxPruneSpec, GroupOutboxQueue, GroupOutboxRelayResult,
+    GroupPendingEpoch, GroupStateAcceptedPlan, KeyAttemptGate, KeyAttemptOutcome,
+    OutboxWaitingMember, PendingKeyDeliveryKind, CREW_CHECK_IN_TTL_MS, CREW_SHARE_EIGHT_HOURS_MS,
+    CREW_SHARE_ONE_HOUR_MS, CREW_SHARE_THREE_HOURS_MS, GROUP_DELIVERY_RETRY_MS,
+    GROUP_INBOX_FIRST_KEY_RETRY_MS, GROUP_INBOX_KEY_SYNC_COOLDOWN_MS,
+    GROUP_INBOX_MAX_SEEN_TEXTLESS_CHECK_INS, GROUP_INBOX_MAX_TOTAL_WAITING_BYTES,
+    GROUP_INBOX_MAX_WAITING, GROUP_INBOX_MAX_WAITING_BYTES, GROUP_INBOX_WAIT_MS,
+    GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS, GROUP_KEY_DELIVERY_FIRST_RETRY_MS,
     GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW, GROUP_KEY_DELIVERY_MAX_ATTEMPTS,
-    GROUP_KEY_DELIVERY_MAX_RETRY_MS, GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS,
-    GROUP_MAX_CONTENT_LENGTH, GROUP_MESH_RESEND_INTERVAL_MS, GROUP_MESH_RESEND_WINDOW_MS,
-    GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS, GROUP_OUTBOX_MAX_PER_GROUP,
-    GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
+    GROUP_KEY_DELIVERY_MAX_REMEMBERED_REMOVALS, GROUP_KEY_DELIVERY_MAX_RETRY_MS,
+    GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS, GROUP_MAX_CONTENT_LENGTH, GROUP_MESH_RESEND_INTERVAL_MS,
+    GROUP_MESH_RESEND_WINDOW_MS, GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS,
+    GROUP_OUTBOX_MAX_PER_GROUP, GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
 };
 pub use peer_registry::{
     evaluate_announce_trust, plan_announce_response, AnnounceResponsePlan, AnnounceTrustDecision,

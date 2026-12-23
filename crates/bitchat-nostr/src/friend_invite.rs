@@ -151,7 +151,7 @@ pub fn friend_invite_verify_ed25519_binding(
 
 /// Lenient Base64URL decoder matching iOS `Base64URLCoding`: accepts `-`/`_`, tolerates `+`/`/`,
 /// and strips optional trailing `=` padding.
-fn decode_b64u_fixed<const N: usize>(s: &str) -> Option<[u8; N]> {
+pub(crate) fn decode_b64u_fixed<const N: usize>(s: &str) -> Option<[u8; N]> {
     let trimmed = s.trim();
     if trimmed.is_empty() {
         return None;
@@ -704,7 +704,7 @@ fn is_bidi_or_wrapper(ch: char) -> bool {
     ) || ch.is_whitespace()
 }
 
-fn strip_invite_wrappers(s: &str) -> String {
+pub(crate) fn strip_invite_wrappers(s: &str) -> String {
     let trimmed = s.trim_matches(is_bidi_or_wrapper);
     // Also strip any interior Unicode BiDi isolates injected by locale formatters.
     trimmed
@@ -718,7 +718,7 @@ fn strip_invite_wrappers(s: &str) -> String {
         .collect()
 }
 
-fn percent_encode_rfc3986(input: &str) -> String {
+pub(crate) fn percent_encode_rfc3986(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for &b in input.as_bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
@@ -761,7 +761,7 @@ fn percent_decode_rfc3986(input: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-fn parse_param_pairs(query: &str) -> Vec<(String, String)> {
+pub(crate) fn parse_param_pairs(query: &str) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     for pair in query.split('&') {
         if pair.is_empty() {

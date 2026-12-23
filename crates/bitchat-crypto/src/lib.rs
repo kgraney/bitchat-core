@@ -30,7 +30,7 @@ pub use cipher::{
 pub use error::CryptoError;
 pub use groups::{
     evaluate_group_state_transition, group_message_signing_preimages,
-    group_state_signing_preimages, make_group_nostr_binding,
+    group_should_include_nostr_binding, group_state_signing_preimages, make_group_nostr_binding,
     make_group_nostr_binding_with_ed25519_sig, open_group_message, seal_group_message,
     seal_group_message_with_signatures, sign_group_key_sync_request, sign_group_state,
     verify_group_key_sync_request, verify_group_nostr_binding, verify_group_state,

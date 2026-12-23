@@ -4,9 +4,11 @@
 use std::sync::Mutex;
 
 use bitchat_crypto as crypto;
+use bitchat_nostr as nostr;
 use bitchat_protocol as protocol;
 use bitchat_wire as wire;
 
+use crate::nostr::NostrError;
 use crate::WireError;
 
 // ---------------------------------------------------------------------------
@@ -1400,6 +1402,118 @@ impl Default for GroupOutboxQueue {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PendingKeyDeliveryKind {
+    Invite,
+    KeyUpdate,
+}
+
+impl From<protocol::PendingKeyDeliveryKind> for PendingKeyDeliveryKind {
+    fn from(k: protocol::PendingKeyDeliveryKind) -> Self {
+        match k {
+            protocol::PendingKeyDeliveryKind::Invite => Self::Invite,
+            protocol::PendingKeyDeliveryKind::KeyUpdate => Self::KeyUpdate,
+        }
+    }
+}
+
+impl From<PendingKeyDeliveryKind> for protocol::PendingKeyDeliveryKind {
+    fn from(k: PendingKeyDeliveryKind) -> Self {
+        match k {
+            PendingKeyDeliveryKind::Invite => Self::Invite,
+            PendingKeyDeliveryKind::KeyUpdate => Self::KeyUpdate,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupKeyRecipient {
+    pub conversation_id: String,
+    pub fingerprint: String,
+}
+
+impl From<GroupKeyRecipient> for protocol::GroupKeyRecipient {
+    fn from(r: GroupKeyRecipient) -> Self {
+        Self {
+            conversation_id: r.conversation_id,
+            fingerprint: r.fingerprint,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupKeyAttempt {
+    pub epoch: u32,
+    pub key: Vec<u8>,
+    pub kind: PendingKeyDeliveryKind,
+    pub destination: String,
+}
+
+impl TryFrom<GroupKeyAttempt> for protocol::GroupKeyAttempt {
+    type Error = GroupCryptoError;
+    fn try_from(a: GroupKeyAttempt) -> Result<Self, Self::Error> {
+        let key: [u8; 32] = a
+            .key
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        Ok(Self {
+            epoch: a.epoch,
+            key,
+            kind: a.kind.into(),
+            destination: a.destination,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum KeyAttemptGate {
+    Ready,
+    AlreadyInFlight,
+    Deferred { retry_at_ms: u64 },
+    Exhausted,
+}
+
+impl From<protocol::KeyAttemptGate> for KeyAttemptGate {
+    fn from(g: protocol::KeyAttemptGate) -> Self {
+        match g {
+            protocol::KeyAttemptGate::Ready => Self::Ready,
+            protocol::KeyAttemptGate::AlreadyInFlight => Self::AlreadyInFlight,
+            protocol::KeyAttemptGate::Deferred { retry_at_ms } => Self::Deferred { retry_at_ms },
+            protocol::KeyAttemptGate::Exhausted => Self::Exhausted,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum KeyAttemptOutcome {
+    Ignored,
+    StaleCleared,
+    ConfirmedClearPending,
+    Failed {
+        failures: u32,
+        next_attempt_ms: Option<u64>,
+    },
+    DisconnectedKeptPending,
+}
+
+impl From<protocol::KeyAttemptOutcome> for KeyAttemptOutcome {
+    fn from(o: protocol::KeyAttemptOutcome) -> Self {
+        match o {
+            protocol::KeyAttemptOutcome::Ignored => Self::Ignored,
+            protocol::KeyAttemptOutcome::StaleCleared => Self::StaleCleared,
+            protocol::KeyAttemptOutcome::ConfirmedClearPending => Self::ConfirmedClearPending,
+            protocol::KeyAttemptOutcome::Failed {
+                failures,
+                next_attempt_ms,
+            } => Self::Failed {
+                failures,
+                next_attempt_ms,
+            },
+            protocol::KeyAttemptOutcome::DisconnectedKeptPending => Self::DisconnectedKeptPending,
+        }
+    }
+}
+
 #[uniffi::export]
 pub fn group_key_delivery_retry_delay_ms(failures: u32) -> u64 {
     protocol::group_key_delivery_retry_delay_ms(failures)
@@ -1417,6 +1531,104 @@ impl GroupKeyDeliveryTracker {
         Self {
             inner: Mutex::new(protocol::GroupKeyDeliveryTracker::new()),
         }
+    }
+
+    pub fn relay_generation(&self) -> u64 {
+        self.inner.lock().unwrap().relay_generation()
+    }
+
+    pub fn can_begin_attempt(
+        &self,
+        recipient: GroupKeyRecipient,
+        attempt: GroupKeyAttempt,
+        now_ms: u64,
+    ) -> Result<KeyAttemptGate, GroupCryptoError> {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        let a: protocol::GroupKeyAttempt = attempt.try_into()?;
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .can_begin_attempt(&r, &a, now_ms)
+            .into())
+    }
+
+    pub fn begin_attempt(
+        &self,
+        recipient: GroupKeyRecipient,
+        attempt: GroupKeyAttempt,
+        now_ms: u64,
+    ) -> Result<Option<u64>, GroupCryptoError> {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        let a: protocol::GroupKeyAttempt = attempt.try_into()?;
+        Ok(self.inner.lock().unwrap().begin_attempt(r, a, now_ms))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn complete_attempt(
+        &self,
+        recipient: GroupKeyRecipient,
+        generation: u64,
+        attempt: GroupKeyAttempt,
+        accepted: bool,
+        is_still_owed: bool,
+        relay_connected: bool,
+        now_ms: u64,
+    ) -> Result<KeyAttemptOutcome, GroupCryptoError> {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        let a: protocol::GroupKeyAttempt = attempt.try_into()?;
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .complete_attempt(
+                &r,
+                generation,
+                &a,
+                accepted,
+                is_still_owed,
+                relay_connected,
+                now_ms,
+            )
+            .into())
+    }
+
+    pub fn on_relay_disconnected(&self) -> u64 {
+        self.inner.lock().unwrap().on_relay_disconnected()
+    }
+
+    pub fn on_pending_cleared(&self, recipient: GroupKeyRecipient) {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        self.inner.lock().unwrap().on_pending_cleared(&r);
+    }
+
+    pub fn next_retry_at_ms(&self) -> Option<u64> {
+        self.inner.lock().unwrap().next_retry_at_ms()
+    }
+
+    pub fn remember_removal(
+        &self,
+        recipient: GroupKeyRecipient,
+        member: GroupMember,
+    ) -> Result<(), GroupCryptoError> {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        let m: wire::GroupMember = member.try_into()?;
+        self.inner.lock().unwrap().remember_removal(r, m);
+        Ok(())
+    }
+
+    pub fn lookup_removed(&self, recipient: GroupKeyRecipient) -> Option<GroupMember> {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        self.inner
+            .lock()
+            .unwrap()
+            .lookup_removed(&r)
+            .map(Into::into)
+    }
+
+    pub fn forget_removed(&self, recipient: GroupKeyRecipient) -> bool {
+        let r: protocol::GroupKeyRecipient = recipient.into();
+        self.inner.lock().unwrap().forget_removed(&r)
     }
 
     pub fn may_answer_key_sync(
@@ -1818,5 +2030,611 @@ impl GroupMeshResendTracker {
 impl Default for GroupMeshResendTracker {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Crew Beacon MTU Omission, Dual-Signed CrewInvite & GroupRegistry
+// ---------------------------------------------------------------------------
+
+#[uniffi::export]
+pub fn group_should_include_nostr_binding(crew: Option<CrewTelemetry>) -> bool {
+    let Some(c) = crew else {
+        return true;
+    };
+    let Ok(inner) = wire::CrewTelemetry::try_from(c) else {
+        return false;
+    };
+    crypto::group_should_include_nostr_binding(Some(&inner))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CrewInviteRecord {
+    pub version: String,
+    pub group_id: Vec<u8>,
+    pub group_name: String,
+    pub crew_mode_enabled: bool,
+    pub inviter_nickname: String,
+    pub inviter_noise_public_key: Vec<u8>,
+    pub inviter_signing_public_key: Vec<u8>,
+    pub inviter_nostr_npub: String,
+    pub inviter_nostr_pubkey_hex: String,
+    pub invite_token: Vec<u8>,
+    pub binding_signature: Vec<u8>,
+    pub ed25519_binding_signature: Option<Vec<u8>>,
+}
+
+impl From<nostr::CrewInvite> for CrewInviteRecord {
+    fn from(c: nostr::CrewInvite) -> Self {
+        Self {
+            version: c.version,
+            group_id: c.group_id.to_vec(),
+            group_name: c.group_name,
+            crew_mode_enabled: c.crew_mode_enabled,
+            inviter_nickname: c.inviter_nickname,
+            inviter_noise_public_key: c.inviter_noise_public_key.to_vec(),
+            inviter_signing_public_key: c.inviter_signing_public_key.to_vec(),
+            inviter_nostr_npub: c.inviter_nostr_npub,
+            inviter_nostr_pubkey_hex: c.inviter_nostr_pubkey_hex,
+            invite_token: c.invite_token.to_vec(),
+            binding_signature: c.binding_signature.to_vec(),
+            ed25519_binding_signature: c.ed25519_binding_signature.map(|s| s.to_vec()),
+        }
+    }
+}
+
+impl TryFrom<CrewInviteRecord> for nostr::CrewInvite {
+    type Error = NostrError;
+    fn try_from(c: CrewInviteRecord) -> Result<Self, Self::Error> {
+        let group_id: [u8; wire::GROUP_ID_LENGTH] =
+            c.group_id
+                .try_into()
+                .map_err(|_| NostrError::InvalidEvent {
+                    reason: "group_id must be 16 bytes".into(),
+                })?;
+        let inviter_noise_public_key: [u8; 32] = c
+            .inviter_noise_public_key
+            .try_into()
+            .map_err(|_| NostrError::InvalidPublicKey)?;
+        let inviter_signing_public_key: [u8; 32] = c
+            .inviter_signing_public_key
+            .try_into()
+            .map_err(|_| NostrError::InvalidPublicKey)?;
+        let invite_token: [u8; nostr::CREW_INVITE_TOKEN_LENGTH] = c
+            .invite_token
+            .try_into()
+            .map_err(|_| NostrError::InvalidEvent {
+                reason: "invite_token must be 8 bytes".into(),
+            })?;
+        let binding_signature: [u8; 64] = c
+            .binding_signature
+            .try_into()
+            .map_err(|_| NostrError::InvalidSignature)?;
+        let ed25519_binding_signature = match c.ed25519_binding_signature {
+            Some(v) => Some(v.try_into().map_err(|_| NostrError::InvalidSignature)?),
+            None => None,
+        };
+        nostr::CrewInvite::from_verified_parts(
+            group_id,
+            &c.group_name,
+            c.crew_mode_enabled,
+            &c.inviter_nickname,
+            inviter_noise_public_key,
+            inviter_signing_public_key,
+            &c.inviter_nostr_npub,
+            invite_token,
+            binding_signature,
+            ed25519_binding_signature,
+        )
+        .map_err(Into::into)
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn crew_invite_create_signed(
+    group_id: Vec<u8>,
+    group_name: String,
+    crew_mode_enabled: bool,
+    inviter_nickname: String,
+    inviter_noise_public_key: Vec<u8>,
+    inviter_signing_public_key: Vec<u8>,
+    invite_token: Vec<u8>,
+    inviter_nostr_private_key_hex: String,
+    ed25519_signing_seed: Option<Vec<u8>>,
+) -> Result<CrewInviteRecord, NostrError> {
+    let gid: [u8; wire::GROUP_ID_LENGTH] =
+        group_id.try_into().map_err(|_| NostrError::InvalidEvent {
+            reason: "group_id must be 16 bytes".into(),
+        })?;
+    let nk: [u8; 32] = inviter_noise_public_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPublicKey)?;
+    let sk: [u8; 32] = inviter_signing_public_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPublicKey)?;
+    let tok: [u8; nostr::CREW_INVITE_TOKEN_LENGTH] =
+        invite_token
+            .try_into()
+            .map_err(|_| NostrError::InvalidEvent {
+                reason: "invite_token must be 8 bytes".into(),
+            })?;
+    let seed: Option<[u8; 32]> = match ed25519_signing_seed {
+        Some(s) => Some(s.try_into().map_err(|_| NostrError::InvalidPrivateKey)?),
+        None => None,
+    };
+    nostr::CrewInvite::create_signed(
+        gid,
+        &group_name,
+        crew_mode_enabled,
+        &inviter_nickname,
+        nk,
+        sk,
+        tok,
+        &inviter_nostr_private_key_hex,
+        seed.as_ref(),
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn crew_invite_universal_url(
+    invite: CrewInviteRecord,
+    use_fragment: bool,
+) -> Result<String, NostrError> {
+    let inner: nostr::CrewInvite = invite.try_into()?;
+    Ok(inner.to_universal_url(use_fragment))
+}
+
+#[uniffi::export]
+pub fn crew_invite_deep_link_url(invite: CrewInviteRecord) -> Result<String, NostrError> {
+    let inner: nostr::CrewInvite = invite.try_into()?;
+    Ok(inner.to_deep_link_url())
+}
+
+#[uniffi::export]
+pub fn crew_invite_parse_from_text(input: String) -> Option<CrewInviteRecord> {
+    nostr::CrewInvite::parse_from_text(&input).map(Into::into)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PendingKeyDeliveryEntry {
+    pub fingerprint: String,
+    pub kind: PendingKeyDeliveryKind,
+    pub epoch: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VerifiedMemberNostrBindingEntry {
+    pub fingerprint: String,
+    pub signing_key: Vec<u8>,
+    pub nostr_pubkey_hex: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupRegistryRecordFfi {
+    pub group: BitchatGroup,
+    pub key: Vec<u8>,
+    pub is_unsolicited: bool,
+    pub is_unseen: bool,
+    pub pending: Vec<PendingKeyDeliveryEntry>,
+    pub verified_routes: Vec<VerifiedMemberNostrBindingEntry>,
+    pub added_at_ms: i64,
+}
+
+impl From<protocol::GroupRegistryRecord> for GroupRegistryRecordFfi {
+    fn from(r: protocol::GroupRegistryRecord) -> Self {
+        let mut pending: Vec<PendingKeyDeliveryEntry> = r
+            .pending
+            .into_iter()
+            .map(|(fingerprint, p)| PendingKeyDeliveryEntry {
+                fingerprint,
+                kind: p.kind.into(),
+                epoch: p.epoch,
+            })
+            .collect();
+        pending.sort_by(|a, b| a.fingerprint.cmp(&b.fingerprint));
+
+        let mut verified_routes: Vec<VerifiedMemberNostrBindingEntry> = r
+            .verified_routes
+            .into_iter()
+            .map(|(fingerprint, b)| VerifiedMemberNostrBindingEntry {
+                fingerprint,
+                signing_key: b.signing_key.to_vec(),
+                nostr_pubkey_hex: b.nostr_pubkey_hex,
+            })
+            .collect();
+        verified_routes.sort_by(|a, b| a.fingerprint.cmp(&b.fingerprint));
+
+        Self {
+            group: r.group.into(),
+            key: r.key.to_vec(),
+            is_unsolicited: r.is_unsolicited,
+            is_unseen: r.is_unseen,
+            pending,
+            verified_routes,
+            added_at_ms: r.added_at_ms,
+        }
+    }
+}
+
+impl TryFrom<GroupRegistryRecordFfi> for protocol::GroupRegistryRecord {
+    type Error = GroupCryptoError;
+    fn try_from(r: GroupRegistryRecordFfi) -> Result<Self, Self::Error> {
+        let group: wire::BitchatGroup = r.group.try_into()?;
+        let key: [u8; wire::GROUP_KEY_LENGTH] = r
+            .key
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        let pending = r
+            .pending
+            .into_iter()
+            .map(|p| {
+                (
+                    p.fingerprint,
+                    protocol::PendingKeyDelivery {
+                        kind: p.kind.into(),
+                        epoch: p.epoch,
+                    },
+                )
+            })
+            .collect();
+        let mut verified_routes = std::collections::HashMap::new();
+        for b in r.verified_routes {
+            let signing_key: [u8; 32] = b
+                .signing_key
+                .try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?;
+            verified_routes.insert(
+                b.fingerprint,
+                protocol::VerifiedMemberNostrBinding {
+                    signing_key,
+                    nostr_pubkey_hex: b.nostr_pubkey_hex,
+                },
+            );
+        }
+        Ok(Self {
+            group,
+            key,
+            is_unsolicited: r.is_unsolicited,
+            is_unseen: r.is_unseen,
+            pending,
+            verified_routes,
+            added_at_ms: r.added_at_ms,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DepartedGroupEpoch {
+    pub group_id: Vec<u8>,
+    pub through_epoch: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupRegistrySnapshotFfi {
+    pub records: Vec<GroupRegistryRecordFfi>,
+    pub departed_epochs: Vec<DepartedGroupEpoch>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupMemberMatch {
+    pub group_id: Vec<u8>,
+    pub member: GroupMember,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PendingKeyDeliveryInput {
+    pub fingerprint: String,
+    pub kind: PendingKeyDeliveryKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MemberNostrPubkeyUpdate {
+    pub fingerprint: String,
+    pub nostr_pubkey_hex: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum GroupUpsertOutcomeFfi {
+    Inserted,
+    Updated,
+    RejectedMalformed,
+    RejectedWrongCreator,
+    RejectedDeparted,
+    RejectedQuotaFull,
+}
+
+impl From<protocol::GroupUpsertOutcome> for GroupUpsertOutcomeFfi {
+    fn from(o: protocol::GroupUpsertOutcome) -> Self {
+        match o {
+            protocol::GroupUpsertOutcome::Inserted => Self::Inserted,
+            protocol::GroupUpsertOutcome::Updated => Self::Updated,
+            protocol::GroupUpsertOutcome::RejectedMalformed => Self::RejectedMalformed,
+            protocol::GroupUpsertOutcome::RejectedWrongCreator => Self::RejectedWrongCreator,
+            protocol::GroupUpsertOutcome::RejectedDeparted => Self::RejectedDeparted,
+            protocol::GroupUpsertOutcome::RejectedQuotaFull => Self::RejectedQuotaFull,
+        }
+    }
+}
+
+/// Thread-safe Sans-I/O private-group registry (`GroupStore` invariants shared by iOS & Android).
+#[derive(Default, uniffi::Object)]
+pub struct GroupRegistry {
+    inner: Mutex<protocol::GroupRegistry>,
+}
+
+#[uniffi::export]
+impl GroupRegistry {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn len(&self) -> u32 {
+        self.inner.lock().unwrap().len() as u32
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inner.lock().unwrap().is_empty()
+    }
+
+    pub fn records(&self) -> Vec<GroupRegistryRecordFfi> {
+        self.inner
+            .lock()
+            .unwrap()
+            .records()
+            .iter()
+            .cloned()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn record_by_group_id(&self, group_id: Vec<u8>) -> Option<GroupRegistryRecordFfi> {
+        let gid: [u8; wire::GROUP_ID_LENGTH] = group_id.try_into().ok()?;
+        self.inner
+            .lock()
+            .unwrap()
+            .record_by_group_id(&gid)
+            .cloned()
+            .map(Into::into)
+    }
+
+    pub fn record_by_conversation_id(
+        &self,
+        conversation_id: String,
+    ) -> Option<GroupRegistryRecordFfi> {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_by_conversation_id(&conversation_id)
+            .cloned()
+            .map(Into::into)
+    }
+
+    pub fn departed_epoch(&self, group_id: Vec<u8>) -> Option<u32> {
+        let gid: [u8; wire::GROUP_ID_LENGTH] = group_id.try_into().ok()?;
+        self.inner.lock().unwrap().departed_epoch(&gid)
+    }
+
+    pub fn is_removed(&self, group_id: Vec<u8>, through_epoch: u32) -> bool {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return false;
+        };
+        self.inner.lock().unwrap().is_removed(&gid, through_epoch)
+    }
+
+    pub fn upsert(
+        &self,
+        group: BitchatGroup,
+        key: Vec<u8>,
+        is_unsolicited: bool,
+        added_at_ms: i64,
+    ) -> GroupUpsertOutcomeFfi {
+        let Ok(inner_group) = wire::BitchatGroup::try_from(group) else {
+            return GroupUpsertOutcomeFfi::RejectedMalformed;
+        };
+        let Ok(key_arr): Result<[u8; wire::GROUP_KEY_LENGTH], _> = key.try_into() else {
+            return GroupUpsertOutcomeFfi::RejectedMalformed;
+        };
+        self.inner
+            .lock()
+            .unwrap()
+            .upsert(inner_group, key_arr, is_unsolicited, added_at_ms)
+            .into()
+    }
+
+    pub fn remove_group(&self, group_id: Vec<u8>, through_epoch: u32) -> bool {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return false;
+        };
+        self.inner.lock().unwrap().remove_group(&gid, through_epoch)
+    }
+
+    pub fn mark_seen(&self, group_id: Vec<u8>) -> bool {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return false;
+        };
+        self.inner.lock().unwrap().mark_seen(&gid)
+    }
+
+    pub fn mark_participated(&self, group_id: Vec<u8>) -> bool {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return false;
+        };
+        self.inner.lock().unwrap().mark_participated(&gid)
+    }
+
+    pub fn record_pending_key_deliveries(
+        &self,
+        group_id: Vec<u8>,
+        deliveries: Vec<PendingKeyDeliveryInput>,
+        epoch: u32,
+    ) -> bool {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return false;
+        };
+        let pairs: Vec<(String, protocol::PendingKeyDeliveryKind)> = deliveries
+            .into_iter()
+            .map(|d| (d.fingerprint, d.kind.into()))
+            .collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .record_pending_key_deliveries(&gid, &pairs, epoch)
+    }
+
+    pub fn clear_pending_key_deliveries(
+        &self,
+        group_id: Vec<u8>,
+        fingerprints: Vec<String>,
+    ) -> u32 {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return 0;
+        };
+        self.inner
+            .lock()
+            .unwrap()
+            .clear_pending_key_deliveries(&gid, &fingerprints) as u32
+    }
+
+    pub fn pending_fingerprints_matching_short_peer_id(
+        &self,
+        short_peer_id: String,
+    ) -> Vec<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .pending_fingerprints_matching_short_peer_id(&short_peer_id)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn rotate_key(
+        &self,
+        group_id: Vec<u8>,
+        new_key: Vec<u8>,
+        members: Vec<GroupMember>,
+        admin_fingerprints: Vec<String>,
+        own_fingerprint: String,
+        invited_fingerprints: Vec<String>,
+        crew_mode_enabled: Option<bool>,
+    ) -> Option<GroupRegistryRecordFfi> {
+        let gid: [u8; wire::GROUP_ID_LENGTH] = group_id.try_into().ok()?;
+        let key_arr: [u8; wire::GROUP_KEY_LENGTH] = new_key.try_into().ok()?;
+        let inner_members: Vec<wire::GroupMember> = members
+            .into_iter()
+            .map(TryInto::try_into)
+            .collect::<Result<Vec<_>, _>>()
+            .ok()?;
+        self.inner
+            .lock()
+            .unwrap()
+            .rotate_key(
+                &gid,
+                key_arr,
+                inner_members,
+                admin_fingerprints,
+                &own_fingerprint,
+                &invited_fingerprints,
+                crew_mode_enabled,
+            )
+            .map(Into::into)
+    }
+
+    pub fn record_verified_member_nostr_pubkey(
+        &self,
+        group_id: Vec<u8>,
+        member_fingerprint: String,
+        signing_key: Vec<u8>,
+        nostr_pubkey_hex: String,
+    ) -> bool {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return false;
+        };
+        let Ok(sk): Result<[u8; 32], _> = signing_key.try_into() else {
+            return false;
+        };
+        self.inner
+            .lock()
+            .unwrap()
+            .record_verified_member_nostr_pubkey(&gid, &member_fingerprint, sk, &nostr_pubkey_hex)
+    }
+
+    pub fn verified_members_for_nostr_pubkey(
+        &self,
+        nostr_pubkey_hex: String,
+    ) -> Vec<GroupMemberMatch> {
+        self.inner
+            .lock()
+            .unwrap()
+            .verified_members_for_nostr_pubkey(&nostr_pubkey_hex)
+            .into_iter()
+            .map(|(gid, member)| GroupMemberMatch {
+                group_id: gid.to_vec(),
+                member: member.into(),
+            })
+            .collect()
+    }
+
+    pub fn update_member_nostr_pubkeys(
+        &self,
+        group_id: Vec<u8>,
+        updates: Vec<MemberNostrPubkeyUpdate>,
+        overwrite_existing: bool,
+    ) -> u32 {
+        let Ok(gid): Result<[u8; wire::GROUP_ID_LENGTH], _> = group_id.try_into() else {
+            return 0;
+        };
+        let pairs: Vec<(String, String)> = updates
+            .into_iter()
+            .map(|u| (u.fingerprint, u.nostr_pubkey_hex))
+            .collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .update_member_nostr_pubkeys(&gid, &pairs, overwrite_existing) as u32
+    }
+
+    pub fn export_snapshot(&self) -> GroupRegistrySnapshotFfi {
+        let snap = self.inner.lock().unwrap().export_snapshot();
+        GroupRegistrySnapshotFfi {
+            records: snap.records.into_iter().map(Into::into).collect(),
+            departed_epochs: snap
+                .departed_epochs
+                .into_iter()
+                .map(|(gid, through_epoch)| DepartedGroupEpoch {
+                    group_id: gid.to_vec(),
+                    through_epoch,
+                })
+                .collect(),
+        }
+    }
+
+    pub fn import_snapshot(&self, snapshot: GroupRegistrySnapshotFfi) -> u32 {
+        let records = snapshot
+            .records
+            .into_iter()
+            .filter_map(|r| protocol::GroupRegistryRecord::try_from(r).ok())
+            .collect();
+        let departed_epochs = snapshot
+            .departed_epochs
+            .into_iter()
+            .filter_map(|d| {
+                let gid: [u8; wire::GROUP_ID_LENGTH] = d.group_id.try_into().ok()?;
+                Some((gid, d.through_epoch))
+            })
+            .collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .import_snapshot(protocol::GroupRegistrySnapshot {
+                records,
+                departed_epochs,
+            }) as u32
+    }
+
+    pub fn wipe(&self) {
+        self.inner.lock().unwrap().wipe();
     }
 }

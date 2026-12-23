@@ -530,3 +530,151 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn crew_location_omits_169_byte_nostr_binding_for_ble_mtu_while_text_and_locationless_keep_it() {
+    use bitchat_crypto::{
+        group_should_include_nostr_binding, make_group_nostr_binding, open_group_message,
+        seal_group_message,
+    };
+    use bitchat_wire::{
+        CrewCheckInPayload, CrewCheckInStatus, CrewLocationBeacon, CrewTelemetry,
+        GroupMessageEnvelope,
+    };
+
+    let ed_seed = [0x33u8; 32];
+    let nostr_priv = [0x44u8; 32];
+    let binding = make_group_nostr_binding(&ed_seed, &nostr_priv).unwrap();
+    let group_id = [0x77u8; 16];
+    let key = [0x88u8; 32];
+    let nonce = [0x11u8; 12];
+    let loc = CrewLocationBeacon {
+        latitude_microdegrees: 37_774_900,
+        longitude_microdegrees: -122_419_400,
+        accuracy_meters: 10,
+        heading_degrees: Some(90),
+        battery_percent: Some(85),
+        ttl_seconds: 600,
+    };
+
+    // 1. Normal chat keeps SignedNostrBinding (169 B larger than without binding).
+    assert!(group_should_include_nostr_binding(None));
+    let chat_with = seal_group_message(
+        "hi",
+        "m1",
+        "alice",
+        &ed_seed,
+        Some(&binding),
+        1_700_000_000_000,
+        &group_id,
+        1,
+        &key,
+        None,
+        Some(&nonce),
+    )
+    .unwrap();
+    let chat_without = seal_group_message(
+        "hi",
+        "m1",
+        "alice",
+        &ed_seed,
+        None,
+        1_700_000_000_000,
+        &group_id,
+        1,
+        &key,
+        None,
+        Some(&nonce),
+    )
+    .unwrap();
+    assert_eq!(chat_with.len() - chat_without.len(), 169);
+    assert!(
+        open_group_message(&GroupMessageEnvelope::decode(&chat_with).unwrap(), &key)
+            .unwrap()
+            .sender_nostr_pubkey_hex
+            .is_some()
+    );
+
+    // 2. Locationless Crew check-in keeps SignedNostrBinding.
+    let locless = CrewTelemetry {
+        location: None,
+        check_in: Some(CrewCheckInPayload {
+            status: CrewCheckInStatus::Safe,
+            battery_percent: None,
+        }),
+    };
+    assert!(group_should_include_nostr_binding(Some(&locless)));
+    let chk_with = seal_group_message(
+        "Safe",
+        "m2",
+        "alice",
+        &ed_seed,
+        Some(&binding),
+        1_700_000_000_000,
+        &group_id,
+        1,
+        &key,
+        Some(&locless),
+        Some(&nonce),
+    )
+    .unwrap();
+    assert!(
+        open_group_message(&GroupMessageEnvelope::decode(&chk_with).unwrap(), &key)
+            .unwrap()
+            .sender_nostr_pubkey_hex
+            .is_some()
+    );
+
+    // 3. Silent live location beacon AND located SOS check-in automatically omit the 169 B binding.
+    let silent = CrewTelemetry {
+        location: Some(loc),
+        check_in: None,
+    };
+    let sos = CrewTelemetry {
+        location: Some(loc),
+        check_in: Some(CrewCheckInPayload {
+            status: CrewCheckInStatus::Sos,
+            battery_percent: Some(85),
+        }),
+    };
+    assert!(!group_should_include_nostr_binding(Some(&silent)));
+    assert!(!group_should_include_nostr_binding(Some(&sos)));
+
+    for crew in [silent, sos] {
+        let with_arg = seal_group_message(
+            "",
+            "m3",
+            "alice",
+            &ed_seed,
+            Some(&binding),
+            1_700_000_000_000,
+            &group_id,
+            1,
+            &key,
+            Some(&crew),
+            Some(&nonce),
+        )
+        .unwrap();
+        let without_arg = seal_group_message(
+            "",
+            "m3",
+            "alice",
+            &ed_seed,
+            None,
+            1_700_000_000_000,
+            &group_id,
+            1,
+            &key,
+            Some(&crew),
+            Some(&nonce),
+        )
+        .unwrap();
+        assert_eq!(with_arg, without_arg);
+        assert!(
+            open_group_message(&GroupMessageEnvelope::decode(&with_arg).unwrap(), &key)
+                .unwrap()
+                .sender_nostr_pubkey_hex
+                .is_none()
+        );
+    }
+}

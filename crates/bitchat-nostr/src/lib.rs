@@ -1,5 +1,6 @@
 pub mod bech32;
 pub mod blossom;
+pub mod crew_invite;
 pub mod embedded;
 pub mod error;
 pub mod event;
@@ -33,6 +34,13 @@ pub use blossom::{
     BLOSSOM_AUTH_LIFETIME_SECS, BLOSSOM_HOST_FAILURE_COOLDOWN_SECS, BLOSSOM_MAX_DOWNLOAD_REDIRECTS,
     BLOSSOM_MAX_UPLOAD_RESPONSE_BYTES, DEFAULT_BLOSSOM_SERVERS,
     DEFAULT_PUBLIC_MEDIA_BLOSSOM_SERVERS,
+};
+pub use crew_invite::{
+    crew_invite_binding_digest, crew_invite_ed25519_binding_digest, crew_invite_sign_binding,
+    crew_invite_sign_ed25519_binding, crew_invite_verify_binding,
+    crew_invite_verify_ed25519_binding, CrewInvite, CREW_INVITE_BINDING_DOMAIN,
+    CREW_INVITE_ED25519_BINDING_DOMAIN, CREW_INVITE_PATH, CREW_INVITE_TOKEN_LENGTH,
+    CREW_INVITE_UNIVERSAL_HOST, CREW_INVITE_VERSION,
 };
 pub use embedded::{
     decode_embedded_bitchat, encode_ack_for_nostr, encode_ack_for_nostr_no_recipient,

@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use bitchat_wire::{CrewCheckInPayload, CrewLocationBeacon};
+use bitchat_wire::{CrewCheckInPayload, CrewLocationBeacon, GroupMember};
 
 // --- Crew Radar & GroupMessageDelivery constants ---
 pub const CREW_CHECK_IN_TTL_MS: i64 = 30 * 60 * 1_000;
@@ -37,6 +37,7 @@ pub const GROUP_OUTBOX_MAX_AGE_MS: u64 = 24 * 60 * 60 * 1_000;
 
 // --- GroupKeyDelivery throttling & backoff constants ---
 pub const GROUP_KEY_DELIVERY_MAX_ATTEMPTS: u32 = 8;
+pub const GROUP_KEY_DELIVERY_MAX_REMEMBERED_REMOVALS: usize = 256;
 pub const GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS: u64 = 10_000;
 pub const GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW: usize = 6;
 pub const GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS: u64 = 60_000;
@@ -702,18 +703,240 @@ pub fn group_key_delivery_retry_delay_ms(failures: u32) -> u64 {
         .min(GROUP_KEY_DELIVERY_MAX_RETRY_MS)
 }
 
-/// Sans-I/O throttling & rate-limit tracker for `GroupKeyDelivery`:
+/// Kind of pending group key delivery owed to a member.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PendingKeyDeliveryKind {
+    Invite,
+    KeyUpdate,
+}
+
+/// Recipient key for key-delivery attempt tracking.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct GroupKeyRecipient {
+    pub conversation_id: String,
+    pub fingerprint: String,
+}
+
+/// Exact group key state & destination sent in one Nostr relay delivery attempt.
+/// Any change in `epoch`, `key`, `kind`, or `destination` defines a distinct attempt
+/// (evicting prior retry backoff / exhaustion).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupKeyAttempt {
+    pub epoch: u32,
+    pub key: [u8; 32],
+    pub kind: PendingKeyDeliveryKind,
+    pub destination: String,
+}
+
+/// Gate result returned by [`GroupKeyDeliveryTracker::can_begin_attempt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAttemptGate {
+    Ready,
+    AlreadyInFlight,
+    Deferred { retry_at_ms: u64 },
+    Exhausted,
+}
+
+/// Outcome returned by [`GroupKeyDeliveryTracker::complete_attempt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAttemptOutcome {
+    /// Callback belonged to a superseded relay generation or different in-flight attempt.
+    Ignored,
+    /// Pending obligation is no longer owed (e.g. rotated, cleared, or destination changed).
+    StaleCleared,
+    /// Relay accepted the state; caller should clear pending delivery for this member.
+    ConfirmedClearPending,
+    /// Relay rejected while connected; retry scheduled unless `next_attempt_ms == None` (exhausted).
+    Failed {
+        failures: u32,
+        next_attempt_ms: Option<u64>,
+    },
+    /// Relay disconnected during send; pending delivery kept without burning retry budget.
+    DisconnectedKeptPending,
+}
+
+#[derive(Debug, Clone)]
+struct KeyRetryEntry {
+    attempt: GroupKeyAttempt,
+    failures: u32,
+    next_attempt_ms: Option<u64>,
+}
+
+/// Sans-I/O throttling, rate-limit, attempt-backoff FSM, and remembered-removal tracker for
+/// `GroupKeyDelivery`:
 /// - Strictly-newer key-sync answer gating + 6 answers / 60 s per recipient
 /// - 10 s mesh replay cooldown on peer reconnect
+/// - Relay-generation-fenced in-flight & capped exponential retry FSM (8 attempts, 15s -> 300s)
+/// - Bounded LRU (`256`) of recently removed members for throwaway-key removal notices
 #[derive(Debug, Default, Clone)]
 pub struct GroupKeyDeliveryTracker {
     last_replay_ms: HashMap<(String, String), u64>,
     answered: HashMap<(String, String), KeySyncAnswerWindow>,
+    relay_generation: u64,
+    in_flight: HashMap<GroupKeyRecipient, (u64, GroupKeyAttempt)>,
+    retries: HashMap<GroupKeyRecipient, KeyRetryEntry>,
+    remembered_removals: VecDeque<(GroupKeyRecipient, GroupMember)>,
 }
 
 impl GroupKeyDeliveryTracker {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn relay_generation(&self) -> u64 {
+        self.relay_generation
+    }
+
+    /// Evaluates whether a relay publish attempt for `(recipient, attempt)` may start at `now_ms`.
+    /// Evicts any stale retry entry whose `attempt` differs (e.g. rotated epoch/key or new Nostr address).
+    pub fn can_begin_attempt(
+        &mut self,
+        recipient: &GroupKeyRecipient,
+        attempt: &GroupKeyAttempt,
+        now_ms: u64,
+    ) -> KeyAttemptGate {
+        if let Some((_, active)) = self.in_flight.get(recipient) {
+            if active == attempt {
+                return KeyAttemptGate::AlreadyInFlight;
+            }
+        }
+        if let Some(retry) = self.retries.get(recipient) {
+            if &retry.attempt != attempt {
+                self.retries.remove(recipient);
+                return KeyAttemptGate::Ready;
+            }
+            match retry.next_attempt_ms {
+                None => return KeyAttemptGate::Exhausted,
+                Some(retry_at_ms) if now_ms < retry_at_ms => {
+                    return KeyAttemptGate::Deferred { retry_at_ms };
+                }
+                Some(_) => return KeyAttemptGate::Ready,
+            }
+        }
+        KeyAttemptGate::Ready
+    }
+
+    /// Begins an in-flight relay attempt if `can_begin_attempt == Ready`, returning the fenced
+    /// `relay_generation` token to pass into [`Self::complete_attempt`].
+    pub fn begin_attempt(
+        &mut self,
+        recipient: GroupKeyRecipient,
+        attempt: GroupKeyAttempt,
+        now_ms: u64,
+    ) -> Option<u64> {
+        if self.can_begin_attempt(&recipient, &attempt, now_ms) != KeyAttemptGate::Ready {
+            return None;
+        }
+        let gen = self.relay_generation;
+        self.in_flight.insert(recipient, (gen, attempt));
+        Some(gen)
+    }
+
+    /// Completes an in-flight relay attempt, enforcing generation/version fencing, `is_still_owed`
+    /// verification, 8-attempt exhaustion cap, and disconnect budget preservation.
+    #[allow(clippy::too_many_arguments)]
+    pub fn complete_attempt(
+        &mut self,
+        recipient: &GroupKeyRecipient,
+        generation: u64,
+        attempt: &GroupKeyAttempt,
+        accepted: bool,
+        is_still_owed: bool,
+        relay_connected: bool,
+        now_ms: u64,
+    ) -> KeyAttemptOutcome {
+        if generation != self.relay_generation {
+            return KeyAttemptOutcome::Ignored;
+        }
+        match self.in_flight.get(recipient) {
+            Some((active_gen, active_attempt))
+                if *active_gen == generation && active_attempt == attempt => {}
+            _ => return KeyAttemptOutcome::Ignored,
+        }
+        self.in_flight.remove(recipient);
+
+        if !is_still_owed {
+            self.retries.remove(recipient);
+            return KeyAttemptOutcome::StaleCleared;
+        }
+        if accepted {
+            self.retries.remove(recipient);
+            return KeyAttemptOutcome::ConfirmedClearPending;
+        }
+        if !relay_connected {
+            self.retries.remove(recipient);
+            return KeyAttemptOutcome::DisconnectedKeptPending;
+        }
+
+        let prev_failures = self
+            .retries
+            .get(recipient)
+            .filter(|r| &r.attempt == attempt)
+            .map_or(0, |r| r.failures);
+        let failures = prev_failures.saturating_add(1);
+        let next_attempt_ms = if failures < GROUP_KEY_DELIVERY_MAX_ATTEMPTS {
+            Some(now_ms.saturating_add(group_key_delivery_retry_delay_ms(failures)))
+        } else {
+            None
+        };
+        self.retries.insert(
+            recipient.clone(),
+            KeyRetryEntry {
+                attempt: attempt.clone(),
+                failures,
+                next_attempt_ms,
+            },
+        );
+        KeyAttemptOutcome::Failed {
+            failures,
+            next_attempt_ms,
+        }
+    }
+
+    /// Advances `relay_generation` and clears in-flight/retry state on relay disconnect so
+    /// previously exhausted recipients become eligible again on reconnect.
+    pub fn on_relay_disconnected(&mut self) -> u64 {
+        self.relay_generation = self.relay_generation.wrapping_add(1);
+        self.in_flight.clear();
+        self.retries.clear();
+        self.relay_generation
+    }
+
+    /// Clears retry state when pending delivery is cleared out-of-band (e.g. over BLE mesh).
+    pub fn on_pending_cleared(&mut self, recipient: &GroupKeyRecipient) {
+        self.retries.remove(recipient);
+    }
+
+    /// Earliest scheduled retry timestamp across all non-exhausted recipients.
+    pub fn next_retry_at_ms(&self) -> Option<u64> {
+        self.retries
+            .values()
+            .filter_map(|r| r.next_attempt_ms)
+            .min()
+    }
+
+    /// Records a removed member in the bounded 256-entry LRU so later key-sync requests from
+    /// that former member can be answered with a throwaway-key removal notice.
+    pub fn remember_removal(&mut self, recipient: GroupKeyRecipient, member: GroupMember) {
+        self.remembered_removals
+            .retain(|(existing, _)| existing != &recipient);
+        if self.remembered_removals.len() >= GROUP_KEY_DELIVERY_MAX_REMEMBERED_REMOVALS {
+            self.remembered_removals.pop_front();
+        }
+        self.remembered_removals.push_back((recipient, member));
+    }
+
+    pub fn lookup_removed(&self, recipient: &GroupKeyRecipient) -> Option<GroupMember> {
+        self.remembered_removals
+            .iter()
+            .find(|(r, _)| r == recipient)
+            .map(|(_, m)| m.clone())
+    }
+
+    pub fn forget_removed(&mut self, recipient: &GroupKeyRecipient) -> bool {
+        let before = self.remembered_removals.len();
+        self.remembered_removals.retain(|(r, _)| r != recipient);
+        self.remembered_removals.len() != before
     }
 
     /// Returns `true` and records the answer iff `request_timestamp_ms` is strictly newer than
@@ -783,11 +1006,20 @@ impl GroupKeyDeliveryTracker {
         self.last_replay_ms
             .retain(|(cid, _), _| cid != conversation_id);
         self.answered.retain(|(cid, _), _| cid != conversation_id);
+        self.in_flight
+            .retain(|r, _| r.conversation_id != conversation_id);
+        self.retries
+            .retain(|r, _| r.conversation_id != conversation_id);
+        self.remembered_removals
+            .retain(|(r, _)| r.conversation_id != conversation_id);
     }
 
     pub fn clear(&mut self) {
         self.last_replay_ms.clear();
         self.answered.clear();
+        self.in_flight.clear();
+        self.retries.clear();
+        self.remembered_removals.clear();
     }
 }
 

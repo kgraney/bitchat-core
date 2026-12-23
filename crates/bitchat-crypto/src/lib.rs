@@ -10,6 +10,7 @@ pub mod session;
 pub mod session_manager;
 pub mod symmetric;
 pub mod verification;
+pub mod vouch;
 
 #[cfg(kani)]
 mod kani_proofs;
@@ -82,3 +83,4 @@ pub use verification::{
     MUTUAL_VERIFICATION_WINDOW_MS, VERIFICATION_NONCE_BYTES, VERIFICATION_QR_CONTEXT,
     VERIFICATION_QR_VERSION, VERIFICATION_RESPONSE_CONTEXT,
 };
+pub use vouch::{sign_vouch_attestation, verify_vouch_attestation};

@@ -10190,6 +10190,276 @@ public func FfiConverterTypeVoiceBurstPacketizer_lower(_ value: VoiceBurstPacket
 
 
 
+
+
+public protocol VouchStoreProtocol: AnyObject, Sendable {
+    
+    func authenticatedSigningKey(fingerprint: String)  -> Data?
+    
+    func clear() 
+    
+    func exportVouches()  -> [VouchExportRowFfi]
+    
+    func importVouches(rows: [VouchExportRowFfi]) 
+    
+    func isVerified(fingerprint: String)  -> Bool
+    
+    func isVouched(fingerprint: String, nowMs: UInt64)  -> Bool
+    
+    func markBatchSent(targetPeerFingerprint: String, nowMs: UInt64)  -> Bool
+    
+    func recordVerifiedVouches(voucherFingerprint: String, entries: [VouchBatchEntryFfi], nowMs: UInt64)  -> VouchApplyOutcomeFfi
+    
+    func resolveAuthorTrust(fingerprint: String, isFavorite: Bool, includeFavorite: Bool, nowMs: UInt64)  -> FeedAuthorTrustFfi
+    
+    func selectOutboundBatchCandidates(targetPeerFingerprint: String, targetPeerCapsRaw: UInt64, candidates: [VouchVerifiedCandidateFfi], nowMs: UInt64)  -> [VouchVerifiedCandidateFfi]
+    
+    func setAuthenticatedSigningKey(fingerprint: String, signingKey: Data)  -> Bool
+    
+    func setVerified(fingerprint: String, verified: Bool)  -> Bool
+    
+    func validVoucherCount(voucheeFingerprint: String, nowMs: UInt64)  -> UInt32
+    
+    func validVouchers(voucheeFingerprint: String, nowMs: UInt64)  -> [VouchRecordFfi]
+    
+}
+open class VouchStore: VouchStoreProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_vouchstore(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_vouchstore_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_vouchstore(pointer, $0) }
+    }
+
+    
+
+    
+open func authenticatedSigningKey(fingerprint: String) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_authenticated_signing_key(self.uniffiClonePointer(),
+        FfiConverterString.lower(fingerprint),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func exportVouches() -> [VouchExportRowFfi]  {
+    return try!  FfiConverterSequenceTypeVouchExportRowFfi.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_export_vouches(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func importVouches(rows: [VouchExportRowFfi])  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_import_vouches(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeVouchExportRowFfi.lower(rows),$0
+    )
+}
+}
+    
+open func isVerified(fingerprint: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_is_verified(self.uniffiClonePointer(),
+        FfiConverterString.lower(fingerprint),$0
+    )
+})
+}
+    
+open func isVouched(fingerprint: String, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_is_vouched(self.uniffiClonePointer(),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func markBatchSent(targetPeerFingerprint: String, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_mark_batch_sent(self.uniffiClonePointer(),
+        FfiConverterString.lower(targetPeerFingerprint),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func recordVerifiedVouches(voucherFingerprint: String, entries: [VouchBatchEntryFfi], nowMs: UInt64) -> VouchApplyOutcomeFfi  {
+    return try!  FfiConverterTypeVouchApplyOutcomeFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_record_verified_vouches(self.uniffiClonePointer(),
+        FfiConverterString.lower(voucherFingerprint),
+        FfiConverterSequenceTypeVouchBatchEntryFfi.lower(entries),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func resolveAuthorTrust(fingerprint: String, isFavorite: Bool, includeFavorite: Bool, nowMs: UInt64) -> FeedAuthorTrustFfi  {
+    return try!  FfiConverterTypeFeedAuthorTrustFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_resolve_author_trust(self.uniffiClonePointer(),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterBool.lower(isFavorite),
+        FfiConverterBool.lower(includeFavorite),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func selectOutboundBatchCandidates(targetPeerFingerprint: String, targetPeerCapsRaw: UInt64, candidates: [VouchVerifiedCandidateFfi], nowMs: UInt64) -> [VouchVerifiedCandidateFfi]  {
+    return try!  FfiConverterSequenceTypeVouchVerifiedCandidateFfi.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_select_outbound_batch_candidates(self.uniffiClonePointer(),
+        FfiConverterString.lower(targetPeerFingerprint),
+        FfiConverterUInt64.lower(targetPeerCapsRaw),
+        FfiConverterSequenceTypeVouchVerifiedCandidateFfi.lower(candidates),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func setAuthenticatedSigningKey(fingerprint: String, signingKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_set_authenticated_signing_key(self.uniffiClonePointer(),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterData.lower(signingKey),$0
+    )
+})
+}
+    
+open func setVerified(fingerprint: String, verified: Bool) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_set_verified(self.uniffiClonePointer(),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterBool.lower(verified),$0
+    )
+})
+}
+    
+open func validVoucherCount(voucheeFingerprint: String, nowMs: UInt64) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_valid_voucher_count(self.uniffiClonePointer(),
+        FfiConverterString.lower(voucheeFingerprint),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func validVouchers(voucheeFingerprint: String, nowMs: UInt64) -> [VouchRecordFfi]  {
+    return try!  FfiConverterSequenceTypeVouchRecordFfi.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_vouchstore_valid_vouchers(self.uniffiClonePointer(),
+        FfiConverterString.lower(voucheeFingerprint),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchStore: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = VouchStore
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> VouchStore {
+        return VouchStore(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: VouchStore) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchStore {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: VouchStore, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchStore_lift(_ pointer: UnsafeMutableRawPointer) throws -> VouchStore {
+    return try FfiConverterTypeVouchStore.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchStore_lower(_ value: VouchStore) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeVouchStore.lower(value)
+}
+
+
+
+
 public struct ActiveFragmentStreamInfo {
     public var senderId: Data
     public var fragmentId: Data
@@ -22371,6 +22641,528 @@ public func FfiConverterTypeVoiceBurstPacket_lower(_ value: VoiceBurstPacket) ->
     return FfiConverterTypeVoiceBurstPacket.lower(value)
 }
 
+
+public struct VouchApplyOutcomeFfi {
+    public var acceptedCount: UInt32
+    public var newlyBoundSigningKeys: [VouchBoundKeyFfi]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(acceptedCount: UInt32, newlyBoundSigningKeys: [VouchBoundKeyFfi]) {
+        self.acceptedCount = acceptedCount
+        self.newlyBoundSigningKeys = newlyBoundSigningKeys
+    }
+}
+
+#if compiler(>=6)
+extension VouchApplyOutcomeFfi: Sendable {}
+#endif
+
+
+extension VouchApplyOutcomeFfi: Equatable, Hashable {
+    public static func ==(lhs: VouchApplyOutcomeFfi, rhs: VouchApplyOutcomeFfi) -> Bool {
+        if lhs.acceptedCount != rhs.acceptedCount {
+            return false
+        }
+        if lhs.newlyBoundSigningKeys != rhs.newlyBoundSigningKeys {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(acceptedCount)
+        hasher.combine(newlyBoundSigningKeys)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchApplyOutcomeFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchApplyOutcomeFfi {
+        return
+            try VouchApplyOutcomeFfi(
+                acceptedCount: FfiConverterUInt32.read(from: &buf), 
+                newlyBoundSigningKeys: FfiConverterSequenceTypeVouchBoundKeyFfi.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchApplyOutcomeFfi, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.acceptedCount, into: &buf)
+        FfiConverterSequenceTypeVouchBoundKeyFfi.write(value.newlyBoundSigningKeys, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchApplyOutcomeFfi_lift(_ buf: RustBuffer) throws -> VouchApplyOutcomeFfi {
+    return try FfiConverterTypeVouchApplyOutcomeFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchApplyOutcomeFfi_lower(_ value: VouchApplyOutcomeFfi) -> RustBuffer {
+    return FfiConverterTypeVouchApplyOutcomeFfi.lower(value)
+}
+
+
+public struct VouchAttestationRecord {
+    public var voucheeFingerprint: Data
+    public var voucheeSigningKey: Data
+    public var timestampMs: UInt64
+    public var signature: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(voucheeFingerprint: Data, voucheeSigningKey: Data, timestampMs: UInt64, signature: Data) {
+        self.voucheeFingerprint = voucheeFingerprint
+        self.voucheeSigningKey = voucheeSigningKey
+        self.timestampMs = timestampMs
+        self.signature = signature
+    }
+}
+
+#if compiler(>=6)
+extension VouchAttestationRecord: Sendable {}
+#endif
+
+
+extension VouchAttestationRecord: Equatable, Hashable {
+    public static func ==(lhs: VouchAttestationRecord, rhs: VouchAttestationRecord) -> Bool {
+        if lhs.voucheeFingerprint != rhs.voucheeFingerprint {
+            return false
+        }
+        if lhs.voucheeSigningKey != rhs.voucheeSigningKey {
+            return false
+        }
+        if lhs.timestampMs != rhs.timestampMs {
+            return false
+        }
+        if lhs.signature != rhs.signature {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(voucheeFingerprint)
+        hasher.combine(voucheeSigningKey)
+        hasher.combine(timestampMs)
+        hasher.combine(signature)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchAttestationRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchAttestationRecord {
+        return
+            try VouchAttestationRecord(
+                voucheeFingerprint: FfiConverterData.read(from: &buf), 
+                voucheeSigningKey: FfiConverterData.read(from: &buf), 
+                timestampMs: FfiConverterUInt64.read(from: &buf), 
+                signature: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchAttestationRecord, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.voucheeFingerprint, into: &buf)
+        FfiConverterData.write(value.voucheeSigningKey, into: &buf)
+        FfiConverterUInt64.write(value.timestampMs, into: &buf)
+        FfiConverterData.write(value.signature, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchAttestationRecord_lift(_ buf: RustBuffer) throws -> VouchAttestationRecord {
+    return try FfiConverterTypeVouchAttestationRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchAttestationRecord_lower(_ value: VouchAttestationRecord) -> RustBuffer {
+    return FfiConverterTypeVouchAttestationRecord.lower(value)
+}
+
+
+public struct VouchBatchEntryFfi {
+    public var voucheeFingerprint: String
+    public var voucheeSigningKey: Data
+    public var timestampMs: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(voucheeFingerprint: String, voucheeSigningKey: Data, timestampMs: UInt64) {
+        self.voucheeFingerprint = voucheeFingerprint
+        self.voucheeSigningKey = voucheeSigningKey
+        self.timestampMs = timestampMs
+    }
+}
+
+#if compiler(>=6)
+extension VouchBatchEntryFfi: Sendable {}
+#endif
+
+
+extension VouchBatchEntryFfi: Equatable, Hashable {
+    public static func ==(lhs: VouchBatchEntryFfi, rhs: VouchBatchEntryFfi) -> Bool {
+        if lhs.voucheeFingerprint != rhs.voucheeFingerprint {
+            return false
+        }
+        if lhs.voucheeSigningKey != rhs.voucheeSigningKey {
+            return false
+        }
+        if lhs.timestampMs != rhs.timestampMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(voucheeFingerprint)
+        hasher.combine(voucheeSigningKey)
+        hasher.combine(timestampMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchBatchEntryFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchBatchEntryFfi {
+        return
+            try VouchBatchEntryFfi(
+                voucheeFingerprint: FfiConverterString.read(from: &buf), 
+                voucheeSigningKey: FfiConverterData.read(from: &buf), 
+                timestampMs: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchBatchEntryFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.voucheeFingerprint, into: &buf)
+        FfiConverterData.write(value.voucheeSigningKey, into: &buf)
+        FfiConverterUInt64.write(value.timestampMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchBatchEntryFfi_lift(_ buf: RustBuffer) throws -> VouchBatchEntryFfi {
+    return try FfiConverterTypeVouchBatchEntryFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchBatchEntryFfi_lower(_ value: VouchBatchEntryFfi) -> RustBuffer {
+    return FfiConverterTypeVouchBatchEntryFfi.lower(value)
+}
+
+
+public struct VouchBoundKeyFfi {
+    public var fingerprint: String
+    public var signingKey: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fingerprint: String, signingKey: Data) {
+        self.fingerprint = fingerprint
+        self.signingKey = signingKey
+    }
+}
+
+#if compiler(>=6)
+extension VouchBoundKeyFfi: Sendable {}
+#endif
+
+
+extension VouchBoundKeyFfi: Equatable, Hashable {
+    public static func ==(lhs: VouchBoundKeyFfi, rhs: VouchBoundKeyFfi) -> Bool {
+        if lhs.fingerprint != rhs.fingerprint {
+            return false
+        }
+        if lhs.signingKey != rhs.signingKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fingerprint)
+        hasher.combine(signingKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchBoundKeyFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchBoundKeyFfi {
+        return
+            try VouchBoundKeyFfi(
+                fingerprint: FfiConverterString.read(from: &buf), 
+                signingKey: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchBoundKeyFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.fingerprint, into: &buf)
+        FfiConverterData.write(value.signingKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchBoundKeyFfi_lift(_ buf: RustBuffer) throws -> VouchBoundKeyFfi {
+    return try FfiConverterTypeVouchBoundKeyFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchBoundKeyFfi_lower(_ value: VouchBoundKeyFfi) -> RustBuffer {
+    return FfiConverterTypeVouchBoundKeyFfi.lower(value)
+}
+
+
+public struct VouchExportRowFfi {
+    public var voucheeFingerprint: String
+    public var records: [VouchRecordFfi]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(voucheeFingerprint: String, records: [VouchRecordFfi]) {
+        self.voucheeFingerprint = voucheeFingerprint
+        self.records = records
+    }
+}
+
+#if compiler(>=6)
+extension VouchExportRowFfi: Sendable {}
+#endif
+
+
+extension VouchExportRowFfi: Equatable, Hashable {
+    public static func ==(lhs: VouchExportRowFfi, rhs: VouchExportRowFfi) -> Bool {
+        if lhs.voucheeFingerprint != rhs.voucheeFingerprint {
+            return false
+        }
+        if lhs.records != rhs.records {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(voucheeFingerprint)
+        hasher.combine(records)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchExportRowFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchExportRowFfi {
+        return
+            try VouchExportRowFfi(
+                voucheeFingerprint: FfiConverterString.read(from: &buf), 
+                records: FfiConverterSequenceTypeVouchRecordFfi.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchExportRowFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.voucheeFingerprint, into: &buf)
+        FfiConverterSequenceTypeVouchRecordFfi.write(value.records, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchExportRowFfi_lift(_ buf: RustBuffer) throws -> VouchExportRowFfi {
+    return try FfiConverterTypeVouchExportRowFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchExportRowFfi_lower(_ value: VouchExportRowFfi) -> RustBuffer {
+    return FfiConverterTypeVouchExportRowFfi.lower(value)
+}
+
+
+public struct VouchRecordFfi {
+    public var voucherFingerprint: String
+    public var timestampMs: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(voucherFingerprint: String, timestampMs: UInt64) {
+        self.voucherFingerprint = voucherFingerprint
+        self.timestampMs = timestampMs
+    }
+}
+
+#if compiler(>=6)
+extension VouchRecordFfi: Sendable {}
+#endif
+
+
+extension VouchRecordFfi: Equatable, Hashable {
+    public static func ==(lhs: VouchRecordFfi, rhs: VouchRecordFfi) -> Bool {
+        if lhs.voucherFingerprint != rhs.voucherFingerprint {
+            return false
+        }
+        if lhs.timestampMs != rhs.timestampMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(voucherFingerprint)
+        hasher.combine(timestampMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchRecordFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchRecordFfi {
+        return
+            try VouchRecordFfi(
+                voucherFingerprint: FfiConverterString.read(from: &buf), 
+                timestampMs: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchRecordFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.voucherFingerprint, into: &buf)
+        FfiConverterUInt64.write(value.timestampMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchRecordFfi_lift(_ buf: RustBuffer) throws -> VouchRecordFfi {
+    return try FfiConverterTypeVouchRecordFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchRecordFfi_lower(_ value: VouchRecordFfi) -> RustBuffer {
+    return FfiConverterTypeVouchRecordFfi.lower(value)
+}
+
+
+public struct VouchVerifiedCandidateFfi {
+    public var fingerprint: String
+    public var signingKey: Data
+    public var verifiedAtMs: UInt64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fingerprint: String, signingKey: Data, verifiedAtMs: UInt64?) {
+        self.fingerprint = fingerprint
+        self.signingKey = signingKey
+        self.verifiedAtMs = verifiedAtMs
+    }
+}
+
+#if compiler(>=6)
+extension VouchVerifiedCandidateFfi: Sendable {}
+#endif
+
+
+extension VouchVerifiedCandidateFfi: Equatable, Hashable {
+    public static func ==(lhs: VouchVerifiedCandidateFfi, rhs: VouchVerifiedCandidateFfi) -> Bool {
+        if lhs.fingerprint != rhs.fingerprint {
+            return false
+        }
+        if lhs.signingKey != rhs.signingKey {
+            return false
+        }
+        if lhs.verifiedAtMs != rhs.verifiedAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fingerprint)
+        hasher.combine(signingKey)
+        hasher.combine(verifiedAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVouchVerifiedCandidateFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VouchVerifiedCandidateFfi {
+        return
+            try VouchVerifiedCandidateFfi(
+                fingerprint: FfiConverterString.read(from: &buf), 
+                signingKey: FfiConverterData.read(from: &buf), 
+                verifiedAtMs: FfiConverterOptionUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VouchVerifiedCandidateFfi, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.fingerprint, into: &buf)
+        FfiConverterData.write(value.signingKey, into: &buf)
+        FfiConverterOptionUInt64.write(value.verifiedAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchVerifiedCandidateFfi_lift(_ buf: RustBuffer) throws -> VouchVerifiedCandidateFfi {
+    return try FfiConverterTypeVouchVerifiedCandidateFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVouchVerifiedCandidateFfi_lower(_ value: VouchVerifiedCandidateFfi) -> RustBuffer {
+    return FfiConverterTypeVouchVerifiedCandidateFfi.lower(value)
+}
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
@@ -24554,6 +25346,93 @@ public func FfiConverterTypeFavoriteControlTransportFfi_lower(_ value: FavoriteC
 
 
 extension FavoriteControlTransportFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum FeedAuthorTrustFfi {
+    
+    case none
+    case favorite
+    case vouched(voucherCount: UInt32
+    )
+    case verified
+}
+
+
+#if compiler(>=6)
+extension FeedAuthorTrustFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFeedAuthorTrustFfi: FfiConverterRustBuffer {
+    typealias SwiftType = FeedAuthorTrustFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FeedAuthorTrustFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .none
+        
+        case 2: return .favorite
+        
+        case 3: return .vouched(voucherCount: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 4: return .verified
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FeedAuthorTrustFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .none:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .favorite:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .vouched(voucherCount):
+            writeInt(&buf, Int32(3))
+            FfiConverterUInt32.write(voucherCount, into: &buf)
+            
+        
+        case .verified:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeedAuthorTrustFfi_lift(_ buf: RustBuffer) throws -> FeedAuthorTrustFfi {
+    return try FfiConverterTypeFeedAuthorTrustFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeedAuthorTrustFfi_lower(_ value: FeedAuthorTrustFfi) -> RustBuffer {
+    return FfiConverterTypeFeedAuthorTrustFfi.lower(value)
+}
+
+
+extension FeedAuthorTrustFfi: Equatable, Hashable {}
 
 
 
@@ -28638,6 +29517,97 @@ extension TransportKind: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum TrustLevelFfi {
+    
+    case unknown
+    case casual
+    case vouched
+    case trusted
+    case verified
+}
+
+
+#if compiler(>=6)
+extension TrustLevelFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrustLevelFfi: FfiConverterRustBuffer {
+    typealias SwiftType = TrustLevelFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrustLevelFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .unknown
+        
+        case 2: return .casual
+        
+        case 3: return .vouched
+        
+        case 4: return .trusted
+        
+        case 5: return .verified
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TrustLevelFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .casual:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .vouched:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .trusted:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .verified:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrustLevelFfi_lift(_ buf: RustBuffer) throws -> TrustLevelFfi {
+    return try FfiConverterTypeTrustLevelFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrustLevelFfi_lower(_ value: TrustLevelFfi) -> RustBuffer {
+    return FfiConverterTypeTrustLevelFfi.lower(value)
+}
+
+
+extension TrustLevelFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum VoiceBurstCodec {
     
     case aacLc16kMono
@@ -31574,6 +32544,156 @@ fileprivate struct FfiConverterSequenceTypeUnknownTlv: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeUnknownTlv.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVouchAttestationRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [VouchAttestationRecord]
+
+    public static func write(_ value: [VouchAttestationRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVouchAttestationRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VouchAttestationRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VouchAttestationRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVouchAttestationRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVouchBatchEntryFfi: FfiConverterRustBuffer {
+    typealias SwiftType = [VouchBatchEntryFfi]
+
+    public static func write(_ value: [VouchBatchEntryFfi], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVouchBatchEntryFfi.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VouchBatchEntryFfi] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VouchBatchEntryFfi]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVouchBatchEntryFfi.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVouchBoundKeyFfi: FfiConverterRustBuffer {
+    typealias SwiftType = [VouchBoundKeyFfi]
+
+    public static func write(_ value: [VouchBoundKeyFfi], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVouchBoundKeyFfi.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VouchBoundKeyFfi] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VouchBoundKeyFfi]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVouchBoundKeyFfi.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVouchExportRowFfi: FfiConverterRustBuffer {
+    typealias SwiftType = [VouchExportRowFfi]
+
+    public static func write(_ value: [VouchExportRowFfi], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVouchExportRowFfi.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VouchExportRowFfi] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VouchExportRowFfi]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVouchExportRowFfi.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVouchRecordFfi: FfiConverterRustBuffer {
+    typealias SwiftType = [VouchRecordFfi]
+
+    public static func write(_ value: [VouchRecordFfi], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVouchRecordFfi.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VouchRecordFfi] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VouchRecordFfi]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVouchRecordFfi.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVouchVerifiedCandidateFfi: FfiConverterRustBuffer {
+    typealias SwiftType = [VouchVerifiedCandidateFfi]
+
+    public static func write(_ value: [VouchVerifiedCandidateFfi], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVouchVerifiedCandidateFfi.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VouchVerifiedCandidateFfi] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VouchVerifiedCandidateFfi]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVouchVerifiedCandidateFfi.read(from: &buf))
         }
         return seq
     }
@@ -34685,6 +35805,79 @@ public func unpadPkcs7(data: Data) -> Data  {
     )
 })
 }
+public func vouchDecodeAttestation(data: Data)throws  -> VouchAttestationRecord  {
+    return try  FfiConverterTypeVouchAttestationRecord_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_vouch_decode_attestation(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func vouchDecodeAttestationList(data: Data) -> [VouchAttestationRecord]  {
+    return try!  FfiConverterSequenceTypeVouchAttestationRecord.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_vouch_decode_attestation_list(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func vouchEncodeAttestation(attestation: VouchAttestationRecord)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_vouch_encode_attestation(
+        FfiConverterTypeVouchAttestationRecord_lower(attestation),$0
+    )
+})
+}
+public func vouchEncodeAttestationList(attestations: [VouchAttestationRecord])throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_vouch_encode_attestation_list(
+        FfiConverterSequenceTypeVouchAttestationRecord.lower(attestations),$0
+    )
+})
+}
+public func vouchIsExpired(timestampMs: UInt64, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_vouch_is_expired(
+        FfiConverterUInt64.lower(timestampMs),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+public func vouchResolveFeedAuthorTrust(isVerified: Bool, validVoucherCount: UInt32, isFavorite: Bool, includeFavorite: Bool) -> FeedAuthorTrustFfi  {
+    return try!  FfiConverterTypeFeedAuthorTrustFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_vouch_resolve_feed_author_trust(
+        FfiConverterBool.lower(isVerified),
+        FfiConverterUInt32.lower(validVoucherCount),
+        FfiConverterBool.lower(isFavorite),
+        FfiConverterBool.lower(includeFavorite),$0
+    )
+})
+}
+public func vouchSignAttestation(voucheeFingerprint: Data, voucheeSigningKey: Data, timestampMs: UInt64, voucherEd25519Seed: Data)throws  -> VouchAttestationRecord  {
+    return try  FfiConverterTypeVouchAttestationRecord_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_vouch_sign_attestation(
+        FfiConverterData.lower(voucheeFingerprint),
+        FfiConverterData.lower(voucheeSigningKey),
+        FfiConverterUInt64.lower(timestampMs),
+        FfiConverterData.lower(voucherEd25519Seed),$0
+    )
+})
+}
+public func vouchSigningPreimage(voucheeFingerprint: Data, voucheeSigningKey: Data, timestampMs: UInt64)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_func_vouch_signing_preimage(
+        FfiConverterData.lower(voucheeFingerprint),
+        FfiConverterData.lower(voucheeSigningKey),
+        FfiConverterUInt64.lower(timestampMs),$0
+    )
+})
+}
+public func vouchVerifyAttestation(attestation: VouchAttestationRecord, voucherSigningKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_vouch_verify_attestation(
+        FfiConverterTypeVouchAttestationRecord_lower(attestation),
+        FfiConverterData.lower(voucherSigningKey),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -35833,6 +37026,33 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 51578) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_decode_attestation() != 47964) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_decode_attestation_list() != 45008) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_encode_attestation() != 48252) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_encode_attestation_list() != 27535) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_is_expired() != 47880) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_resolve_feed_author_trust() != 30186) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_sign_attestation() != 35070) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_signing_preimage() != 32812) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_vouch_verify_attestation() != 13240) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down() != 3147) {
@@ -37110,6 +38330,48 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence() != 42312) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_authenticated_signing_key() != 62979) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_clear() != 36999) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_export_vouches() != 9187) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_import_vouches() != 43099) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_is_verified() != 5077) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_is_vouched() != 48303) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_mark_batch_sent() != 15576) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_record_verified_vouches() != 64184) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_resolve_author_trust() != 40819) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_select_outbound_batch_candidates() != 59717) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_set_authenticated_signing_key() != 36448) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_set_verified() != 62298) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_valid_voucher_count() != 40709) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_vouchstore_valid_vouchers() != 20027) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_blossomserverpool_new() != 23006) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -37291,6 +38553,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new() != 58712) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_vouchstore_new() != 40771) {
         return InitializationResult.apiChecksumMismatch
     }
 

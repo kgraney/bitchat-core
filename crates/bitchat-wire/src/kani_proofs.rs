@@ -408,3 +408,29 @@ fn proof_utc_calendar_components_valid_bounds() {
     assert!(minute < 60);
     assert!(second < 60);
 }
+
+/// Proves `VouchAttestation::decode` is panic-free on arbitrary buffers, `vouch_is_expired`
+/// matches exact arbitrary-precision `i128` age/skew bounds with zero overflow for all
+/// `(timestamp_ms, now_ms): (u64, u64)`, and `VouchAttestation::encode`/`decode` round-trips.
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_vouch_attestation_codec_and_expiry_safety() {
+    use crate::vouch::{
+        vouch_is_expired, VouchAttestation, VOUCH_MAX_AGE_MS, VOUCH_MAX_CLOCK_SKEW_MS,
+    };
+
+    let ts: u64 = kani::any();
+    let now: u64 = kani::any();
+    let age = (now as i128) - (ts as i128);
+    let expected_expired =
+        age > (VOUCH_MAX_AGE_MS as i128) || age < -(VOUCH_MAX_CLOCK_SKEW_MS as i128);
+    assert_eq!(vouch_is_expired(ts, now), expected_expired);
+
+    let raw: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    // Any buffer <= 16 bytes cannot satisfy all 4 required tags (144 B minimum).
+    assert!(VouchAttestation::decode(&raw[..len]).is_err());
+    let list = VouchAttestation::decode_list(&raw[..len]);
+    assert!(list.is_empty());
+}

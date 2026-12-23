@@ -23,6 +23,7 @@ pub mod prekey_bundle;
 pub mod sync;
 pub mod tlv;
 pub mod voice_burst;
+pub mod vouch;
 
 #[cfg(kani)]
 mod kani_proofs;
@@ -131,4 +132,10 @@ pub use voice_burst::{
     VoiceBurstPacketizer, VOICE_BURST_GROUP_ID_SIZE, VOICE_BURST_HEADER_SIZE, VOICE_BURST_ID_SIZE,
     VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES, VOICE_BURST_MAX_CONTENT_BYTES,
     VOICE_BURST_MAX_FRAMES_PER_PACKET,
+};
+pub use vouch::{
+    vouch_is_expired, vouch_signing_preimage, VouchAttestation, VOUCH_BATCH_INTERVAL_MS,
+    VOUCH_ENCODED_SIZE, VOUCH_FINGERPRINT_SIZE, VOUCH_MAX_AGE_MS, VOUCH_MAX_BATCH_COUNT,
+    VOUCH_MAX_CLOCK_SKEW_MS, VOUCH_MAX_VOUCHERS_PER_VOUCHEE, VOUCH_SIGNATURE_SIZE,
+    VOUCH_SIGNING_CONTEXT, VOUCH_SIGNING_KEY_SIZE, VOUCH_SIGNING_PREIMAGE_SIZE,
 };

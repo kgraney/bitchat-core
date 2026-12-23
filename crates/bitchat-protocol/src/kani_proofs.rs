@@ -1042,3 +1042,43 @@ fn proof_stealth_mode_and_live_location_epoch_invariants() {
     // Re-enabling MUST NOT revive old revoked token.
     assert!(!gate.accepts_token(Some(tok)));
 }
+
+/// Proves unified `FeedAuthorTrust` resolution precedence (`Verified > Vouched > Favorite > None`)
+/// and strict antisymmetric total ordering across all symbolic inputs.
+#[kani::proof]
+fn proof_feed_author_trust_precedence_and_ordering() {
+    use crate::vouch::{resolve_feed_author_trust, FeedAuthorTrust};
+
+    let is_verified: bool = kani::any();
+    let voucher_count: u32 = kani::any();
+    let is_favorite: bool = kani::any();
+    let include_favorite: bool = kani::any();
+
+    let trust =
+        resolve_feed_author_trust(is_verified, voucher_count, is_favorite, include_favorite);
+    if is_verified {
+        assert_eq!(trust, FeedAuthorTrust::Verified);
+        assert!(trust.is_trusted());
+        assert!(trust.is_physically_trusted());
+    } else if voucher_count > 0 {
+        assert_eq!(trust, FeedAuthorTrust::Vouched { voucher_count });
+        assert!(trust.is_trusted());
+        assert!(trust.is_physically_trusted());
+    } else if include_favorite && is_favorite {
+        assert_eq!(trust, FeedAuthorTrust::Favorite);
+        assert!(trust.is_trusted());
+        assert!(!trust.is_physically_trusted());
+    } else {
+        assert_eq!(trust, FeedAuthorTrust::None);
+        assert!(!trust.is_trusted());
+        assert!(!trust.is_physically_trusted());
+    }
+
+    assert!(FeedAuthorTrust::None < FeedAuthorTrust::Favorite);
+    assert!(FeedAuthorTrust::Favorite < FeedAuthorTrust::Vouched { voucher_count: 1 });
+    assert!(
+        FeedAuthorTrust::Vouched {
+            voucher_count: u32::MAX
+        } < FeedAuthorTrust::Verified
+    );
+}

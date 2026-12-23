@@ -10,6 +10,7 @@ pub mod router;
 pub mod security;
 pub mod spam;
 pub mod sync_engine;
+pub mod vouch;
 
 #[cfg(kani)]
 mod kani_proofs;
@@ -130,4 +131,8 @@ pub use sync_engine::{
     PUBLIC_MESSAGE_MAX_AGE_MS, RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS,
     RSR_MAX_RESPONSE_LIFETIME_MS, SHORT_PACKET_MAX_AGE_MS, STALE_PEER_TIMEOUT_MS,
     SYNC_RESPONSE_MAX_PER_WINDOW, SYNC_RESPONSE_RATE_WINDOW_MS,
+};
+pub use vouch::{
+    resolve_feed_author_trust, FeedAuthorTrust, TrustLevel, VouchApplyOutcome, VouchBatchEntry,
+    VouchRecord, VouchStore, VouchVerifiedCandidate,
 };

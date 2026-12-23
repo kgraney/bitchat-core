@@ -2522,6 +2522,56 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -3292,6 +3342,24 @@ fun uniffi_bitchat_core_checksum_func_spam_trigrams(
 fun uniffi_bitchat_core_checksum_func_split_frame_into_fragments(
 ): Short
 fun uniffi_bitchat_core_checksum_func_unpad_pkcs7(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_decode_attestation(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_decode_attestation_list(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_encode_attestation(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_encode_attestation_list(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_is_expired(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_resolve_feed_author_trust(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_sign_attestation(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_signing_preimage(
+): Short
+fun uniffi_bitchat_core_checksum_func_vouch_verify_attestation(
 ): Short
 fun uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down(
 ): Short
@@ -4143,6 +4211,34 @@ fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_flush(
 ): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence(
 ): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_authenticated_signing_key(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_clear(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_export_vouches(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_import_vouches(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_is_verified(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_is_vouched(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_mark_batch_sent(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_record_verified_vouches(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_resolve_author_trust(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_select_outbound_batch_candidates(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_set_authenticated_signing_key(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_set_verified(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_valid_voucher_count(
+): Short
+fun uniffi_bitchat_core_checksum_method_vouchstore_valid_vouchers(
+): Short
 fun uniffi_bitchat_core_checksum_constructor_blossomserverpool_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_blossomserverpool_with_defaults(
@@ -4264,6 +4360,8 @@ fun uniffi_bitchat_core_checksum_constructor_verifiedeventfilter_new(
 fun uniffi_bitchat_core_checksum_constructor_verifiedeventfilter_with_defaults(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_vouchstore_new(
 ): Short
 fun ffi_bitchat_core_uniffi_contract_version(
 ): Int
@@ -5450,6 +5548,40 @@ fun uniffi_bitchat_core_fn_method_voiceburstpacketizer_flush(`ptr`: Pointer,unif
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_voiceburstpacketizer_next_sequence(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Short
+fun uniffi_bitchat_core_fn_clone_vouchstore(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_vouchstore(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_vouchstore_new(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_vouchstore_authenticated_signing_key(`ptr`: Pointer,`fingerprint`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_vouchstore_clear(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_vouchstore_export_vouches(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_vouchstore_import_vouches(`ptr`: Pointer,`rows`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_vouchstore_is_verified(`ptr`: Pointer,`fingerprint`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_vouchstore_is_vouched(`ptr`: Pointer,`fingerprint`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_vouchstore_mark_batch_sent(`ptr`: Pointer,`targetPeerFingerprint`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_vouchstore_record_verified_vouches(`ptr`: Pointer,`voucherFingerprint`: RustBuffer.ByValue,`entries`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_vouchstore_resolve_author_trust(`ptr`: Pointer,`fingerprint`: RustBuffer.ByValue,`isFavorite`: Byte,`includeFavorite`: Byte,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_vouchstore_select_outbound_batch_candidates(`ptr`: Pointer,`targetPeerFingerprint`: RustBuffer.ByValue,`targetPeerCapsRaw`: Long,`candidates`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_vouchstore_set_authenticated_signing_key(`ptr`: Pointer,`fingerprint`: RustBuffer.ByValue,`signingKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_vouchstore_set_verified(`ptr`: Pointer,`fingerprint`: RustBuffer.ByValue,`verified`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_vouchstore_valid_voucher_count(`ptr`: Pointer,`voucheeFingerprint`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_bitchat_core_fn_method_vouchstore_valid_vouchers(`ptr`: Pointer,`voucheeFingerprint`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_adts_frame_aac_16k_mono(`payload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_android_compat_decode_limits(uniffi_out_err: UniffiRustCallStatus, 
@@ -6206,6 +6338,24 @@ fun uniffi_bitchat_core_fn_func_split_frame_into_fragments(`frameBytes`: RustBuf
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_unpad_pkcs7(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_decode_attestation(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_decode_attestation_list(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_encode_attestation(`attestation`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_encode_attestation_list(`attestations`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_is_expired(`timestampMs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_vouch_resolve_feed_author_trust(`isVerified`: Byte,`validVoucherCount`: Int,`isFavorite`: Byte,`includeFavorite`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_sign_attestation(`voucheeFingerprint`: RustBuffer.ByValue,`voucheeSigningKey`: RustBuffer.ByValue,`timestampMs`: Long,`voucherEd25519Seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_signing_preimage(`voucheeFingerprint`: RustBuffer.ByValue,`voucheeSigningKey`: RustBuffer.ByValue,`timestampMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_vouch_verify_attestation(`attestation`: RustBuffer.ByValue,`voucherSigningKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun ffi_bitchat_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun ffi_bitchat_core_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -7464,6 +7614,33 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 51578.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_decode_attestation() != 47964.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_decode_attestation_list() != 45008.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_encode_attestation() != 48252.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_encode_attestation_list() != 27535.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_is_expired() != 47880.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_resolve_feed_author_trust() != 30186.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_sign_attestation() != 35070.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_signing_preimage() != 32812.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_vouch_verify_attestation() != 13240.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down() != 3147.toShort()) {
@@ -8741,6 +8918,48 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence() != 42312.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_authenticated_signing_key() != 62979.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_clear() != 36999.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_export_vouches() != 9187.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_import_vouches() != 43099.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_is_verified() != 5077.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_is_vouched() != 48303.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_mark_batch_sent() != 15576.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_record_verified_vouches() != 64184.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_resolve_author_trust() != 40819.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_select_outbound_batch_candidates() != 59717.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_set_authenticated_signing_key() != 36448.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_set_verified() != 62298.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_valid_voucher_count() != 40709.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_vouchstore_valid_vouchers() != 20027.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_constructor_blossomserverpool_new() != 23006.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -8922,6 +9141,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new() != 58712.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_vouchstore_new() != 40771.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -24978,6 +25200,429 @@ public object FfiConverterTypeVoiceBurstPacketizer: FfiConverter<VoiceBurstPacke
 }
 
 
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface VouchStoreInterface {
+    
+    fun `authenticatedSigningKey`(`fingerprint`: kotlin.String): kotlin.ByteArray?
+    
+    fun `clear`()
+    
+    fun `exportVouches`(): List<VouchExportRowFfi>
+    
+    fun `importVouches`(`rows`: List<VouchExportRowFfi>)
+    
+    fun `isVerified`(`fingerprint`: kotlin.String): kotlin.Boolean
+    
+    fun `isVouched`(`fingerprint`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `markBatchSent`(`targetPeerFingerprint`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `recordVerifiedVouches`(`voucherFingerprint`: kotlin.String, `entries`: List<VouchBatchEntryFfi>, `nowMs`: kotlin.ULong): VouchApplyOutcomeFfi
+    
+    fun `resolveAuthorTrust`(`fingerprint`: kotlin.String, `isFavorite`: kotlin.Boolean, `includeFavorite`: kotlin.Boolean, `nowMs`: kotlin.ULong): FeedAuthorTrustFfi
+    
+    fun `selectOutboundBatchCandidates`(`targetPeerFingerprint`: kotlin.String, `targetPeerCapsRaw`: kotlin.ULong, `candidates`: List<VouchVerifiedCandidateFfi>, `nowMs`: kotlin.ULong): List<VouchVerifiedCandidateFfi>
+    
+    fun `setAuthenticatedSigningKey`(`fingerprint`: kotlin.String, `signingKey`: kotlin.ByteArray): kotlin.Boolean
+    
+    fun `setVerified`(`fingerprint`: kotlin.String, `verified`: kotlin.Boolean): kotlin.Boolean
+    
+    fun `validVoucherCount`(`voucheeFingerprint`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.UInt
+    
+    fun `validVouchers`(`voucheeFingerprint`: kotlin.String, `nowMs`: kotlin.ULong): List<VouchRecordFfi>
+    
+    companion object
+}
+
+open class VouchStore: Disposable, AutoCloseable, VouchStoreInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor() :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_vouchstore_new(
+        _status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_vouchstore(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_vouchstore(pointer!!, status)
+        }
+    }
+
+    override fun `authenticatedSigningKey`(`fingerprint`: kotlin.String): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_authenticated_signing_key(
+        it, FfiConverterString.lower(`fingerprint`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clear`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_clear(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `exportVouches`(): List<VouchExportRowFfi> {
+            return FfiConverterSequenceTypeVouchExportRowFfi.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_export_vouches(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `importVouches`(`rows`: List<VouchExportRowFfi>)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_import_vouches(
+        it, FfiConverterSequenceTypeVouchExportRowFfi.lower(`rows`),_status)
+}
+    }
+    
+    
+
+    override fun `isVerified`(`fingerprint`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_is_verified(
+        it, FfiConverterString.lower(`fingerprint`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isVouched`(`fingerprint`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_is_vouched(
+        it, FfiConverterString.lower(`fingerprint`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markBatchSent`(`targetPeerFingerprint`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_mark_batch_sent(
+        it, FfiConverterString.lower(`targetPeerFingerprint`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `recordVerifiedVouches`(`voucherFingerprint`: kotlin.String, `entries`: List<VouchBatchEntryFfi>, `nowMs`: kotlin.ULong): VouchApplyOutcomeFfi {
+            return FfiConverterTypeVouchApplyOutcomeFfi.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_record_verified_vouches(
+        it, FfiConverterString.lower(`voucherFingerprint`),FfiConverterSequenceTypeVouchBatchEntryFfi.lower(`entries`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `resolveAuthorTrust`(`fingerprint`: kotlin.String, `isFavorite`: kotlin.Boolean, `includeFavorite`: kotlin.Boolean, `nowMs`: kotlin.ULong): FeedAuthorTrustFfi {
+            return FfiConverterTypeFeedAuthorTrustFfi.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_resolve_author_trust(
+        it, FfiConverterString.lower(`fingerprint`),FfiConverterBoolean.lower(`isFavorite`),FfiConverterBoolean.lower(`includeFavorite`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `selectOutboundBatchCandidates`(`targetPeerFingerprint`: kotlin.String, `targetPeerCapsRaw`: kotlin.ULong, `candidates`: List<VouchVerifiedCandidateFfi>, `nowMs`: kotlin.ULong): List<VouchVerifiedCandidateFfi> {
+            return FfiConverterSequenceTypeVouchVerifiedCandidateFfi.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_select_outbound_batch_candidates(
+        it, FfiConverterString.lower(`targetPeerFingerprint`),FfiConverterULong.lower(`targetPeerCapsRaw`),FfiConverterSequenceTypeVouchVerifiedCandidateFfi.lower(`candidates`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `setAuthenticatedSigningKey`(`fingerprint`: kotlin.String, `signingKey`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_set_authenticated_signing_key(
+        it, FfiConverterString.lower(`fingerprint`),FfiConverterByteArray.lower(`signingKey`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `setVerified`(`fingerprint`: kotlin.String, `verified`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_set_verified(
+        it, FfiConverterString.lower(`fingerprint`),FfiConverterBoolean.lower(`verified`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `validVoucherCount`(`voucheeFingerprint`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_valid_voucher_count(
+        it, FfiConverterString.lower(`voucheeFingerprint`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `validVouchers`(`voucheeFingerprint`: kotlin.String, `nowMs`: kotlin.ULong): List<VouchRecordFfi> {
+            return FfiConverterSequenceTypeVouchRecordFfi.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_vouchstore_valid_vouchers(
+        it, FfiConverterString.lower(`voucheeFingerprint`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchStore: FfiConverter<VouchStore, Pointer> {
+
+    override fun lower(value: VouchStore): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): VouchStore {
+        return VouchStore(value)
+    }
+
+    override fun read(buf: ByteBuffer): VouchStore {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: VouchStore) = 8UL
+
+    override fun write(value: VouchStore, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
 
 data class ActiveFragmentStreamInfo (
     var `senderId`: kotlin.ByteArray, 
@@ -30659,6 +31304,246 @@ public object FfiConverterTypeVoiceBurstPacket: FfiConverterRustBuffer<VoiceBurs
 
 
 
+data class VouchApplyOutcomeFfi (
+    var `acceptedCount`: kotlin.UInt, 
+    var `newlyBoundSigningKeys`: List<VouchBoundKeyFfi>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchApplyOutcomeFfi: FfiConverterRustBuffer<VouchApplyOutcomeFfi> {
+    override fun read(buf: ByteBuffer): VouchApplyOutcomeFfi {
+        return VouchApplyOutcomeFfi(
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeVouchBoundKeyFfi.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchApplyOutcomeFfi) = (
+            FfiConverterUInt.allocationSize(value.`acceptedCount`) +
+            FfiConverterSequenceTypeVouchBoundKeyFfi.allocationSize(value.`newlyBoundSigningKeys`)
+    )
+
+    override fun write(value: VouchApplyOutcomeFfi, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`acceptedCount`, buf)
+            FfiConverterSequenceTypeVouchBoundKeyFfi.write(value.`newlyBoundSigningKeys`, buf)
+    }
+}
+
+
+
+data class VouchAttestationRecord (
+    var `voucheeFingerprint`: kotlin.ByteArray, 
+    var `voucheeSigningKey`: kotlin.ByteArray, 
+    var `timestampMs`: kotlin.ULong, 
+    var `signature`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchAttestationRecord: FfiConverterRustBuffer<VouchAttestationRecord> {
+    override fun read(buf: ByteBuffer): VouchAttestationRecord {
+        return VouchAttestationRecord(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchAttestationRecord) = (
+            FfiConverterByteArray.allocationSize(value.`voucheeFingerprint`) +
+            FfiConverterByteArray.allocationSize(value.`voucheeSigningKey`) +
+            FfiConverterULong.allocationSize(value.`timestampMs`) +
+            FfiConverterByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: VouchAttestationRecord, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`voucheeFingerprint`, buf)
+            FfiConverterByteArray.write(value.`voucheeSigningKey`, buf)
+            FfiConverterULong.write(value.`timestampMs`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
+data class VouchBatchEntryFfi (
+    var `voucheeFingerprint`: kotlin.String, 
+    var `voucheeSigningKey`: kotlin.ByteArray, 
+    var `timestampMs`: kotlin.ULong
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchBatchEntryFfi: FfiConverterRustBuffer<VouchBatchEntryFfi> {
+    override fun read(buf: ByteBuffer): VouchBatchEntryFfi {
+        return VouchBatchEntryFfi(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchBatchEntryFfi) = (
+            FfiConverterString.allocationSize(value.`voucheeFingerprint`) +
+            FfiConverterByteArray.allocationSize(value.`voucheeSigningKey`) +
+            FfiConverterULong.allocationSize(value.`timestampMs`)
+    )
+
+    override fun write(value: VouchBatchEntryFfi, buf: ByteBuffer) {
+            FfiConverterString.write(value.`voucheeFingerprint`, buf)
+            FfiConverterByteArray.write(value.`voucheeSigningKey`, buf)
+            FfiConverterULong.write(value.`timestampMs`, buf)
+    }
+}
+
+
+
+data class VouchBoundKeyFfi (
+    var `fingerprint`: kotlin.String, 
+    var `signingKey`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchBoundKeyFfi: FfiConverterRustBuffer<VouchBoundKeyFfi> {
+    override fun read(buf: ByteBuffer): VouchBoundKeyFfi {
+        return VouchBoundKeyFfi(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchBoundKeyFfi) = (
+            FfiConverterString.allocationSize(value.`fingerprint`) +
+            FfiConverterByteArray.allocationSize(value.`signingKey`)
+    )
+
+    override fun write(value: VouchBoundKeyFfi, buf: ByteBuffer) {
+            FfiConverterString.write(value.`fingerprint`, buf)
+            FfiConverterByteArray.write(value.`signingKey`, buf)
+    }
+}
+
+
+
+data class VouchExportRowFfi (
+    var `voucheeFingerprint`: kotlin.String, 
+    var `records`: List<VouchRecordFfi>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchExportRowFfi: FfiConverterRustBuffer<VouchExportRowFfi> {
+    override fun read(buf: ByteBuffer): VouchExportRowFfi {
+        return VouchExportRowFfi(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeVouchRecordFfi.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchExportRowFfi) = (
+            FfiConverterString.allocationSize(value.`voucheeFingerprint`) +
+            FfiConverterSequenceTypeVouchRecordFfi.allocationSize(value.`records`)
+    )
+
+    override fun write(value: VouchExportRowFfi, buf: ByteBuffer) {
+            FfiConverterString.write(value.`voucheeFingerprint`, buf)
+            FfiConverterSequenceTypeVouchRecordFfi.write(value.`records`, buf)
+    }
+}
+
+
+
+data class VouchRecordFfi (
+    var `voucherFingerprint`: kotlin.String, 
+    var `timestampMs`: kotlin.ULong
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchRecordFfi: FfiConverterRustBuffer<VouchRecordFfi> {
+    override fun read(buf: ByteBuffer): VouchRecordFfi {
+        return VouchRecordFfi(
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchRecordFfi) = (
+            FfiConverterString.allocationSize(value.`voucherFingerprint`) +
+            FfiConverterULong.allocationSize(value.`timestampMs`)
+    )
+
+    override fun write(value: VouchRecordFfi, buf: ByteBuffer) {
+            FfiConverterString.write(value.`voucherFingerprint`, buf)
+            FfiConverterULong.write(value.`timestampMs`, buf)
+    }
+}
+
+
+
+data class VouchVerifiedCandidateFfi (
+    var `fingerprint`: kotlin.String, 
+    var `signingKey`: kotlin.ByteArray, 
+    var `verifiedAtMs`: kotlin.ULong?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVouchVerifiedCandidateFfi: FfiConverterRustBuffer<VouchVerifiedCandidateFfi> {
+    override fun read(buf: ByteBuffer): VouchVerifiedCandidateFfi {
+        return VouchVerifiedCandidateFfi(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterOptionalULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VouchVerifiedCandidateFfi) = (
+            FfiConverterString.allocationSize(value.`fingerprint`) +
+            FfiConverterByteArray.allocationSize(value.`signingKey`) +
+            FfiConverterOptionalULong.allocationSize(value.`verifiedAtMs`)
+    )
+
+    override fun write(value: VouchVerifiedCandidateFfi, buf: ByteBuffer) {
+            FfiConverterString.write(value.`fingerprint`, buf)
+            FfiConverterByteArray.write(value.`signingKey`, buf)
+            FfiConverterOptionalULong.write(value.`verifiedAtMs`, buf)
+    }
+}
+
+
+
 
 enum class AllowedMimeType {
     
@@ -32228,6 +33113,98 @@ public object FfiConverterTypeFavoriteControlTransportFfi : FfiConverterRustBuff
             }
             is FavoriteControlTransportFfi.NostrGeohashDm -> {
                 buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+sealed class FeedAuthorTrustFfi {
+    
+    object None : FeedAuthorTrustFfi()
+    
+    
+    object Favorite : FeedAuthorTrustFfi()
+    
+    
+    data class Vouched(
+        val `voucherCount`: kotlin.UInt) : FeedAuthorTrustFfi() {
+        companion object
+    }
+    
+    object Verified : FeedAuthorTrustFfi()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFeedAuthorTrustFfi : FfiConverterRustBuffer<FeedAuthorTrustFfi>{
+    override fun read(buf: ByteBuffer): FeedAuthorTrustFfi {
+        return when(buf.getInt()) {
+            1 -> FeedAuthorTrustFfi.None
+            2 -> FeedAuthorTrustFfi.Favorite
+            3 -> FeedAuthorTrustFfi.Vouched(
+                FfiConverterUInt.read(buf),
+                )
+            4 -> FeedAuthorTrustFfi.Verified
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: FeedAuthorTrustFfi) = when(value) {
+        is FeedAuthorTrustFfi.None -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is FeedAuthorTrustFfi.Favorite -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is FeedAuthorTrustFfi.Vouched -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`voucherCount`)
+            )
+        }
+        is FeedAuthorTrustFfi.Verified -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: FeedAuthorTrustFfi, buf: ByteBuffer) {
+        when(value) {
+            is FeedAuthorTrustFfi.None -> {
+                buf.putInt(1)
+                Unit
+            }
+            is FeedAuthorTrustFfi.Favorite -> {
+                buf.putInt(2)
+                Unit
+            }
+            is FeedAuthorTrustFfi.Vouched -> {
+                buf.putInt(3)
+                FfiConverterUInt.write(value.`voucherCount`, buf)
+                Unit
+            }
+            is FeedAuthorTrustFfi.Verified -> {
+                buf.putInt(4)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -35946,6 +36923,39 @@ public object FfiConverterTypeTransportKind: FfiConverterRustBuffer<TransportKin
 
 
 
+enum class TrustLevelFfi {
+    
+    UNKNOWN,
+    CASUAL,
+    VOUCHED,
+    TRUSTED,
+    VERIFIED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrustLevelFfi: FfiConverterRustBuffer<TrustLevelFfi> {
+    override fun read(buf: ByteBuffer) = try {
+        TrustLevelFfi.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TrustLevelFfi) = 4UL
+
+    override fun write(value: TrustLevelFfi, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class VoiceBurstCodec {
     
     AAC_LC16K_MONO;
@@ -39608,6 +40618,174 @@ public object FfiConverterSequenceTypeUnknownTlv: FfiConverterRustBuffer<List<Un
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeVouchAttestationRecord: FfiConverterRustBuffer<List<VouchAttestationRecord>> {
+    override fun read(buf: ByteBuffer): List<VouchAttestationRecord> {
+        val len = buf.getInt()
+        return List<VouchAttestationRecord>(len) {
+            FfiConverterTypeVouchAttestationRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VouchAttestationRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVouchAttestationRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VouchAttestationRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVouchAttestationRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVouchBatchEntryFfi: FfiConverterRustBuffer<List<VouchBatchEntryFfi>> {
+    override fun read(buf: ByteBuffer): List<VouchBatchEntryFfi> {
+        val len = buf.getInt()
+        return List<VouchBatchEntryFfi>(len) {
+            FfiConverterTypeVouchBatchEntryFfi.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VouchBatchEntryFfi>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVouchBatchEntryFfi.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VouchBatchEntryFfi>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVouchBatchEntryFfi.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVouchBoundKeyFfi: FfiConverterRustBuffer<List<VouchBoundKeyFfi>> {
+    override fun read(buf: ByteBuffer): List<VouchBoundKeyFfi> {
+        val len = buf.getInt()
+        return List<VouchBoundKeyFfi>(len) {
+            FfiConverterTypeVouchBoundKeyFfi.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VouchBoundKeyFfi>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVouchBoundKeyFfi.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VouchBoundKeyFfi>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVouchBoundKeyFfi.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVouchExportRowFfi: FfiConverterRustBuffer<List<VouchExportRowFfi>> {
+    override fun read(buf: ByteBuffer): List<VouchExportRowFfi> {
+        val len = buf.getInt()
+        return List<VouchExportRowFfi>(len) {
+            FfiConverterTypeVouchExportRowFfi.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VouchExportRowFfi>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVouchExportRowFfi.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VouchExportRowFfi>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVouchExportRowFfi.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVouchRecordFfi: FfiConverterRustBuffer<List<VouchRecordFfi>> {
+    override fun read(buf: ByteBuffer): List<VouchRecordFfi> {
+        val len = buf.getInt()
+        return List<VouchRecordFfi>(len) {
+            FfiConverterTypeVouchRecordFfi.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VouchRecordFfi>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVouchRecordFfi.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VouchRecordFfi>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVouchRecordFfi.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVouchVerifiedCandidateFfi: FfiConverterRustBuffer<List<VouchVerifiedCandidateFfi>> {
+    override fun read(buf: ByteBuffer): List<VouchVerifiedCandidateFfi> {
+        val len = buf.getInt()
+        return List<VouchVerifiedCandidateFfi>(len) {
+            FfiConverterTypeVouchVerifiedCandidateFfi.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VouchVerifiedCandidateFfi>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVouchVerifiedCandidateFfi.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VouchVerifiedCandidateFfi>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVouchVerifiedCandidateFfi.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeRouterCommand: FfiConverterRustBuffer<List<RouterCommand>> {
     override fun read(buf: ByteBuffer): List<RouterCommand> {
         val len = buf.getInt()
@@ -43170,6 +44348,92 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_unpad_pkcs7(
         FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+
+    @Throws(WireException::class) fun `vouchDecodeAttestation`(`data`: kotlin.ByteArray): VouchAttestationRecord {
+            return FfiConverterTypeVouchAttestationRecord.lift(
+    uniffiRustCallWithError(WireException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_decode_attestation(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `vouchDecodeAttestationList`(`data`: kotlin.ByteArray): List<VouchAttestationRecord> {
+            return FfiConverterSequenceTypeVouchAttestationRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_decode_attestation_list(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+
+    @Throws(WireException::class) fun `vouchEncodeAttestation`(`attestation`: VouchAttestationRecord): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(WireException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_encode_attestation(
+        FfiConverterTypeVouchAttestationRecord.lower(`attestation`),_status)
+}
+    )
+    }
+    
+
+    @Throws(WireException::class) fun `vouchEncodeAttestationList`(`attestations`: List<VouchAttestationRecord>): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(WireException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_encode_attestation_list(
+        FfiConverterSequenceTypeVouchAttestationRecord.lower(`attestations`),_status)
+}
+    )
+    }
+    
+ fun `vouchIsExpired`(`timestampMs`: kotlin.ULong, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_is_expired(
+        FfiConverterULong.lower(`timestampMs`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+ fun `vouchResolveFeedAuthorTrust`(`isVerified`: kotlin.Boolean, `validVoucherCount`: kotlin.UInt, `isFavorite`: kotlin.Boolean, `includeFavorite`: kotlin.Boolean): FeedAuthorTrustFfi {
+            return FfiConverterTypeFeedAuthorTrustFfi.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_resolve_feed_author_trust(
+        FfiConverterBoolean.lower(`isVerified`),FfiConverterUInt.lower(`validVoucherCount`),FfiConverterBoolean.lower(`isFavorite`),FfiConverterBoolean.lower(`includeFavorite`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `vouchSignAttestation`(`voucheeFingerprint`: kotlin.ByteArray, `voucheeSigningKey`: kotlin.ByteArray, `timestampMs`: kotlin.ULong, `voucherEd25519Seed`: kotlin.ByteArray): VouchAttestationRecord {
+            return FfiConverterTypeVouchAttestationRecord.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_sign_attestation(
+        FfiConverterByteArray.lower(`voucheeFingerprint`),FfiConverterByteArray.lower(`voucheeSigningKey`),FfiConverterULong.lower(`timestampMs`),FfiConverterByteArray.lower(`voucherEd25519Seed`),_status)
+}
+    )
+    }
+    
+
+    @Throws(WireException::class) fun `vouchSigningPreimage`(`voucheeFingerprint`: kotlin.ByteArray, `voucheeSigningKey`: kotlin.ByteArray, `timestampMs`: kotlin.ULong): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(WireException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_signing_preimage(
+        FfiConverterByteArray.lower(`voucheeFingerprint`),FfiConverterByteArray.lower(`voucheeSigningKey`),FfiConverterULong.lower(`timestampMs`),_status)
+}
+    )
+    }
+    
+ fun `vouchVerifyAttestation`(`attestation`: VouchAttestationRecord, `voucherSigningKey`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_vouch_verify_attestation(
+        FfiConverterTypeVouchAttestationRecord.lower(`attestation`),FfiConverterByteArray.lower(`voucherSigningKey`),_status)
 }
     )
     }

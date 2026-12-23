@@ -6,6 +6,7 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 
 use crate::interop::{dm_relay_list_retry_step, DmRelayListRetrySchedule};
 use crate::nip44::{calc_padded_length, is_likely_nip44_v2_payload, pad, unpad};
+use crate::place_feed::{clamp_place_feed_created_at, PLACE_FEED_CLOCK_SKEW_ALLOWANCE_SECS};
 use crate::policy::{
     is_acceptable_gift_wrap_timestamp, is_plausible_rumor_timestamp, relay_reconnect_backoff_ms,
     relay_reconnect_next_attempt, DM_GIFT_WRAP_MAX_AGE_SECS, DM_MAX_CLOCK_SKEW_SECS,
@@ -233,4 +234,20 @@ fn proof_dm_relay_list_retry_backoff_bounds() {
     assert!(wait2 >= wait1 && wait2 <= max_delay);
     assert!(sched.on_result(true).is_none());
     assert_eq!(sched.current_next_delay_ms(), initial);
+}
+
+/// Prove Place Feed timestamp clamping never overflows and always bounds future skew.
+#[kani::proof]
+fn proof_place_feed_created_at_clamping_exact() {
+    let created: i64 = kani::any();
+    let now: i64 = kani::any();
+    let clamped = clamp_place_feed_created_at(created, now);
+    let max_allowed = now.saturating_add(PLACE_FEED_CLOCK_SKEW_ALLOWANCE_SECS);
+    assert!(clamped <= max_allowed);
+    assert!(clamped <= created);
+    if created <= max_allowed {
+        assert_eq!(clamped, created);
+    } else {
+        assert_eq!(clamped, max_allowed);
+    }
 }

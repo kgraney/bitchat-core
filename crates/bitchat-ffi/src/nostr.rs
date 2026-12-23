@@ -1007,6 +1007,243 @@ pub fn place_feed_organize_posts(
     nostr::organize_place_feed_posts(&inner, sort.into(), filter.into(), &query, &blocked_pubkeys)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlaceFeedThreadReference {
+    pub root_event_id: String,
+    pub reply_event_id: Option<String>,
+    pub reply_author_pubkey: Option<String>,
+}
+
+impl From<nostr::PlaceFeedThreadReference> for PlaceFeedThreadReference {
+    fn from(r: nostr::PlaceFeedThreadReference) -> Self {
+        Self {
+            root_event_id: r.root_event_id,
+            reply_event_id: r.reply_event_id,
+            reply_author_pubkey: r.reply_author_pubkey,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlaceFeedReactionTarget {
+    pub target_event_id: String,
+    pub emoji: String,
+}
+
+impl From<nostr::PlaceFeedReactionTarget> for PlaceFeedReactionTarget {
+    fn from(r: nostr::PlaceFeedReactionTarget) -> Self {
+        Self {
+            target_event_id: r.target_event_id,
+            emoji: r.emoji,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlaceFeedMediaAttachment {
+    pub url: String,
+    pub mime_type: String,
+    pub sha256_hex: String,
+    pub size_bytes: Option<u32>,
+    pub dimensions: Option<String>,
+}
+
+impl From<nostr::PlaceFeedMediaAttachment> for PlaceFeedMediaAttachment {
+    fn from(a: nostr::PlaceFeedMediaAttachment) -> Self {
+        Self {
+            url: a.url,
+            mime_type: a.mime_type,
+            sha256_hex: a.sha256_hex,
+            size_bytes: a.size_bytes,
+            dimensions: a.dimensions,
+        }
+    }
+}
+
+impl From<PlaceFeedMediaAttachment> for nostr::PlaceFeedMediaAttachment {
+    fn from(a: PlaceFeedMediaAttachment) -> Self {
+        Self {
+            url: a.url,
+            mime_type: a.mime_type,
+            sha256_hex: a.sha256_hex,
+            size_bytes: a.size_bytes,
+            dimensions: a.dimensions,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ParsedPlaceFeedNote {
+    pub id: String,
+    pub pubkey: String,
+    pub content: String,
+    pub created_at_secs: i64,
+    pub nickname: Option<String>,
+    pub geohash: String,
+    pub expires_at_secs: Option<i64>,
+    pub root_event_id: Option<String>,
+    pub reply_to_event_id: Option<String>,
+    pub pow_difficulty: u32,
+    pub is_teleported: bool,
+    pub attachments: Vec<PlaceFeedMediaAttachment>,
+}
+
+impl From<nostr::ParsedPlaceFeedNote> for ParsedPlaceFeedNote {
+    fn from(n: nostr::ParsedPlaceFeedNote) -> Self {
+        Self {
+            id: n.id,
+            pubkey: n.pubkey,
+            content: n.content,
+            created_at_secs: n.created_at_secs,
+            nickname: n.nickname,
+            geohash: n.geohash,
+            expires_at_secs: n.expires_at_secs,
+            root_event_id: n.root_event_id,
+            reply_to_event_id: n.reply_to_event_id,
+            pow_difficulty: n.pow_difficulty,
+            is_teleported: n.is_teleported,
+            attachments: n.attachments.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ParsedPlaceFeedDeletion {
+    pub deleter_pubkey: String,
+    pub target_ids: Vec<String>,
+    pub matched_geohash: Option<String>,
+}
+
+impl From<nostr::ParsedPlaceFeedDeletion> for ParsedPlaceFeedDeletion {
+    fn from(d: nostr::ParsedPlaceFeedDeletion) -> Self {
+        Self {
+            deleter_pubkey: d.deleter_pubkey,
+            target_ids: d.target_ids,
+            matched_geohash: d.matched_geohash,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn place_feed_is_valid_hex_identifier(value: String) -> bool {
+    nostr::is_valid_hex_identifier(&value)
+}
+
+#[uniffi::export]
+pub fn place_feed_normalize_pubkey_hex(raw: String) -> Option<String> {
+    nostr::place_feed_normalize_pubkey_hex(&raw)
+}
+
+#[uniffi::export]
+pub fn place_feed_parse_expiration_secs(raw: String) -> Option<i64> {
+    nostr::parse_expiration_epoch_secs(&raw)
+}
+
+#[uniffi::export]
+pub fn place_feed_validated_pow_difficulty(id_hex: String, tags: Vec<Vec<String>>) -> u32 {
+    nostr::validated_pow_difficulty(&id_hex, &tags)
+}
+
+#[uniffi::export]
+pub fn place_feed_parse_thread_reference(
+    tags: Vec<Vec<String>>,
+) -> Option<PlaceFeedThreadReference> {
+    nostr::parse_thread_reference(&tags).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn place_feed_normalize_reaction_content(raw: String) -> Option<String> {
+    nostr::normalize_reaction_content(&raw)
+}
+
+#[uniffi::export]
+pub fn place_feed_parse_reaction_target(event: NostrEvent) -> Option<PlaceFeedReactionTarget> {
+    let inner: nostr::NostrEvent = event.into();
+    nostr::parse_reaction_target(&inner).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn place_feed_encode_imeta_tag(attachment: PlaceFeedMediaAttachment) -> Vec<String> {
+    let inner: nostr::PlaceFeedMediaAttachment = attachment.into();
+    nostr::encode_imeta_tag(&inner)
+}
+
+#[uniffi::export]
+pub fn place_feed_parse_media_attachments(
+    tags: Vec<Vec<String>>,
+) -> Vec<PlaceFeedMediaAttachment> {
+    nostr::parse_media_attachments(&tags)
+        .into_iter()
+        .map(Into::into)
+        .collect()
+}
+
+#[uniffi::export]
+pub fn place_feed_parse_text_note(
+    event: NostrEvent,
+    valid_geohashes: Vec<String>,
+    now_secs: i64,
+) -> Option<ParsedPlaceFeedNote> {
+    let inner: nostr::NostrEvent = event.into();
+    nostr::parse_place_feed_text_note(&inner, &valid_geohashes, now_secs).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn place_feed_parse_deletion(
+    event: NostrEvent,
+    valid_geohashes: Vec<String>,
+) -> Option<ParsedPlaceFeedDeletion> {
+    let inner: nostr::NostrEvent = event.into();
+    nostr::parse_place_feed_deletion(&inner, &valid_geohashes).map(Into::into)
+}
+
+#[derive(uniffi::Object)]
+pub struct PlaceFeedDeletionTracker {
+    inner: Mutex<nostr::PlaceFeedDeletionTracker>,
+}
+
+#[uniffi::export]
+impl PlaceFeedDeletionTracker {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(nostr::PlaceFeedDeletionTracker::new()),
+        }
+    }
+
+    pub fn is_deleted(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().is_deleted(&event_id)
+    }
+
+    pub fn record_deleted(&self, event_id: String) {
+        self.inner.lock().unwrap().record_deleted(&event_id);
+    }
+
+    pub fn record_pending_deletion(&self, target_id: String, deleter_pubkey: String) {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_pending_deletion(&target_id, &deleter_pubkey);
+    }
+
+    pub fn consume_if_deleted(&self, event_id: String, author_pubkey: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .consume_if_deleted(&event_id, &author_pubkey)
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+}
+
+impl Default for PlaceFeedDeletionTracker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // --- Event LRU Deduplicator, Peer Interop Store, DM Relay List Resolver & Retry ---
 
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]

@@ -73,9 +73,18 @@ pub use nip44::{
     message_keys as nip44_message_keys, pad as nip44_pad, unpad as nip44_unpad, NIP44_VERSION,
 };
 pub use place_feed::{
-    organize_place_feed_posts, place_feed_engagement_score, sanitize_place_feed_nickname,
-    PlaceFeedFilter, PlaceFeedPostSummary, PlaceFeedSort, PLACE_FEED_MAX_COMPOSER_BYTES,
-    PLACE_FEED_MAX_CONTENT_CHARS, PLACE_FEED_MAX_NICKNAME_UTF8_BYTES,
+    clamp_place_feed_created_at, encode_imeta_tag, is_valid_hex_identifier,
+    normalize_reaction_content, organize_place_feed_posts, parse_expiration_epoch_secs,
+    parse_media_attachments, parse_place_feed_deletion, parse_place_feed_text_note,
+    parse_reaction_target, parse_safe_dimensions, parse_thread_reference,
+    place_feed_engagement_score, place_feed_normalize_pubkey_hex, sanitize_place_feed_nickname,
+    validated_pow_difficulty, ParsedPlaceFeedDeletion, ParsedPlaceFeedNote,
+    PlaceFeedDeletionTracker, PlaceFeedFilter, PlaceFeedMediaAttachment, PlaceFeedPostSummary,
+    PlaceFeedReactionTarget, PlaceFeedSort, PlaceFeedThreadReference,
+    PLACE_FEED_CLOCK_SKEW_ALLOWANCE_SECS, PLACE_FEED_MAX_ATTACHMENTS_PER_NOTE,
+    PLACE_FEED_MAX_COMPOSER_BYTES, PLACE_FEED_MAX_CONTENT_CHARS,
+    PLACE_FEED_MAX_DELETION_TAGS_PER_EVENT, PLACE_FEED_MAX_DIM_VALUE,
+    PLACE_FEED_MAX_NICKNAME_UTF8_BYTES, PLACE_FEED_MAX_TRACKED_DELETIONS,
     PLACE_FEED_VERIFIED_POW_THRESHOLD_BITS,
 };
 pub use policy::{

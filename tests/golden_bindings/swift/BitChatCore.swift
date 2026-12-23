@@ -4719,6 +4719,174 @@ public func FfiConverterTypeNostrPeerInteropState_lower(_ value: NostrPeerIntero
 
 
 
+public protocol PlaceFeedDeletionTrackerProtocol: AnyObject, Sendable {
+    
+    func clear() 
+    
+    func consumeIfDeleted(eventId: String, authorPubkey: String)  -> Bool
+    
+    func isDeleted(eventId: String)  -> Bool
+    
+    func recordDeleted(eventId: String) 
+    
+    func recordPendingDeletion(targetId: String, deleterPubkey: String) 
+    
+}
+open class PlaceFeedDeletionTracker: PlaceFeedDeletionTrackerProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_placefeeddeletiontracker(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_placefeeddeletiontracker_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_placefeeddeletiontracker(pointer, $0) }
+    }
+
+    
+
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_placefeeddeletiontracker_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func consumeIfDeleted(eventId: String, authorPubkey: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_placefeeddeletiontracker_consume_if_deleted(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),
+        FfiConverterString.lower(authorPubkey),$0
+    )
+})
+}
+    
+open func isDeleted(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_placefeeddeletiontracker_is_deleted(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+})
+}
+    
+open func recordDeleted(eventId: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_placefeeddeletiontracker_record_deleted(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+}
+}
+    
+open func recordPendingDeletion(targetId: String, deleterPubkey: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_placefeeddeletiontracker_record_pending_deletion(self.uniffiClonePointer(),
+        FfiConverterString.lower(targetId),
+        FfiConverterString.lower(deleterPubkey),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePlaceFeedDeletionTracker: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = PlaceFeedDeletionTracker
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> PlaceFeedDeletionTracker {
+        return PlaceFeedDeletionTracker(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: PlaceFeedDeletionTracker) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PlaceFeedDeletionTracker {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: PlaceFeedDeletionTracker, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedDeletionTracker_lift(_ pointer: UnsafeMutableRawPointer) throws -> PlaceFeedDeletionTracker {
+    return try FfiConverterTypePlaceFeedDeletionTracker.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedDeletionTracker_lower(_ value: PlaceFeedDeletionTracker) -> UnsafeMutableRawPointer {
+    return FfiConverterTypePlaceFeedDeletionTracker.lower(value)
+}
+
+
+
+
+
+
 /**
  * Thread-safe Sans-I/O packet relay and deduplication engine exported via UniFFI.
  */
@@ -11337,6 +11505,234 @@ public func FfiConverterTypeOutboxWaitingMember_lower(_ value: OutboxWaitingMemb
 }
 
 
+public struct ParsedPlaceFeedDeletion {
+    public var deleterPubkey: String
+    public var targetIds: [String]
+    public var matchedGeohash: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(deleterPubkey: String, targetIds: [String], matchedGeohash: String?) {
+        self.deleterPubkey = deleterPubkey
+        self.targetIds = targetIds
+        self.matchedGeohash = matchedGeohash
+    }
+}
+
+#if compiler(>=6)
+extension ParsedPlaceFeedDeletion: Sendable {}
+#endif
+
+
+extension ParsedPlaceFeedDeletion: Equatable, Hashable {
+    public static func ==(lhs: ParsedPlaceFeedDeletion, rhs: ParsedPlaceFeedDeletion) -> Bool {
+        if lhs.deleterPubkey != rhs.deleterPubkey {
+            return false
+        }
+        if lhs.targetIds != rhs.targetIds {
+            return false
+        }
+        if lhs.matchedGeohash != rhs.matchedGeohash {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(deleterPubkey)
+        hasher.combine(targetIds)
+        hasher.combine(matchedGeohash)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeParsedPlaceFeedDeletion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ParsedPlaceFeedDeletion {
+        return
+            try ParsedPlaceFeedDeletion(
+                deleterPubkey: FfiConverterString.read(from: &buf), 
+                targetIds: FfiConverterSequenceString.read(from: &buf), 
+                matchedGeohash: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ParsedPlaceFeedDeletion, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.deleterPubkey, into: &buf)
+        FfiConverterSequenceString.write(value.targetIds, into: &buf)
+        FfiConverterOptionString.write(value.matchedGeohash, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeParsedPlaceFeedDeletion_lift(_ buf: RustBuffer) throws -> ParsedPlaceFeedDeletion {
+    return try FfiConverterTypeParsedPlaceFeedDeletion.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeParsedPlaceFeedDeletion_lower(_ value: ParsedPlaceFeedDeletion) -> RustBuffer {
+    return FfiConverterTypeParsedPlaceFeedDeletion.lower(value)
+}
+
+
+public struct ParsedPlaceFeedNote {
+    public var id: String
+    public var pubkey: String
+    public var content: String
+    public var createdAtSecs: Int64
+    public var nickname: String?
+    public var geohash: String
+    public var expiresAtSecs: Int64?
+    public var rootEventId: String?
+    public var replyToEventId: String?
+    public var powDifficulty: UInt32
+    public var isTeleported: Bool
+    public var attachments: [PlaceFeedMediaAttachment]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, pubkey: String, content: String, createdAtSecs: Int64, nickname: String?, geohash: String, expiresAtSecs: Int64?, rootEventId: String?, replyToEventId: String?, powDifficulty: UInt32, isTeleported: Bool, attachments: [PlaceFeedMediaAttachment]) {
+        self.id = id
+        self.pubkey = pubkey
+        self.content = content
+        self.createdAtSecs = createdAtSecs
+        self.nickname = nickname
+        self.geohash = geohash
+        self.expiresAtSecs = expiresAtSecs
+        self.rootEventId = rootEventId
+        self.replyToEventId = replyToEventId
+        self.powDifficulty = powDifficulty
+        self.isTeleported = isTeleported
+        self.attachments = attachments
+    }
+}
+
+#if compiler(>=6)
+extension ParsedPlaceFeedNote: Sendable {}
+#endif
+
+
+extension ParsedPlaceFeedNote: Equatable, Hashable {
+    public static func ==(lhs: ParsedPlaceFeedNote, rhs: ParsedPlaceFeedNote) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.pubkey != rhs.pubkey {
+            return false
+        }
+        if lhs.content != rhs.content {
+            return false
+        }
+        if lhs.createdAtSecs != rhs.createdAtSecs {
+            return false
+        }
+        if lhs.nickname != rhs.nickname {
+            return false
+        }
+        if lhs.geohash != rhs.geohash {
+            return false
+        }
+        if lhs.expiresAtSecs != rhs.expiresAtSecs {
+            return false
+        }
+        if lhs.rootEventId != rhs.rootEventId {
+            return false
+        }
+        if lhs.replyToEventId != rhs.replyToEventId {
+            return false
+        }
+        if lhs.powDifficulty != rhs.powDifficulty {
+            return false
+        }
+        if lhs.isTeleported != rhs.isTeleported {
+            return false
+        }
+        if lhs.attachments != rhs.attachments {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(pubkey)
+        hasher.combine(content)
+        hasher.combine(createdAtSecs)
+        hasher.combine(nickname)
+        hasher.combine(geohash)
+        hasher.combine(expiresAtSecs)
+        hasher.combine(rootEventId)
+        hasher.combine(replyToEventId)
+        hasher.combine(powDifficulty)
+        hasher.combine(isTeleported)
+        hasher.combine(attachments)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeParsedPlaceFeedNote: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ParsedPlaceFeedNote {
+        return
+            try ParsedPlaceFeedNote(
+                id: FfiConverterString.read(from: &buf), 
+                pubkey: FfiConverterString.read(from: &buf), 
+                content: FfiConverterString.read(from: &buf), 
+                createdAtSecs: FfiConverterInt64.read(from: &buf), 
+                nickname: FfiConverterOptionString.read(from: &buf), 
+                geohash: FfiConverterString.read(from: &buf), 
+                expiresAtSecs: FfiConverterOptionInt64.read(from: &buf), 
+                rootEventId: FfiConverterOptionString.read(from: &buf), 
+                replyToEventId: FfiConverterOptionString.read(from: &buf), 
+                powDifficulty: FfiConverterUInt32.read(from: &buf), 
+                isTeleported: FfiConverterBool.read(from: &buf), 
+                attachments: FfiConverterSequenceTypePlaceFeedMediaAttachment.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ParsedPlaceFeedNote, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.pubkey, into: &buf)
+        FfiConverterString.write(value.content, into: &buf)
+        FfiConverterInt64.write(value.createdAtSecs, into: &buf)
+        FfiConverterOptionString.write(value.nickname, into: &buf)
+        FfiConverterString.write(value.geohash, into: &buf)
+        FfiConverterOptionInt64.write(value.expiresAtSecs, into: &buf)
+        FfiConverterOptionString.write(value.rootEventId, into: &buf)
+        FfiConverterOptionString.write(value.replyToEventId, into: &buf)
+        FfiConverterUInt32.write(value.powDifficulty, into: &buf)
+        FfiConverterBool.write(value.isTeleported, into: &buf)
+        FfiConverterSequenceTypePlaceFeedMediaAttachment.write(value.attachments, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeParsedPlaceFeedNote_lift(_ buf: RustBuffer) throws -> ParsedPlaceFeedNote {
+    return try FfiConverterTypeParsedPlaceFeedNote.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeParsedPlaceFeedNote_lower(_ value: ParsedPlaceFeedNote) -> RustBuffer {
+    return FfiConverterTypeParsedPlaceFeedNote.lower(value)
+}
+
+
 public struct ParsedReaction {
     public var targetShortId: String
     public var emoji: String
@@ -11689,6 +12085,100 @@ public func FfiConverterTypePendingDownlinkItem_lower(_ value: PendingDownlinkIt
 }
 
 
+public struct PlaceFeedMediaAttachment {
+    public var url: String
+    public var mimeType: String
+    public var sha256Hex: String
+    public var sizeBytes: UInt32?
+    public var dimensions: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(url: String, mimeType: String, sha256Hex: String, sizeBytes: UInt32?, dimensions: String?) {
+        self.url = url
+        self.mimeType = mimeType
+        self.sha256Hex = sha256Hex
+        self.sizeBytes = sizeBytes
+        self.dimensions = dimensions
+    }
+}
+
+#if compiler(>=6)
+extension PlaceFeedMediaAttachment: Sendable {}
+#endif
+
+
+extension PlaceFeedMediaAttachment: Equatable, Hashable {
+    public static func ==(lhs: PlaceFeedMediaAttachment, rhs: PlaceFeedMediaAttachment) -> Bool {
+        if lhs.url != rhs.url {
+            return false
+        }
+        if lhs.mimeType != rhs.mimeType {
+            return false
+        }
+        if lhs.sha256Hex != rhs.sha256Hex {
+            return false
+        }
+        if lhs.sizeBytes != rhs.sizeBytes {
+            return false
+        }
+        if lhs.dimensions != rhs.dimensions {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(url)
+        hasher.combine(mimeType)
+        hasher.combine(sha256Hex)
+        hasher.combine(sizeBytes)
+        hasher.combine(dimensions)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePlaceFeedMediaAttachment: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PlaceFeedMediaAttachment {
+        return
+            try PlaceFeedMediaAttachment(
+                url: FfiConverterString.read(from: &buf), 
+                mimeType: FfiConverterString.read(from: &buf), 
+                sha256Hex: FfiConverterString.read(from: &buf), 
+                sizeBytes: FfiConverterOptionUInt32.read(from: &buf), 
+                dimensions: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PlaceFeedMediaAttachment, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.mimeType, into: &buf)
+        FfiConverterString.write(value.sha256Hex, into: &buf)
+        FfiConverterOptionUInt32.write(value.sizeBytes, into: &buf)
+        FfiConverterOptionString.write(value.dimensions, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedMediaAttachment_lift(_ buf: RustBuffer) throws -> PlaceFeedMediaAttachment {
+    return try FfiConverterTypePlaceFeedMediaAttachment.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedMediaAttachment_lower(_ value: PlaceFeedMediaAttachment) -> RustBuffer {
+    return FfiConverterTypePlaceFeedMediaAttachment.lower(value)
+}
+
+
 public struct PlaceFeedPostSummary {
     public var id: String
     public var pubkey: String
@@ -11828,6 +12318,154 @@ public func FfiConverterTypePlaceFeedPostSummary_lift(_ buf: RustBuffer) throws 
 #endif
 public func FfiConverterTypePlaceFeedPostSummary_lower(_ value: PlaceFeedPostSummary) -> RustBuffer {
     return FfiConverterTypePlaceFeedPostSummary.lower(value)
+}
+
+
+public struct PlaceFeedReactionTarget {
+    public var targetEventId: String
+    public var emoji: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(targetEventId: String, emoji: String) {
+        self.targetEventId = targetEventId
+        self.emoji = emoji
+    }
+}
+
+#if compiler(>=6)
+extension PlaceFeedReactionTarget: Sendable {}
+#endif
+
+
+extension PlaceFeedReactionTarget: Equatable, Hashable {
+    public static func ==(lhs: PlaceFeedReactionTarget, rhs: PlaceFeedReactionTarget) -> Bool {
+        if lhs.targetEventId != rhs.targetEventId {
+            return false
+        }
+        if lhs.emoji != rhs.emoji {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(targetEventId)
+        hasher.combine(emoji)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePlaceFeedReactionTarget: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PlaceFeedReactionTarget {
+        return
+            try PlaceFeedReactionTarget(
+                targetEventId: FfiConverterString.read(from: &buf), 
+                emoji: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PlaceFeedReactionTarget, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.targetEventId, into: &buf)
+        FfiConverterString.write(value.emoji, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedReactionTarget_lift(_ buf: RustBuffer) throws -> PlaceFeedReactionTarget {
+    return try FfiConverterTypePlaceFeedReactionTarget.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedReactionTarget_lower(_ value: PlaceFeedReactionTarget) -> RustBuffer {
+    return FfiConverterTypePlaceFeedReactionTarget.lower(value)
+}
+
+
+public struct PlaceFeedThreadReference {
+    public var rootEventId: String
+    public var replyEventId: String?
+    public var replyAuthorPubkey: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(rootEventId: String, replyEventId: String?, replyAuthorPubkey: String?) {
+        self.rootEventId = rootEventId
+        self.replyEventId = replyEventId
+        self.replyAuthorPubkey = replyAuthorPubkey
+    }
+}
+
+#if compiler(>=6)
+extension PlaceFeedThreadReference: Sendable {}
+#endif
+
+
+extension PlaceFeedThreadReference: Equatable, Hashable {
+    public static func ==(lhs: PlaceFeedThreadReference, rhs: PlaceFeedThreadReference) -> Bool {
+        if lhs.rootEventId != rhs.rootEventId {
+            return false
+        }
+        if lhs.replyEventId != rhs.replyEventId {
+            return false
+        }
+        if lhs.replyAuthorPubkey != rhs.replyAuthorPubkey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(rootEventId)
+        hasher.combine(replyEventId)
+        hasher.combine(replyAuthorPubkey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePlaceFeedThreadReference: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PlaceFeedThreadReference {
+        return
+            try PlaceFeedThreadReference(
+                rootEventId: FfiConverterString.read(from: &buf), 
+                replyEventId: FfiConverterOptionString.read(from: &buf), 
+                replyAuthorPubkey: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PlaceFeedThreadReference, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.rootEventId, into: &buf)
+        FfiConverterOptionString.write(value.replyEventId, into: &buf)
+        FfiConverterOptionString.write(value.replyAuthorPubkey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedThreadReference_lift(_ buf: RustBuffer) throws -> PlaceFeedThreadReference {
+    return try FfiConverterTypePlaceFeedThreadReference.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFeedThreadReference_lower(_ value: PlaceFeedThreadReference) -> RustBuffer {
+    return FfiConverterTypePlaceFeedThreadReference.lower(value)
 }
 
 
@@ -18014,6 +18652,54 @@ fileprivate struct FfiConverterOptionTypeNostrEvent: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeParsedPlaceFeedDeletion: FfiConverterRustBuffer {
+    typealias SwiftType = ParsedPlaceFeedDeletion?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeParsedPlaceFeedDeletion.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeParsedPlaceFeedDeletion.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeParsedPlaceFeedNote: FfiConverterRustBuffer {
+    typealias SwiftType = ParsedPlaceFeedNote?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeParsedPlaceFeedNote.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeParsedPlaceFeedNote.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeParsedReaction: FfiConverterRustBuffer {
     typealias SwiftType = ParsedReaction?
 
@@ -18078,6 +18764,54 @@ fileprivate struct FfiConverterOptionTypePendingDownlinkItem: FfiConverterRustBu
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypePendingDownlinkItem.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePlaceFeedReactionTarget: FfiConverterRustBuffer {
+    typealias SwiftType = PlaceFeedReactionTarget?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePlaceFeedReactionTarget.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePlaceFeedReactionTarget.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePlaceFeedThreadReference: FfiConverterRustBuffer {
+    typealias SwiftType = PlaceFeedThreadReference?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePlaceFeedThreadReference.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePlaceFeedThreadReference.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -18965,6 +19699,31 @@ fileprivate struct FfiConverterSequenceTypePeerReachability: FfiConverterRustBuf
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypePeerReachability.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePlaceFeedMediaAttachment: FfiConverterRustBuffer {
+    typealias SwiftType = [PlaceFeedMediaAttachment]
+
+    public static func write(_ value: [PlaceFeedMediaAttachment], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePlaceFeedMediaAttachment.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PlaceFeedMediaAttachment] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PlaceFeedMediaAttachment]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePlaceFeedMediaAttachment.read(from: &buf))
         }
         return seq
     }
@@ -20949,12 +21708,40 @@ public func parseReply(content: String) -> ParsedReply?  {
     )
 })
 }
+public func placeFeedEncodeImetaTag(attachment: PlaceFeedMediaAttachment) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_encode_imeta_tag(
+        FfiConverterTypePlaceFeedMediaAttachment_lower(attachment),$0
+    )
+})
+}
 public func placeFeedEngagementScore(powDifficulty: UInt32, replyCount: UInt32, reactionCount: UInt32) -> Int64  {
     return try!  FfiConverterInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_place_feed_engagement_score(
         FfiConverterUInt32.lower(powDifficulty),
         FfiConverterUInt32.lower(replyCount),
         FfiConverterUInt32.lower(reactionCount),$0
+    )
+})
+}
+public func placeFeedIsValidHexIdentifier(value: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_is_valid_hex_identifier(
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+public func placeFeedNormalizePubkeyHex(raw: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_normalize_pubkey_hex(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+public func placeFeedNormalizeReactionContent(raw: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_normalize_reaction_content(
+        FfiConverterString.lower(raw),$0
     )
 })
 }
@@ -20969,10 +21756,63 @@ public func placeFeedOrganizePosts(posts: [PlaceFeedPostSummary], sort: PlaceFee
     )
 })
 }
+public func placeFeedParseDeletion(event: NostrEvent, validGeohashes: [String]) -> ParsedPlaceFeedDeletion?  {
+    return try!  FfiConverterOptionTypeParsedPlaceFeedDeletion.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_parse_deletion(
+        FfiConverterTypeNostrEvent_lower(event),
+        FfiConverterSequenceString.lower(validGeohashes),$0
+    )
+})
+}
+public func placeFeedParseExpirationSecs(raw: String) -> Int64?  {
+    return try!  FfiConverterOptionInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_parse_expiration_secs(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+public func placeFeedParseMediaAttachments(tags: [[String]]) -> [PlaceFeedMediaAttachment]  {
+    return try!  FfiConverterSequenceTypePlaceFeedMediaAttachment.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_parse_media_attachments(
+        FfiConverterSequenceSequenceString.lower(tags),$0
+    )
+})
+}
+public func placeFeedParseReactionTarget(event: NostrEvent) -> PlaceFeedReactionTarget?  {
+    return try!  FfiConverterOptionTypePlaceFeedReactionTarget.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_parse_reaction_target(
+        FfiConverterTypeNostrEvent_lower(event),$0
+    )
+})
+}
+public func placeFeedParseTextNote(event: NostrEvent, validGeohashes: [String], nowSecs: Int64) -> ParsedPlaceFeedNote?  {
+    return try!  FfiConverterOptionTypeParsedPlaceFeedNote.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_parse_text_note(
+        FfiConverterTypeNostrEvent_lower(event),
+        FfiConverterSequenceString.lower(validGeohashes),
+        FfiConverterInt64.lower(nowSecs),$0
+    )
+})
+}
+public func placeFeedParseThreadReference(tags: [[String]]) -> PlaceFeedThreadReference?  {
+    return try!  FfiConverterOptionTypePlaceFeedThreadReference.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_parse_thread_reference(
+        FfiConverterSequenceSequenceString.lower(tags),$0
+    )
+})
+}
 public func placeFeedSanitizeNickname(raw: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_place_feed_sanitize_nickname(
         FfiConverterString.lower(raw),$0
+    )
+})
+}
+public func placeFeedValidatedPowDifficulty(idHex: String, tags: [[String]]) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_place_feed_validated_pow_difficulty(
+        FfiConverterString.lower(idHex),
+        FfiConverterSequenceSequenceString.lower(tags),$0
     )
 })
 }
@@ -22118,13 +22958,46 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_parse_reply() != 50978) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_place_feed_encode_imeta_tag() != 46756) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_place_feed_engagement_score() != 33222) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_is_valid_hex_identifier() != 34647) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_normalize_pubkey_hex() != 58832) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_normalize_reaction_content() != 31007) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_place_feed_organize_posts() != 61884) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_place_feed_parse_deletion() != 34680) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_parse_expiration_secs() != 16256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_parse_media_attachments() != 63007) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_parse_reaction_target() != 63667) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_parse_text_note() != 15849) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_parse_thread_reference() != 50893) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_place_feed_sanitize_nickname() != 63259) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_place_feed_validated_pow_difficulty() != 18705) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_plan_outbound_fragments() != 62940) {
@@ -22826,6 +23699,21 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor() != 24818) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_clear() != 29594) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_consume_if_deleted() != 27378) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_is_deleted() != 24966) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_record_deleted() != 19041) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_record_pending_deletion() != 60070) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_relayengine_dedup_len() != 47110) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -22980,6 +23868,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new() != 4175) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_placefeeddeletiontracker_new() != 16719) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_relayengine_new() != 27105) {

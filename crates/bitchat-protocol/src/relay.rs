@@ -10,13 +10,20 @@ pub const STANDARD_TIMESTAMP_SKEW_MS: u64 = 120_000;
 pub const DEFAULT_DEDUP_CAPACITY: usize = 2_048;
 /// Default packet dedup TTL (5 minutes).
 pub const DEFAULT_DEDUP_TTL_MS: u64 = 300_000;
+/// Maximum incoming/default mesh relay TTL (`TransportConfig.messageTTLDefault = 7`).
+pub const MAX_RELAY_TTL: u8 = 7;
+/// Connected-peer degree threshold for dense-graph TTL clamping (`TransportConfig.bleHighDegreeThreshold = 6`).
+pub const HIGH_DEGREE_THRESHOLD: usize = 6;
+/// Pre-decrement TTL cap for broadcast fragments & voice frames in dense graphs (`TransportConfig.bleFragmentRelayTtlCapDense = 5`).
+pub const FRAGMENT_RELAY_TTL_CAP_DENSE: u8 = 5;
 
 /// Bounded, time-expiring packet deduplication cache keyed by 16-byte deterministic packet ID.
 pub struct PacketDeduplicator {
     capacity: usize,
     ttl_ms: u64,
-    seen: HashMap<[u8; 16], u64>,
-    order: VecDeque<([u8; 16], u64)>,
+    next_seq: u64,
+    seen: HashMap<[u8; 16], (u64, u64)>,
+    order: VecDeque<([u8; 16], u64, u64)>,
 }
 
 impl Default for PacketDeduplicator {
@@ -30,6 +37,7 @@ impl PacketDeduplicator {
         Self {
             capacity: capacity.max(1),
             ttl_ms,
+            next_seq: 0,
             seen: HashMap::new(),
             order: VecDeque::new(),
         }
@@ -39,36 +47,41 @@ impl PacketDeduplicator {
     /// or `false` if this packet is a duplicate.
     pub fn check_and_insert(&mut self, packet_id: [u8; 16], now_ms: u64) -> bool {
         self.prune_expired(now_ms);
-        if let Some(&seen_at) = self.seen.get(&packet_id) {
+        if let Some(&(seen_at, _)) = self.seen.get(&packet_id) {
             if now_ms.saturating_sub(seen_at) < self.ttl_ms {
                 return false;
             }
+            // Remove expired non-head entry before capacity enforcement so re-inserting
+            // this key does not needlessly evict an unrelated live entry.
+            self.seen.remove(&packet_id);
         }
         while self.seen.len() >= self.capacity {
-            if let Some((old_id, old_ts)) = self.order.pop_front() {
-                if self.seen.get(&old_id) == Some(&old_ts) {
+            if let Some((old_id, old_ts, old_seq)) = self.order.pop_front() {
+                if self.seen.get(&old_id) == Some(&(old_ts, old_seq)) {
                     self.seen.remove(&old_id);
                 }
             } else {
                 break;
             }
         }
-        self.seen.insert(packet_id, now_ms);
-        self.order.push_back((packet_id, now_ms));
+        let seq = self.next_seq;
+        self.next_seq = self.next_seq.wrapping_add(1);
+        self.seen.insert(packet_id, (now_ms, seq));
+        self.order.push_back((packet_id, now_ms, seq));
         true
     }
 
     pub fn contains(&self, packet_id: &[u8; 16], now_ms: u64) -> bool {
         self.seen
             .get(packet_id)
-            .is_some_and(|&ts| now_ms.saturating_sub(ts) < self.ttl_ms)
+            .is_some_and(|&(ts, _)| now_ms.saturating_sub(ts) < self.ttl_ms)
     }
 
     pub fn prune_expired(&mut self, now_ms: u64) {
-        while let Some(&(id, ts)) = self.order.front() {
+        while let Some(&(id, ts, seq)) = self.order.front() {
             if now_ms.saturating_sub(ts) >= self.ttl_ms {
                 self.order.pop_front();
-                if self.seen.get(&id) == Some(&ts) {
+                if self.seen.get(&id) == Some(&(ts, seq)) {
                     self.seen.remove(&id);
                 }
             } else {
@@ -131,7 +144,11 @@ pub fn is_addressed_to_peer(packet: &BitchatPacket, local_peer_id: PeerIdBytes) 
     recipient == local_peer_id.as_slice()
 }
 
-/// Adaptive relay probability curve matching Android & iOS mesh flood throttling.
+/// Legacy adaptive relay probability curve retained for API/FFI compatibility.
+///
+/// Note: `RelayEngine::evaluate_relay` uses deterministic degree-based TTL clamping
+/// (`compute_relay_ttl`) matching iOS `RelayController.decide` (`7f70a62b`) and does
+/// not probabilistically drop packets.
 pub fn adaptive_relay_probability(decremented_ttl: u8, network_size: usize) -> f64 {
     if decremented_ttl >= 4 || network_size <= 10 {
         1.0
@@ -144,6 +161,75 @@ pub fn adaptive_relay_probability(decremented_ttl: u8, network_size: usize) -> f
     } else {
         0.40
     }
+}
+
+/// Deterministic relay TTL policy matching iOS `RelayController.decide` (`7f70a62b`).
+///
+/// - Link-local types (`RequestSync`, `AnnounceV2`) return `None`.
+/// - Incoming TTL is capped to `MAX_RELAY_TTL` (`7`); packets with `ttl <= 1` return `None`
+///   (`ttl == 1` is the final hop; `ttl == 0` is reserved for link-local / RSR frames).
+/// - Session-critical and directed traffic (`NoiseHandshake`, directed `Fragment`, and
+///   directed `NoiseEncrypted | CourierEnvelope | Ping | Pong | NostrCarrier`) always relay
+///   with `ttl_cap - 1` (no dense-graph clamp).
+/// - Broadcast `Fragment` and `VoiceFrame` clamp to `FRAGMENT_RELAY_TTL_CAP_DENSE` (`5`) when
+///   `network_size >= HIGH_DEGREE_THRESHOLD` (`6`), yielding `next_ttl <= 4`.
+/// - Other broadcasts clamp by degree (`>= 6 -> min(ttl_cap, 5) - 1`, `<= 2 -> ttl_cap - 1`,
+///   `3..=5 -> min(ttl_cap, 7 if Announce else 6) - 1`).
+pub fn compute_relay_ttl(
+    msg_type: MessageType,
+    incoming_ttl: u8,
+    has_directed_recipient: bool,
+    network_size: usize,
+) -> Option<u8> {
+    if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) {
+        return None;
+    }
+    let ttl_cap = incoming_ttl.min(MAX_RELAY_TTL);
+    if ttl_cap <= 1 {
+        return None;
+    }
+
+    let is_handshake = msg_type == MessageType::NoiseHandshake;
+    let is_directed_fragment = msg_type == MessageType::Fragment && has_directed_recipient;
+    let is_directed_encrypted = has_directed_recipient
+        && matches!(
+            msg_type,
+            MessageType::NoiseEncrypted
+                | MessageType::CourierEnvelope
+                | MessageType::Ping
+                | MessageType::Pong
+                | MessageType::NostrCarrier
+        );
+    if is_handshake || is_directed_fragment || is_directed_encrypted {
+        return Some(ttl_cap - 1);
+    }
+
+    if matches!(msg_type, MessageType::Fragment | MessageType::VoiceFrame) {
+        let cap = if network_size >= HIGH_DEGREE_THRESHOLD {
+            FRAGMENT_RELAY_TTL_CAP_DENSE
+        } else {
+            MAX_RELAY_TTL
+        };
+        let ttl_limit = ttl_cap.min(cap);
+        if ttl_limit <= 1 {
+            return None;
+        }
+        return Some(ttl_limit - 1);
+    }
+
+    let ttl_limit = if network_size >= HIGH_DEGREE_THRESHOLD {
+        ttl_cap.clamp(2, 5)
+    } else if network_size <= 2 {
+        ttl_cap
+    } else {
+        let preferred = if msg_type == MessageType::Announce {
+            7
+        } else {
+            6
+        };
+        ttl_cap.clamp(2, preferred)
+    };
+    Some(ttl_limit - 1)
 }
 
 /// Pure Sans-I/O packet relay & deduplication engine.
@@ -176,14 +262,15 @@ impl RelayEngine {
 
     /// Evaluate whether and how `packet` should be relayed at `now_ms`.
     ///
-    /// `random_unit` is a caller-supplied value in `[0.0, 1.0)` so adaptive flood
-    /// throttling is 100% deterministic in tests.
+    /// Uses deterministic degree-based TTL clamping (`compute_relay_ttl`) matching iOS
+    /// `RelayController.decide` (`7f70a62b`). `_random_unit` is retained for signature
+    /// compatibility and is no longer used to drop packets.
     pub fn evaluate_relay(
         &mut self,
         packet: &BitchatPacket,
         network_size: usize,
         now_ms: u64,
-        random_unit: f64,
+        _random_unit: f64,
     ) -> RelayDecision {
         // 1. Addressed directly to us -> consume locally, never relay
         if is_addressed_to_peer(packet, self.local_peer_id) {
@@ -203,32 +290,31 @@ impl RelayEngine {
             return RelayDecision::Drop(DropReason::LinkLocalType);
         }
 
-        // 4. TTL check
-        if packet.ttl == 0 {
-            return RelayDecision::Drop(DropReason::TtlExpired);
-        }
-
-        // 5. Deduplication by deterministic 16-byte packet ID
-        let pkt_id = compute_packet_id(packet);
-        if !self.dedup.check_and_insert(pkt_id, now_ms) {
-            return RelayDecision::Drop(DropReason::DuplicatePacket);
-        }
-
+        // 4. Relay disabled check BEFORE mutating dedup state
         if !self.relay_enabled {
             return RelayDecision::Drop(DropReason::RelayDisabled);
         }
 
-        // 6. Decrement TTL (preserving WirePayloadEncoding for signature integrity!)
-        let mut next_ttl = packet.ttl - 1;
-        if msg_type == MessageType::VoiceFrame && network_size > 6 {
-            next_ttl = next_ttl.min(5);
+        // 5. Cap incoming TTL to MAX_RELAY_TTL (7) and stop relaying at TTL <= 1
+        //    (TTL == 1 is the final hop; TTL == 0 is reserved for link-local / RSR frames).
+        let ttl_cap = packet.ttl.min(MAX_RELAY_TTL);
+        if ttl_cap <= 1 {
+            return RelayDecision::Drop(DropReason::TtlExpired);
         }
-        let mut relay_pkt = packet.clone();
-        relay_pkt.ttl = next_ttl;
+
+        // 6. Deduplication by deterministic 16-byte packet ID.
+        //    Exclude Fragment (matching iOS BLEReceivePipeline `shouldDeduplicate`) so
+        //    multi-fragment transfers & stalled-stream resyncs are not blocked for 5 minutes.
+        if msg_type != MessageType::Fragment {
+            let pkt_id = compute_packet_id(packet);
+            if !self.dedup.check_and_insert(pkt_id, now_ms) {
+                return RelayDecision::Drop(DropReason::DuplicatePacket);
+            }
+        }
 
         // 7. Source-route forwarding (v2+ with non-empty route)
-        if relay_pkt.version >= 2 {
-            if let Some(route) = &relay_pkt.route {
+        if packet.version >= 2 {
+            if let Some(route) = &packet.route {
                 if !route.is_empty() {
                     // Reject duplicate hops (routing loop protection)
                     let mut uniq: HashSet<&[u8]> = HashSet::with_capacity(route.len());
@@ -245,10 +331,16 @@ impl RelayEngine {
                         let next_hop_slice = if idx + 1 < route.len() {
                             Some(route[idx + 1].as_slice())
                         } else {
-                            relay_pkt.recipient_id.as_deref()
+                            // Final hop must target a specific unicast peer, never broadcast.
+                            packet
+                                .recipient_id
+                                .as_deref()
+                                .filter(|r| *r != BROADCAST_RECIPIENT_ID.as_slice())
                         };
                         if let Some(nh) = next_hop_slice {
                             if let Ok(next_hop) = PeerIdBytes::try_from(nh) {
+                                let mut relay_pkt = packet.clone();
+                                relay_pkt.ttl = ttl_cap - 1;
                                 return RelayDecision::ForwardUnicast {
                                     next_hop,
                                     packet: relay_pkt,
@@ -261,12 +353,18 @@ impl RelayEngine {
             }
         }
 
-        // 8. Adaptive flood decision
-        let prob = adaptive_relay_probability(relay_pkt.ttl, network_size);
-        if random_unit < prob {
-            RelayDecision::Flood { packet: relay_pkt }
-        } else {
-            RelayDecision::Drop(DropReason::ProbabilisticThrottle)
-        }
+        // 8. Deterministic degree-based flood relay (preserving WirePayloadEncoding!)
+        let has_directed_recipient = packet
+            .recipient_id
+            .as_deref()
+            .is_some_and(|r| r != BROADCAST_RECIPIENT_ID.as_slice());
+        let Some(next_ttl) =
+            compute_relay_ttl(msg_type, packet.ttl, has_directed_recipient, network_size)
+        else {
+            return RelayDecision::Drop(DropReason::TtlExpired);
+        };
+        let mut relay_pkt = packet.clone();
+        relay_pkt.ttl = next_ttl;
+        RelayDecision::Flood { packet: relay_pkt }
     }
 }

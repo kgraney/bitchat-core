@@ -10,13 +10,14 @@ mod kani_proofs;
 pub use error::ProtocolError;
 pub use graph::{
     GraphEdge, GraphNode, GraphSnapshot, MeshTopologyGraph, PeerIdBytes,
-    DEFAULT_MAX_INTERMEDIATE_HOPS, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
+    DEFAULT_MAX_INTERMEDIATE_HOPS, DEFAULT_MAX_TRACKED_NODES, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
     DEFAULT_TOPOLOGY_ENTRY_TTL_MS, MAX_NEIGHBORS_PER_PEER,
 };
 pub use relay::{
-    adaptive_relay_probability, is_addressed_to_peer, is_timestamp_within_standard_skew,
-    DropReason, PacketDeduplicator, RelayDecision, RelayEngine, DEFAULT_DEDUP_CAPACITY,
-    DEFAULT_DEDUP_TTL_MS, STANDARD_TIMESTAMP_SKEW_MS,
+    adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
+    is_timestamp_within_standard_skew, DropReason, PacketDeduplicator, RelayDecision, RelayEngine,
+    DEFAULT_DEDUP_CAPACITY, DEFAULT_DEDUP_TTL_MS, FRAGMENT_RELAY_TTL_CAP_DENSE,
+    HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 pub use router::{
     select_receipt_transport, transport_can_carry_content, DeliveryState, FailureReason,

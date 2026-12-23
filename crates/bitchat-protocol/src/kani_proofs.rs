@@ -4,9 +4,11 @@
 
 use bitchat_wire::{BitchatPacket, MessageType, BROADCAST_RECIPIENT_ID};
 
+use crate::graph::MeshTopologyGraph;
 use crate::relay::{
-    adaptive_relay_probability, is_addressed_to_peer, is_timestamp_within_standard_skew,
-    STANDARD_TIMESTAMP_SKEW_MS,
+    adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
+    is_timestamp_within_standard_skew, FRAGMENT_RELAY_TTL_CAP_DENSE, HIGH_DEGREE_THRESHOLD,
+    MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 use crate::router::{
     select_receipt_transport, transport_can_carry_content, PeerReachability, TransportKind,
@@ -24,6 +26,98 @@ fn proof_standard_timestamp_skew_exact_spec() {
     let diff = (pkt_ts as i128 - now_ms as i128).unsigned_abs();
     let expected = diff <= (STANDARD_TIMESTAMP_SKEW_MS as u128);
     assert_eq!(actual, expected);
+}
+
+#[kani::proof]
+fn proof_compute_relay_ttl_never_emits_zero_and_respects_caps() {
+    let raw_type: u8 = kani::any();
+    let incoming_ttl: u8 = kani::any();
+    let directed: bool = kani::any();
+    let network_size: usize = kani::any();
+
+    let Some(msg_type) = MessageType::from_u8(raw_type) else {
+        return;
+    };
+
+    let result = compute_relay_ttl(msg_type, incoming_ttl, directed, network_size);
+
+    // Link-local types and TTL <= 1 MUST NEVER be relayed
+    if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) || incoming_ttl <= 1
+    {
+        assert!(result.is_none());
+        return;
+    }
+
+    // All other valid types with TTL >= 2 MUST relay deterministically with 1 <= next_ttl <= 6
+    let next_ttl = result.expect("non-link-local packet with TTL >= 2 must relay deterministically");
+    assert!(next_ttl >= 1);
+    assert!(next_ttl <= MAX_RELAY_TTL - 1);
+    assert!(next_ttl < incoming_ttl);
+
+    let ttl_cap = incoming_ttl.min(MAX_RELAY_TTL);
+    let is_critical_or_directed = msg_type == MessageType::NoiseHandshake
+        || (directed
+            && matches!(
+                msg_type,
+                MessageType::Fragment
+                    | MessageType::NoiseEncrypted
+                    | MessageType::CourierEnvelope
+                    | MessageType::Ping
+                    | MessageType::Pong
+                    | MessageType::NostrCarrier
+            ));
+
+    if is_critical_or_directed {
+        // Session-critical & directed packets are never dense-clamped
+        assert_eq!(next_ttl, ttl_cap - 1);
+    } else if matches!(msg_type, MessageType::Fragment | MessageType::VoiceFrame) {
+        if network_size >= HIGH_DEGREE_THRESHOLD {
+            assert!(next_ttl <= FRAGMENT_RELAY_TTL_CAP_DENSE - 1);
+        } else {
+            assert_eq!(next_ttl, ttl_cap - 1);
+        }
+    } else if network_size >= HIGH_DEGREE_THRESHOLD {
+        assert!(next_ttl <= 4);
+    } else if network_size <= 2 {
+        assert_eq!(next_ttl, ttl_cap - 1);
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn proof_source_route_packet_gates_exact() {
+    let local: [u8; 8] = kani::any();
+    let sender: [u8; 8] = kani::any();
+    let dst: [u8; 8] = kani::any();
+    let direct_peer: [u8; 8] = kani::any();
+    let packet_type: u8 = kani::any();
+    let ttl: u8 = kani::any();
+    let has_route: bool = kani::any();
+
+    let pkt = BitchatPacket {
+        version: 2,
+        packet_type,
+        sender_id: sender.to_vec(),
+        recipient_id: Some(dst.to_vec()),
+        timestamp: 0,
+        payload: Vec::new(),
+        signature: None,
+        ttl,
+        route: if has_route { Some(Vec::new()) } else { None },
+        is_rsr: false,
+        wire_payload: None,
+    };
+
+    let result = MeshTopologyGraph::check_source_route_packet_gates(&pkt, local, &[direct_peer]);
+    let expected = (!has_route
+        && packet_type != MessageType::Fragment.as_u8()
+        && sender == local
+        && dst != BROADCAST_RECIPIENT_ID
+        && dst != local
+        && ttl > 1
+        && dst != direct_peer)
+        .then_some(dst);
+    assert_eq!(result, expected);
 }
 
 #[kani::proof]

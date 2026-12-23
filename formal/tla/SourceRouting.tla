@@ -113,11 +113,13 @@ OriginateRouted(route, ttl) ==
        ]}
     /\ UNCHANGED <<clock, claims, v2Capable, failUntil>>
 
-\* Relay forwards an in-flight source-routed packet to the next hop (or final recipient)
+\* Relay forwards an in-flight source-routed packet to the next hop (or final recipient).
+\* Requires ttl > 1 so TTL == 1 is the final hop and TTL == 0 is never emitted on relay
+\* (matching iOS `RelayController.decide` and `BLERouteForwardingPolicy.plan`).
 RelayStep(pkt) ==
     /\ pkt \in packets
     /\ pkt.curHop /= pkt.recipient
-    /\ pkt.ttl > 0
+    /\ pkt.ttl > 1
     /\ IsDistinctSeq(pkt.route)                  \* Loop protection
     /\ \E idx \in 1..Len(pkt.route) :
         /\ pkt.route[idx] = pkt.curHop
@@ -135,10 +137,11 @@ DeliverToRecipient(pkt) ==
     /\ packets' = packets \ {pkt}
     /\ UNCHANGED <<clock, claims, v2Capable, failUntil>>
 
-\* Drop expired packet (TTL == 0)
+\* Drop non-recipient packet with exhausted relay TTL (ttl <= 1 cannot be relayed)
 DropExpired(pkt) ==
     /\ pkt \in packets
-    /\ pkt.ttl = 0
+    /\ pkt.curHop /= pkt.recipient
+    /\ pkt.ttl <= 1
     /\ packets' = packets \ {pkt}
     /\ UNCHANGED <<clock, claims, v2Capable, failUntil>>
 
@@ -185,10 +188,10 @@ InvOriginationPolicyRespected ==
         /\ p.allV2
         /\ p.initTtl > 1
 
-\* TTL never increases and always stays within [0, initTtl]
+\* TTL never increases, never reaches 0 on a relayed frame, and stays within [1, initTtl]
 InvTtlBoundedAndMonotonic ==
     \A p \in packets :
-        /\ p.ttl >= 0
+        /\ p.ttl >= 1
         /\ p.ttl <= p.initTtl
 
 \* Every packet's current hop is either one of its route hops or its final recipient

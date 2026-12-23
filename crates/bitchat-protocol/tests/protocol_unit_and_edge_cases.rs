@@ -72,6 +72,16 @@ fn mesh_graph_confirmed_edges_v2_gating_origination_policy_and_expiry() {
         g.plan_source_route_for_packet(&base_pkt, A, &[B], t0),
         Some(vec![B, C])
     );
+    // Gate 0: already-routed packet and raw Fragment never originate a new source route
+    let mut already_routed = base_pkt.clone();
+    already_routed.route = Some(vec![B.to_vec()]);
+    assert_eq!(
+        g.plan_source_route_for_packet(&already_routed, A, &[B], t0),
+        None
+    );
+    let mut frag_pkt = base_pkt.clone();
+    frag_pkt.packet_type = MessageType::Fragment.as_u8();
+    assert_eq!(g.plan_source_route_for_packet(&frag_pkt, A, &[B], t0), None);
     // Gate 1: not authored locally
     assert_eq!(g.plan_source_route_for_packet(&base_pkt, B, &[], t0), None);
     // Gate 2: broadcast recipient
@@ -110,11 +120,33 @@ fn mesh_graph_confirmed_edges_v2_gating_origination_policy_and_expiry() {
     );
     assert_eq!(g.find_source_route(A, F, 3, true, t0), None);
 
-    // Expiry removes stale topology claims
+    // Expiry removes stale topology claims AND stale nicknames
     let after_ttl = t0 + DEFAULT_TOPOLOGY_ENTRY_TTL_MS + 1;
     assert!(!g.has_confirmed_edge(A, B, after_ttl));
+    assert!(g.snapshot(after_ttl).nodes.is_empty());
     g.prune_expired(after_ttl);
     assert!(g.snapshot(after_ttl).edges.is_empty());
+    assert!(g.snapshot(after_ttl).nodes.is_empty());
+
+    // neighbors == None preserves existing edges (does not wipe); Some(&[]) explicitly clears
+    assert!(g.update_from_announcement(A, Some("alice"), Some(&[B]), true, t0 + 10, after_ttl));
+    assert!(g.update_from_announcement(B, Some("bob"), Some(&[A]), true, t0 + 10, after_ttl));
+    assert!(g.has_confirmed_edge(A, B, after_ttl));
+    // Omitted neighbors TLV (None) updates nickname without wiping A -> B
+    assert!(g.update_from_announcement(A, Some("alice-v2"), None, true, t0 + 20, after_ttl));
+    assert!(g.has_confirmed_edge(A, B, after_ttl));
+    // Explicit empty neighbors list (Some(&[])) clears A -> B
+    assert!(g.update_from_announcement(A, None, Some(&[]), true, t0 + 30, after_ttl));
+    assert!(!g.has_confirmed_edge(A, B, after_ttl));
+
+    // Local updates accept same-millisecond changes and protect local root under capacity pressure
+    let mut bounded = MeshTopologyGraph::with_capacity(60_000, 30_000, 2);
+    assert!(bounded.update_from_announcement(B, None, Some(&[C]), true, 1, t0));
+    assert!(bounded.update_from_announcement(C, None, Some(&[B]), true, 1, t0));
+    // Table is full (2 remote peers); local update MUST still succeed by evicting oldest non-neighbor
+    assert!(bounded.update_local_neighbors(A, &[B], t0));
+    assert!(bounded.update_local_neighbors(A, &[B, C], t0)); // same-ms update accepted!
+    assert!(bounded.has_confirmed_edge(A, B, t0) || bounded.snapshot(t0).nodes.iter().any(|n| n.peer_id == A));
 }
 
 #[test]
@@ -171,9 +203,13 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
         relay.evaluate_relay(&mk_pkt(A, None, 0xFE, 5, t0), 5, t0, 0.0),
         RelayDecision::Drop(DropReason::UnknownType)
     );
-    // TTL 0 -> drop
+    // TTL 0 and TTL 1 -> drop (TTL 1 is final hop; never emit TTL 0 relay frames)
     assert_eq!(
         relay.evaluate_relay(&mk_pkt(A, None, 0x02, 0, t0), 5, t0, 0.0),
+        RelayDecision::Drop(DropReason::TtlExpired)
+    );
+    assert_eq!(
+        relay.evaluate_relay(&mk_pkt(A, None, 0x02, 1, t0), 5, t0, 0.0),
         RelayDecision::Drop(DropReason::TtlExpired)
     );
 
@@ -188,11 +224,22 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
         RelayDecision::Drop(DropReason::DuplicatePacket)
     );
 
-    // VoiceFrame TTL capped to 5 when network_size > 6
-    let voice = mk_pkt(A, None, MessageType::VoiceFrame.as_u8(), 9, t0 + 1);
+    // Malformed TTL=255 is capped to MAX_RELAY_TTL=7 -> outgoing <= 6 (and dense VoiceFrame <= 4)
+    let voice = mk_pkt(A, None, MessageType::VoiceFrame.as_u8(), 255, t0 + 1);
     match relay.evaluate_relay(&voice, 10, t0, 0.0) {
-        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 5),
-        other => panic!("expected Flood with capped TTL 5, got {other:?}"),
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 4),
+        other => panic!("expected Flood with dense-clamped TTL 4, got {other:?}"),
+    }
+
+    // Fragments are excluded from 5-minute packet dedup so stalled-stream resyncs are not blocked
+    let bcast_frag = mk_pkt(A, None, MessageType::Fragment.as_u8(), 7, t0 + 100);
+    match relay.evaluate_relay(&bcast_frag, 6, t0, 0.99) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 4),
+        other => panic!("expected dense broadcast fragment Flood TTL 4, got {other:?}"),
+    }
+    match relay.evaluate_relay(&bcast_frag, 5, t0 + 1, 0.99) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
+        other => panic!("expected sparse broadcast fragment Flood TTL 6 on re-delivery, got {other:?}"),
     }
 
     // Source-routed v2 packet forwards unicast to next hop; last hop forwards to recipient
@@ -221,6 +268,25 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
         }
     );
 
+    // Source-route last hop with BROADCAST recipient must NOT ForwardUnicast to 0xFF..FF
+    let bcast_routed = BitchatPacket {
+        version: 2,
+        packet_type: MessageType::Message.as_u8(),
+        sender_id: A.to_vec(),
+        recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+        timestamp: t0 + 20,
+        payload: vec![7, 7],
+        signature: None,
+        ttl: 5,
+        route: Some(vec![B.to_vec()]),
+        is_rsr: false,
+        wire_payload: None,
+    };
+    match relay.evaluate_relay(&bcast_routed, 2, t0, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 4),
+        other => panic!("broadcast last-hop route must fall back to Flood, got {other:?}"),
+    }
+
     // Duplicate hop in route -> RouteLoopDetected
     let looped = BitchatPacket {
         timestamp: t0 + 3,
@@ -232,13 +298,24 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
         RelayDecision::Drop(DropReason::RouteLoopDetected)
     );
 
-    // Adaptive probability throttle in large network (TTL=2, net=120 -> prob 0.40)
+    // Deterministic flood control: NoiseHandshake and directed traffic NEVER probabilistically drop,
+    // even at dense network_size=120 and random_unit=0.99 (matching iOS RelayController).
     assert!((adaptive_relay_probability(2, 120) - 0.40).abs() < 1e-9);
-    let low_ttl_msg = mk_pkt(A, None, 0x02, 3, t0 + 4);
-    assert_eq!(
-        relay.evaluate_relay(&low_ttl_msg, 120, t0, 0.90),
-        RelayDecision::Drop(DropReason::ProbabilisticThrottle)
-    );
+    let handshake = mk_pkt(A, Some(D), MessageType::NoiseHandshake.as_u8(), 7, t0 + 4);
+    match relay.evaluate_relay(&handshake, 120, t0, 0.99) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
+        other => panic!("NoiseHandshake must always relay deterministically, got {other:?}"),
+    }
+    let directed_dm = mk_pkt(A, Some(D), MessageType::NoiseEncrypted.as_u8(), 7, t0 + 5);
+    match relay.evaluate_relay(&directed_dm, 120, t0, 0.99) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
+        other => panic!("directed NoiseEncrypted must always relay deterministically, got {other:?}"),
+    }
+    let low_ttl_msg = mk_pkt(A, None, 0x02, 3, t0 + 6);
+    match relay.evaluate_relay(&low_ttl_msg, 120, t0, 0.99) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 2),
+        other => panic!("broadcast Message with TTL 3 must deterministically clamp to TTL 2, got {other:?}"),
+    }
 
     // Timestamp skew check (±2 minutes)
     assert!(is_timestamp_within_standard_skew(
@@ -258,7 +335,7 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
         t0
     ));
 
-    // Deduplicator capacity & TTL expiry
+    // Deduplicator capacity, TTL expiry, and monotonic sequence safety on same-ts re-insertion
     let mut dedup = PacketDeduplicator::new(2, 1_000);
     assert!(dedup.check_and_insert([1; 16], 100));
     assert!(!dedup.check_and_insert([1; 16], 200));
@@ -267,6 +344,19 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     assert_eq!(dedup.len(), 2);
     assert!(dedup.check_and_insert([1; 16], 301));
     assert!(dedup.check_and_insert([2; 16], 1_500)); // expired past 1000ms
+
+    // Monotonic seq prevents stale queue entry from evicting a fresh re-insertion at same timestamp
+    let mut zero_ttl = PacketDeduplicator::new(2, 0);
+    assert!(zero_ttl.check_and_insert([7; 16], 500));
+    assert!(zero_ttl.check_and_insert([7; 16], 500)); // re-insert at same timestamp with ttl_ms=0
+    assert_eq!(zero_ttl.len(), 1);
+    let mut non_mono = PacketDeduplicator::new(2, 100);
+    assert!(non_mono.check_and_insert([10; 16], 1_000));
+    assert!(non_mono.check_and_insert([11; 16], 100)); // non-head older timestamp
+    // Re-inserting expired non-head [11; 16] at t=1_050 must NOT evict live [10; 16]!
+    assert!(non_mono.check_and_insert([11; 16], 1_050));
+    assert!(non_mono.contains(&[10; 16], 1_050));
+    assert!(non_mono.contains(&[11; 16], 1_050));
 }
 
 #[test]
@@ -590,28 +680,44 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
         relay.evaluate_relay(&p_disabled, 5, t0, 0.0),
         RelayDecision::Drop(DropReason::RelayDisabled)
     );
-    assert!(!relay.deduplicator_mut().is_empty());
+    // Disabled relay MUST NOT poison the deduplicator cache
+    assert!(relay.deduplicator_mut().is_empty());
     relay.set_relay_enabled(true);
 
-    // VoiceFrame NOT capped when network_size == 6, capped to 5 when network_size == 7
+    // VoiceFrame: incoming TTL capped at 7; NOT dense-clamped at degree=5 (-> 6), clamped at degree=6 (-> 4)
     let v_small = mk_pkt(A, None, MessageType::VoiceFrame.as_u8(), 9, t0 + 1);
-    match relay.evaluate_relay(&v_small, 6, t0 + 1, 0.0) {
-        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 8),
-        other => panic!("expected Flood TTL 8 at net=6, got {other:?}"),
+    match relay.evaluate_relay(&v_small, 5, t0 + 1, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
+        other => panic!("expected Flood TTL 6 at degree=5, got {other:?}"),
     }
     let v_large = mk_pkt(A, None, MessageType::VoiceFrame.as_u8(), 9, t0 + 2);
-    match relay.evaluate_relay(&v_large, 7, t0 + 2, 0.0) {
-        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 5),
-        other => panic!("expected Flood TTL 5 at net=7, got {other:?}"),
+    match relay.evaluate_relay(&v_large, 6, t0 + 2, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 4),
+        other => panic!("expected Flood TTL 4 at degree=6, got {other:?}"),
     }
-    // Non-VoiceFrame at net=10 is NOT capped to 5
-    let m_large = mk_pkt(A, None, MessageType::Message.as_u8(), 9, t0 + 3);
-    match relay.evaluate_relay(&m_large, 10, t0 + 3, 0.0) {
-        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 8),
-        other => panic!("expected non-VoiceFrame Flood TTL 8, got {other:?}"),
+    // General broadcast clamping by degree: <=2 gets 6, 3..=5 Announce gets 6 vs Message gets 5, >=6 gets 4
+    let m_sparse = mk_pkt(A, None, MessageType::Message.as_u8(), 9, t0 + 3);
+    match relay.evaluate_relay(&m_sparse, 2, t0 + 3, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
+        other => panic!("expected sparse Message Flood TTL 6, got {other:?}"),
+    }
+    let m_mid = mk_pkt(A, None, MessageType::Message.as_u8(), 9, t0 + 4);
+    match relay.evaluate_relay(&m_mid, 4, t0 + 4, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 5),
+        other => panic!("expected mid-degree Message Flood TTL 5, got {other:?}"),
+    }
+    let ann_mid = mk_pkt(A, None, MessageType::Announce.as_u8(), 9, t0 + 5);
+    match relay.evaluate_relay(&ann_mid, 4, t0 + 5, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
+        other => panic!("expected mid-degree Announce Flood TTL 6, got {other:?}"),
+    }
+    let m_dense = mk_pkt(A, None, MessageType::Message.as_u8(), 9, t0 + 6);
+    match relay.evaluate_relay(&m_dense, 10, t0 + 6, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 4),
+        other => panic!("expected dense Message Flood TTL 4, got {other:?}"),
     }
 
-    // All adaptive_relay_probability tiers & exact random_unit == prob drop boundary
+    // Legacy adaptive_relay_probability helper tiers remain intact for API compatibility
     assert!((adaptive_relay_probability(4, 200) - 1.0).abs() < 1e-9);
     assert!((adaptive_relay_probability(2, 10) - 1.0).abs() < 1e-9);
     assert!((adaptive_relay_probability(2, 11) - 0.85).abs() < 1e-9);
@@ -621,11 +727,11 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
     assert!((adaptive_relay_probability(2, 51) - 0.55).abs() < 1e-9);
     assert!((adaptive_relay_probability(2, 100) - 0.55).abs() < 1e-9);
     assert!((adaptive_relay_probability(2, 101) - 0.40).abs() < 1e-9);
-    let exact_prob_pkt = mk_pkt(A, None, MessageType::Message.as_u8(), 3, t0 + 4);
-    assert_eq!(
-        relay.evaluate_relay(&exact_prob_pkt, 120, t0 + 4, 0.40),
-        RelayDecision::Drop(DropReason::ProbabilisticThrottle)
-    );
+    let exact_prob_pkt = mk_pkt(A, None, MessageType::Message.as_u8(), 3, t0 + 7);
+    match relay.evaluate_relay(&exact_prob_pkt, 120, t0 + 7, 0.40) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 2),
+        other => panic!("deterministic flood must relay TTL 3 -> 2, got {other:?}"),
+    }
 
     // 3. select_receipt_transport priority order & nostr_allowed enforcement + MessageRouter::set_nostr_allowed
     let only_nostr = [PeerReachability {

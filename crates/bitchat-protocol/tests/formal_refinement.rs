@@ -266,7 +266,8 @@ proptest! {
                 }
                 prop_assert!(graph.has_confirmed_edge(prev, dst, now_ms));
 
-                // InvTtlBoundedAndMonotonic: RelayEngine at first hop must forward unicast & decrement TTL
+                // InvTtlBoundedAndMonotonic: RelayEngine at first hop must forward unicast,
+                // decrement TTL strictly, and NEVER emit TTL == 0 (TTL == 1 must drop!)
                 let mut routed_pkt = dm.clone();
                 routed_pkt.route = Some(route.iter().map(|h| h.to_vec()).collect());
                 let mut relay = RelayEngine::new(route[0]);
@@ -275,10 +276,25 @@ proptest! {
                         let expected_next = if route.len() > 1 { route[1] } else { dst };
                         prop_assert_eq!(next_hop, expected_next);
                         prop_assert_eq!(packet.ttl, routed_pkt.ttl - 1);
+                        prop_assert!(packet.ttl >= 1);
                     }
                     other => prop_assert!(false, "expected ForwardUnicast, got {:?}", other),
                 }
+                let mut final_hop_pkt = routed_pkt.clone();
+                final_hop_pkt.ttl = 1;
+                final_hop_pkt.timestamp = now_ms + 1;
+                prop_assert_eq!(
+                    relay.evaluate_relay(&final_hop_pkt, 10, now_ms, 0.0),
+                    RelayDecision::Drop(DropReason::TtlExpired)
+                );
+                // Gate 0: already-routed packet must never be re-routed
+                prop_assert!(graph.plan_source_route_for_packet(&routed_pkt, src, &direct_peers, now_ms).is_none());
             }
+
+            // Gate 0: Fragment packet must never originate a source route
+            let mut frag_pkt = dm.clone();
+            frag_pkt.packet_type = MessageType::Fragment.as_u8();
+            prop_assert!(graph.plan_source_route_for_packet(&frag_pkt, src, &direct_peers, now_ms).is_none());
 
             // Gate 3: TTL <= 1 MUST NEVER originate a source route
             let mut low_ttl = dm;

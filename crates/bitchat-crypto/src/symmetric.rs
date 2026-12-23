@@ -7,6 +7,11 @@ use crate::error::CryptoError;
 
 type HmacSha256 = Hmac<Sha256>;
 
+/// Compute a standard SHA-256 digest.
+pub fn sha256(data: &[u8]) -> [u8; 32] {
+    Sha256::digest(data).into()
+}
+
 /// Noise Protocol SymmetricState (SHA-256 + ChaChaPoly).
 pub struct NoiseSymmetricState {
     cipher_state: NoiseCipherState,

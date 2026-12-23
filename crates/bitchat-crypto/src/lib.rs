@@ -68,7 +68,7 @@ pub use session_manager::{
     HANDSHAKE_MESSAGE_1_SIZE, HANDSHAKE_TIMEOUT_MS, PREVIOUS_SESSION_LIFETIME_MS,
     SESSION_TOKEN_SIZE,
 };
-pub use symmetric::NoiseSymmetricState;
+pub use symmetric::{sha256, NoiseSymmetricState};
 pub use verification::{
     build_signed_verification_qr, build_verify_response, decode_verify_challenge,
     decode_verify_response, encode_verify_challenge, encode_verify_response_with_signature,

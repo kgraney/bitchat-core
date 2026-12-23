@@ -337,6 +337,81 @@ impl From<protocol::RelayDecision> for RelayDecision {
     }
 }
 
+/// Thread-safe bounded, time-expiring packet/handshake deduplication cache exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct PacketDeduplicator {
+    inner: Mutex<protocol::PacketDeduplicator>,
+}
+
+fn key_bytes_to_dedup_id(key_bytes: &[u8]) -> [u8; 16] {
+    let digest = bitchat_crypto::sha256(key_bytes);
+    let mut id = [0u8; 16];
+    id.copy_from_slice(&digest[..16]);
+    id
+}
+
+#[uniffi::export]
+impl PacketDeduplicator {
+    #[uniffi::constructor]
+    pub fn new(capacity: u32, ttl_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(protocol::PacketDeduplicator::new(capacity as usize, ttl_ms)),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(protocol::PacketDeduplicator::default()),
+        }
+    }
+
+    /// Record a 16-byte packet ID at `now_ms`. Returns `true` if fresh (not seen within TTL).
+    pub fn check_and_insert(&self, packet_id: Vec<u8>, now_ms: u64) -> Result<bool, ProtocolError> {
+        let id: [u8; 16] = packet_id.try_into().map_err(|_| ProtocolError::Wire {
+            reason: "packet_id must be 16 bytes".into(),
+        })?;
+        Ok(self.inner.lock().unwrap().check_and_insert(id, now_ms))
+    }
+
+    /// Check whether a 16-byte packet ID is currently live within TTL at `now_ms`.
+    pub fn contains(&self, packet_id: Vec<u8>, now_ms: u64) -> Result<bool, ProtocolError> {
+        let id: [u8; 16] = packet_id.try_into().map_err(|_| ProtocolError::Wire {
+            reason: "packet_id must be 16 bytes".into(),
+        })?;
+        Ok(self.inner.lock().unwrap().contains(&id, now_ms))
+    }
+
+    /// Hash arbitrary key bytes with SHA-256 (128-bit key) and record at `now_ms`.
+    /// Returns `true` if fresh (not seen within TTL), `false` if duplicate.
+    pub fn check_and_insert_key(&self, key_bytes: Vec<u8>, now_ms: u64) -> bool {
+        let id = key_bytes_to_dedup_id(&key_bytes);
+        self.inner.lock().unwrap().check_and_insert(id, now_ms)
+    }
+
+    /// Check whether arbitrary key bytes are currently live within TTL at `now_ms`.
+    pub fn contains_key(&self, key_bytes: Vec<u8>, now_ms: u64) -> bool {
+        let id = key_bytes_to_dedup_id(&key_bytes);
+        self.inner.lock().unwrap().contains(&id, now_ms)
+    }
+
+    pub fn prune_expired(&self, now_ms: u64) {
+        self.inner.lock().unwrap().prune_expired(now_ms);
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+
+    pub fn len(&self) -> u64 {
+        self.inner.lock().unwrap().len() as u64
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inner.lock().unwrap().is_empty()
+    }
+}
+
 /// Thread-safe Sans-I/O packet relay and deduplication engine exported via UniFFI.
 #[derive(uniffi::Object)]
 pub struct RelayEngine {

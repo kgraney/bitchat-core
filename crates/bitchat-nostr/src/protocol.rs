@@ -213,11 +213,14 @@ pub fn create_private_message_with_options(
 /// Check whether `gift_wrap`'s outer tags address `recipient_pubkey_hex` and no other key.
 pub fn is_gift_wrap_addressed_to(gift_wrap: &NostrEvent, recipient_pubkey_hex: &str) -> bool {
     let target = recipient_pubkey_hex.to_ascii_lowercase();
+    if target.len() != 64 || !target.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return false;
+    }
     if gift_wrap.content.starts_with(LEGACY_V2_PREFIX) {
         gift_wrap.tags.len() == 1
             && gift_wrap.tags[0].len() == 2
             && gift_wrap.tags[0][0] == "p"
-            && gift_wrap.tags[0][1] == target
+            && gift_wrap.tags[0][1].eq_ignore_ascii_case(&target)
     } else {
         let p_tags: Vec<&Vec<String>> = gift_wrap
             .tags

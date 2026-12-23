@@ -456,6 +456,15 @@ pub fn nostr_create_nip17_self_copy(
 }
 
 #[uniffi::export]
+pub fn nostr_is_gift_wrap_addressed_to(
+    gift_wrap: NostrEvent,
+    recipient_pubkey_hex: String,
+) -> bool {
+    let inner: nostr::NostrEvent = gift_wrap.into();
+    nostr::is_gift_wrap_addressed_to(&inner, &recipient_pubkey_hex)
+}
+
+#[uniffi::export]
 pub fn nostr_decrypt_private_message(
     gift_wrap: NostrEvent,
     recipient_private_key_hex: String,

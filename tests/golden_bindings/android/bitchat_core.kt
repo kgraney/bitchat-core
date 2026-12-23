@@ -2248,6 +2248,30 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2696,6 +2720,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_friend_invite_verify_ed25519_binding
 fun uniffi_bitchat_core_checksum_func_nostr_generate_keypair(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_is_gift_wrap_addressed_to(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_is_plausible_rumor_timestamp(
 ): Short
@@ -3545,6 +3571,22 @@ fun uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_mode(
 ): Short
 fun uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor(
 ): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert_key(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_clear(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_contains(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_contains_key(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_is_empty(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_len(
+): Short
+fun uniffi_bitchat_core_checksum_method_packetdeduplicator_prune_expired(
+): Short
 fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear(
 ): Short
 fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear_all(
@@ -3710,6 +3752,10 @@ fun uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_new(
 fun uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_with_defaults(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_packetdeduplicator_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_packetdeduplicator_with_defaults(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_peerstatecoordinatorstate_new(
 ): Short
@@ -4578,6 +4624,30 @@ fun uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_mode(`ptr`: Point
 ): Byte
 fun uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_own_outgoing_rumor(`ptr`: Pointer,`rumorId`: RustBuffer.ByValue,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_clone_packetdeduplicator(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_packetdeduplicator(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_packetdeduplicator_new(`capacity`: Int,`ttlMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_constructor_packetdeduplicator_with_defaults(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert(`ptr`: Pointer,`packetId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert_key(`ptr`: Pointer,`keyBytes`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_clear(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_contains(`ptr`: Pointer,`packetId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_contains_key(`ptr`: Pointer,`keyBytes`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_is_empty(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_len(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun uniffi_bitchat_core_fn_method_packetdeduplicator_prune_expired(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_bitchat_core_fn_clone_peerstatecoordinatorstate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_peerstatecoordinatorstate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -5153,6 +5223,8 @@ fun uniffi_bitchat_core_fn_func_nostr_friend_invite_verify_ed25519_binding(`nois
 fun uniffi_bitchat_core_fn_func_nostr_generate_keypair(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_is_acceptable_gift_wrap_timestamp(`createdAtSecs`: Long,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_nostr_is_gift_wrap_addressed_to(`giftWrap`: RustBuffer.ByValue,`recipientPubkeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_nostr_is_plausible_rumor_timestamp(`tsSecs`: Long,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -6159,6 +6231,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp() != 17668.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_is_gift_wrap_addressed_to() != 36788.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_is_plausible_rumor_timestamp() != 10502.toShort()) {
@@ -7433,6 +7508,30 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor() != 24818.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert() != 11836.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert_key() != 943.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_clear() != 57658.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_contains() != 42811.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_contains_key() != 1584.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_is_empty() != 1813.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_len() != 23370.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_packetdeduplicator_prune_expired() != 36797.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear() != 46307.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -7680,6 +7779,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new() != 4175.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_packetdeduplicator_new() != 24489.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_packetdeduplicator_with_defaults() != 19495.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_peerstatecoordinatorstate_new() != 27074.toShort()) {
@@ -18568,6 +18673,390 @@ public object FfiConverterTypeNostrPeerInteropState: FfiConverter<NostrPeerInter
     override fun allocationSize(value: NostrPeerInteropState) = 8UL
 
     override fun write(value: NostrPeerInteropState, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Thread-safe bounded, time-expiring packet/handshake deduplication cache exported via UniFFI.
+ */
+public interface PacketDeduplicatorInterface {
+    
+    /**
+     * Record a 16-byte packet ID at `now_ms`. Returns `true` if fresh (not seen within TTL).
+     */
+    fun `checkAndInsert`(`packetId`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    /**
+     * Hash arbitrary key bytes with SHA-256 (128-bit key) and record at `now_ms`.
+     * Returns `true` if fresh (not seen within TTL), `false` if duplicate.
+     */
+    fun `checkAndInsertKey`(`keyBytes`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `clear`()
+    
+    /**
+     * Check whether a 16-byte packet ID is currently live within TTL at `now_ms`.
+     */
+    fun `contains`(`packetId`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    /**
+     * Check whether arbitrary key bytes are currently live within TTL at `now_ms`.
+     */
+    fun `containsKey`(`keyBytes`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `isEmpty`(): kotlin.Boolean
+    
+    fun `len`(): kotlin.ULong
+    
+    fun `pruneExpired`(`nowMs`: kotlin.ULong)
+    
+    companion object
+}
+
+/**
+ * Thread-safe bounded, time-expiring packet/handshake deduplication cache exported via UniFFI.
+ */
+open class PacketDeduplicator: Disposable, AutoCloseable, PacketDeduplicatorInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`capacity`: kotlin.UInt, `ttlMs`: kotlin.ULong) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_packetdeduplicator_new(
+        FfiConverterUInt.lower(`capacity`),FfiConverterULong.lower(`ttlMs`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_packetdeduplicator(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_packetdeduplicator(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * Record a 16-byte packet ID at `now_ms`. Returns `true` if fresh (not seen within TTL).
+     */
+    @Throws(ProtocolException::class)override fun `checkAndInsert`(`packetId`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(ProtocolException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert(
+        it, FfiConverterByteArray.lower(`packetId`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Hash arbitrary key bytes with SHA-256 (128-bit key) and record at `now_ms`.
+     * Returns `true` if fresh (not seen within TTL), `false` if duplicate.
+     */override fun `checkAndInsertKey`(`keyBytes`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert_key(
+        it, FfiConverterByteArray.lower(`keyBytes`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clear`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_clear(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Check whether a 16-byte packet ID is currently live within TTL at `now_ms`.
+     */
+    @Throws(ProtocolException::class)override fun `contains`(`packetId`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(ProtocolException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_contains(
+        it, FfiConverterByteArray.lower(`packetId`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Check whether arbitrary key bytes are currently live within TTL at `now_ms`.
+     */override fun `containsKey`(`keyBytes`: kotlin.ByteArray, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_contains_key(
+        it, FfiConverterByteArray.lower(`keyBytes`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isEmpty`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_is_empty(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `len`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_len(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `pruneExpired`(`nowMs`: kotlin.ULong)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_packetdeduplicator_prune_expired(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    companion object {
+         fun `withDefaults`(): PacketDeduplicator {
+            return FfiConverterTypePacketDeduplicator.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_packetdeduplicator_with_defaults(
+        _status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePacketDeduplicator: FfiConverter<PacketDeduplicator, Pointer> {
+
+    override fun lower(value: PacketDeduplicator): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): PacketDeduplicator {
+        return PacketDeduplicator(value)
+    }
+
+    override fun read(buf: ByteBuffer): PacketDeduplicator {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: PacketDeduplicator) = 8UL
+
+    override fun write(value: PacketDeduplicator, buf: ByteBuffer) {
         // The Rust code always expects pointers written as 8 bytes,
         // and will fail to compile if they don't fit.
         buf.putLong(Pointer.nativeValue(lower(value)))
@@ -35544,6 +36033,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_is_acceptable_gift_wrap_timestamp(
         FfiConverterLong.lower(`createdAtSecs`),FfiConverterLong.lower(`nowSecs`),_status)
+}
+    )
+    }
+    
+ fun `nostrIsGiftWrapAddressedTo`(`giftWrap`: NostrEvent, `recipientPubkeyHex`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_is_gift_wrap_addressed_to(
+        FfiConverterTypeNostrEvent.lower(`giftWrap`),FfiConverterString.lower(`recipientPubkeyHex`),_status)
 }
     )
     }

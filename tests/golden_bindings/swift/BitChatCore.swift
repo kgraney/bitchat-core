@@ -7084,6 +7084,246 @@ public func FfiConverterTypeNostrPeerInteropState_lower(_ value: NostrPeerIntero
 
 
 /**
+ * Thread-safe bounded, time-expiring packet/handshake deduplication cache exported via UniFFI.
+ */
+public protocol PacketDeduplicatorProtocol: AnyObject, Sendable {
+    
+    /**
+     * Record a 16-byte packet ID at `now_ms`. Returns `true` if fresh (not seen within TTL).
+     */
+    func checkAndInsert(packetId: Data, nowMs: UInt64) throws  -> Bool
+    
+    /**
+     * Hash arbitrary key bytes with SHA-256 (128-bit key) and record at `now_ms`.
+     * Returns `true` if fresh (not seen within TTL), `false` if duplicate.
+     */
+    func checkAndInsertKey(keyBytes: Data, nowMs: UInt64)  -> Bool
+    
+    func clear() 
+    
+    /**
+     * Check whether a 16-byte packet ID is currently live within TTL at `now_ms`.
+     */
+    func contains(packetId: Data, nowMs: UInt64) throws  -> Bool
+    
+    /**
+     * Check whether arbitrary key bytes are currently live within TTL at `now_ms`.
+     */
+    func containsKey(keyBytes: Data, nowMs: UInt64)  -> Bool
+    
+    func isEmpty()  -> Bool
+    
+    func len()  -> UInt64
+    
+    func pruneExpired(nowMs: UInt64) 
+    
+}
+/**
+ * Thread-safe bounded, time-expiring packet/handshake deduplication cache exported via UniFFI.
+ */
+open class PacketDeduplicator: PacketDeduplicatorProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_packetdeduplicator(self.pointer, $0) }
+    }
+public convenience init(capacity: UInt32, ttlMs: UInt64) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_packetdeduplicator_new(
+        FfiConverterUInt32.lower(capacity),
+        FfiConverterUInt64.lower(ttlMs),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_packetdeduplicator(pointer, $0) }
+    }
+
+    
+public static func withDefaults() -> PacketDeduplicator  {
+    return try!  FfiConverterTypePacketDeduplicator_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_packetdeduplicator_with_defaults($0
+    )
+})
+}
+    
+
+    
+    /**
+     * Record a 16-byte packet ID at `now_ms`. Returns `true` if fresh (not seen within TTL).
+     */
+open func checkAndInsert(packetId: Data, nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert(self.uniffiClonePointer(),
+        FfiConverterData.lower(packetId),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
+     * Hash arbitrary key bytes with SHA-256 (128-bit key) and record at `now_ms`.
+     * Returns `true` if fresh (not seen within TTL), `false` if duplicate.
+     */
+open func checkAndInsertKey(keyBytes: Data, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert_key(self.uniffiClonePointer(),
+        FfiConverterData.lower(keyBytes),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+    /**
+     * Check whether a 16-byte packet ID is currently live within TTL at `now_ms`.
+     */
+open func contains(packetId: Data, nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_contains(self.uniffiClonePointer(),
+        FfiConverterData.lower(packetId),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
+     * Check whether arbitrary key bytes are currently live within TTL at `now_ms`.
+     */
+open func containsKey(keyBytes: Data, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_contains_key(self.uniffiClonePointer(),
+        FfiConverterData.lower(keyBytes),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func isEmpty() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_is_empty(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func len() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_len(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func pruneExpired(nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_packetdeduplicator_prune_expired(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePacketDeduplicator: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = PacketDeduplicator
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> PacketDeduplicator {
+        return PacketDeduplicator(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: PacketDeduplicator) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PacketDeduplicator {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: PacketDeduplicator, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePacketDeduplicator_lift(_ pointer: UnsafeMutableRawPointer) throws -> PacketDeduplicator {
+    return try FfiConverterTypePacketDeduplicator.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePacketDeduplicator_lower(_ value: PacketDeduplicator) -> UnsafeMutableRawPointer {
+    return FfiConverterTypePacketDeduplicator.lower(value)
+}
+
+
+
+
+
+
+/**
  * Thread-safe generation-scoped state machine for Noise payload `0x21` peer-state proofs.
  */
 public protocol PeerStateCoordinatorStateProtocol: AnyObject, Sendable {
@@ -28627,6 +28867,14 @@ public func nostrIsAcceptableGiftWrapTimestamp(createdAtSecs: Int64, nowSecs: In
     )
 })
 }
+public func nostrIsGiftWrapAddressedTo(giftWrap: NostrEvent, recipientPubkeyHex: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_is_gift_wrap_addressed_to(
+        FfiConverterTypeNostrEvent_lower(giftWrap),
+        FfiConverterString.lower(recipientPubkeyHex),$0
+    )
+})
+}
 public func nostrIsPlausibleRumorTimestamp(tsSecs: Int64, nowSecs: Int64) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_nostr_is_plausible_rumor_timestamp(
@@ -30216,6 +30464,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp() != 17668) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_is_gift_wrap_addressed_to() != 36788) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_is_plausible_rumor_timestamp() != 10502) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -31488,6 +31739,30 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor() != 24818) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert() != 11836) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert_key() != 943) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_clear() != 57658) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_contains() != 42811) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_contains_key() != 1584) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_is_empty() != 1813) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_len() != 23370) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_packetdeduplicator_prune_expired() != 36797) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear() != 46307) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -31735,6 +32010,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new() != 4175) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_packetdeduplicator_new() != 24489) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_packetdeduplicator_with_defaults() != 19495) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_peerstatecoordinatorstate_new() != 27074) {

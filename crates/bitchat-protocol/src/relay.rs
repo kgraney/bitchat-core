@@ -90,6 +90,12 @@ impl PacketDeduplicator {
         }
     }
 
+    pub fn clear(&mut self) {
+        self.seen.clear();
+        self.order.clear();
+        self.next_seq = 0;
+    }
+
     pub fn len(&self) -> usize {
         self.seen.len()
     }
@@ -286,7 +292,7 @@ impl RelayEngine {
         let Some(msg_type) = MessageType::from_u8(packet.packet_type) else {
             return RelayDecision::Drop(DropReason::UnknownType);
         };
-        if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) {
+        if packet.is_rsr || matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) {
             return RelayDecision::Drop(DropReason::LinkLocalType);
         }
 
@@ -366,5 +372,58 @@ impl RelayEngine {
         let mut relay_pkt = packet.clone();
         relay_pkt.ttl = next_ttl;
         RelayDecision::Flood { packet: relay_pkt }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packet_deduplicator_enforces_ttl_capacity_and_clear() {
+        let mut dedup = PacketDeduplicator::new(2, 1_000);
+        let id1 = [1u8; 16];
+        let id2 = [2u8; 16];
+        let id3 = [3u8; 16];
+
+        assert!(dedup.check_and_insert(id1, 100));
+        assert!(!dedup.check_and_insert(id1, 500));
+        assert!(dedup.contains(&id1, 1_099));
+        assert!(!dedup.contains(&id1, 1_100));
+
+        assert!(dedup.check_and_insert(id2, 200));
+        assert!(dedup.check_and_insert(id3, 300)); // evicts id1 by capacity=2
+        assert_eq!(dedup.len(), 2);
+        assert!(!dedup.contains(&id1, 300));
+        assert!(dedup.contains(&id2, 300));
+        assert!(dedup.contains(&id3, 300));
+
+        dedup.clear();
+        assert!(dedup.is_empty());
+        assert!(dedup.check_and_insert(id2, 301));
+    }
+
+    #[test]
+    fn relay_engine_never_relays_rsr_packets_even_with_high_ttl() {
+        let local = [0xAAu8; 8];
+        let sender = [0xBBu8; 8];
+        let mut engine = RelayEngine::new(local);
+        let rsr_packet = BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Message.as_u8(),
+            sender_id: sender.to_vec(),
+            recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+            timestamp: 1_700_000_000_000,
+            payload: b"rsr response".to_vec(),
+            signature: None,
+            ttl: 7,
+            route: None,
+            is_rsr: true,
+            wire_payload: None,
+        };
+        assert_eq!(
+            engine.evaluate_relay(&rsr_packet, 2, 1_700_000_000_000, 0.0),
+            RelayDecision::Drop(DropReason::LinkLocalType)
+        );
     }
 }

@@ -36,10 +36,40 @@ impl FilePacket {
         if self.content.len() > u32::MAX as usize {
             return false;
         }
+        if self
+            .file_name
+            .as_deref()
+            .is_some_and(|n| n.len() > u16::MAX as usize)
+        {
+            return false;
+        }
+        if self
+            .mime_type
+            .as_deref()
+            .is_some_and(|m| m.len() > u16::MAX as usize)
+        {
+            return false;
+        }
         file_transfer_limits::is_valid_payload(self.content.len())
     }
 
     pub fn encode(&self) -> Result<Vec<u8>, WireError> {
+        if let Some(name) = self.file_name.as_deref() {
+            if name.len() > u16::MAX as usize {
+                return Err(WireError::PayloadTooLarge {
+                    actual: name.len(),
+                    limit: u16::MAX as usize,
+                });
+            }
+        }
+        if let Some(mime) = self.mime_type.as_deref() {
+            if mime.len() > u16::MAX as usize {
+                return Err(WireError::PayloadTooLarge {
+                    actual: mime.len(),
+                    limit: u16::MAX as usize,
+                });
+            }
+        }
         if !self.can_encode() {
             return Err(WireError::PayloadTooLarge {
                 actual: self.content.len(),
@@ -47,16 +77,8 @@ impl FilePacket {
             });
         }
         let resolved_size = self.file_size.unwrap_or(self.content.len() as u64) as u32;
-        let name_bytes = self
-            .file_name
-            .as_deref()
-            .map(str::as_bytes)
-            .filter(|b| b.len() <= u16::MAX as usize);
-        let mime_bytes = self
-            .mime_type
-            .as_deref()
-            .map(str::as_bytes)
-            .filter(|b| b.len() <= u16::MAX as usize);
+        let name_bytes = self.file_name.as_deref().map(str::as_bytes);
+        let mime_bytes = self.mime_type.as_deref().map(str::as_bytes);
 
         let capacity = name_bytes.map_or(0, |b| 3 + b.len())
             + 7
@@ -82,6 +104,7 @@ impl FilePacket {
         let mut file_size: Option<u64> = None;
         let mut mime_type: Option<String> = None;
         let mut content: Vec<u8> = Vec::new();
+        let mut saw_content = false;
 
         while cursor < data.len() {
             let tag = data[cursor];
@@ -94,11 +117,23 @@ impl FilePacket {
                         canonical
                     } else {
                         cursor = snapshot;
-                        read_be_len(data, &mut cursor, 2).ok_or(WireError::MalformedTlv)?
+                        let legacy =
+                            read_be_len(data, &mut cursor, 2).ok_or(WireError::MalformedTlv)?;
+                        // Legacy 2-byte fallback requires non-empty payload so truncated 4-byte
+                        // lengths (`0x04 00 00 ...`) are never misread as empty legacy content.
+                        if legacy == 0 {
+                            return Err(WireError::MalformedTlv);
+                        }
+                        legacy
                     }
                 } else {
                     cursor = snapshot;
-                    read_be_len(data, &mut cursor, 2).ok_or(WireError::MalformedTlv)?
+                    let legacy =
+                        read_be_len(data, &mut cursor, 2).ok_or(WireError::MalformedTlv)?;
+                    if legacy == 0 {
+                        return Err(WireError::MalformedTlv);
+                    }
+                    legacy
                 }
             } else {
                 read_be_len(data, &mut cursor, 2).ok_or(WireError::MalformedTlv)?
@@ -127,12 +162,15 @@ impl FilePacket {
                             });
                         }
                         file_size = Some(sz);
+                    } else {
+                        return Err(WireError::MalformedTlv);
                     }
                 }
                 file_tags::MIME_TYPE => {
                     mime_type = std::str::from_utf8(value).ok().map(str::to_string);
                 }
                 file_tags::CONTENT => {
+                    saw_content = true;
                     let proposed = content.len().saturating_add(value.len());
                     if proposed > file_transfer_limits::MAX_PAYLOAD_BYTES {
                         return Err(WireError::PayloadTooLarge {
@@ -148,7 +186,7 @@ impl FilePacket {
             }
         }
 
-        if content.is_empty() {
+        if !saw_content {
             return Err(WireError::MissingRequiredField("content"));
         }
         if !file_transfer_limits::is_valid_payload(content.len()) {
@@ -178,4 +216,106 @@ fn read_be_len(data: &[u8], cursor: &mut usize, width: usize) -> Option<usize> {
         *cursor += 1;
     }
     usize::try_from(val).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn short_tlv(tag: u8, value: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(3 + value.len());
+        out.push(tag);
+        out.extend_from_slice(&(value.len() as u16).to_be_bytes());
+        out.extend_from_slice(value);
+        out
+    }
+
+    fn content_tlv(value: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(5 + value.len());
+        out.push(file_tags::CONTENT);
+        out.extend_from_slice(&(value.len() as u32).to_be_bytes());
+        out.extend_from_slice(value);
+        out
+    }
+
+    #[test]
+    fn explicit_empty_content_tlv_decodes_while_missing_content_rejects() {
+        let mut base = short_tlv(file_tags::FILE_NAME, b"empty.txt");
+        base.extend_from_slice(&short_tlv(file_tags::MIME_TYPE, b"text/plain"));
+
+        // Missing CONTENT TLV -> rejected.
+        assert_eq!(
+            FilePacket::decode(&base),
+            Err(WireError::MissingRequiredField("content"))
+        );
+
+        // Explicit 4-byte empty CONTENT TLV -> accepted with 0-byte content.
+        let mut with_empty = base.clone();
+        with_empty.extend_from_slice(&content_tlv(&[]));
+        let decoded = FilePacket::decode(&with_empty).expect("explicit empty content decodes");
+        assert_eq!(decoded.file_name.as_deref(), Some("empty.txt"));
+        assert_eq!(decoded.mime_type.as_deref(), Some("text/plain"));
+        assert_eq!(decoded.file_size, Some(0));
+        assert!(decoded.content.is_empty());
+
+        // Round-trip empty FilePacket via encode/decode.
+        let wire = decoded.encode().expect("empty file packet encodes");
+        assert_eq!(FilePacket::decode(&wire).unwrap(), decoded);
+    }
+
+    #[test]
+    fn truncated_four_byte_content_header_never_misdecodes_as_empty_legacy() {
+        let mut base = short_tlv(file_tags::FILE_NAME, b"a.bin");
+        // Truncated 4-byte length `0x04 00 00` and `0x04 00 00 00`.
+        let mut cut2 = base.clone();
+        cut2.extend_from_slice(&[file_tags::CONTENT, 0x00, 0x00]);
+        assert_eq!(FilePacket::decode(&cut2), Err(WireError::MalformedTlv));
+
+        base.extend_from_slice(&[file_tags::CONTENT, 0x00, 0x00, 0x00]);
+        assert_eq!(FilePacket::decode(&base), Err(WireError::MalformedTlv));
+    }
+
+    #[test]
+    fn split_content_tlvs_reassemble_in_order() {
+        let mut raw = short_tlv(file_tags::FILE_NAME, b"photo.jpg");
+        raw.extend_from_slice(&short_tlv(file_tags::MIME_TYPE, b"image/jpeg"));
+        for chunk in [b"abc".as_slice(), b"de".as_slice(), b"fgh".as_slice()] {
+            raw.extend_from_slice(&content_tlv(chunk));
+        }
+        let decoded = FilePacket::decode(&raw).unwrap();
+        assert_eq!(decoded.content, b"abcdefgh");
+        assert_eq!(decoded.file_size, Some(8));
+    }
+
+    #[test]
+    fn rejects_invalid_file_size_width_and_oversized_metadata() {
+        let mut bad_size = short_tlv(file_tags::FILE_NAME, b"a.bin");
+        bad_size.extend_from_slice(&short_tlv(file_tags::FILE_SIZE, &[0x00, 0x01]));
+        bad_size.extend_from_slice(&content_tlv(b"x"));
+        assert_eq!(FilePacket::decode(&bad_size), Err(WireError::MalformedTlv));
+
+        let big_name = FilePacket {
+            file_name: Some("a".repeat(u16::MAX as usize + 1)),
+            file_size: Some(1),
+            mime_type: Some("text/plain".into()),
+            content: vec![1],
+        };
+        assert!(!big_name.can_encode());
+        assert!(matches!(
+            big_name.encode(),
+            Err(WireError::PayloadTooLarge { .. })
+        ));
+
+        let big_mime = FilePacket {
+            file_name: Some("a.txt".into()),
+            file_size: Some(1),
+            mime_type: Some("m".repeat(u16::MAX as usize + 1)),
+            content: vec![1],
+        };
+        assert!(!big_mime.can_encode());
+        assert!(matches!(
+            big_mime.encode(),
+            Err(WireError::PayloadTooLarge { .. })
+        ));
+    }
 }

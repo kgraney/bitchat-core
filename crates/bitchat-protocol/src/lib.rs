@@ -20,9 +20,10 @@ pub use relay::{
     HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 pub use router::{
-    select_receipt_transport, transport_can_carry_content, DeliveryState, FailureReason,
-    MessageRouter, PeerReachability, RouterCommand, TransportKind, DEFAULT_FAILOVER_DELAY_MS,
-    DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS, DEFAULT_MESSAGE_TTL_MS,
+    allows_extended_encoding_over_nostr, select_receipt_transport, transport_can_carry_content,
+    DeliveryState, FailureReason, MessageRouter, PeerReachability, RouterCommand, TransportKind,
+    DEFAULT_FAILOVER_DELAY_MS, DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS,
+    DEFAULT_MESSAGE_TTL_MS,
 };
 pub use sync_engine::{
     is_gossip_syncable_type, GossipSyncEngine, RequestSyncTracker, RsrValidation, SyncConfig,

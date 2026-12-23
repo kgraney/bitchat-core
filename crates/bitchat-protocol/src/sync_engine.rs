@@ -121,19 +121,26 @@ impl RequestSyncTracker {
             return RsrValidation::DisallowedType;
         }
 
-        // 2. Reject future-dated packets beyond +2 min skew
+        // 2. Packet MUST carry the outer `is_rsr` flag (matching iOS `RequestSyncManager.swift:65`)
+        if !packet.is_rsr {
+            return RsrValidation::Unsolicited;
+        }
+
+        // 3. Reject future-dated packets beyond +2 min skew
         if packet.timestamp > now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS) {
             return RsrValidation::FutureDated;
         }
 
-        // 3. Check pending unicast window (sliding up to maxResponseLifetime)
+        // 4. Check pending unicast window (sliding up to maxResponseLifetime; guard monotonic clock)
         self.prune_expired(now_ms);
         if let Some(req) = self.unicast.get_mut(&responder_peer_id) {
-            req.last_activity_ms = now_ms;
+            if now_ms > req.last_activity_ms {
+                req.last_activity_ms = now_ms;
+            }
             return RsrValidation::Accepted;
         }
 
-        // 4. Check discovery broadcast window
+        // 5. Check discovery broadcast window
         if let Some(bcast_ts) = self.last_broadcast_ms {
             if now_ms.saturating_sub(bcast_ts) <= RSR_BROADCAST_WINDOW_MS {
                 return RsrValidation::Accepted;
@@ -236,6 +243,7 @@ impl GossipSyncEngine {
                     fragment_stream_id: None,
                 },
             );
+            self.enforce_announcement_capacity();
             return true;
         }
 
@@ -274,30 +282,47 @@ impl GossipSyncEngine {
         fragment_id_filter: Option<&[[u8; 8]]>,
         now_ms: u64,
     ) -> Result<BitchatPacket, ProtocolError> {
-        let candidates = self.select_sync_candidates(types, fragment_id_filter, now_ms);
-        let id_refs: Vec<&[u8]> = candidates.iter().map(|c| c.packet_id.as_slice()).collect();
+        // Normalize empty fragment-ID filter (`Some(&[])` -> `None`) so we never build an
+        // empty GCS filter while omitting TLV 0x06.
+        let normalized_fids = fragment_id_filter.filter(|ids| !ids.is_empty());
+        // Empty SyncTypeFlags(0) omits TLV 0x04 on the wire; match responder default (PUBLIC_MESSAGES).
+        let wire_types = types.filter(|t| !t.is_empty());
+        let effective_types = wire_types.unwrap_or(SyncTypeFlags::PUBLIC_MESSAGES);
+
+        let all_candidates = self.select_sync_candidates(effective_types, normalized_fids, now_ms);
+
+        let gcs_cap = gcs_estimate_max_elements(
+            self.config.gcs_max_bytes,
+            gcs_derive_p(self.config.gcs_target_fpr),
+        );
+        let limit = self.config.seen_capacity.min(gcs_cap).max(1);
+        let take_n = all_candidates.len().min(limit);
+        let id_refs: Vec<&[u8]> = all_candidates[..take_n]
+            .iter()
+            .map(|c| c.packet_id.as_slice())
+            .collect();
 
         let params = gcs_build_filter(
             &id_refs,
             self.config.gcs_max_bytes,
             self.config.gcs_target_fpr,
         );
+        // Compare `included_count` against the UNTRUNCATED total candidate count so
+        // `since_timestamp` is always emitted whenever stored candidates exceed `limit`
+        // or the GCS byte budget (matching iOS `GossipSyncManager.swift:784`).
         let since_timestamp =
-            if params.included_count > 0 && params.included_count < candidates.len() {
-                candidates[..params.included_count]
-                    .iter()
-                    .map(|c| c.packet.timestamp)
-                    .min()
+            if params.included_count > 0 && params.included_count < all_candidates.len() {
+                Some(all_candidates[params.included_count - 1].packet.timestamp)
             } else {
                 None
             };
 
-        let fid_str = fragment_id_filter.and_then(RequestSyncPacket::encode_fragment_id_filter);
+        let fid_str = normalized_fids.and_then(RequestSyncPacket::encode_fragment_id_filter);
         let req = RequestSyncPacket {
             p: params.p,
             m: params.m,
             data: params.data,
-            types,
+            types: wire_types,
             since_timestamp,
             fragment_id_filter: fid_str,
         };
@@ -337,6 +362,11 @@ impl GossipSyncEngine {
             return Vec::new();
         }
 
+        // Legacy peers omitting TLV 0x04 (`request.types == None`) default strictly to
+        // `PUBLIC_MESSAGES` (`Announce | Message`), matching iOS `GossipSyncManager.swift:573`.
+        let requested_types = request.types.unwrap_or(SyncTypeFlags::PUBLIC_MESSAGES);
+        let max_future_ts = now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS);
+
         let peer_set = gcs_decode_to_sorted_set(request.p, request.m, &request.data);
         let targeted_streams: Option<HashSet<[u8; 8]>> = request
             .fragment_id_filter
@@ -347,22 +377,17 @@ impl GossipSyncEngine {
 
         let mut missing: Vec<(&[u8; 16], &BitchatPacket)> = Vec::new();
 
-        // 1. Fresh announcements (if requested or unspecified, and not restricted to fragment streams)
-        let include_announces = targeted_streams.is_none()
-            && request
-                .types
-                .is_none_or(|t| t.contains_type(MessageType::Announce));
-        if include_announces {
+        // 1. Fresh announcements (exempt from `since_timestamp` and `fragment_id_filter`:
+        //    announces carry Ed25519 signing keys needed to verify all other packets).
+        if requested_types.contains_type(MessageType::Announce) {
             for entry in self.latest_announcements.values() {
+                if entry.packet.timestamp > max_future_ts {
+                    continue;
+                }
                 if now_ms.saturating_sub(entry.packet.timestamp)
                     > self.config.max_announcement_age_ms
                 {
                     continue;
-                }
-                if let Some(since) = request.since_timestamp {
-                    if entry.packet.timestamp < since {
-                        continue;
-                    }
                 }
                 if !gcs_contains_id(&peer_set, request.m, &entry.packet_id) {
                     missing.push((&entry.packet_id, &entry.packet));
@@ -375,20 +400,35 @@ impl GossipSyncEngine {
             let Some(msg_type) = MessageType::from_u8(entry.packet.packet_type) else {
                 continue;
             };
-            if let Some(types) = request.types {
-                if !types.contains_type(msg_type) {
-                    continue;
-                }
+            if !requested_types.contains_type(msg_type) {
+                continue;
             }
-            if let Some(ref wanted_streams) = targeted_streams {
-                // Targeted fragment resync restricts to named streams and bypasses `since_timestamp`.
-                match entry.fragment_stream_id {
-                    Some(fid) if wanted_streams.contains(&fid) => {}
-                    _ => continue,
+            if entry.packet.timestamp > max_future_ts {
+                continue;
+            }
+
+            match msg_type {
+                MessageType::Fragment => {
+                    // `fragment_id_filter` narrows ONLY the fragment branch and bypasses `since_timestamp`.
+                    if let Some(ref wanted_streams) = targeted_streams {
+                        match entry.fragment_stream_id {
+                            Some(fid) if wanted_streams.contains(&fid) => {}
+                            _ => continue,
+                        }
+                    } else if let Some(since) = request.since_timestamp {
+                        if entry.packet.timestamp < since {
+                            continue;
+                        }
+                    }
                 }
-            } else if let Some(since) = request.since_timestamp {
-                if entry.packet.timestamp < since {
-                    continue;
+                // Prekey bundles are exempt from `since_timestamp` (matching iOS `GossipSyncManager.swift:644-653`).
+                MessageType::PrekeyBundle => {}
+                _ => {
+                    if let Some(since) = request.since_timestamp {
+                        if entry.packet.timestamp < since {
+                            continue;
+                        }
+                    }
                 }
             }
 
@@ -420,19 +460,20 @@ impl GossipSyncEngine {
 
     fn select_sync_candidates(
         &self,
-        types: Option<SyncTypeFlags>,
+        types: SyncTypeFlags,
         fragment_id_filter: Option<&[[u8; 8]]>,
         now_ms: u64,
     ) -> Vec<&StoredGossipPacket> {
         let wanted_streams: Option<HashSet<[u8; 8]>> =
             fragment_id_filter.map(|ids| ids.iter().copied().collect());
+        let max_future_ts = now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS);
         let mut all: Vec<&StoredGossipPacket> = Vec::new();
 
-        if wanted_streams.is_none() && types.is_none_or(|t| t.contains_type(MessageType::Announce))
-        {
+        if types.contains_type(MessageType::Announce) {
             for entry in self.latest_announcements.values() {
-                if now_ms.saturating_sub(entry.packet.timestamp)
-                    <= self.config.max_announcement_age_ms
+                if entry.packet.timestamp <= max_future_ts
+                    && now_ms.saturating_sub(entry.packet.timestamp)
+                        <= self.config.max_announcement_age_ms
                 {
                     all.push(entry);
                 }
@@ -440,24 +481,29 @@ impl GossipSyncEngine {
         }
 
         for entry in self.packets.values() {
-            if let Some(t) = types {
-                let Some(mt) = MessageType::from_u8(entry.packet.packet_type) else {
-                    continue;
-                };
-                if !t.contains_type(mt) {
-                    continue;
-                }
+            let Some(mt) = MessageType::from_u8(entry.packet.packet_type) else {
+                continue;
+            };
+            if !types.contains_type(mt) {
+                continue;
             }
-            if let Some(ref streams) = wanted_streams {
-                match entry.fragment_stream_id {
-                    Some(fid) if streams.contains(&fid) => {}
-                    _ => continue,
+            if entry.packet.timestamp > max_future_ts {
+                continue;
+            }
+            if mt == MessageType::Fragment {
+                if let Some(ref streams) = wanted_streams {
+                    match entry.fragment_stream_id {
+                        Some(fid) if streams.contains(&fid) => {}
+                        _ => continue,
+                    }
                 }
             }
             all.push(entry);
         }
 
-        // Stable ordering: newest first, tie-break by packet ID
+        // Stable ordering: newest first, tie-break by packet ID.
+        // Do NOT truncate here; `build_sync_request` slices at `limit` while computing
+        // `since_timestamp` against the untruncated total candidate count.
         all.sort_by(|a, b| {
             b.packet
                 .timestamp
@@ -465,13 +511,24 @@ impl GossipSyncEngine {
                 .then_with(|| a.packet_id.cmp(&b.packet_id))
         });
 
-        let gcs_cap = gcs_estimate_max_elements(
-            self.config.gcs_max_bytes,
-            gcs_derive_p(self.config.gcs_target_fpr),
-        );
-        let limit = self.config.seen_capacity.min(gcs_cap).max(1);
-        all.truncate(limit);
         all
+    }
+
+    fn enforce_announcement_capacity(&mut self) {
+        let cap = self.config.seen_capacity.max(1);
+        if self.latest_announcements.len() <= cap {
+            return;
+        }
+        let mut by_age: Vec<(PeerIdBytes, u64)> = self
+            .latest_announcements
+            .iter()
+            .map(|(&peer, e)| (peer, e.packet.timestamp))
+            .collect();
+        by_age.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        let drop_count = self.latest_announcements.len() - cap;
+        for (peer, _) in by_age.into_iter().take(drop_count) {
+            self.latest_announcements.remove(&peer);
+        }
     }
 
     fn enforce_packet_capacity(&mut self) {
@@ -492,14 +549,19 @@ impl GossipSyncEngine {
     }
 
     fn check_and_record_response_rate(&mut self, peer: PeerIdBytes, now_ms: u64) -> bool {
-        let hist = self.response_history.entry(peer).or_default();
-        while let Some(&ts) = hist.front() {
-            if now_ms.saturating_sub(ts) >= SYNC_RESPONSE_RATE_WINDOW_MS {
-                hist.pop_front();
-            } else {
-                break;
+        // Prune expired timestamps and drop empty queues so departed peers do not leak keys.
+        self.response_history.retain(|_, hist| {
+            while let Some(&ts) = hist.front() {
+                if now_ms.saturating_sub(ts) > SYNC_RESPONSE_RATE_WINDOW_MS {
+                    hist.pop_front();
+                } else {
+                    break;
+                }
             }
-        }
+            !hist.is_empty()
+        });
+
+        let hist = self.response_history.entry(peer).or_default();
         if hist.len() >= SYNC_RESPONSE_MAX_PER_WINDOW {
             return false;
         }

@@ -69,25 +69,25 @@ RegisterBroadcast ==
     /\ bcastStart' = clock
     /\ UNCHANGED <<clock, unicastActive, unicastStart, unicastLastAct, respLog, rsrViolation>>
 
-\* Validate an inbound RSR packet (possibly adversarial: disallowed type, directed, future-dated, or unsolicited)
-ValidateInboundRsr(p, msgType, directed, pktTs) ==
+\* Validate an inbound packet (possibly adversarial: missing isRsr flag, disallowed type, directed, future-dated, or unsolicited)
+ValidateInboundRsr(p, msgType, directed, isRsr, pktTs) ==
     LET typeAllowed == (msgType \in SyncableTypes) /\ ~directed
         notFuture   == pktTs <= clock + SkewBound
         uValid      == UnicastValidAt(p, clock)
         bValid      == BroadcastValidAt(clock)
         hasWindow   == uValid \/ bValid
-        accept      == typeAllowed /\ notFuture /\ hasWindow
-        authorized  == (msgType \in SyncableTypes) /\ ~directed /\ (pktTs <= clock + SkewBound) /\ hasWindow
+        accept      == isRsr /\ typeAllowed /\ notFuture /\ hasWindow
+        authorized  == isRsr /\ (msgType \in SyncableTypes) /\ ~directed /\ (pktTs <= clock + SkewBound) /\ hasWindow
     IN
     /\ rsrViolation' = (rsrViolation \/ (accept /\ ~authorized))
-    /\ IF accept /\ uValid
+    /\ IF accept /\ uValid /\ clock > unicastLastAct[p]
        THEN unicastLastAct' = [unicastLastAct EXCEPT ![p] = clock]
        ELSE UNCHANGED unicastLastAct
     /\ UNCHANGED <<clock, unicastActive, unicastStart, bcastActive, bcastStart, respLog>>
 
-\* Responder handles an inbound REQUEST_SYNC subject to rolling per-peer rate limit
+\* Responder handles an inbound REQUEST_SYNC subject to rolling per-peer rate limit (inclusive window)
 ServeSyncResponse(p) ==
-    LET recent == SelectSeq(respLog[p], LAMBDA ts : clock - ts < RateWindow)
+    LET recent == SelectSeq(respLog[p], LAMBDA ts : clock - ts <= RateWindow)
     IN
     /\ Len(recent) < RateLimit
     /\ respLog' = [respLog EXCEPT ![p] = Append(recent, clock)]
@@ -106,14 +106,14 @@ Tick ==
        /\ unicastLastAct' = [p \in Peers |-> IF nextUActive[p] THEN unicastLastAct[p] ELSE 0]
        /\ bcastActive' = nextBActive
        /\ bcastStart' = IF nextBActive THEN bcastStart ELSE 0
-       /\ respLog' = [p \in Peers |-> SelectSeq(respLog[p], LAMBDA ts : nextClock - ts < RateWindow)]
+       /\ respLog' = [p \in Peers |-> SelectSeq(respLog[p], LAMBDA ts : nextClock - ts <= RateWindow)]
        /\ UNCHANGED rsrViolation
 
 Next ==
     \/ \E p \in Peers : RegisterUnicast(p)
     \/ RegisterBroadcast
-    \/ \E p \in Peers, t \in AllTypes, dir \in BOOLEAN, ts \in {0, clock, clock + SkewBound, clock + SkewBound + 1} :
-           ValidateInboundRsr(p, t, dir, ts)
+    \/ \E p \in Peers, t \in AllTypes, dir \in BOOLEAN, isRsr \in BOOLEAN, ts \in {0, clock, clock + SkewBound, clock + SkewBound + 1} :
+           ValidateInboundRsr(p, t, dir, isRsr, ts)
     \/ \E p \in Peers : ServeSyncResponse(p)
     \/ Tick
 
@@ -125,10 +125,12 @@ Spec == Init /\ [][Next]_vars
 InvAcceptedRsrIsStrictlyAuthorized ==
     ~rsrViolation
 
-\* Sliding activity can NEVER keep a unicast window alive beyond MaxLifetime
+\* Sliding activity can NEVER keep a unicast window alive beyond MaxLifetime or rewind lastAct
 InvUnicastHardLifetimeEnforced ==
     \A p \in Peers :
-        unicastActive[p] => (clock - unicastStart[p] <= MaxLifetime)
+        unicastActive[p] =>
+            /\ clock - unicastStart[p] <= MaxLifetime
+            /\ unicastLastAct[p] >= unicastStart[p]
 
 \* Broadcast discovery window never exceeds BroadcastWindow
 InvBroadcastWindowEnforced ==
@@ -137,6 +139,6 @@ InvBroadcastWindowEnforced ==
 \* Responder never exceeds RateLimit responses per peer in any rolling RateWindow
 InvSyncResponseRateLimitBounded ==
     \A p \in Peers :
-        Len(SelectSeq(respLog[p], LAMBDA ts : clock - ts < RateWindow)) <= RateLimit
+        Len(SelectSeq(respLog[p], LAMBDA ts : clock - ts <= RateWindow)) <= RateLimit
 
 =============================================================================

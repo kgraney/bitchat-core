@@ -30,12 +30,13 @@ VARIABLES
     failoverDeadline,   \* -1 if none, else tick number
     nostrAccepted,      \* TRUE once Nostr relay confirmed OK
     courierDeposits,    \* Count of non-bridge courier deposits
-    bridgeDeposited,    \* TRUE once bridge courier deposited
+    bridgeRequested,    \* TRUE once bridge courier deposit was requested
+    bridgeAccepted,     \* TRUE once bridge courier confirmed relay OK
     courierAfterNostrOk \* Ghost safety flag: TRUE iff courier deposited AFTER nostrAccepted
 
 vars == <<clock, bleOnline, nostrOnline, bridgeEnabled, inOutbox, createdAt,
           state, peakState, attempts, activeTransport, failoverDeadline,
-          nostrAccepted, courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+          nostrAccepted, courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
 
 SENDING   == 0
 CARRIED   == 1
@@ -66,7 +67,8 @@ Init ==
     /\ failoverDeadline = -1
     /\ nostrAccepted = FALSE
     /\ courierDeposits = 0
-    /\ bridgeDeposited = FALSE
+    /\ bridgeRequested = FALSE
+    /\ bridgeAccepted = FALSE
     /\ courierAfterNostrOk = FALSE
 
 \* Enqueue and immediately attempt delivery
@@ -81,54 +83,63 @@ SendPrivate ==
            /\ createdAt' = clock
            /\ attempts' = 1
            /\ activeTransport' = sel
-           /\ failoverDeadline' = clock + FailoverDelay
+           \* Never arm the 4s failover timer on Nostr (prevents Nostr<->dead-BLE ping-pong)
+           /\ failoverDeadline' = IF sel = "Nostr" THEN -1 ELSE clock + FailoverDelay
            /\ UNCHANGED <<clock, bleOnline, nostrOnline, bridgeEnabled, state, peakState,
-                          nostrAccepted, courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+                          nostrAccepted, courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
        ELSE
            /\ inOutbox' = TRUE
            /\ createdAt' = clock
+           /\ activeTransport' = "None"
            /\ failoverDeadline' = -1
-           /\ IF bridgeEnabled /\ ~bridgeDeposited THEN
-                  /\ bridgeDeposited' = TRUE
-                  /\ UNCHANGED <<courierDeposits, courierAfterNostrOk>>
+           /\ IF bridgeEnabled /\ ~bridgeRequested /\ ~bridgeAccepted THEN
+                  /\ bridgeRequested' = TRUE
+                  /\ UNCHANGED <<courierDeposits, bridgeAccepted, courierAfterNostrOk>>
               ELSE IF courierDeposits < MaxCouriers THEN
                   /\ courierDeposits' = courierDeposits + 1
-                  /\ UNCHANGED <<bridgeDeposited, courierAfterNostrOk>>
+                  /\ UNCHANGED <<bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
               ELSE
-                  UNCHANGED <<bridgeDeposited, courierDeposits, courierAfterNostrOk>>
+                  UNCHANGED <<bridgeRequested, bridgeAccepted, courierDeposits, courierAfterNostrOk>>
            /\ UNCHANGED <<clock, bleOnline, nostrOnline, bridgeEnabled, state, peakState,
-                          attempts, activeTransport, nostrAccepted>>
+                          attempts, nostrAccepted>>
 
-\* Transport confirms send / Nostr OK / courier acceptance
-OnTransportSent(t) ==
+\* Transport confirms send / Nostr OK (with or without receipt npub) / courier acceptance
+OnTransportSent(t, hasReceiptNpub) ==
     /\ inOutbox
     /\ t \in {"BLE", "Nostr", "Courier", "BridgeCourier"}
     /\ IF t = "Nostr" THEN
-           /\ nostrAccepted' = TRUE
+           /\ IF hasReceiptNpub THEN
+                  /\ nostrAccepted' = TRUE
+                  /\ inOutbox' = TRUE
+              ELSE
+                  \* Standard NIP-17 client without BitChat ACK: relay OK retires outbox immediately
+                  /\ nostrAccepted' = TRUE
+                  /\ inOutbox' = FALSE
            /\ failoverDeadline' = -1
            /\ LET nextS == IF state < SENT THEN SENT ELSE state
               IN /\ state' = nextS
                  /\ peakState' = Max(peakState, nextS)
-           /\ UNCHANGED <<courierDeposits, bridgeDeposited>>
+           /\ UNCHANGED <<courierDeposits, bridgeRequested, bridgeAccepted>>
        ELSE IF t = "BridgeCourier" THEN
-           /\ bridgeDeposited' = TRUE
+           /\ bridgeRequested' = TRUE
+           /\ bridgeAccepted' = TRUE
            /\ LET nextS == IF state < SENT THEN SENT ELSE state
               IN /\ state' = nextS
                  /\ peakState' = Max(peakState, nextS)
-           /\ UNCHANGED <<nostrAccepted, failoverDeadline, courierDeposits>>
+           /\ UNCHANGED <<inOutbox, nostrAccepted, failoverDeadline, courierDeposits>>
        ELSE IF t = "Courier" THEN
            /\ courierDeposits < MaxCouriers
            /\ courierDeposits' = courierDeposits + 1
            /\ LET nextS == IF state < CARRIED THEN CARRIED ELSE state
               IN /\ state' = nextS
                  /\ peakState' = Max(peakState, nextS)
-           /\ UNCHANGED <<nostrAccepted, failoverDeadline, bridgeDeposited>>
+           /\ UNCHANGED <<inOutbox, nostrAccepted, failoverDeadline, bridgeRequested, bridgeAccepted>>
        ELSE \* BLE
            /\ LET nextS == IF state < SENT THEN SENT ELSE state
               IN /\ state' = nextS
                  /\ peakState' = Max(peakState, nextS)
-           /\ UNCHANGED <<nostrAccepted, failoverDeadline, courierDeposits, bridgeDeposited>>
-    /\ UNCHANGED <<clock, bleOnline, nostrOnline, bridgeEnabled, inOutbox, createdAt,
+           /\ UNCHANGED <<inOutbox, nostrAccepted, failoverDeadline, courierDeposits, bridgeRequested, bridgeAccepted>>
+    /\ UNCHANGED <<clock, bleOnline, nostrOnline, bridgeEnabled, createdAt,
                    attempts, activeTransport, courierAfterNostrOk>>
 
 \* Delivery or read receipt arrives and retires outbox
@@ -140,22 +151,22 @@ OnReceipt(isRead) ==
           /\ peakState' = Max(peakState, nextS)
     /\ UNCHANGED <<clock, bleOnline, nostrOnline, bridgeEnabled, createdAt, attempts,
                    activeTransport, failoverDeadline, nostrAccepted, courierDeposits,
-                   bridgeDeposited, courierAfterNostrOk>>
+                   bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
 
 \* Environment changes reachability
 ToggleBle ==
     /\ bleOnline' = ~bleOnline
     /\ UNCHANGED <<clock, nostrOnline, bridgeEnabled, inOutbox, createdAt, state, peakState,
                    attempts, activeTransport, failoverDeadline, nostrAccepted,
-                   courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+                   courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
 
 ToggleNostr ==
     /\ nostrOnline' = ~nostrOnline
     /\ UNCHANGED <<clock, bleOnline, bridgeEnabled, inOutbox, createdAt, state, peakState,
                    attempts, activeTransport, failoverDeadline, nostrAccepted,
-                   courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+                   courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
 
-\* Clock tick: enforces TTL expiry first, then failover deadline (unless Nostr already accepted)
+\* Clock tick: enforces TTL expiry first (silently retiring accepted messages), then failover deadline
 Tick ==
     /\ clock < MaxClock
     /\ LET nextClock == clock + 1
@@ -163,11 +174,14 @@ Tick ==
        /\ clock' = nextClock
        /\ IF inOutbox /\ (nextClock - createdAt > MessageTtl) THEN
               /\ inOutbox' = FALSE
-              /\ state' = FAILED
-              /\ peakState' = Max(peakState, FAILED)
+              /\ IF nostrAccepted \/ bridgeAccepted THEN
+                     UNCHANGED <<state, peakState>>
+                 ELSE
+                     /\ state' = FAILED
+                     /\ peakState' = Max(peakState, FAILED)
               /\ UNCHANGED <<bleOnline, nostrOnline, bridgeEnabled, createdAt, attempts,
                              activeTransport, failoverDeadline, nostrAccepted,
-                             courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+                             courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
           ELSE IF inOutbox /\ ~nostrAccepted /\ failoverDeadline /= -1 /\ nextClock >= failoverDeadline THEN
               LET sel == SelectTransport(activeTransport)
               IN
@@ -178,36 +192,37 @@ Tick ==
                       /\ peakState' = Max(peakState, FAILED)
                       /\ UNCHANGED <<bleOnline, nostrOnline, bridgeEnabled, createdAt, attempts,
                                      activeTransport, failoverDeadline, nostrAccepted,
-                                     courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+                                     courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
                   ELSE
                       /\ attempts' = attempts + 1
                       /\ activeTransport' = sel
-                      /\ failoverDeadline' = nextClock + FailoverDelay
+                      /\ failoverDeadline' = IF sel = "Nostr" THEN -1 ELSE nextClock + FailoverDelay
                       /\ UNCHANGED <<bleOnline, nostrOnline, bridgeEnabled, inOutbox, createdAt,
                                      state, peakState, nostrAccepted, courierDeposits,
-                                     bridgeDeposited, courierAfterNostrOk>>
+                                     bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
               ELSE
+                  /\ activeTransport' = "None"
                   /\ failoverDeadline' = -1
-                  /\ IF bridgeEnabled /\ ~bridgeDeposited THEN
-                         /\ bridgeDeposited' = TRUE
+                  /\ IF bridgeEnabled /\ ~bridgeRequested /\ ~bridgeAccepted THEN
+                         /\ bridgeRequested' = TRUE
                          /\ courierAfterNostrOk' = (courierAfterNostrOk \/ nostrAccepted)
-                         /\ UNCHANGED courierDeposits
+                         /\ UNCHANGED <<courierDeposits, bridgeAccepted>>
                      ELSE IF courierDeposits < MaxCouriers THEN
                          /\ courierDeposits' = courierDeposits + 1
                          /\ courierAfterNostrOk' = (courierAfterNostrOk \/ nostrAccepted)
-                         /\ UNCHANGED bridgeDeposited
+                         /\ UNCHANGED <<bridgeRequested, bridgeAccepted>>
                      ELSE
-                         UNCHANGED <<bridgeDeposited, courierDeposits, courierAfterNostrOk>>
+                         UNCHANGED <<bridgeRequested, bridgeAccepted, courierDeposits, courierAfterNostrOk>>
                   /\ UNCHANGED <<bleOnline, nostrOnline, bridgeEnabled, inOutbox, createdAt,
-                                 state, peakState, attempts, activeTransport, nostrAccepted>>
+                                 state, peakState, attempts, nostrAccepted>>
           ELSE
               UNCHANGED <<bleOnline, nostrOnline, bridgeEnabled, inOutbox, createdAt, state,
                           peakState, attempts, activeTransport, failoverDeadline, nostrAccepted,
-                          courierDeposits, bridgeDeposited, courierAfterNostrOk>>
+                          courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
 
 Next ==
     \/ SendPrivate
-    \/ \E t \in {"BLE", "Nostr", "Courier", "BridgeCourier"} : OnTransportSent(t)
+    \/ \E t \in {"BLE", "Nostr", "Courier", "BridgeCourier"}, h \in BOOLEAN : OnTransportSent(t, h)
     \/ \E r \in BOOLEAN : OnReceipt(r)
     \/ ToggleBle
     \/ ToggleNostr
@@ -236,5 +251,13 @@ InvAttemptsBounded ==
 \* No expired message ever remains in the outbox after a Tick
 InvNoExpiredMessageRetained ==
     inOutbox => (clock - createdAt <= MessageTtl)
+
+\* Nostr sends NEVER arm the 4s connected-transport failover timer (no Nostr<->BLE ping-pong)
+InvNoFailoverTimerOnNostr ==
+    (inOutbox /\ activeTransport = "Nostr") => (failoverDeadline = -1)
+
+\* Once Nostr or BridgeCourier accepts a message, TTL expiry NEVER marks it FAILED
+InvAcceptedMessageNeverExpiresAsFailed ==
+    (nostrAccepted \/ bridgeAccepted) => (state /= FAILED)
 
 =============================================================================

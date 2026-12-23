@@ -103,6 +103,7 @@ enum RsrAction {
         responder_idx: usize,
         packet_type: u8,
         directed: bool,
+        is_rsr: bool,
         ts_offset: i64,
     },
     AdvanceMs(u64),
@@ -121,14 +122,22 @@ fn arb_rsr_action() -> impl Strategy<Value = RsrAction> {
     prop_oneof![
         (0usize..3).prop_map(RsrAction::RegisterUnicast),
         Just(RsrAction::RegisterBroadcast),
-        (0usize..3, pkt_type, any::<bool>(), -300_000i64..300_000i64).prop_map(
-            |(responder_idx, packet_type, directed, ts_offset)| RsrAction::ValidateRsr {
-                responder_idx,
-                packet_type,
-                directed,
-                ts_offset,
-            }
-        ),
+        (
+            0usize..3,
+            pkt_type,
+            any::<bool>(),
+            any::<bool>(),
+            -300_000i64..300_000i64
+        )
+            .prop_map(|(responder_idx, packet_type, directed, is_rsr, ts_offset)| {
+                RsrAction::ValidateRsr {
+                    responder_idx,
+                    packet_type,
+                    directed,
+                    is_rsr,
+                    ts_offset,
+                }
+            }),
         (1_000u64..100_000u64).prop_map(RsrAction::AdvanceMs),
     ]
 }
@@ -327,7 +336,7 @@ proptest! {
                 RsrAction::AdvanceMs(dt) => {
                     now_ms += dt;
                 }
-                RsrAction::ValidateRsr { responder_idx, packet_type, directed, ts_offset } => {
+                RsrAction::ValidateRsr { responder_idx, packet_type, directed, is_rsr, ts_offset } => {
                     let responder = PEERS[responder_idx];
                     let pkt_ts = if ts_offset >= 0 {
                         now_ms.saturating_add(ts_offset as u64)
@@ -348,7 +357,7 @@ proptest! {
                         signature: None,
                         ttl: 0,
                         route: None,
-                        is_rsr: true,
+                        is_rsr,
                         wire_payload: None,
                     };
 
@@ -367,10 +376,14 @@ proptest! {
 
                     let expected = if directed || !is_gossip_syncable_type(packet_type) {
                         RsrValidation::DisallowedType
+                    } else if !is_rsr {
+                        RsrValidation::Unsolicited
                     } else if pkt_ts > now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS) {
                         RsrValidation::FutureDated
                     } else if let Some(entry) = oracle_unicast.get_mut(&responder) {
-                        entry.1 = now_ms;
+                        if now_ms > entry.1 {
+                            entry.1 = now_ms;
+                        }
                         RsrValidation::Accepted
                     } else if oracle_bcast.is_some() {
                         RsrValidation::Accepted
@@ -486,12 +499,14 @@ proptest! {
 
         let mut peak_state = DeliveryState::Sending;
         let mut nostr_accepted = false;
+        let mut bridge_accepted = false;
         let mut courier_deposits = 0usize;
         let mut send_attempts = 0u32;
 
         let check_cmds = |cmds: &[RouterCommand],
                           peak: &mut DeliveryState,
                           nostr_ok: bool,
+                          bridge_ok: bool,
                           couriers: &mut usize,
                           attempts: &mut u32| -> Result<(), TestCaseError> {
             for cmd in cmds {
@@ -515,7 +530,8 @@ proptest! {
                     }
                     RouterCommand::DropMessage { reason, .. } => {
                         if *reason == FailureReason::TtlExpired {
-                            prop_assert!(true);
+                            // InvAcceptedMessageNeverExpiresAsFailed
+                            prop_assert!(!nostr_ok && !bridge_ok, "accepted message dropped on TTL expiry!");
                         }
                     }
                 }
@@ -523,7 +539,7 @@ proptest! {
             Ok(())
         };
 
-        check_cmds(&init_cmds, &mut peak_state, nostr_accepted, &mut courier_deposits, &mut send_attempts)?;
+        check_cmds(&init_cmds, &mut peak_state, nostr_accepted, bridge_accepted, &mut courier_deposits, &mut send_attempts)?;
 
         for action in actions {
             let cmds = match action {
@@ -541,7 +557,12 @@ proptest! {
                         router.on_transport_sent("bob", "m1", TransportKind::Nostr, Some("npub1bob"))
                     }
                     2 => router.on_transport_sent("bob", "m1", TransportKind::Courier, None),
-                    _ => router.on_transport_sent("bob", "m1", TransportKind::BridgeCourier, None),
+                    _ => {
+                        if router.pending_count() > 0 {
+                            bridge_accepted = true;
+                        }
+                        router.on_transport_sent("bob", "m1", TransportKind::BridgeCourier, None)
+                    }
                 },
                 RouterAction::OnReceipt(is_read) => router.on_receipt("bob", "m1", is_read),
                 RouterAction::Tick(dt) => {
@@ -554,7 +575,7 @@ proptest! {
                     c
                 }
             };
-            check_cmds(&cmds, &mut peak_state, nostr_accepted, &mut courier_deposits, &mut send_attempts)?;
+            check_cmds(&cmds, &mut peak_state, nostr_accepted, bridge_accepted, &mut courier_deposits, &mut send_attempts)?;
         }
     }
 

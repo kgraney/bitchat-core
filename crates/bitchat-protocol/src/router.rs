@@ -74,8 +74,106 @@ pub enum RouterCommand {
     },
 }
 
-/// Check whether `transport` can carry `content` (mesh/BLE strictly 255-byte `0x01` TLV;
-/// Nostr allows extended `0x02` up to 16,000 bytes).
+const MEDIA_MARKER_PREFIX: &[u8] = b"[bitchat-media:v1:";
+const FAVORITED_PREFIX: &[u8] = b"[FAVORITED]:";
+const ED25519_TOKEN_PREFIX: &[u8] = b"ed25519=";
+
+#[inline]
+const fn is_ascii_ws(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n' | b'\r')
+}
+
+#[inline]
+fn starts_with_bytes(haystack: &[u8], prefix: &[u8]) -> bool {
+    if haystack.len() < prefix.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i < prefix.len() {
+        if haystack[i] != prefix[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Returns `true` when `content` is a structured Nostr-only payload eligible for
+/// extended `0x02` TLV encoding (`> 255` UTF-8 bytes up to `16_000` bytes), matching
+/// iOS `PrivateMessagePacket.allowsExtendedEncodingOverNostr`:
+/// - standalone `[bitchat-media:v1:<payload>]` remote media markers (allowing surrounding ASCII whitespace), or
+/// - Ed25519-co-signed `[FAVORITED]:<npub>:<noise>:<sign>:<sig>:ed25519=<edSig>` invite acceptances.
+///
+/// Plain-text DMs > 255 bytes are forbidden even over Nostr so older decoders never silently drop them.
+pub fn allows_extended_encoding_over_nostr(content: &str) -> bool {
+    let bytes = content.as_bytes();
+    let mut start = 0usize;
+    let mut end = bytes.len();
+    while start < end && is_ascii_ws(bytes[start]) {
+        start += 1;
+    }
+    while end > start && is_ascii_ws(bytes[end - 1]) {
+        end -= 1;
+    }
+    let trimmed = &bytes[start..end];
+
+    if starts_with_bytes(trimmed, MEDIA_MARKER_PREFIX)
+        && trimmed.len() > MEDIA_MARKER_PREFIX.len() + 1
+        && trimmed[trimmed.len() - 1] == b']'
+    {
+        let body = &trimmed[MEDIA_MARKER_PREFIX.len()..trimmed.len() - 1];
+        let mut i = 0usize;
+        while i < body.len() {
+            let b = body[i];
+            if is_ascii_ws(b) || b == b'[' || b == b']' {
+                return false;
+            }
+            i += 1;
+        }
+        return true;
+    }
+
+    if starts_with_bytes(bytes, FAVORITED_PREFIX) {
+        let mut i = 0usize;
+        while i < bytes.len() {
+            if is_ascii_ws(bytes[i]) {
+                return false;
+            }
+            i += 1;
+        }
+        let rest = &bytes[FAVORITED_PREFIX.len()..];
+        let mut part_index = 0usize;
+        let mut part_start = 0usize;
+        let mut ed25519_count = 0usize;
+        let mut pos = 0usize;
+        while pos <= rest.len() {
+            if pos == rest.len() || rest[pos] == b':' {
+                let part = &rest[part_start..pos];
+                if part_index < 4 {
+                    if part.is_empty() {
+                        return false;
+                    }
+                } else if starts_with_bytes(part, ED25519_TOKEN_PREFIX) {
+                    if part.len() == ED25519_TOKEN_PREFIX.len() {
+                        return false;
+                    }
+                    ed25519_count += 1;
+                }
+                part_index += 1;
+                part_start = pos + 1;
+            }
+            pos += 1;
+        }
+        return part_index >= 5 && ed25519_count == 1;
+    }
+
+    false
+}
+
+/// Check whether `transport` can carry `content`:
+/// - All transports carry `<= 255` UTF-8 bytes (legacy `0x01` TLV).
+/// - `TransportKind::Nostr` additionally carries structured extended `0x02` payloads
+///   (`allows_extended_encoding_over_nostr`) up to `16_000` UTF-8 bytes.
 pub fn transport_can_carry_content(transport: TransportKind, content: &str) -> bool {
     let byte_len = content.len();
     if byte_len <= PrivateMessagePacket::MAX_CONTENT_UTF8_BYTES {
@@ -83,10 +181,16 @@ pub fn transport_can_carry_content(transport: TransportKind, content: &str) -> b
     }
     matches!(transport, TransportKind::Nostr)
         && byte_len <= PrivateMessagePacket::MAX_EXTENDED_CONTENT_UTF8_BYTES
+        && allows_extended_encoding_over_nostr(content)
 }
 
-/// Select the best transport for a delivery/read receipt (preferring secure reachable ->
-/// connected -> prompt, matching `MessageRoutes.receiptTransport`).
+/// Select the best transport for a delivery/read receipt, matching iOS
+/// `MessageRoutes.receiptTransport` (`7f70a62b`) priority order:
+/// 1. `connected && secure` (live authenticated BLE / Wi-Fi Aware)
+/// 2. `Nostr && reachable && secure` (beats stale 60 s BLE reachability window)
+/// 3. any other `reachable && secure` (multi-hop mesh)
+/// 4. `connected`
+/// 5. `reachable && prompt`
 pub fn select_receipt_transport(
     reachability: &[PeerReachability],
     nostr_allowed: bool,
@@ -94,7 +198,17 @@ pub fn select_receipt_transport(
     let allowed = |r: &&PeerReachability| nostr_allowed || r.transport != TransportKind::Nostr;
     reachability
         .iter()
-        .find(|r| allowed(r) && r.reachable && r.secure)
+        .find(|r| allowed(r) && r.connected && r.secure)
+        .or_else(|| {
+            reachability.iter().find(|r| {
+                allowed(r) && r.transport == TransportKind::Nostr && r.reachable && r.secure
+            })
+        })
+        .or_else(|| {
+            reachability
+                .iter()
+                .find(|r| allowed(r) && r.reachable && r.secure)
+        })
         .or_else(|| reachability.iter().find(|r| allowed(r) && r.connected))
         .or_else(|| {
             reachability
@@ -115,7 +229,15 @@ struct OutboxEntry {
     failover_deadline_ms: Option<u64>,
     accepted_nostr_recipient: Option<String>,
     courier_deposits: usize,
-    bridge_deposited: bool,
+    bridge_deposit_requested: bool,
+    bridge_accepted: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DispatchTrigger {
+    Initial,
+    FailoverTimer,
+    ReachabilityChange,
 }
 
 /// Sans-I/O private-message outbox & failover router (`ARCHITECTURE_V2.md`).
@@ -181,7 +303,43 @@ impl MessageRouter {
 
         let mut cmds = Vec::new();
         for key in keys {
-            self.dispatch_or_failover(&key, now_ms, false, &mut cmds);
+            self.dispatch_or_failover(&key, now_ms, DispatchTrigger::ReachabilityChange, &mut cmds);
+        }
+        cmds
+    }
+
+    /// Notify router that `peer_key`'s Nostr recipient npub changed (e.g. key rotation),
+    /// clearing any stale `accepted_nostr_recipient` that no longer matches `current_npub`
+    /// and re-dispatching pending messages.
+    pub fn on_nostr_recipient_npub_changed(
+        &mut self,
+        peer_key: &str,
+        current_npub: &str,
+        now_ms: u64,
+    ) -> Vec<RouterCommand> {
+        let keys: Vec<(String, String)> = self
+            .outbox
+            .iter_mut()
+            .filter_map(|(k, entry)| {
+                if k.0 == peer_key
+                    && entry
+                        .accepted_nostr_recipient
+                        .as_deref()
+                        .is_some_and(|prev| prev != current_npub)
+                {
+                    entry.accepted_nostr_recipient = None;
+                    entry.active_transport = None;
+                    entry.failover_deadline_ms = None;
+                    Some(k.clone())
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        let mut cmds = Vec::new();
+        for key in keys {
+            self.dispatch_or_failover(&key, now_ms, DispatchTrigger::ReachabilityChange, &mut cmds);
         }
         cmds
     }
@@ -194,7 +352,9 @@ impl MessageRouter {
         content: &str,
         now_ms: u64,
     ) -> Result<Vec<RouterCommand>, ProtocolError> {
-        if content.len() > PrivateMessagePacket::MAX_EXTENDED_CONTENT_UTF8_BYTES {
+        if content.len() > PrivateMessagePacket::MAX_CONTENT_UTF8_BYTES
+            && !transport_can_carry_content(TransportKind::Nostr, content)
+        {
             return Err(ProtocolError::ContentTooLarge);
         }
         let key = (peer_key.to_string(), message_id.to_string());
@@ -211,11 +371,12 @@ impl MessageRouter {
                 failover_deadline_ms: None,
                 accepted_nostr_recipient: None,
                 courier_deposits: 0,
-                bridge_deposited: false,
+                bridge_deposit_requested: false,
+                bridge_accepted: false,
             },
         );
         let mut cmds = Vec::new();
-        self.dispatch_or_failover(&key, now_ms, true, &mut cmds);
+        self.dispatch_or_failover(&key, now_ms, DispatchTrigger::Initial, &mut cmds);
         Ok(cmds)
     }
 
@@ -235,9 +396,24 @@ impl MessageRouter {
             if let Some(npub) = accepted_nostr_recipient {
                 entry.accepted_nostr_recipient = Some(npub.to_string());
                 entry.failover_deadline_ms = None;
+            } else {
+                // Standard NIP-17 clients have no BitChat delivery ACK; relay OK is terminal
+                // for the outbox entry while UI status advances to `Sent` (iOS MessageRouter.swift:750-753).
+                let should_update = entry.state < DeliveryState::Sent;
+                let removed = self.outbox.remove(&key).unwrap();
+                return if should_update {
+                    vec![RouterCommand::UpdateStatus {
+                        peer_key: removed.peer_key,
+                        message_id: removed.message_id,
+                        state: DeliveryState::Sent,
+                    }]
+                } else {
+                    Vec::new()
+                };
             }
         } else if transport == TransportKind::BridgeCourier {
-            entry.bridge_deposited = true;
+            entry.bridge_deposit_requested = true;
+            entry.bridge_accepted = true;
         } else if transport == TransportKind::Courier {
             if entry.courier_deposits == 0 {
                 entry.courier_deposits = 1;
@@ -300,11 +476,15 @@ impl MessageRouter {
                 .is_some_and(|e| now_ms.saturating_sub(e.created_at_ms) > self.message_ttl_ms);
             if expired {
                 if let Some(entry) = self.outbox.remove(&key) {
-                    cmds.push(RouterCommand::DropMessage {
-                        peer_key: entry.peer_key,
-                        message_id: entry.message_id,
-                        reason: FailureReason::TtlExpired,
-                    });
+                    // Expiring an optional mesh retry after Nostr relay or bridge acceptance
+                    // cannot establish that delivery failed (matching iOS `MessageRouter.swift:571-577`).
+                    if !entry.bridge_accepted && entry.accepted_nostr_recipient.is_none() {
+                        cmds.push(RouterCommand::DropMessage {
+                            peer_key: entry.peer_key,
+                            message_id: entry.message_id,
+                            reason: FailureReason::TtlExpired,
+                        });
+                    }
                 }
                 continue;
             }
@@ -315,31 +495,58 @@ impl MessageRouter {
                 .and_then(|e| e.failover_deadline_ms)
                 .is_some_and(|d| now_ms >= d);
             if deadline_hit {
-                self.dispatch_or_failover(&key, now_ms, false, &mut cmds);
+                self.dispatch_or_failover(&key, now_ms, DispatchTrigger::FailoverTimer, &mut cmds);
             }
         }
 
         cmds
     }
 
+    fn is_transport_live_for(&self, peer_key: &str, content: &str, transport: TransportKind) -> bool {
+        let Some(list) = self.reachability.get(peer_key) else {
+            return false;
+        };
+        list.iter().any(|r| {
+            r.transport == transport
+                && (self.nostr_allowed || r.transport != TransportKind::Nostr)
+                && transport_can_carry_content(r.transport, content)
+                && (r.connected || (r.reachable && r.prompt))
+        })
+    }
+
     fn dispatch_or_failover(
         &mut self,
         key: &(String, String),
         now_ms: u64,
-        is_initial: bool,
+        trigger: DispatchTrigger,
         cmds: &mut Vec<RouterCommand>,
     ) {
         let Some(entry) = self.outbox.get(key) else {
             return;
         };
         // Already accepted by current Nostr route -> do not fail back to courier on transient disconnect
-        if entry.accepted_nostr_recipient.is_some() && !is_initial {
+        if entry.accepted_nostr_recipient.is_some() && trigger != DispatchTrigger::Initial {
             return;
         }
-        let exclude = if is_initial {
-            None
-        } else {
-            entry.active_transport
+
+        // On a benign reachability refresh, leave a healthy in-flight attempt alone so we do
+        // not prematurely leak a BLE send onto Nostr before its 4 s ACK window expires.
+        if trigger == DispatchTrigger::ReachabilityChange {
+            if let Some(active) = entry.active_transport {
+                let active_still_live =
+                    self.is_transport_live_for(&entry.peer_key, &entry.content, active);
+                let within_window = active == TransportKind::Nostr
+                    || entry.failover_deadline_ms.is_some_and(|d| now_ms < d);
+                if active_still_live && within_window {
+                    return;
+                }
+            }
+        }
+
+        let exclude = match trigger {
+            DispatchTrigger::Initial => None,
+            DispatchTrigger::FailoverTimer => entry.active_transport,
+            DispatchTrigger::ReachabilityChange => None,
         };
         let selected = self.select_transport(&entry.peer_key, &entry.content, exclude);
 
@@ -356,7 +563,13 @@ impl MessageRouter {
             }
             entry.attempts += 1;
             entry.active_transport = Some(transport);
-            entry.failover_deadline_ms = Some(now_ms.saturating_add(self.failover_delay_ms));
+            // NEVER arm the 4 s connected-transport failover timer on Nostr (prevents
+            // Nostr <-> dead-BLE ping-pong over Tor; matching iOS `MessageRouter.swift:1056`).
+            entry.failover_deadline_ms = if transport == TransportKind::Nostr {
+                None
+            } else {
+                Some(now_ms.saturating_add(self.failover_delay_ms))
+            };
             cmds.push(RouterCommand::SendViaTransport {
                 peer_key: entry.peer_key.clone(),
                 message_id: entry.message_id.clone(),
@@ -366,12 +579,18 @@ impl MessageRouter {
             return;
         }
 
-        // No live prompt/connected transport -> attempt courier / bridge deposit if content fits BLE wire
+        // No live prompt/connected transport -> clear stale active_transport so a future
+        // reconnect immediately retries, then attempt courier / bridge deposit if content fits BLE wire.
         let entry = self.outbox.get_mut(key).unwrap();
+        entry.active_transport = None;
         entry.failover_deadline_ms = None;
         if transport_can_carry_content(TransportKind::Courier, &entry.content) {
-            if self.bridge_courier_enabled && !entry.bridge_deposited {
-                entry.bridge_deposited = true;
+            if self.bridge_courier_enabled
+                && self.nostr_allowed
+                && !entry.bridge_deposit_requested
+                && !entry.bridge_accepted
+            {
+                entry.bridge_deposit_requested = true;
                 cmds.push(RouterCommand::DepositToCourier {
                     peer_key: entry.peer_key.clone(),
                     message_id: entry.message_id.clone(),

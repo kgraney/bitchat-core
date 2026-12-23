@@ -384,13 +384,26 @@ fn rsr_tracker_allowlist_windows_and_sync_rate_limit() {
         RsrValidation::Unsolicited
     );
 
-    // Register unicast request to B -> accepted, slides activity window up to 300s max
+    // Non-RSR packet (is_rsr == false) MUST be rejected even with an active unicast window!
+    let mut non_rsr_pkt = msg_pkt.clone();
+    non_rsr_pkt.is_rsr = false;
     tracker.register_unicast_request(B, t0);
+    assert_eq!(
+        tracker.validate_rsr(B, &non_rsr_pkt, None, t0 + 1_000),
+        RsrValidation::Unsolicited
+    );
+
+    // Valid RSR accepted, slides activity window up to 300s max
     assert_eq!(
         tracker.validate_rsr(B, &msg_pkt, None, t0 + 20_000),
         RsrValidation::Accepted
     );
-    // Activity slid to t0 + 20s, so t0 + 45s is still within 30s of last activity!
+    // Backward clock jump must NOT rewind last_activity_ms
+    assert_eq!(
+        tracker.validate_rsr(B, &msg_pkt, None, t0 + 5_000),
+        RsrValidation::Accepted
+    );
+    // Activity stayed at t0 + 20s (not rewound to t0 + 5s), so t0 + 45s is still within 30s!
     assert_eq!(
         tracker.validate_rsr(B, &msg_pkt, None, t0 + 45_000),
         RsrValidation::Accepted
@@ -497,16 +510,32 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
     let mut router = MessageRouter::default();
     let t0 = 2_000_000u64;
 
-    // Content limits: 300B fits Nostr (0x02) but NOT BLE/Courier (255B 0x01)
-    let long_content = "x".repeat(300);
+    // Content limits: plain 300B text rejected on BOTH BLE and Nostr; structured media marker
+    // and Ed25519-co-signed [FAVORITED] acceptance fit Nostr (0x02) but NOT BLE/Courier (255B 0x01)
+    let long_plain = "x".repeat(300);
     assert!(!transport_can_carry_content(
         TransportKind::BleMesh,
-        &long_content
+        &long_plain
+    ));
+    assert!(!transport_can_carry_content(
+        TransportKind::Nostr,
+        &long_plain
+    ));
+    let long_media = format!("[bitchat-media:v1:{}]", "m".repeat(281));
+    assert!(!transport_can_carry_content(
+        TransportKind::BleMesh,
+        &long_media
     ));
     assert!(transport_can_carry_content(
         TransportKind::Nostr,
-        &long_content
+        &long_media
     ));
+    let long_fav = format!("[FAVORITED]:npub1test:noise:sign:sig:ed25519={}", "e".repeat(260));
+    assert!(!transport_can_carry_content(
+        TransportKind::BleMesh,
+        &long_fav
+    ));
+    assert!(transport_can_carry_content(TransportKind::Nostr, &long_fav));
 
     // Peer reachable over BLE (connected, secure) and Nostr (prompt, secure)
     let reach = vec![
@@ -555,6 +584,10 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
         }]
     );
 
+    // 2b. Nostr MUST NOT arm a 4s failover timer (prevents Nostr <-> dead-BLE ping-pong over Tor!)
+    assert!(router.tick(t0 + DEFAULT_FAILOVER_DELAY_MS * 2).is_empty());
+    assert!(router.tick(t0 + DEFAULT_FAILOVER_DELAY_MS * 5).is_empty());
+
     // 3. Nostr relay accepts it -> status advances to Sent, and transient disconnect does NOT courier-deposit!
     let sent_cmds = router.on_transport_sent("bob", "m1", TransportKind::Nostr, Some("npub1bob"));
     assert_eq!(
@@ -581,7 +614,7 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
     );
     assert_eq!(router.pending_count(), 0);
 
-    // 5. Offline peer with bridge courier enabled deposits to bridge courier, then expires past TTL
+    // 5. Offline peer with bridge courier enabled requests bridge deposit; unconfirmed expires as DropMessage
     router.set_bridge_courier_enabled(true);
     let off_cmds = router
         .send_private("bob", "m2", "offline msg", t0 + 10_000)
@@ -605,6 +638,64 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
         }]
     );
     assert_eq!(router.pending_count(), 0);
+
+    // 6. Confirmed bridge deposit or Nostr-accepted message silently retires at TTL expiry (never DropMessage)
+    let mut r2 = MessageRouter::default();
+    r2.set_bridge_courier_enabled(true);
+    let _ = r2.send_private("bob", "m3", "bridge ok", t0).unwrap();
+    let bridge_sent = r2.on_transport_sent("bob", "m3", TransportKind::BridgeCourier, None);
+    assert_eq!(
+        bridge_sent,
+        vec![RouterCommand::UpdateStatus {
+            peer_key: "bob".into(),
+            message_id: "m3".into(),
+            state: DeliveryState::Sent,
+        }]
+    );
+    assert!(r2.tick(t0 + bitchat_protocol::DEFAULT_MESSAGE_TTL_MS + 1).is_empty());
+    assert_eq!(r2.pending_count(), 0);
+
+    // 7. Standard NIP-17 Nostr OK with accepted_nostr_recipient == None retires outbox immediately
+    r2.update_peer_reachability("carol", vec![reach[1]], t0);
+    let _ = r2.send_private("carol", "m4", "nip17", t0).unwrap();
+    assert_eq!(r2.pending_count(), 1);
+    let ok_none = r2.on_transport_sent("carol", "m4", TransportKind::Nostr, None);
+    assert_eq!(
+        ok_none,
+        vec![RouterCommand::UpdateStatus {
+            peer_key: "carol".into(),
+            message_id: "m4".into(),
+            state: DeliveryState::Sent,
+        }]
+    );
+    assert_eq!(r2.pending_count(), 0);
+
+    // 8. Reachability refresh during healthy BLE window does NOT leak to Nostr;
+    //    and BLE-only disconnect -> courier -> BLE reconnect retries on BLE!
+    let mut r3 = MessageRouter::default();
+    r3.update_peer_reachability("dave", reach.clone(), t0);
+    let _ = r3.send_private("dave", "m5", "stay ble", t0).unwrap();
+    // Benign reachability refresh at t0 + 1s (before 4s failover deadline) must NOT jump to Nostr!
+    assert!(r3.update_peer_reachability("dave", reach.clone(), t0 + 1_000).is_empty());
+
+    let mut r4 = MessageRouter::default();
+    r4.update_peer_reachability("eve", vec![reach[0]], t0);
+    let _ = r4.send_private("eve", "m6", "reconnect me", t0).unwrap();
+    // BLE disconnects -> falls back to courier and clears active_transport
+    let fb = r4.update_peer_reachability("eve", vec![], t0 + 1_000);
+    assert_eq!(fb.len(), 1);
+    assert!(matches!(fb[0], RouterCommand::DepositToCourier { via_bridge: false, .. }));
+    // BLE reconnects -> MUST immediately retry on BLE!
+    let retry = r4.update_peer_reachability("eve", vec![reach[0]], t0 + 2_000);
+    assert_eq!(
+        retry,
+        vec![RouterCommand::SendViaTransport {
+            peer_key: "eve".into(),
+            message_id: "m6".into(),
+            content: "reconnect me".into(),
+            transport: TransportKind::BleMesh,
+        }]
+    );
 }
 
 #[test]
@@ -925,4 +1016,122 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
     assert_eq!(frag_served.len(), 1);
     let dec_frag = bitchat_wire::FragmentPayload::decode(&frag_served[0].payload).unwrap();
     assert_eq!(dec_frag.fragment_id, fid_wanted);
+
+    // 5. Audit regression checks for GossipSyncEngine & select_receipt_transport:
+    //    (a) build_sync_request computes since_timestamp against UNTRUNCATED candidates
+    let mut cursor_sync = GossipSyncEngine::new(
+        A,
+        SyncConfig {
+            seen_capacity: 5,
+            gcs_max_bytes: 400,
+            gcs_target_fpr: 0.01,
+            max_announcement_age_ms: 180_000,
+        },
+    );
+    // Insert 5 messages + 2 announcements = 7 candidates > seen_capacity(5)
+    for i in 0..5u64 {
+        let mut p = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + 1_000 + i * 1_000);
+        p.payload = format!("cursor-{i}").into_bytes();
+        assert!(cursor_sync.on_public_packet_seen(p));
+    }
+    for (peer, ts) in [(B, t0 + 500), (D, t0 + 600)] {
+        let mut ann = mk_pkt(peer, None, MessageType::Announce.as_u8(), 5, ts);
+        ann.payload = vec![peer[0]; 8];
+        assert!(cursor_sync.on_public_packet_seen(ann));
+    }
+    let cursor_req_pkt = cursor_sync
+        .build_sync_request(
+            Some(B),
+            Some(SyncTypeFlags::PUBLIC_MESSAGES),
+            Some(&[]), // empty fragment_id_filter normalized to None!
+            t0 + 10_000,
+        )
+        .unwrap();
+    let cursor_req = RequestSyncPacket::decode(&cursor_req_pkt.payload).unwrap();
+    assert!(cursor_req.fragment_id_filter.is_none());
+    // 7 candidates > limit 5 -> included_count == 5 < 7 -> since_timestamp MUST be Some(oldest included = t0 + 1_000)!
+    assert_eq!(cursor_req.since_timestamp, Some(t0 + 1_000));
+
+    //    (b) handle_sync_request: types==None defaults strictly to PUBLIC_MESSAGES (Announce | Message),
+    //        exempts Announce & PrekeyBundle from since_timestamp, and scopes fragment_id_filter to Fragment only!
+    let mut policy_sync = GossipSyncEngine::new(A, SyncConfig::default());
+    let old_ann = mk_pkt(C, None, MessageType::Announce.as_u8(), 5, t0 + 10);
+    let old_prekey = mk_pkt(C, None, MessageType::PrekeyBundle.as_u8(), 5, t0 + 20);
+    let old_msg = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + 30);
+    let new_msg = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + 5_000);
+    let file_pkt = mk_pkt(C, None, MessageType::FileTransfer.as_u8(), 5, t0 + 5_100);
+    assert!(policy_sync.on_public_packet_seen(old_ann));
+    assert!(policy_sync.on_public_packet_seen(old_prekey));
+    assert!(policy_sync.on_public_packet_seen(old_msg));
+    assert!(policy_sync.on_public_packet_seen(new_msg));
+    assert!(policy_sync.on_public_packet_seen(file_pkt));
+
+    // Legacy request (types: None) serves ONLY Announce + Message (never FileTransfer or PrekeyBundle),
+    // and Announce is EXEMPT from since_timestamp!
+    let legacy_req = RequestSyncPacket {
+        p: 8,
+        m: 1,
+        data: vec![],
+        types: None,
+        since_timestamp: Some(t0 + 1_000),
+        fragment_id_filter: None,
+    };
+    let legacy_served = policy_sync.handle_sync_request(B, &legacy_req, t0 + 6_000);
+    let legacy_types: Vec<u8> = legacy_served.iter().map(|p| p.packet_type).collect();
+    assert_eq!(
+        legacy_types,
+        vec![MessageType::Announce.as_u8(), MessageType::Message.as_u8()]
+    );
+
+    // PrekeyBundle is ALSO exempt from since_timestamp when requested
+    let prekey_req = RequestSyncPacket {
+        p: 8,
+        m: 1,
+        data: vec![],
+        types: Some(SyncTypeFlags::PREKEY_BUNDLE),
+        since_timestamp: Some(t0 + 1_000),
+        fragment_id_filter: None,
+    };
+    let prekey_served = policy_sync.handle_sync_request(B, &prekey_req, t0 + 6_000);
+    assert_eq!(prekey_served.len(), 1);
+    assert_eq!(prekey_served[0].packet_type, MessageType::PrekeyBundle.as_u8());
+
+    // Combined ANNOUNCE | FRAGMENT with fragment_id_filter still serves Announce!
+    let combined_req = RequestSyncPacket {
+        p: 8,
+        m: 1,
+        data: vec![],
+        types: Some(SyncTypeFlags::ANNOUNCE.union(SyncTypeFlags::FRAGMENT)),
+        since_timestamp: None,
+        fragment_id_filter: Some("aaaaaaaaaaaaaaaa".into()),
+    };
+    let combined_served = policy_sync.handle_sync_request(B, &combined_req, t0 + 6_000);
+    assert_eq!(combined_served.len(), 1);
+    assert_eq!(combined_served[0].packet_type, MessageType::Announce.as_u8());
+
+    //    (c) select_receipt_transport: live Nostr beats stale disconnected BLE!
+    let stale_ble_and_nostr = [
+        PeerReachability {
+            transport: TransportKind::BleMesh,
+            connected: false,
+            reachable: true,
+            prompt: false,
+            secure: true,
+        },
+        PeerReachability {
+            transport: TransportKind::Nostr,
+            connected: false,
+            reachable: true,
+            prompt: true,
+            secure: true,
+        },
+    ];
+    assert_eq!(
+        select_receipt_transport(&stale_ble_and_nostr, true),
+        Some(TransportKind::Nostr)
+    );
+    assert_eq!(
+        select_receipt_transport(&stale_ble_and_nostr, false),
+        Some(TransportKind::BleMesh)
+    );
 }

@@ -11,7 +11,8 @@ use crate::relay::{
     MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 use crate::router::{
-    select_receipt_transport, transport_can_carry_content, PeerReachability, TransportKind,
+    allows_extended_encoding_over_nostr, select_receipt_transport, transport_can_carry_content,
+    PeerReachability, TransportKind,
 };
 use crate::sync_engine::is_gossip_syncable_type;
 
@@ -217,26 +218,124 @@ fn proof_select_receipt_transport_respects_nostr_policy() {
 }
 
 #[kani::proof]
+fn proof_select_receipt_transport_priority_order() {
+    let stale_ble = PeerReachability {
+        transport: TransportKind::BleMesh,
+        connected: false,
+        reachable: true,
+        prompt: false,
+        secure: true,
+    };
+    let live_ble = PeerReachability {
+        transport: TransportKind::BleMesh,
+        connected: true,
+        reachable: true,
+        prompt: true,
+        secure: true,
+    };
+    let live_nostr = PeerReachability {
+        transport: TransportKind::Nostr,
+        connected: false,
+        reachable: true,
+        prompt: true,
+        secure: true,
+    };
+
+    let reverse_order: bool = kani::any();
+    let nostr_allowed: bool = kani::any();
+
+    // 1. Live Nostr MUST beat stale disconnected BLE regardless of input slice order when allowed
+    let pair_stale = if reverse_order {
+        [live_nostr, stale_ble]
+    } else {
+        [stale_ble, live_nostr]
+    };
+    let pick_stale = select_receipt_transport(&pair_stale, nostr_allowed);
+    if nostr_allowed {
+        assert_eq!(pick_stale, Some(TransportKind::Nostr));
+    } else {
+        assert_eq!(pick_stale, Some(TransportKind::BleMesh));
+    }
+
+    // 2. Directly connected & secure BLE MUST beat Nostr regardless of input slice order
+    let pair_live = if reverse_order {
+        [live_nostr, live_ble]
+    } else {
+        [live_ble, live_nostr]
+    };
+    assert_eq!(
+        select_receipt_transport(&pair_live, nostr_allowed),
+        Some(TransportKind::BleMesh)
+    );
+}
+
+#[kani::proof]
 fn proof_transport_content_length_bounds() {
-    // Verify boundary values for BLE/mesh (255B) vs Nostr extended (16,000B)
-    let len_255 = "a".repeat(255);
-    let len_256 = "a".repeat(256);
+    // Compile-time static UTF-8 boundary literals (255B and 256B) so CBMC constant-folds every byte read.
+    const PLAIN_255: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const PLAIN_256: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const MEDIA_256: &str = "[bitchat-media:v1:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]";
+    const FAV_256: &str = "[FAVORITED]:npub1qqqq:noise:sign:sig:ed25519=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy";
+
+    assert_eq!(PLAIN_255.len(), 255);
+    assert_eq!(PLAIN_256.len(), 256);
+    assert_eq!(MEDIA_256.len(), 256);
+    assert_eq!(FAV_256.len(), 256);
 
     assert!(transport_can_carry_content(
         TransportKind::BleMesh,
-        &len_255
+        PLAIN_255
     ));
     assert!(!transport_can_carry_content(
         TransportKind::BleMesh,
-        &len_256
+        PLAIN_256
     ));
     assert!(transport_can_carry_content(
         TransportKind::Courier,
-        &len_255
+        PLAIN_255
     ));
     assert!(!transport_can_carry_content(
         TransportKind::Courier,
-        &len_256
+        PLAIN_256
     ));
-    assert!(transport_can_carry_content(TransportKind::Nostr, &len_256));
+    // Plain text > 255B MUST be rejected even on Nostr
+    assert!(!transport_can_carry_content(
+        TransportKind::Nostr,
+        PLAIN_256
+    ));
+    // Structured media marker and Ed25519-co-signed [FAVORITED] payloads ARE allowed on Nostr only
+    assert!(transport_can_carry_content(TransportKind::Nostr, MEDIA_256));
+    assert!(!transport_can_carry_content(
+        TransportKind::BleMesh,
+        MEDIA_256
+    ));
+    assert!(transport_can_carry_content(TransportKind::Nostr, FAV_256));
+    assert!(!transport_can_carry_content(
+        TransportKind::Courier,
+        FAV_256
+    ));
+}
+
+/// Exhaustive symbolic proof over arbitrary short ASCII strings:
+/// `allows_extended_encoding_over_nostr` MUST reject any string that neither
+/// starts with `[bitchat-media:v1:` (after optional ASCII whitespace) nor starts with `[FAVORITED]:`.
+#[kani::proof]
+#[kani::unwind(26)]
+fn proof_allows_extended_nostr_rejects_unstructured_text() {
+    let buf: [u8; 20] = kani::any();
+    for b in buf {
+        kani::assume(b >= 0x20 && b < 0x7f);
+    }
+    // SAFETY: all bytes are printable ASCII.
+    let s = unsafe { std::str::from_utf8_unchecked(&buf) };
+    if allows_extended_encoding_over_nostr(s) {
+        let bytes = s.as_bytes();
+        let mut start = 0usize;
+        while start < bytes.len() && bytes[start] == b' ' {
+            start += 1;
+        }
+        let is_media = bytes[start..].starts_with(b"[bitchat-media:v1:");
+        let is_fav = bytes.starts_with(b"[FAVORITED]:");
+        assert!(is_media || is_fav);
+    }
 }

@@ -1192,9 +1192,16 @@ impl From<wire::VoiceBurstCodec> for VoiceBurstCodec {
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum VoiceBurstKind {
-    Start { codec: VoiceBurstCodec },
-    Frames { frames: Vec<Vec<u8>> },
-    End { total_data_packets: u16, duration_ms: u32 },
+    Start {
+        codec: VoiceBurstCodec,
+    },
+    Frames {
+        frames: Vec<Vec<u8>>,
+    },
+    End {
+        total_data_packets: u16,
+        duration_ms: u32,
+    },
     Canceled,
 }
 
@@ -1248,12 +1255,12 @@ impl TryFrom<VoiceBurstPacket> for wire::VoiceBurstPacket {
     type Error = WireError;
 
     fn try_from(p: VoiceBurstPacket) -> Result<Self, Self::Error> {
-        let burst_id: [u8; wire::VOICE_BURST_ID_SIZE] = p
-            .burst_id
-            .try_into()
-            .map_err(|_| WireError::InvalidPayload {
-                reason: "burst_id must be 8 bytes".into(),
-            })?;
+        let burst_id: [u8; wire::VOICE_BURST_ID_SIZE] =
+            p.burst_id
+                .try_into()
+                .map_err(|_| WireError::InvalidPayload {
+                    reason: "burst_id must be 8 bytes".into(),
+                })?;
         let group_id = match p.group_id {
             Some(g) => Some(g.try_into().map_err(|_| WireError::InvalidPayload {
                 reason: "group_id must be 16 bytes".into(),
@@ -1294,11 +1301,9 @@ impl VoiceBurstPacketizer {
         group_id: Option<Vec<u8>>,
     ) -> Result<Self, WireError> {
         let bid: [u8; wire::VOICE_BURST_ID_SIZE] =
-            burst_id
-                .try_into()
-                .map_err(|_| WireError::InvalidPayload {
-                    reason: "burst_id must be 8 bytes".into(),
-                })?;
+            burst_id.try_into().map_err(|_| WireError::InvalidPayload {
+                reason: "burst_id must be 8 bytes".into(),
+            })?;
         let gid = match group_id {
             Some(g) => Some(g.try_into().map_err(|_| WireError::InvalidPayload {
                 reason: "group_id must be 16 bytes".into(),

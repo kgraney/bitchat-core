@@ -1,12 +1,12 @@
 use bitchat_wire::{
     adts_frame_aac_16k_mono, encode_reaction, encode_reply, encode_reply_bounded,
     is_stable_private_media_id, mesh_message_stable_id, parse_reaction, parse_reply,
-    private_media_stable_id, reply_body_of, reply_matches_snippet, reply_snippet,
-    AnnounceV2Packet, CourierEnvelope, MeshPingPayload, NostrCarrierDirection, NostrCarrierPacket,
-    ParsedReaction, ParsedReply, PeerCapabilities, PrekeyBundle, PrekeyEntry,
-    RemoteMediaDescriptor, RemoteMediaKind, VoiceBurstCodec, VoiceBurstKind, VoiceBurstPacket,
-    VoiceBurstPacketizer, ANNOUNCE_V2_TAG_BLOCK_SIZE, COURIER_MAX_COPIES,
-    REMOTE_MEDIA_MAX_PLAINTEXT_BYTES, VOICE_BURST_MAX_CONTENT_BYTES,
+    private_media_stable_id, reply_body_of, reply_matches_snippet, reply_snippet, AnnounceV2Packet,
+    CourierEnvelope, MeshPingPayload, NostrCarrierDirection, NostrCarrierPacket, ParsedReaction,
+    ParsedReply, PeerCapabilities, PrekeyBundle, PrekeyEntry, RemoteMediaDescriptor,
+    RemoteMediaKind, VoiceBurstCodec, VoiceBurstKind, VoiceBurstPacket, VoiceBurstPacketizer,
+    ANNOUNCE_V2_TAG_BLOCK_SIZE, COURIER_MAX_COPIES, REMOTE_MEDIA_MAX_PLAINTEXT_BYTES,
+    VOICE_BURST_MAX_CONTENT_BYTES,
 };
 
 #[test]
@@ -20,8 +20,14 @@ fn voice_burst_golden_vectors_packetizer_and_adts() {
         },
         group_id: None,
     };
-    assert_eq!(start.encode().unwrap(), vec![1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 1, 1]);
-    assert_eq!(VoiceBurstPacket::decode(&start.encode().unwrap()).unwrap(), start);
+    assert_eq!(
+        start.encode().unwrap(),
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 1, 1]
+    );
+    assert_eq!(
+        VoiceBurstPacket::decode(&start.encode().unwrap()).unwrap(),
+        start
+    );
 
     let end = VoiceBurstPacket {
         burst_id,
@@ -56,7 +62,8 @@ fn voice_burst_golden_vectors_packetizer_and_adts() {
     assert_eq!(VoiceBurstPacket::decode(&expected).unwrap(), grp_frames);
 
     // Packetizer respects group header budget & drops oversized frames
-    let mut pktz = VoiceBurstPacketizer::new(burst_id, VOICE_BURST_MAX_CONTENT_BYTES, Some(group_id));
+    let mut pktz =
+        VoiceBurstPacketizer::new(burst_id, VOICE_BURST_MAX_CONTENT_BYTES, Some(group_id));
     assert!(pktz.add_frame(&[0x11; 182]).is_empty());
     assert_eq!(pktz.dropped_frame_count(), 1);
     assert!(pktz.add_frame(&[0x11; 181]).is_empty());
@@ -169,7 +176,13 @@ fn mesh_ping_prekey_bundle_announce_v2_and_courier_roundtrip() {
     let c1_enc = c1.encode().unwrap();
     assert_eq!(CourierEnvelope::decode(&c1_enc).unwrap(), c1);
 
-    let c2 = CourierEnvelope::new([0xcd; 16], 1_800_000_000_000, vec![1, 2, 3, 4], 99, Some(42));
+    let c2 = CourierEnvelope::new(
+        [0xcd; 16],
+        1_800_000_000_000,
+        vec![1, 2, 3, 4],
+        99,
+        Some(42),
+    );
     assert_eq!(c2.copies, COURIER_MAX_COPIES);
     let c2_enc = c2.encode().unwrap();
     assert_eq!(CourierEnvelope::decode(&c2_enc).unwrap(), c2);
@@ -208,7 +221,10 @@ fn identities_reactions_replies_and_remote_media_descriptor_match_ios_vectors() 
 
     // Replies (including Swift CRLF grapheme behavior & 80-grapheme snippet limit)
     let encoded_rep = encode_reply("alice", "Meet at 5pm\nBring jackets", "On my way!");
-    assert_eq!(encoded_rep, "> @alice: Meet at 5pm Bring jackets\nOn my way!");
+    assert_eq!(
+        encoded_rep,
+        "> @alice: Meet at 5pm Bring jackets\nOn my way!"
+    );
     assert_eq!(
         parse_reply(&encoded_rep),
         Some(ParsedReply {
@@ -227,8 +243,15 @@ fn identities_reactions_replies_and_remote_media_descriptor_match_ios_vectors() 
         })
     );
     assert_eq!(reply_body_of(&encoded_rep), "On my way!");
-    assert_eq!(reply_snippet(&"👍🏽".repeat(100)), format!("{}…", "👍🏽".repeat(79)));
-    assert!(reply_matches_snippet("SEE YOU at…", "see you at noon", None));
+    assert_eq!(
+        reply_snippet(&"👍🏽".repeat(100)),
+        format!("{}…", "👍🏽".repeat(79))
+    );
+    assert!(reply_matches_snippet(
+        "SEE YOU at…",
+        "see you at noon",
+        None
+    ));
 
     let bounded = encode_reply_bounded("alice", &"é".repeat(80), &"b".repeat(100), 255);
     assert!(bounded.len() <= 255);

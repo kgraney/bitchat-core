@@ -150,9 +150,13 @@ impl VoiceBurstPacket {
             }
             let mut gid = [0u8; VOICE_BURST_GROUP_ID_SIZE];
             gid.copy_from_slice(
-                &bytes[VOICE_BURST_HEADER_SIZE..VOICE_BURST_HEADER_SIZE + VOICE_BURST_GROUP_ID_SIZE],
+                &bytes
+                    [VOICE_BURST_HEADER_SIZE..VOICE_BURST_HEADER_SIZE + VOICE_BURST_GROUP_ID_SIZE],
             );
-            (Some(gid), VOICE_BURST_HEADER_SIZE + VOICE_BURST_GROUP_ID_SIZE)
+            (
+                Some(gid),
+                VOICE_BURST_HEADER_SIZE + VOICE_BURST_GROUP_ID_SIZE,
+            )
         } else {
             (None, VOICE_BURST_HEADER_SIZE)
         };
@@ -187,10 +191,11 @@ impl VoiceBurstPacket {
                 let mut frames = Vec::new();
                 let mut cursor = offset;
                 while cursor < bytes.len() {
-                    if bytes.len() - cursor < 2
-                        || frames.len() >= VOICE_BURST_MAX_FRAMES_PER_PACKET
+                    if bytes.len() - cursor < 2 || frames.len() >= VOICE_BURST_MAX_FRAMES_PER_PACKET
                     {
-                        return Err(WireError::InvalidPayload("malformed voice burst frame list"));
+                        return Err(WireError::InvalidPayload(
+                            "malformed voice burst frame list",
+                        ));
                     }
                     let len = u16::from_be_bytes([bytes[cursor], bytes[cursor + 1]]) as usize;
                     cursor += 2;
@@ -198,7 +203,9 @@ impl VoiceBurstPacket {
                         || len > VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES
                         || bytes.len() - cursor < len
                     {
-                        return Err(WireError::InvalidPayload("invalid voice burst frame length"));
+                        return Err(WireError::InvalidPayload(
+                            "invalid voice burst frame length",
+                        ));
                     }
                     frames.push(bytes[cursor..cursor + len].to_vec());
                     cursor += len;

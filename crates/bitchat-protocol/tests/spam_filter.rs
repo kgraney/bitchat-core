@@ -9,7 +9,10 @@ use proptest::prelude::*;
 struct Rng(u64);
 impl Rng {
     fn next_u32(&mut self) -> u32 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (self.0 >> 32) as u32
     }
     fn prose(&mut self, len: usize) -> String {
@@ -45,39 +48,72 @@ fn rate_limits_backfill_clamping_and_verdict_caching() {
     // Burst of 6 allowed, 7th blocked, refills 1 every 10s
     for _ in 0..6 {
         let p = rng.prose(40);
-        assert_eq!(send(&mut filter, &p, "alice", now, now), SpamVerdict::Allowed);
+        assert_eq!(
+            send(&mut filter, &p, "alice", now, now),
+            SpamVerdict::Allowed
+        );
     }
     let p7 = rng.prose(40);
-    assert_eq!(send(&mut filter, &p7, "alice", now, now), SpamVerdict::MessageRate);
+    assert_eq!(
+        send(&mut filter, &p7, "alice", now, now),
+        SpamVerdict::MessageRate
+    );
 
     now += 9_000;
     let p8 = rng.prose(40);
-    assert_eq!(send(&mut filter, &p8, "alice", now, now), SpamVerdict::MessageRate);
+    assert_eq!(
+        send(&mut filter, &p8, "alice", now, now),
+        SpamVerdict::MessageRate
+    );
     now += 1_000;
     let p9 = rng.prose(40);
-    assert_eq!(send(&mut filter, &p9, "alice", now, now), SpamVerdict::Allowed);
+    assert_eq!(
+        send(&mut filter, &p9, "alice", now, now),
+        SpamVerdict::Allowed
+    );
     let p10 = rng.prose(40);
-    assert_eq!(send(&mut filter, &p10, "alice", now, now), SpamVerdict::MessageRate);
+    assert_eq!(
+        send(&mut filter, &p10, "alice", now, now),
+        SpamVerdict::MessageRate
+    );
 
     // Independent sender budget
     let pb = rng.prose(40);
-    assert_eq!(send(&mut filter, &pb, "bob", now, now), SpamVerdict::Allowed);
+    assert_eq!(
+        send(&mut filter, &pb, "bob", now, now),
+        SpamVerdict::Allowed
+    );
 
     // Character budget: 1200/min counted as Unicode code points
     let mut char_filter = SpamFilter::default();
     let c600a = rng.prose(600);
     let c600b = rng.prose(600);
     let c20 = rng.prose(20);
-    assert_eq!(char_filter.check("u", "c1", &c600a, now, now, true), SpamVerdict::Allowed);
-    assert_eq!(char_filter.check("u", "c2", &c600b, now, now, true), SpamVerdict::Allowed);
-    assert_eq!(char_filter.check("u", "c3", &c20, now, now, true), SpamVerdict::CharacterRate);
+    assert_eq!(
+        char_filter.check("u", "c1", &c600a, now, now, true),
+        SpamVerdict::Allowed
+    );
+    assert_eq!(
+        char_filter.check("u", "c2", &c600b, now, now, true),
+        SpamVerdict::Allowed
+    );
+    assert_eq!(
+        char_filter.check("u", "c3", &c20, now, now, true),
+        SpamVerdict::CharacterRate
+    );
     assert_eq!(
         char_filter.check("u", "c4", &c20, now + 2_000, now + 2_000, true),
         SpamVerdict::Allowed
     );
 
     let emoji_1200: String = (0..1200)
-        .map(|i| if i % 3 == 0 { '😀' } else { (b'a' + (rng.next_u32() % 26) as u8) as char })
+        .map(|i| {
+            if i % 3 == 0 {
+                '😀'
+            } else {
+                (b'a' + (rng.next_u32() % 26) as u8) as char
+            }
+        })
         .collect();
     assert_eq!(
         SpamFilter::default().check("e", "e1", &emoji_1200, now, now, true),
@@ -87,7 +123,14 @@ fn rate_limits_backfill_clamping_and_verdict_caching() {
     // Link rate: 2 per minute (1 per 30s)
     let mut link_filter = SpamFilter::default();
     assert_eq!(
-        link_filter.check("l", "l1", "see https://example.org/a for details", now, now, true),
+        link_filter.check(
+            "l",
+            "l1",
+            "see https://example.org/a for details",
+            now,
+            now,
+            true
+        ),
         SpamVerdict::Allowed
     );
     assert_eq!(
@@ -103,7 +146,14 @@ fn rate_limits_backfill_clamping_and_verdict_caching() {
         SpamVerdict::Allowed
     );
     assert_eq!(
-        link_filter.check("l", "l5", "ok one more https://example.org/b", now + 30_000, now + 30_000, true),
+        link_filter.check(
+            "l",
+            "l5",
+            "ok one more https://example.org/b",
+            now + 30_000,
+            now + 30_000,
+            true
+        ),
         SpamVerdict::Allowed
     );
 
@@ -111,13 +161,25 @@ fn rate_limits_backfill_clamping_and_verdict_caching() {
     let mut dup_filter = SpamFilter::default();
     for i in 0..5 {
         let p = rng.prose(40);
-        assert_eq!(dup_filter.check("a", &format!("d{i}"), &p, now, now, true), SpamVerdict::Allowed);
+        assert_eq!(
+            dup_filter.check("a", &format!("d{i}"), &p, now, now, true),
+            SpamVerdict::Allowed
+        );
     }
     let pdup = rng.prose(40);
-    assert_eq!(dup_filter.check("a", "dup", &pdup, now, now, true), SpamVerdict::Allowed);
-    assert_eq!(dup_filter.check("a", "dup", &pdup, now, now, true), SpamVerdict::Allowed);
+    assert_eq!(
+        dup_filter.check("a", "dup", &pdup, now, now, true),
+        SpamVerdict::Allowed
+    );
+    assert_eq!(
+        dup_filter.check("a", "dup", &pdup, now, now, true),
+        SpamVerdict::Allowed
+    );
     let pover = rng.prose(40);
-    assert_eq!(dup_filter.check("a", "over", &pover, now, now, true), SpamVerdict::MessageRate);
+    assert_eq!(
+        dup_filter.check("a", "over", &pover, now, now, true),
+        SpamVerdict::MessageRate
+    );
     assert!(dup_filter.was_hidden("over"));
     assert!(!dup_filter.was_hidden("dup"));
 
@@ -126,7 +188,14 @@ fn rate_limits_backfill_clamping_and_verdict_caching() {
     for minutes_ago in 0..10_i64 {
         let p = rng.prose(40);
         assert_eq!(
-            bf.check("a", &format!("bf{minutes_ago}"), &p, now - minutes_ago * 60_000, now, true),
+            bf.check(
+                "a",
+                &format!("bf{minutes_ago}"),
+                &p,
+                now - minutes_ago * 60_000,
+                now,
+                true
+            ),
             SpamVerdict::Allowed
         );
     }
@@ -141,14 +210,28 @@ fn rate_limits_backfill_clamping_and_verdict_caching() {
     for idx in 0..15_i64 {
         let p = rng.prose(40);
         assert_eq!(
-            arch.check("c", &format!("ac{idx}"), &p, now - five_hours + idx * 20 * 60_000, now, true),
+            arch.check(
+                "c",
+                &format!("ac{idx}"),
+                &p,
+                now - five_hours + idx * 20 * 60_000,
+                now,
+                true
+            ),
             SpamVerdict::Allowed
         );
     }
     for idx in (0..15_i64).rev() {
         let p = rng.prose(40);
         assert_eq!(
-            arch.check("r", &format!("ar{idx}"), &p, now - five_hours + idx * 20 * 60_000, now, true),
+            arch.check(
+                "r",
+                &format!("ar{idx}"),
+                &p,
+                now - five_hours + idx * 20 * 60_000,
+                now,
+                true
+            ),
             SpamVerdict::Allowed
         );
     }
@@ -169,7 +252,10 @@ fn link_counter_exact_parity() {
         count_links("HTTPS://ALPHA.EXAMPLE/one and bravo.example plus WWW.charlie.example/three"),
         3
     );
-    assert_eq!(count_links("check sub.domain.co.uk/path?q=1&x=2#frag now"), 1);
+    assert_eq!(
+        count_links("check sub.domain.co.uk/path?q=1&x=2#frag now"),
+        1
+    );
 }
 
 #[test]
@@ -226,12 +312,26 @@ fn repetition_disguises_alignment_and_cross_user_sybil_detection() {
         let mut f = SpamFilter::default();
         for i in 0..3 {
             assert_eq!(
-                f.check(&format!("npub{i}"), &format!("{label}-{i}"), base, 1_000, 1_000, true),
+                f.check(
+                    &format!("npub{i}"),
+                    &format!("{label}-{i}"),
+                    base,
+                    1_000,
+                    1_000,
+                    true
+                ),
                 SpamVerdict::Allowed
             );
         }
         assert_eq!(
-            f.check("npub9", &format!("{label}-x"), &disguised, 1_000, 1_000, true),
+            f.check(
+                "npub9",
+                &format!("{label}-x"),
+                &disguised,
+                1_000,
+                1_000,
+                true
+            ),
             SpamVerdict::RepeatedAcrossUsers,
             "cross-user disguise {label}"
         );
@@ -249,7 +349,16 @@ fn repetition_disguises_alignment_and_cross_user_sybil_detection() {
     let verdicts: Vec<SpamVerdict> = variants
         .iter()
         .enumerate()
-        .map(|(i, text)| vf.check(&format!("npub{i}"), &format!("v{i}"), text, 1_000, 1_000, true))
+        .map(|(i, text)| {
+            vf.check(
+                &format!("npub{i}"),
+                &format!("v{i}"),
+                text,
+                1_000,
+                1_000,
+                true,
+            )
+        })
         .collect();
     assert_eq!(
         verdicts,
@@ -300,7 +409,14 @@ fn repetition_disguises_alignment_and_cross_user_sybil_detection() {
     .enumerate()
     {
         assert_eq!(
-            rf.check(&format!("u{i}"), &format!("intl{i}"), txt, 1_000, 1_000, true),
+            rf.check(
+                &format!("u{i}"),
+                &format!("intl{i}"),
+                txt,
+                1_000,
+                1_000,
+                true
+            ),
             SpamVerdict::Allowed
         );
     }

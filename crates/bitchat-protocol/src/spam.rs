@@ -174,12 +174,8 @@ fn is_link_whitespace(c: char) -> bool {
             | '\u{0085}'
             | '\u{00A0}'
             | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
+            | '\u{2000}'
+            ..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
     )
 }
 
@@ -742,7 +738,8 @@ pub fn is_reaction_control(content: &str) -> bool {
 }
 
 fn has_disallowed_reaction_scalar(s: &str) -> bool {
-    s.chars().any(|c| c == '@' || c.is_whitespace() || c.is_control())
+    s.chars()
+        .any(|c| c == '@' || c.is_whitespace() || c.is_control())
 }
 
 // ---------------------------------------------------------------------------
@@ -771,7 +768,11 @@ pub struct TokenBucketSchedule {
 
 impl TokenBucketSchedule {
     pub fn new(buckets: [TokenBucketConfig; 3]) -> Self {
-        let initial = [buckets[0].capacity, buckets[1].capacity, buckets[2].capacity];
+        let initial = [
+            buckets[0].capacity,
+            buckets[1].capacity,
+            buckets[2].capacity,
+        ];
         Self {
             buckets,
             entries: Vec::new(),
@@ -990,11 +991,7 @@ impl SpamFilter {
 
     /// Returns whether `message_id` was previously judged as spam (without mutating state).
     pub fn was_hidden(&self, message_id: &str) -> bool {
-        self.enabled
-            && self
-                .verdicts
-                .get(message_id)
-                .is_some_and(|v| v.is_spam())
+        self.enabled && self.verdicts.get(message_id).is_some_and(|v| v.is_spam())
     }
 
     /// Evaluates one incoming public message at wall-clock `now_ms`.
@@ -1018,15 +1015,18 @@ impl SpamFilter {
         let oldest_trusted = now_ms.saturating_sub(cfg.max_backdate_ms.max(0));
         let clamped_time = timestamp_ms.clamp(oldest_trusted, now_ms);
 
-        let mut state = self.senders.remove(sender_key).unwrap_or_else(|| SenderState {
-            rate: TokenBucketSchedule::new([
-                cfg.message_bucket,
-                cfg.character_bucket,
-                cfg.link_bucket,
-            ]),
-            history: VecDeque::new(),
-            last_active: 0,
-        });
+        let mut state = self
+            .senders
+            .remove(sender_key)
+            .unwrap_or_else(|| SenderState {
+                rate: TokenBucketSchedule::new([
+                    cfg.message_bucket,
+                    cfg.character_bucket,
+                    cfg.link_bucket,
+                ]),
+                history: VecDeque::new(),
+                last_active: 0,
+            });
         self.activity = self.activity.saturating_add(1);
         state.last_active = self.activity;
         state.rate.prune(oldest_trusted);

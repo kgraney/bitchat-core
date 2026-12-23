@@ -142,7 +142,8 @@ pub fn encrypt_channel_message_with_key_and_nonce(
     key: &[u8; CHANNEL_KEY_BYTES],
     nonce: &[u8; CHANNEL_GCM_NONCE_BYTES],
 ) -> Result<Vec<u8>, ChannelEncryptionError> {
-    let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| ChannelEncryptionError::EncryptionFailed)?;
+    let cipher =
+        Aes256Gcm::new_from_slice(key).map_err(|_| ChannelEncryptionError::EncryptionFailed)?;
     let ciphertext = cipher
         .encrypt(Nonce::from_slice(nonce), message.as_bytes())
         .map_err(|_| ChannelEncryptionError::EncryptionFailed)?;
@@ -170,7 +171,8 @@ pub fn decrypt_channel_message_with_key(
     if !is_valid_channel_ciphertext_len(encrypted_data.len()) {
         return Err(ChannelEncryptionError::CiphertextTooShort);
     }
-    let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| ChannelEncryptionError::DecryptionFailed)?;
+    let cipher =
+        Aes256Gcm::new_from_slice(key).map_err(|_| ChannelEncryptionError::DecryptionFailed)?;
     let nonce = Nonce::from_slice(&encrypted_data[..CHANNEL_GCM_NONCE_BYTES]);
     let plaintext = cipher
         .decrypt(nonce, &encrypted_data[CHANNEL_GCM_NONCE_BYTES..])
@@ -196,10 +198,9 @@ pub fn process_channel_key_packet(data: &[u8]) -> Option<ChannelKeyPacket> {
     let obj = value.as_object()?;
     let channel = obj.get("channel")?.as_str()?.to_owned();
     let password = obj.get("password")?.as_str()?.to_owned();
-    let timestamp_ms = obj.get("timestamp").and_then(|v| {
-        v.as_i64()
-            .or_else(|| v.as_f64().map(|f| f as i64))
-    });
+    let timestamp_ms = obj
+        .get("timestamp")
+        .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)));
     Some(ChannelKeyPacket {
         channel,
         password,
@@ -339,7 +340,10 @@ mod tests {
 
         assert!(store.set_channel_password("hunter2", "#secret"));
         assert!(store.has_channel_key("#secret"));
-        assert_eq!(store.get_channel_password("#secret").as_deref(), Some("hunter2"));
+        assert_eq!(
+            store.get_channel_password("#secret").as_deref(),
+            Some("hunter2")
+        );
         assert_eq!(store.active_channels(), vec!["#secret".to_owned()]);
 
         let commitment = store.calculate_key_commitment("#secret").unwrap();
@@ -396,7 +400,10 @@ mod tests {
                 timestamp_ms: Some(1_700_000_000_000),
             })
         );
-        assert_eq!(process_channel_key_packet(br##"{"channel":"#only"}"##), None);
+        assert_eq!(
+            process_channel_key_packet(br##"{"channel":"#only"}"##),
+            None
+        );
         assert_eq!(process_channel_key_packet(b"not json"), None);
 
         // Clear removes everything

@@ -39,7 +39,8 @@ pub fn build_blossom_upload_auth_header(
     now_unix_secs: i64,
 ) -> Result<String, NostrError> {
     let mut kp = generate_keypair()?;
-    let mut priv_bytes = hex::decode(&kp.private_key_hex).map_err(|_| NostrError::InvalidPrivateKey)?;
+    let mut priv_bytes =
+        hex::decode(&kp.private_key_hex).map_err(|_| NostrError::InvalidPrivateKey)?;
     let expiration = now_unix_secs.saturating_add(BLOSSOM_AUTH_LIFETIME_SECS);
     let event = NostrEvent::new(
         kp.public_key_hex.clone(),
@@ -123,12 +124,18 @@ mod tests {
     #[test]
     fn blossom_upload_response_validates_hash_and_size() {
         let sha = "ab".repeat(32);
-        let ok = format!(r#"{{"url":"https://media.example.com/stored","sha256":"{}"}}"#, sha.to_uppercase());
+        let ok = format!(
+            r#"{{"url":"https://media.example.com/stored","sha256":"{}"}}"#,
+            sha.to_uppercase()
+        );
         assert_eq!(
             parse_blossom_upload_response(ok.as_bytes(), &sha).unwrap(),
             "https://media.example.com/stored"
         );
-        let wrong_hash = format!(r#"{{"url":"https://media.example.com/stored","sha256":"{}"}}"#, "00".repeat(32));
+        let wrong_hash = format!(
+            r#"{{"url":"https://media.example.com/stored","sha256":"{}"}}"#,
+            "00".repeat(32)
+        );
         assert!(parse_blossom_upload_response(wrong_hash.as_bytes(), &sha).is_err());
         assert!(parse_blossom_upload_response(b"{}", &sha).is_err());
         assert!(parse_blossom_upload_response(b"not json", &sha).is_err());

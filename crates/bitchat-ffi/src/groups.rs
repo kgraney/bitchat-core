@@ -449,7 +449,10 @@ impl TryFrom<GroupStatePayload> for wire::GroupStatePayload {
             .try_into()
             .map_err(|_| GroupCryptoError::MalformedPayload)?;
         let ios_legacy_signature: Option<[u8; 64]> = match s.ios_legacy_signature {
-            Some(b) => Some(b.try_into().map_err(|_| GroupCryptoError::MalformedPayload)?),
+            Some(b) => Some(
+                b.try_into()
+                    .map_err(|_| GroupCryptoError::MalformedPayload)?,
+            ),
             None => None,
         };
         Ok(Self {
@@ -585,9 +588,8 @@ pub fn group_decode_roster(data: Vec<u8>) -> Option<Vec<GroupMember>> {
 
 #[uniffi::export]
 pub fn group_encode_envelope(envelope: GroupMessageEnvelope) -> Result<Vec<u8>, WireError> {
-    let inner: wire::GroupMessageEnvelope = envelope
-        .try_into()
-        .map_err(|_| WireError::InvalidPayload {
+    let inner: wire::GroupMessageEnvelope =
+        envelope.try_into().map_err(|_| WireError::InvalidPayload {
             reason: "invalid group envelope field sizes".into(),
         })?;
     inner.encode().map_err(Into::into)
@@ -802,7 +804,10 @@ pub fn group_seal_message_with_signatures(
         None => None,
     };
     let nonce_arr: Option<[u8; 12]> = match nonce {
-        Some(n) => Some(n.try_into().map_err(|_| GroupCryptoError::MalformedPayload)?),
+        Some(n) => Some(
+            n.try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+        ),
         None => None,
     };
     let binding_inner: Option<crypto::SignedNostrBinding> = match sender_nostr_binding {
@@ -857,7 +862,10 @@ pub fn group_seal_message(
         .try_into()
         .map_err(|_| GroupCryptoError::MalformedPayload)?;
     let nonce_arr: Option<[u8; 12]> = match nonce {
-        Some(n) => Some(n.try_into().map_err(|_| GroupCryptoError::MalformedPayload)?),
+        Some(n) => Some(
+            n.try_into()
+                .map_err(|_| GroupCryptoError::MalformedPayload)?,
+        ),
         None => None,
     };
     let binding_inner: Option<crypto::SignedNostrBinding> = match sender_nostr_binding {

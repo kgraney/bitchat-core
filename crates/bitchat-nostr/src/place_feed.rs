@@ -243,16 +243,7 @@ fn is_emoji_base_scalar(c: char) -> bool {
         || (0x2B00..=0x2BFF).contains(&cp)
         || matches!(
             cp,
-            0x203C
-                | 0x2049
-                | 0x2122
-                | 0x2139
-                | 0x00A9
-                | 0x00AE
-                | 0x3030
-                | 0x303D
-                | 0x3297
-                | 0x3299
+            0x203C | 0x2049 | 0x2122 | 0x2139 | 0x00A9 | 0x00AE | 0x3030 | 0x303D | 0x3297 | 0x3299
         )
 }
 
@@ -306,7 +297,8 @@ fn is_single_emoji_grapheme(s: &str) -> bool {
             return false;
         }
         i += 1;
-        while i < chars.len() && (is_variation_selector(chars[i]) || is_skin_tone_modifier(chars[i]))
+        while i < chars.len()
+            && (is_variation_selector(chars[i]) || is_skin_tone_modifier(chars[i]))
         {
             i += 1;
         }
@@ -915,7 +907,13 @@ mod tests {
             mk_post("discussed", 100, false, 12, 1, 0),
         ];
         assert_eq!(
-            organize_place_feed_posts(&top_posts, PlaceFeedSort::Top, PlaceFeedFilter::All, "", &[]),
+            organize_place_feed_posts(
+                &top_posts,
+                PlaceFeedSort::Top,
+                PlaceFeedFilter::All,
+                "",
+                &[]
+            ),
             vec!["discussed", "reacted", "quiet"]
         );
     }
@@ -941,7 +939,9 @@ mod tests {
         assert_eq!(r2.root_event_id, a);
         assert_eq!(r2.reply_event_id.as_deref(), Some(b.as_str()));
 
-        assert!(parse_thread_reference(&[vec!["e".into(), c, "".into(), "mention".into()]]).is_none());
+        assert!(
+            parse_thread_reference(&[vec!["e".into(), c, "".into(), "mention".into()]]).is_none()
+        );
     }
 
     #[test]

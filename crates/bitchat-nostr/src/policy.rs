@@ -466,9 +466,10 @@ mod tests {
             "wss://relay-one.example.org".into(),
             "wss://relay-two.example.org".into(),
         ];
-        let u1 = build_dm_relay_list_update(&kp.private_key_hex, &relays, true, None, 1_700_000_000)
-            .unwrap()
-            .unwrap();
+        let u1 =
+            build_dm_relay_list_update(&kp.private_key_hex, &relays, true, None, 1_700_000_000)
+                .unwrap()
+                .unwrap();
         assert!(build_dm_relay_list_update(
             &kp.private_key_hex,
             &relays,
@@ -478,8 +479,14 @@ mod tests {
         )
         .unwrap()
         .is_none());
-        assert!(build_dm_relay_list_update(&kp.private_key_hex, &relays, false, None, 1_700_000_000)
-            .unwrap()
-            .is_none());
+        assert!(build_dm_relay_list_update(
+            &kp.private_key_hex,
+            &relays,
+            false,
+            None,
+            1_700_000_000
+        )
+        .unwrap()
+        .is_none());
     }
 }

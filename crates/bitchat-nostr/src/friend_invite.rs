@@ -196,9 +196,8 @@ impl FavoriteControlMessage {
                 (&npub, &noise_pk, &sign_pk, &binding_sig)
             {
                 if friend_invite_verify_binding(nk, sk, n, bs) {
-                    let verified_ed = ed_sig.filter(|es| {
-                        friend_invite_verify_ed25519_binding(nk, sk, n, es)
-                    });
+                    let verified_ed =
+                        ed_sig.filter(|es| friend_invite_verify_ed25519_binding(nk, sk, n, es));
                     return Some(Self {
                         is_favorite,
                         npub,

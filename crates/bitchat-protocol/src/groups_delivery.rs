@@ -188,7 +188,10 @@ impl GroupInboxBuffer {
             .map(|q| q.iter().map(|w| w.payload.len()).sum())
             .unwrap_or(0);
         let other_bytes = total_before.saturating_sub(own_before);
-        let queue = self.awaiting_key.entry(conversation_id.clone()).or_default();
+        let queue = self
+            .awaiting_key
+            .entry(conversation_id.clone())
+            .or_default();
         let _ = Self::enqueue_into(
             queue,
             other_bytes,
@@ -363,7 +366,11 @@ impl GroupInboxBuffer {
 
     /// Deduplicates textless check-in notices (bounded FIFO 64 per group).
     /// Returns `true` if newly recorded, `false` if duplicate.
-    pub fn record_textless_check_in(&mut self, conversation_id: String, message_id: String) -> bool {
+    pub fn record_textless_check_in(
+        &mut self,
+        conversation_id: String,
+        message_id: String,
+    ) -> bool {
         let seen = self
             .seen_textless_check_ins
             .entry(conversation_id)
@@ -516,10 +523,8 @@ impl GroupOutboxQueue {
         if ids.is_empty() {
             return false;
         }
-        let target: HashSet<(&str, &str)> = ids
-            .iter()
-            .map(|(c, m)| (c.as_str(), m.as_str()))
-            .collect();
+        let target: HashSet<(&str, &str)> =
+            ids.iter().map(|(c, m)| (c.as_str(), m.as_str())).collect();
         let mut changed = false;
         for entry in &mut self.entries {
             if !entry.sent_over_mesh
@@ -966,7 +971,9 @@ impl CrewRadarState {
 
         let updated_location = new_location.filter(|l| {
             crew_field_should_accept(
-                existing.as_ref().and_then(|e| e.location.map(|x| x.sent_at_ms)),
+                existing
+                    .as_ref()
+                    .and_then(|e| e.location.map(|x| x.sent_at_ms)),
                 timestamp_ms,
                 l.expires_at_ms,
                 now_ms,
@@ -974,7 +981,9 @@ impl CrewRadarState {
         });
         let updated_check_in = new_check_in.filter(|c| {
             crew_field_should_accept(
-                existing.as_ref().and_then(|e| e.check_in.map(|x| x.sent_at_ms)),
+                existing
+                    .as_ref()
+                    .and_then(|e| e.check_in.map(|x| x.sent_at_ms)),
                 timestamp_ms,
                 c.expires_at_ms,
                 now_ms,
@@ -1354,8 +1363,10 @@ mod tests {
     #[test]
     fn crew_radar_independent_merge_out_of_order_and_expiry() {
         let mut radar = CrewRadarState::new();
-        let loc_old = CrewLocationBeacon::from_degrees(37.7, -122.4, 10, None, Some(80), 600).unwrap();
-        let loc_new = CrewLocationBeacon::from_degrees(37.8, -122.5, 5, Some(90), Some(75), 600).unwrap();
+        let loc_old =
+            CrewLocationBeacon::from_degrees(37.7, -122.4, 10, None, Some(80), 600).unwrap();
+        let loc_new =
+            CrewLocationBeacon::from_degrees(37.8, -122.5, 5, Some(90), Some(75), 600).unwrap();
         let check_in = CrewCheckInPayload {
             status: bitchat_wire::CrewCheckInStatus::Safe,
             battery_percent: Some(80),

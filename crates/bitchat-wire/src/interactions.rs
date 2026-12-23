@@ -14,13 +14,8 @@ use crate::error::WireError;
 pub const fn is_swift_whitespace(c: char) -> bool {
     matches!(
         c,
-        '\t' | ' '
-            | '\u{00A0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
+        '\t' | ' ' | '\u{00A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
     )
 }
 
@@ -69,9 +64,7 @@ fn is_hex_ascii(bytes: &[u8]) -> bool {
 }
 
 fn is_lowercase_hex_ascii(bytes: &[u8]) -> bool {
-    bytes
-        .iter()
-        .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    bytes.iter().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn is_uuid_text(s: &str) -> bool {
@@ -212,8 +205,7 @@ pub fn parse_reaction(content: &str) -> Option<ParsedReaction> {
 /// Collapses line breaks to spaces and trims leading/trailing Swift whitespace & newlines.
 pub fn reply_single_line(text: &str) -> String {
     let collapsed = if text.contains('\n') || text.contains('\r') {
-        text.replace("\r\n", " ")
-            .replace(['\n', '\r'], " ")
+        text.replace("\r\n", " ").replace(['\n', '\r'], " ")
     } else {
         text.to_string()
     };

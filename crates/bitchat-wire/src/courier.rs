@@ -47,7 +47,9 @@ impl CourierEnvelope {
 
     pub fn encode(&self) -> Result<Vec<u8>, WireError> {
         if self.ciphertext.is_empty() || self.ciphertext.len() > COURIER_MAX_CIPHERTEXT_BYTES {
-            return Err(WireError::InvalidPayload("courier ciphertext length out of range"));
+            return Err(WireError::InvalidPayload(
+                "courier ciphertext length out of range",
+            ));
         }
         let copies = self.copies.clamp(1, COURIER_MAX_COPIES);
         let mut writer = TlvWriter::with_capacity(
@@ -90,8 +92,7 @@ impl CourierEnvelope {
                         recipient_tag = Some(t);
                     }
                     TLV_EXPIRY => {
-                        let raw: [u8; 8] =
-                            value.try_into().map_err(|_| WireError::MalformedTlv)?;
+                        let raw: [u8; 8] = value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         expiry_ms = Some(u64::from_be_bytes(raw));
                     }
                     TLV_CIPHERTEXT => {
@@ -107,8 +108,7 @@ impl CourierEnvelope {
                         copies = value[0];
                     }
                     TLV_PREKEY_ID => {
-                        let raw: [u8; 4] =
-                            value.try_into().map_err(|_| WireError::MalformedTlv)?;
+                        let raw: [u8; 4] = value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         prekey_id = Some(u32::from_be_bytes(raw));
                     }
                     _ => {}

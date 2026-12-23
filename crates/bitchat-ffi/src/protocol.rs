@@ -797,7 +797,8 @@ impl GossipSyncEngine {
         seen_capacity: u32,
         mono_now_ms: u64,
     ) -> GossipRestoreResult {
-        let msgs: Vec<wire::BitchatPacket> = restored_messages.into_iter().map(Into::into).collect();
+        let msgs: Vec<wire::BitchatPacket> =
+            restored_messages.into_iter().map(Into::into).collect();
         let anns: Vec<wire::BitchatPacket> =
             restored_announcements.into_iter().map(Into::into).collect();
         self.inner
@@ -1600,7 +1601,14 @@ impl SpamFilter {
         self.inner
             .lock()
             .unwrap()
-            .check(&sender_key, &message_id, &content, timestamp_ms, now_ms, is_text)
+            .check(
+                &sender_key,
+                &message_id,
+                &content,
+                timestamp_ms,
+                now_ms,
+                is_text,
+            )
             .into()
     }
 }
@@ -2020,11 +2028,16 @@ pub fn protocol_preflight_announcement_identity(
     allow_historical: bool,
 ) -> Option<AnnouncementPreflight> {
     let inner_pkt: wire::BitchatPacket = packet.into();
-    protocol::preflight_announcement_identity(&inner_pkt, &claimed_peer_id, now_ms, allow_historical)
-        .map(|p| AnnouncementPreflight {
-            announcement: p.announcement.into(),
-            canonical_signing_bytes: p.canonical_signing_bytes,
-        })
+    protocol::preflight_announcement_identity(
+        &inner_pkt,
+        &claimed_peer_id,
+        now_ms,
+        allow_historical,
+    )
+    .map(|p| AnnouncementPreflight {
+        announcement: p.announcement.into(),
+        canonical_signing_bytes: p.canonical_signing_bytes,
+    })
 }
 
 #[uniffi::export]

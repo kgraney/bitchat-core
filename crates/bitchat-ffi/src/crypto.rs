@@ -815,10 +815,7 @@ impl ChannelEncryptionStore {
     }
 
     pub fn remove_channel_password(&self, channel: String) -> bool {
-        self.inner
-            .lock()
-            .unwrap()
-            .remove_channel_password(&channel)
+        self.inner.lock().unwrap().remove_channel_password(&channel)
     }
 
     pub fn has_channel_key(&self, channel: String) -> bool {

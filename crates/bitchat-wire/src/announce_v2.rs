@@ -65,8 +65,7 @@ impl AnnounceV2Packet {
                 TlvStep::Malformed => return Err(WireError::MalformedTlv),
                 TlvStep::Entry { tag, value } => match tag {
                     TLV_EPOCH => {
-                        let raw: [u8; 4] =
-                            value.try_into().map_err(|_| WireError::MalformedTlv)?;
+                        let raw: [u8; 4] = value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         epoch = Some(u32::from_be_bytes(raw));
                     }
                     TLV_TAG_BLOCK => {
@@ -83,8 +82,9 @@ impl AnnounceV2Packet {
                         if value.len() > ANNOUNCE_V2_MAX_BRIDGE_GEOHASH_LEN {
                             return Err(WireError::MalformedTlv);
                         }
-                        let text = std::str::from_utf8(value)
-                            .map_err(|_| WireError::InvalidPayload("invalid UTF-8 bridge geohash"))?;
+                        let text = std::str::from_utf8(value).map_err(|_| {
+                            WireError::InvalidPayload("invalid UTF-8 bridge geohash")
+                        })?;
                         bridge_geohash = Some(text.to_string());
                     }
                     _ => {}

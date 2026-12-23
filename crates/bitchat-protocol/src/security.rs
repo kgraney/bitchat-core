@@ -223,7 +223,8 @@ impl LinkAuthState {
         let Some(current) = self.last_attempts.get(&reservation.link_id) else {
             return;
         };
-        if current.peer_id != reservation.peer_id || current.timestamp_ms != reservation.timestamp_ms
+        if current.peer_id != reservation.peer_id
+            || current.timestamp_ms != reservation.timestamp_ms
         {
             return;
         }
@@ -657,7 +658,9 @@ impl PeerStateCoordinatorStatus {
             Self::Awaiting => PeerStateProofStatus::Awaiting,
             Self::TimedOut => PeerStateProofStatus::TimedOut,
             Self::Proven(state) => PeerStateProofStatus::Proven {
-                supports_private_media: state.capabilities.contains(PeerCapabilities::PRIVATE_MEDIA),
+                supports_private_media: state
+                    .capabilities
+                    .contains(PeerCapabilities::PRIVATE_MEDIA),
             },
         }
     }
@@ -1091,7 +1094,7 @@ mod tests {
         assert!(!limiter.allow_handshake("p1", 3_000)); // per-peer limit
         assert!(limiter.allow_handshake("p2", 4_000));
         assert!(!limiter.allow_handshake("p3", 5_000)); // global limit
-        // After window expiry, p1 is allowed again
+                                                        // After window expiry, p1 is allowed again
         assert!(limiter.allow_handshake("p1", 61_000));
         limiter.reset_peer("p1");
         assert_eq!(limiter.tracked_handshake_peer_count(), 1);
@@ -1100,7 +1103,11 @@ mod tests {
     #[test]
     fn packet_timestamp_and_private_media_hsts_policies() {
         let now = 1_700_000_000_000u64;
-        assert!(validate_packet_timestamp(MessageType::Message as u8, now, now));
+        assert!(validate_packet_timestamp(
+            MessageType::Message as u8,
+            now,
+            now
+        ));
         assert!(validate_packet_timestamp(
             MessageType::Message as u8,
             now - 3_600_000,
@@ -1123,11 +1130,23 @@ mod tests {
         ));
 
         assert_eq!(
-            evaluate_private_media_send_policy(false, PeerStateProofStatus::Proven { supports_private_media: true }, true),
+            evaluate_private_media_send_policy(
+                false,
+                PeerStateProofStatus::Proven {
+                    supports_private_media: true
+                },
+                true
+            ),
             PrivateMediaSendDecision::NeedsHandshake
         );
         assert_eq!(
-            evaluate_private_media_send_policy(true, PeerStateProofStatus::Proven { supports_private_media: false }, true),
+            evaluate_private_media_send_policy(
+                true,
+                PeerStateProofStatus::Proven {
+                    supports_private_media: false
+                },
+                true
+            ),
             PrivateMediaSendDecision::BlockedPinnedUnsupported
         );
         assert_eq!(

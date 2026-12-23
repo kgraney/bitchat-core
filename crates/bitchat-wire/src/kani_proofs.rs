@@ -19,7 +19,9 @@ use crate::padding::{optimal_block_size, pad, signing_block_size, unpad, unpadde
 use crate::peer::PeerCapabilities;
 use crate::sync::SyncTypeFlags;
 use crate::tlv::{TlvLengthWidth, TlvReader, TlvStep};
-use crate::voice_burst::{adts_frame_aac_16k_mono, VoiceBurstPacket, VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES};
+use crate::voice_burst::{
+    adts_frame_aac_16k_mono, VoiceBurstPacket, VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES,
+};
 
 #[kani::proof]
 fn proof_padding_bucket_stride_invariants() {
@@ -322,7 +324,10 @@ fn proof_crew_telemetry_codecs_and_group_tlv_panic_free() {
         if let Some(b) = chk.battery_percent {
             assert!(b <= 100);
         }
-        assert_eq!(CrewCheckInStatus::from_wire(chk.status.wire_value()), Some(chk.status));
+        assert_eq!(
+            CrewCheckInStatus::from_wire(chk.status.wire_value()),
+            Some(chk.status)
+        );
         let reencoded = chk.encode();
         assert_eq!(CrewCheckInPayload::decode(&reencoded), Some(chk));
     } else {

@@ -366,9 +366,9 @@ pub fn seal_group_message(
     let legacy_sig = ed25519_sign(ed25519_seed, &preimages.legacy_v1_preimage)
         .map_err(|_| GroupCryptoError::SigningFailed)?;
     let telemetry_sig = match preimages.crew_telemetry_preimage {
-        Some(ref bytes) => Some(
-            ed25519_sign(ed25519_seed, bytes).map_err(|_| GroupCryptoError::SigningFailed)?,
-        ),
+        Some(ref bytes) => {
+            Some(ed25519_sign(ed25519_seed, bytes).map_err(|_| GroupCryptoError::SigningFailed)?)
+        }
         None => None,
     };
 
@@ -459,12 +459,10 @@ pub fn open_group_message(
     // Optional bidirectional Nostr route binding (ignored if missing or unproven).
     let sender_nostr_pubkey_hex = (|| {
         let nostr_pubkey: [u8; 32] = get_fixed(INNER_FIELD_NOSTR_PUBKEY)?.try_into().ok()?;
-        let ed25519_signature: [u8; 64] = get_fixed(INNER_FIELD_NOSTR_ED25519_SIG)?
-            .try_into()
-            .ok()?;
-        let schnorr_signature: [u8; 64] = get_fixed(INNER_FIELD_NOSTR_SCHNORR_SIG)?
-            .try_into()
-            .ok()?;
+        let ed25519_signature: [u8; 64] =
+            get_fixed(INNER_FIELD_NOSTR_ED25519_SIG)?.try_into().ok()?;
+        let schnorr_signature: [u8; 64] =
+            get_fixed(INNER_FIELD_NOSTR_SCHNORR_SIG)?.try_into().ok()?;
         let binding = SignedNostrBinding {
             nostr_pubkey,
             ed25519_signature,

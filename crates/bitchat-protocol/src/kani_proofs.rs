@@ -544,7 +544,10 @@ fn proof_packet_and_announce_timestamp_bounds_exact() {
     let expected_pkt = diff_signed <= (PACKET_FUTURE_SKEW_MS as i128)
         && (packet_type != MessageType::Leave as u8
             || diff_signed.unsigned_abs() <= (LEAVE_CLOCK_SKEW_MS as u128));
-    assert_eq!(validate_packet_timestamp(packet_type, ts, now), expected_pkt);
+    assert_eq!(
+        validate_packet_timestamp(packet_type, ts, now),
+        expected_pkt
+    );
 
     let max_past = if allow_hist {
         crate::sync_engine::HISTORICAL_ANNOUNCE_MAX_AGE_MS as i128

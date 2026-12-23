@@ -11,9 +11,8 @@ pub const DEFAULT_MAX_COURIERS_PER_MESSAGE: usize = 3;
 /// Largest plain NIP-17 message body, in UTF-8 bytes, keeping every NIP-44 v2 layer within 65,535 B.
 pub const MAX_STANDARD_NIP17_PLAINTEXT_BYTES: usize = 16_384;
 /// Mesh outbox retry backoff schedule (ms) across up to 8 attempts.
-pub const OUTBOX_RETRY_BACKOFF_MS: [u64; 7] = [
-    10_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000,
-];
+pub const OUTBOX_RETRY_BACKOFF_MS: [u64; 7] =
+    [10_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000];
 /// Nostr store-and-forward retry backoff schedule (ms) spanning the 24-hour outbox TTL.
 pub const NOSTR_OUTBOX_RETRY_BACKOFF_MS: [u64; 7] = [
     120_000, 600_000, 1_800_000, 3_600_000, 10_800_000, 21_600_000, 21_600_000,
@@ -113,7 +112,8 @@ pub const fn outbox_entry_is_expired(
     }
     if !last_sent_via_nostr
         && send_attempts >= max_send_attempts
-        && now_ms.saturating_sub(last_attempt_at_ms) >= outbox_retry_backoff_ms(send_attempts, false)
+        && now_ms.saturating_sub(last_attempt_at_ms)
+            >= outbox_retry_backoff_ms(send_attempts, false)
     {
         return true;
     }

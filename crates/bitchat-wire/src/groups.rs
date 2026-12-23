@@ -130,9 +130,7 @@ pub fn parse_group_tlv(data: &[u8]) -> Option<Vec<GroupTlvField>> {
 // ---------------------------------------------------------------------------
 
 pub fn is_lowercase_hex_64(s: &str) -> bool {
-    s.len() == 64
-        && s.bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 pub fn decode_fixed_hex_32(hex_str: &str) -> Option<[u8; 32]> {
@@ -150,7 +148,11 @@ pub fn group_peer_id(group_id: &[u8; GROUP_ID_LENGTH]) -> String {
 pub fn group_id_from_peer_id(peer_id: &str) -> Option<[u8; GROUP_ID_LENGTH]> {
     let lower = peer_id.to_ascii_lowercase();
     let hex_part = lower.strip_prefix(GROUP_PEER_ID_PREFIX)?;
-    if hex_part.len() != 32 || !hex_part.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+    if hex_part.len() != 32
+        || !hex_part
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    {
         return None;
     }
     let raw = hex::decode(hex_part).ok()?;
@@ -527,7 +529,12 @@ impl CrewLocationBeacon {
         out[0..4].copy_from_slice(&self.latitude_microdegrees.to_be_bytes());
         out[4..8].copy_from_slice(&self.longitude_microdegrees.to_be_bytes());
         out[8..10].copy_from_slice(&self.accuracy_meters.to_be_bytes());
-        out[10..12].copy_from_slice(&self.heading_degrees.unwrap_or(CREW_NO_HEADING).to_be_bytes());
+        out[10..12].copy_from_slice(
+            &self
+                .heading_degrees
+                .unwrap_or(CREW_NO_HEADING)
+                .to_be_bytes(),
+        );
         out[12] = self.battery_percent.unwrap_or(CREW_NO_BATTERY);
         out[13..15].copy_from_slice(&self.ttl_seconds.to_be_bytes());
         out
@@ -851,9 +858,8 @@ pub fn group_state_signing_content_v3(
 ) -> Option<Vec<u8>> {
     let roster = encode_group_roster(&group.members)?;
     let routing = encode_group_routing(&group.members).unwrap_or_default();
-    let mut out = Vec::with_capacity(
-        GROUP_STATE_SIGNING_DOMAIN_V3.len() + GROUP_ID_LENGTH + 4 + 32 * 7 + 1,
-    );
+    let mut out =
+        Vec::with_capacity(GROUP_STATE_SIGNING_DOMAIN_V3.len() + GROUP_ID_LENGTH + 4 + 32 * 7 + 1);
     out.extend_from_slice(GROUP_STATE_SIGNING_DOMAIN_V3);
     out.extend_from_slice(&group.group_id);
     out.extend_from_slice(&group.epoch.to_be_bytes());
@@ -986,9 +992,8 @@ impl GroupStatePayload {
             }
         }
 
-        let group_id: [u8; GROUP_ID_LENGTH] = values[STATE_FIELD_GROUP_ID as usize]?
-            .try_into()
-            .ok()?;
+        let group_id: [u8; GROUP_ID_LENGTH] =
+            values[STATE_FIELD_GROUP_ID as usize]?.try_into().ok()?;
         let name = std::str::from_utf8(values[STATE_FIELD_NAME as usize]?)
             .ok()?
             .to_string();
@@ -1000,9 +1005,7 @@ impl GroupStatePayload {
             return None;
         }
         let creator = hex::encode(creator_raw);
-        let signature: [u8; 64] = values[STATE_FIELD_SIGNATURE_V3 as usize]?
-            .try_into()
-            .ok()?;
+        let signature: [u8; 64] = values[STATE_FIELD_SIGNATURE_V3 as usize]?.try_into().ok()?;
         let mut members = decode_group_roster(values[STATE_FIELD_ROSTER as usize]?)?;
         if let Some(raw_routing) = values[STATE_FIELD_ROUTING as usize] {
             let routes = decode_group_routing(raw_routing)?;

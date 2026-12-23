@@ -1169,9 +1169,7 @@ pub fn place_feed_encode_imeta_tag(attachment: PlaceFeedMediaAttachment) -> Vec<
 }
 
 #[uniffi::export]
-pub fn place_feed_parse_media_attachments(
-    tags: Vec<Vec<String>>,
-) -> Vec<PlaceFeedMediaAttachment> {
+pub fn place_feed_parse_media_attachments(tags: Vec<Vec<String>>) -> Vec<PlaceFeedMediaAttachment> {
     nostr::parse_media_attachments(&tags)
         .into_iter()
         .map(Into::into)

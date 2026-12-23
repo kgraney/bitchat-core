@@ -20,10 +20,10 @@ pub use bridge::{
     BridgeOutboundPolicy, BridgeTimelineTracker, BridgedParticipant, CarrierRelayConfig,
     CarrierRelayState, DownlinkDrainBatch, InboundBridgeMessage, PendingDownlinkItem,
     QueuedUplinkItem, TokenBucketLimiter, BRIDGE_CELL_PRECISION, BRIDGE_INBOUND_EVENTS_PER_MINUTE,
-    BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER, BRIDGE_MAX_CONTENT_BYTES,
-    BRIDGE_MAX_PARTICIPANTS, BRIDGE_MAX_RADIO_ALIASES, BRIDGE_MAX_TRACKED_IDS,
-    BRIDGE_PARTICIPANT_FRESHNESS_MS, CARRIER_MAX_EVENT_AGE_MS, CARRIER_MAX_GEOHASH_LEN,
-    GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS, GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
+    BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER, BRIDGE_MAX_CONTENT_BYTES, BRIDGE_MAX_PARTICIPANTS,
+    BRIDGE_MAX_RADIO_ALIASES, BRIDGE_MAX_TRACKED_IDS, BRIDGE_PARTICIPANT_FRESHNESS_MS,
+    CARRIER_MAX_EVENT_AGE_MS, CARRIER_MAX_GEOHASH_LEN, GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
+    GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
 };
 pub use commands::{
     apply_mention_suggestion, command_suggestions, extract_mention_query,
@@ -89,9 +89,9 @@ pub use security::{
 };
 pub use spam::{
     align_texts, alignment_upper_bound, char_positions, count_links, cross_similarity,
-    is_reaction_control, normalize_text, self_similarity, self_similarity_reaches,
-    trigram_overlap, trigrams, AlignmentPeak, RepetitionConfig, SpamFilter, SpamFilterConfig,
-    SpamVerdict, TextAlignment, TokenBucketConfig, TokenBucketSchedule,
+    is_reaction_control, normalize_text, self_similarity, self_similarity_reaches, trigram_overlap,
+    trigrams, AlignmentPeak, RepetitionConfig, SpamFilter, SpamFilterConfig, SpamVerdict,
+    TextAlignment, TokenBucketConfig, TokenBucketSchedule,
 };
 pub use sync_engine::{
     broadcast_max_age_ms, broadcast_packet_expires_at_ms, group_message_has_envelope_shape,

@@ -202,8 +202,7 @@ pub fn is_geohash_command_context(
     selected_private_peer: Option<&str>,
 ) -> bool {
     is_location_channel
-        || selected_private_peer
-            .is_some_and(|p| p.starts_with("nostr_") || p.starts_with("nostr:"))
+        || selected_private_peer.is_some_and(|p| p.starts_with("nostr_") || p.starts_with("nostr:"))
 }
 
 fn base_command_catalog() -> Vec<CommandSuggestion> {
@@ -312,8 +311,7 @@ pub fn command_suggestions(
     }
     let query = input.to_lowercase();
     let is_public_geohash = selected_private_peer.is_none() && is_location_channel;
-    let is_geohash_context =
-        is_geohash_command_context(is_location_channel, selected_private_peer);
+    let is_geohash_context = is_geohash_command_context(is_location_channel, selected_private_peer);
 
     let mut all = base_command_catalog();
     if in_named_channel {
@@ -490,7 +488,9 @@ mod tests {
 
         // Public geohash hides both /pay and /group
         let geo_all = command_suggestions("/", false, true, None);
-        assert!(geo_all.iter().all(|c| c.command != "/pay" && c.command != "/group"));
+        assert!(geo_all
+            .iter()
+            .all(|c| c.command != "/pay" && c.command != "/group"));
 
         // Nostr DM allows /pay but hides /group
         let nostr_dm = command_suggestions("/", false, false, Some("nostr_0123456789abcdef"));
@@ -511,10 +511,7 @@ mod tests {
         assert_eq!(extract_mention_query("hi @al "), None);
         assert_eq!(extract_mention_query("hello"), None);
 
-        assert_eq!(
-            apply_mention_suggestion("hey @al", "alice"),
-            "hey @alice "
-        );
+        assert_eq!(apply_mention_suggestion("hey @al", "alice"), "hey @alice ");
         assert_eq!(apply_mention_suggestion("hey ", "alice"), "hey @alice ");
 
         assert!(is_unannounced_nickname("anon"));

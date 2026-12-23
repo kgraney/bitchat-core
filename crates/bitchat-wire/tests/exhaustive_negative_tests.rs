@@ -979,12 +979,16 @@ fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
     };
     let frags = plan_outbound_fragments(&big_pkt, [0x42; 8], 256, Some(10_000)).unwrap();
     assert!(frags.len() > 2);
-    assert!(frags.iter().all(|f| f.version == 2 && f.route == big_pkt.route));
+    assert!(frags
+        .iter()
+        .all(|f| f.version == 2 && f.route == big_pkt.route));
 
     // Reassemble with android_compat() policy (per-entry 64B overhead + non-evicting caps)
     let mut reasm = FragmentReassembler::android_compat();
     for (i, frag) in frags.iter().enumerate() {
-        let out = reasm.insert_packet(frag, 1_000 + (i as u64) * 15_000).unwrap();
+        let out = reasm
+            .insert_packet(frag, 1_000 + (i as u64) * 15_000)
+            .unwrap();
         if i + 1 < frags.len() {
             assert!(out.is_none());
             assert!(reasm.total_buffered_bytes() >= (i + 1) * ANDROID_ENTRY_OVERHEAD_BYTES);
@@ -1003,7 +1007,9 @@ fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
         original_type: MessageType::Message.as_u8(),
         data: vec![1, 2, 3, 4],
     };
-    assert!(reasm.insert_scoped([0x11; 8], f0.clone(), true, false, 10_000).is_ok());
+    assert!(reasm
+        .insert_scoped([0x11; 8], f0.clone(), true, false, 10_000)
+        .is_ok());
     let charged_after_f0 = reasm.total_buffered_bytes();
     assert_eq!(charged_after_f0, 4 + ANDROID_ENTRY_OVERHEAD_BYTES);
 
@@ -1032,7 +1038,9 @@ fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
             original_type: MessageType::FileTransfer.as_u8(),
             data: vec![0x01],
         };
-        assert!(reasm.insert_scoped([0x11; 8], chunk, true, false, now).is_ok());
+        assert!(reasm
+            .insert_scoped([0x11; 8], chunk, true, false, now)
+            .is_ok());
         idx += 1;
         now += 20_000;
     }
@@ -1051,7 +1059,9 @@ fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
             original_type: MessageType::Message.as_u8(),
             data: vec![0xaa],
         };
-        assert!(reasm.insert_scoped([0x11; 8], p, true, false, 50_000).is_ok());
+        assert!(reasm
+            .insert_scoped([0x11; 8], p, true, false, 50_000)
+            .is_ok());
     }
     let overflow_stream = FragmentPayload {
         fragment_id: [0xff; 8],

@@ -991,22 +991,22 @@ impl GossipSyncEngine {
         let include_announces = types.contains_type(MessageType::Announce);
 
         let mut selected: Vec<StoredGossipPacket> = Vec::with_capacity(limit.min(candidates.len()));
-        let mut selected_ids: HashSet<[u8; 16]> = HashSet::with_capacity(limit.min(candidates.len()));
+        let mut selected_ids: HashSet<[u8; 16]> =
+            HashSet::with_capacity(limit.min(candidates.len()));
 
         for entry in &candidates {
             if selected_ids.contains(&entry.packet_id) {
                 continue;
             }
-            let dep_announce = if entry.packet.packet_type == MessageType::Message.as_u8()
-                && include_announces
-            {
-                PeerIdBytes::try_from(entry.packet.sender_id.as_slice())
-                    .ok()
-                    .and_then(|sender| fresh_announcements.get(&sender))
-                    .filter(|ann| !selected_ids.contains(&ann.packet_id))
-            } else {
-                None
-            };
+            let dep_announce =
+                if entry.packet.packet_type == MessageType::Message.as_u8() && include_announces {
+                    PeerIdBytes::try_from(entry.packet.sender_id.as_slice())
+                        .ok()
+                        .and_then(|sender| fresh_announcements.get(&sender))
+                        .filter(|ann| !selected_ids.contains(&ann.packet_id))
+                } else {
+                    None
+                };
             let required = if dep_announce.is_some() { 2 } else { 1 };
             if selected.len() + required > limit {
                 if selected.is_empty() && required > limit && limit >= 1 {
@@ -1162,11 +1162,7 @@ impl GossipSyncEngine {
     }
 
     /// Attempt to consume one sync-response quota slot for `peer` at `mono_now_ms`.
-    pub fn try_consume_peer_response_quota(
-        &mut self,
-        peer: PeerIdBytes,
-        mono_now_ms: u64,
-    ) -> bool {
+    pub fn try_consume_peer_response_quota(&mut self, peer: PeerIdBytes, mono_now_ms: u64) -> bool {
         self.prune_response_history(mono_now_ms);
         let hist = self.response_history.entry(peer).or_default();
         if hist.len() >= SYNC_RESPONSE_MAX_PER_WINDOW {

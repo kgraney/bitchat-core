@@ -172,8 +172,12 @@ pub fn cashu_wallet_uri(token: &str) -> Option<String> {
 }
 
 pub fn cashu_web_redeem_uri(token: &str) -> Option<String> {
-    cashu_bare_token(token)
-        .map(|t| format!("https://redeem.cashu.me/?token={}", encode_uri_component(&t)))
+    cashu_bare_token(token).map(|t| {
+        format!(
+            "https://redeem.cashu.me/?token={}",
+            encode_uri_component(&t)
+        )
+    })
 }
 
 /// Decodes an unpadded or canonically padded base64/base64url payload.
@@ -271,7 +275,11 @@ fn sanitize_host(value: Option<&str>) -> Option<String> {
     } else {
         host_port.split(':').next()?
     };
-    if host.is_empty() || host.bytes().any(|b| b.is_ascii_whitespace() || b.is_ascii_control()) {
+    if host.is_empty()
+        || host
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+    {
         return None;
     }
     let lowered = host.to_lowercase();
@@ -932,7 +940,9 @@ mod tests {
 
     #[test]
     fn v3_strict_and_permissive_duplicate_key_and_metadata_sanitization() {
-        let tok = v3(r#"{"token":[{"mint":"https://MINT.example.com/path","proofs":[{"amount":1},{"amount":4},{"amount":16}]}],"unit":"sat","memo":" lunch\n"}"#);
+        let tok = v3(
+            r#"{"token":[{"mint":"https://MINT.example.com/path","proofs":[{"amount":1},{"amount":4},{"amount":16}]}],"unit":"sat","memo":" lunch\n"}"#,
+        );
         let info = cashu_decode_token(&tok, true).unwrap();
         assert_eq!(info.version, "A");
         assert_eq!(info.amount, Some(21));
@@ -953,7 +963,10 @@ mod tests {
             r#"{"token":[{"proofs":[{"amount":true}]}]}"#,
             r#"{"token":[{"proofs":[{"amount":2100000000000000},{"amount":1}]}]}"#,
         ] {
-            assert!(cashu_decode_token(&v3(bad), true).is_none(), "expected reject for {bad}");
+            assert!(
+                cashu_decode_token(&v3(bad), true).is_none(),
+                "expected reject for {bad}"
+            );
         }
     }
 

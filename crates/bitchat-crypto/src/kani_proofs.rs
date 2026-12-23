@@ -187,7 +187,11 @@ fn proof_group_state_transition_epoch_and_tiebreak_safety() {
         incoming_epoch,
         &incoming_key,
         if has_existing { Some(ex_epoch) } else { None },
-        if has_existing { Some(&existing_key) } else { None },
+        if has_existing {
+            Some(&existing_key)
+        } else {
+            None
+        },
         if has_departed { Some(dep_epoch) } else { None },
         is_invite,
     );
@@ -196,7 +200,10 @@ fn proof_group_state_transition_epoch_and_tiebreak_safety() {
         if !same_creator {
             assert_eq!(decision, GroupStateTransitionDecision::RejectWrongCreator);
         } else if incoming_epoch < ex_epoch || (incoming_epoch - ex_epoch) > GROUP_MAX_EPOCH_STEP {
-            assert_eq!(decision, GroupStateTransitionDecision::RejectEpochOutOfRange);
+            assert_eq!(
+                decision,
+                GroupStateTransitionDecision::RejectEpochOutOfRange
+            );
         } else if incoming_epoch == ex_epoch && inc_byte > ex_byte {
             assert_eq!(decision, GroupStateTransitionDecision::RejectLosingTieBreak);
         } else {

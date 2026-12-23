@@ -84,7 +84,11 @@ fn real_ios_golden_states_messages_crew_telemetry_and_keysync_verify_byte_for_by
         group_id: GROUP_ID,
         name: "Trail crew 🏔️".into(),
         epoch: 8,
-        members: vec![founder.member(true), author.member(true), third.member(false)],
+        members: vec![
+            founder.member(true),
+            author.member(true),
+            third.member(false),
+        ],
         creator_fingerprint: founder.fingerprint.clone(),
         admin_fingerprints: vec![founder.fingerprint.clone(), author.fingerprint.clone()],
         crew_mode_enabled: true,
@@ -93,32 +97,37 @@ fn real_ios_golden_states_messages_crew_telemetry_and_keysync_verify_byte_for_by
         group_id: GROUP_ID,
         name: "Everyone".into(),
         epoch: 2,
-        members: (1u8..=64).map(|n| TestPerson::new(n).member(false)).collect(),
+        members: (1u8..=64)
+            .map(|n| TestPerson::new(n).member(false))
+            .collect(),
         creator_fingerprint: founder.fingerprint.clone(),
         admin_fingerprints: vec![founder.fingerprint.clone()],
         crew_mode_enabled: false,
     };
 
     // 1. Decode & verify real iOS state fixtures
-    let ios_plain =
-        GroupStatePayload::decode(&load_ios_fixture(include_str!("fixtures/groups/ios-state-plain.hex")))
-            .expect("decode ios-state-plain");
+    let ios_plain = GroupStatePayload::decode(&load_ios_fixture(include_str!(
+        "fixtures/groups/ios-state-plain.hex"
+    )))
+    .expect("decode ios-state-plain");
     assert_eq!(ios_plain.group, plain_group);
     assert_eq!(ios_plain.key, GROUP_KEY);
     assert_eq!(ios_plain.signer_fingerprint, founder.fingerprint);
     assert!(verify_group_state(&ios_plain, None));
 
-    let ios_admin =
-        GroupStatePayload::decode(&load_ios_fixture(include_str!("fixtures/groups/ios-state-admin.hex")))
-            .expect("decode ios-state-admin");
+    let ios_admin = GroupStatePayload::decode(&load_ios_fixture(include_str!(
+        "fixtures/groups/ios-state-admin.hex"
+    )))
+    .expect("decode ios-state-admin");
     assert_eq!(ios_admin.group, admin_group);
     assert_eq!(ios_admin.signer_fingerprint, author.fingerprint);
     assert!(verify_group_state(&ios_admin, None));
     assert!(verify_group_state(&ios_admin, Some(&admin_group)));
 
-    let ios_full =
-        GroupStatePayload::decode(&load_ios_fixture(include_str!("fixtures/groups/ios-state-64.hex")))
-            .expect("decode ios-state-64");
+    let ios_full = GroupStatePayload::decode(&load_ios_fixture(include_str!(
+        "fixtures/groups/ios-state-64.hex"
+    )))
+    .expect("decode ios-state-64");
     assert_eq!(ios_full.group, full_group);
     assert!(verify_group_state(&ios_full, None));
 
@@ -166,16 +175,20 @@ fn real_ios_golden_states_messages_crew_telemetry_and_keysync_verify_byte_for_by
     );
 
     // 3. Open & verify real iOS message fixtures (plain + Crew beacon + Crew check-in)
-    let env_msg =
-        GroupMessageEnvelope::decode(&load_ios_fixture(include_str!("fixtures/groups/ios-message.hex")))
-            .unwrap();
+    let env_msg = GroupMessageEnvelope::decode(&load_ios_fixture(include_str!(
+        "fixtures/groups/ios-message.hex"
+    )))
+    .unwrap();
     let msg = open_group_message(&env_msg, &GROUP_KEY).unwrap();
     assert_eq!(msg.content, "Hello from iOS 👋");
     assert_eq!(msg.message_id, "11111111-2222-4333-8444-555555555555");
     assert_eq!(msg.sender_nickname, author.nickname);
     assert_eq!(msg.sender_signing_key, author.signing_key);
     assert_eq!(msg.timestamp_ms, TIMESTAMP_MS);
-    assert_eq!(msg.sender_nostr_pubkey_hex.as_deref(), Some(author.nostr_pub_hex.as_str()));
+    assert_eq!(
+        msg.sender_nostr_pubkey_hex.as_deref(),
+        Some(author.nostr_pub_hex.as_str())
+    );
 
     let env_beacon = GroupMessageEnvelope::decode(&load_ios_fixture(include_str!(
         "fixtures/groups/ios-message-beacon.hex"
@@ -306,7 +319,10 @@ fn crew_codecs_radar_math_ids_and_negative_security_checks() {
         -3
     );
     assert!(CrewLocationBeacon::from_degrees(f64::NAN, 0.0, 15, None, None, 1800).is_none());
-    assert!(CrewLocationBeacon::decode(&hex::decode("055d4a81000000000000ffffff0708").unwrap()).is_none());
+    assert!(
+        CrewLocationBeacon::decode(&hex::decode("055d4a81000000000000ffffff0708").unwrap())
+            .is_none()
+    );
     let odd = CrewLocationBeacon::decode(&hex::decode("000000000000000000000190c80000").unwrap())
         .unwrap();
     assert_eq!(odd.heading_degrees, Some(40));
@@ -315,14 +331,29 @@ fn crew_codecs_radar_math_ids_and_negative_security_checks() {
 
     // Crew check-in 2 bytes & fallback text
     assert_eq!(
-        hex::encode(CrewCheckInPayload { status: CrewCheckInStatus::Safe, battery_percent: Some(83) }.encode()),
+        hex::encode(
+            CrewCheckInPayload {
+                status: CrewCheckInStatus::Safe,
+                battery_percent: Some(83)
+            }
+            .encode()
+        ),
         "0053"
     );
     assert_eq!(
-        hex::encode(CrewCheckInPayload { status: CrewCheckInStatus::Sos, battery_percent: None }.encode()),
+        hex::encode(
+            CrewCheckInPayload {
+                status: CrewCheckInStatus::Sos,
+                battery_percent: None
+            }
+            .encode()
+        ),
         "04ff"
     );
-    assert_eq!(CrewCheckInStatus::Safe.fallback_text(Some(83)), "✅ Safe · 83%");
+    assert_eq!(
+        CrewCheckInStatus::Safe.fallback_text(Some(83)),
+        "✅ Safe · 83%"
+    );
     assert_eq!(
         CrewCheckInStatus::Sos.fallback_text(None),
         "🆘 SOS — Need immediate assistance"
@@ -416,14 +447,22 @@ fn crew_codecs_radar_math_ids_and_negative_security_checks() {
         admin_fingerprints: vec![founder.fingerprint.clone()],
         crew_mode_enabled: false,
     };
-    let encoded_state = sign_group_state(grp, GROUP_KEY, founder.fingerprint.clone(), &founder.ed25519_seed)
-        .unwrap()
-        .encode()
-        .unwrap();
+    let encoded_state = sign_group_state(
+        grp,
+        GROUP_KEY,
+        founder.fingerprint.clone(),
+        &founder.ed25519_seed,
+    )
+    .unwrap()
+    .encode()
+    .unwrap();
     let mut fields = parse_group_tlv(&encoded_state).unwrap();
     let dup = fields[0].clone();
     fields.push(dup);
-    let refs: Vec<(u8, &[u8])> = fields.iter().map(|f| (f.field_type, f.value.as_slice())).collect();
+    let refs: Vec<(u8, &[u8])> = fields
+        .iter()
+        .map(|f| (f.field_type, f.value.as_slice()))
+        .collect();
     assert!(GroupStatePayload::decode(&encode_group_tlv(&refs).unwrap()).is_none());
 }
 

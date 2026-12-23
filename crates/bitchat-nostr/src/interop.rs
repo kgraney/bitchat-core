@@ -509,7 +509,10 @@ impl NostrPeerInteropState {
     /// Encodes current state to the version-1 JSON schema used for encrypted at-rest storage.
     pub fn encode_storage_json(&self) -> Vec<u8> {
         let mut root = Map::new();
-        root.insert("version".into(), Value::Number(INTEROP_STORAGE_VERSION.into()));
+        root.insert(
+            "version".into(),
+            Value::Number(INTEROP_STORAGE_VERSION.into()),
+        );
 
         let mut modes = Map::new();
         for (pub_hex, &mode) in self.modes_by_pubkey.iter_ordered() {
@@ -794,7 +797,11 @@ impl DmRelayListResolverState {
         self.last_queried_at_ms
             .put(normalized_pubkey.clone(), now_ms);
         self.next_sub_seq = self.next_sub_seq.saturating_add(1);
-        let sub_id = format!("dm-relays-{}-{:08x}", &normalized_pubkey[..12], self.next_sub_seq);
+        let sub_id = format!(
+            "dm-relays-{}-{:08x}",
+            &normalized_pubkey[..12],
+            self.next_sub_seq
+        );
         let gen = self.generation;
         self.in_flight.insert(
             normalized_pubkey.clone(),
@@ -1024,7 +1031,10 @@ mod tests {
         let encoded = state.encode_storage_json();
         let mut reloaded = NostrPeerInteropState::new();
         assert!(reloaded.load_storage_json(&encoded, t0 + 100));
-        assert_eq!(reloaded.mode(&peer_a), Some(NostrPeerWireMode::BitchatNip44V2));
+        assert_eq!(
+            reloaded.mode(&peer_a),
+            Some(NostrPeerWireMode::BitchatNip44V2)
+        );
         assert_eq!(
             reloaded.dm_relays(&peer_a),
             vec!["wss://relay-one.example.org".to_string()]
@@ -1064,12 +1074,9 @@ mod tests {
             DmRelayLookupRequestOutcome::JoinInFlight { .. }
         ));
 
-        let ev_old = create_dm_relay_list_event(
-            &["wss://old.example.org".into()],
-            &kp.private_key_hex,
-            400,
-        )
-        .unwrap();
+        let ev_old =
+            create_dm_relay_list_event(&["wss://old.example.org".into()], &kp.private_key_hex, 400)
+                .unwrap();
         let resolved = resolver.on_event(
             &kp.public_key_hex,
             &started.subscription_id,
@@ -1103,12 +1110,9 @@ mod tests {
             ),
             DmRelayEventOutcome::Ignored
         );
-        let ev_new = create_dm_relay_list_event(
-            &["wss://new.example.org".into()],
-            &kp.private_key_hex,
-            500,
-        )
-        .unwrap();
+        let ev_new =
+            create_dm_relay_list_event(&["wss://new.example.org".into()], &kp.private_key_hex, 500)
+                .unwrap();
         assert!(matches!(
             resolver.on_event(
                 &kp.public_key_hex,
@@ -1137,7 +1141,8 @@ mod tests {
             resolver.request_lookup(&peers[9], 2_000_000),
             DmRelayLookupRequestOutcome::EnqueuedPending { .. }
         ));
-        let finished = resolver.finish_lookup(&active[0].pubkey, &active[0].subscription_id, 2_000_100);
+        let finished =
+            resolver.finish_lookup(&active[0].pubkey, &active[0].subscription_id, 2_000_100);
         assert!(finished.removed);
         assert_eq!(finished.started_next.len(), 1);
         assert_eq!(finished.started_next[0].pubkey, peers[8]);

@@ -218,7 +218,9 @@ pub fn validate_gateway_event_structure(
     }
     let kind_ok = match kind {
         NOSTR_KIND_EPHEMERAL_EVENT => true,
-        NOSTR_KIND_TEXT_NOTE => content.encode_utf16().count() <= GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
+        NOSTR_KIND_TEXT_NOTE => {
+            content.encode_utf16().count() <= GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS
+        }
         NOSTR_KIND_REACTION => {
             // NIP-25 reaction requires non-empty content and at least one 64-hex `e` tag.
             !content.trim().is_empty()
@@ -226,9 +228,9 @@ pub fn validate_gateway_event_structure(
                     t.len() >= 2 && t[0].eq_ignore_ascii_case("e") && is_hex_64(t[1].trim())
                 })
         }
-        NOSTR_KIND_DELETION => tags.iter().any(|t| {
-            t.len() >= 2 && t[0].eq_ignore_ascii_case("e") && is_hex_64(t[1].trim())
-        }),
+        NOSTR_KIND_DELETION => tags
+            .iter()
+            .any(|t| t.len() >= 2 && t[0].eq_ignore_ascii_case("e") && is_hex_64(t[1].trim())),
         _ => false,
     };
     if !kind_ok {
@@ -284,7 +286,10 @@ pub fn classify_bridge_event(
     if canonicalize_bridge_cell(cell).as_deref() != Some(cell) {
         return BridgeClassifiedEvent::Invalid;
     }
-    if !tags.iter().any(|t| t.len() >= 2 && t[0] == "r" && t[1] == cell) {
+    if !tags
+        .iter()
+        .any(|t| t.len() >= 2 && t[0] == "r" && t[1] == cell)
+    {
         return BridgeClassifiedEvent::Invalid;
     }
 
@@ -696,7 +701,10 @@ impl CarrierRelayState {
         self.mesh_broadcast_event_ids.contains(event_id)
             || (!allow_published_event && self.published_event_ids.contains(event_id))
             || self.rebroadcast_event_ids.contains(event_id)
-            || self.pending_downlinks.iter().any(|d| d.event_id == event_id)
+            || self
+                .pending_downlinks
+                .iter()
+                .any(|d| d.event_id == event_id)
     }
 
     pub fn is_already_relayed_or_known(&self, event_id: &str) -> bool {
@@ -922,7 +930,11 @@ impl BridgeTimelineTracker {
     /// Records a newly injected bridge row's untrusted radio hint.
     /// Returns candidate oldest event IDs exceeding `BRIDGE_MAX_RADIO_ALIASES` so the caller
     /// can check timeline liveness and call [`evict_radio_aliases`] on dead entries.
-    pub fn record_radio_alias(&mut self, event_id: String, radio_message_id: String) -> Vec<String> {
+    pub fn record_radio_alias(
+        &mut self,
+        event_id: String,
+        radio_message_id: String,
+    ) -> Vec<String> {
         if self
             .injected_radio_aliases
             .iter()

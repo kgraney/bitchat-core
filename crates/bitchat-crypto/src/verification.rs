@@ -7,7 +7,9 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 
 use crate::error::CryptoError;
-use crate::keys::{ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh, random_bytes};
+use crate::keys::{
+    ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh, random_bytes,
+};
 
 /// Domain separation prefix for signed verification QR codes.
 pub const VERIFICATION_QR_CONTEXT: &str = "bitchat-verify-v1";
@@ -324,7 +326,8 @@ pub fn decode_verify_challenge(data: &[u8]) -> Option<VerifyChallenge> {
 pub fn verify_response_signing_preimage(noise_key_hex: &str, nonce_a: &[u8]) -> Vec<u8> {
     let noise_bytes = noise_key_hex.as_bytes();
     let n_len = noise_bytes.len().min(255);
-    let mut out = Vec::with_capacity(VERIFICATION_RESPONSE_CONTEXT.len() + 1 + n_len + nonce_a.len());
+    let mut out =
+        Vec::with_capacity(VERIFICATION_RESPONSE_CONTEXT.len() + 1 + n_len + nonce_a.len());
     out.extend_from_slice(VERIFICATION_RESPONSE_CONTEXT.as_bytes());
     out.push(n_len as u8);
     out.extend_from_slice(&noise_bytes[..n_len]);

@@ -145,7 +145,11 @@ pub fn open_remote_media(
     let actual_cipher_hash = sha256_hex(blob);
     let expected_cipher_hash = descriptor.cipher_sha256.to_ascii_lowercase();
     if actual_cipher_hash.len() != expected_cipher_hash.len()
-        || !bool::from(actual_cipher_hash.as_bytes().ct_eq(expected_cipher_hash.as_bytes()))
+        || !bool::from(
+            actual_cipher_hash
+                .as_bytes()
+                .ct_eq(expected_cipher_hash.as_bytes()),
+        )
     {
         return Err(RemoteMediaError::CipherHashMismatch);
     }
@@ -162,7 +166,11 @@ pub fn open_remote_media(
     let actual_plain_hash = sha256_hex(&plaintext);
     let expected_plain_hash = descriptor.plain_sha256.to_ascii_lowercase();
     if actual_plain_hash.len() != expected_plain_hash.len()
-        || !bool::from(actual_plain_hash.as_bytes().ct_eq(expected_plain_hash.as_bytes()))
+        || !bool::from(
+            actual_plain_hash
+                .as_bytes()
+                .ct_eq(expected_plain_hash.as_bytes()),
+        )
     {
         return Err(RemoteMediaError::PlainHashMismatch);
     }

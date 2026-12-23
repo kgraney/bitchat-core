@@ -1224,7 +1224,11 @@ fn gossip_android_dependency_closure_historical_orphan_and_router_policy() {
     let msg_c = mk_msg(C, now - 2_000, "c-mid");
     let msg_b_new = mk_msg(B, now - 1_000, "b-new");
     for p in [&ann_b, &ann_c, &msg_b_old, &msg_c, &msg_b_new] {
-        assert!(engine.on_public_packet_seen_at(p.clone(), now, 100, Some(10)).accepted);
+        assert!(
+            engine
+                .on_public_packet_seen_at(p.clone(), now, 100, Some(10))
+                .accepted
+        );
     }
 
     let snap = engine
@@ -1244,12 +1248,24 @@ fn gossip_android_dependency_closure_historical_orphan_and_router_policy() {
     let two_hours_ago = now - 2 * 60 * 60 * 1_000;
     let departed = mk_ann(B, two_hours_ago, 0);
     let dep_msg = mk_msg(B, two_hours_ago + 500, "departed-msg");
-    assert!(hist_engine.on_public_packet_seen_at(departed, now, 100, Some(100)).accepted);
-    assert!(hist_engine.on_public_packet_seen_at(dep_msg, now, 100, Some(100)).accepted);
+    assert!(
+        hist_engine
+            .on_public_packet_seen_at(departed, now, 100, Some(100))
+            .accepted
+    );
+    assert!(
+        hist_engine
+            .on_public_packet_seen_at(dep_msg, now, 100, Some(100))
+            .accepted
+    );
     for i in 1u16..=150 {
         let mut orphan_id = [0xff; 8];
         orphan_id[6..8].copy_from_slice(&i.to_be_bytes());
-        let orphan = mk_ann(orphan_id, now - STALE_PEER_TIMEOUT_MS - 60_000 + i as u64, 0);
+        let orphan = mk_ann(
+            orphan_id,
+            now - STALE_PEER_TIMEOUT_MS - 60_000 + i as u64,
+            0,
+        );
         hist_engine.on_public_packet_seen_at(orphan, now, 200 + i as u64, Some(100));
     }
     let empty_req = RequestSyncPacket {
@@ -1269,15 +1285,44 @@ fn gossip_android_dependency_closure_historical_orphan_and_router_policy() {
     // 3. Unannounced message retry cap (2) and reset on announce arrival
     let mut unann = GossipSyncEngine::new(A, SyncConfig::default());
     let orphan_msg = mk_msg(C, now - 1_000, "no-announce-yet");
-    assert!(unann.on_public_packet_seen_at(orphan_msg, now, 100, Some(100)).accepted);
-    assert_eq!(unann.plan_sync_response(D, &empty_req, now, false, 100).packets.len(), 1);
-    assert_eq!(unann.plan_sync_response(D, &empty_req, now, false, 100).packets.len(), 1);
-    assert_eq!(unann.plan_sync_response(D, &empty_req, now, false, 100).packets.len(), 0);
+    assert!(
+        unann
+            .on_public_packet_seen_at(orphan_msg, now, 100, Some(100))
+            .accepted
+    );
+    assert_eq!(
+        unann
+            .plan_sync_response(D, &empty_req, now, false, 100)
+            .packets
+            .len(),
+        1
+    );
+    assert_eq!(
+        unann
+            .plan_sync_response(D, &empty_req, now, false, 100)
+            .packets
+            .len(),
+        1
+    );
+    assert_eq!(
+        unann
+            .plan_sync_response(D, &empty_req, now, false, 100)
+            .packets
+            .len(),
+        0
+    );
     // Announce arrives -> clears unannounced cap and serves [ANNOUNCE, MESSAGE]
-    assert!(unann.on_public_packet_seen_at(mk_ann(C, now, 7), now, 200, Some(100)).accepted);
+    assert!(
+        unann
+            .on_public_packet_seen_at(mk_ann(C, now, 7), now, 200, Some(100))
+            .accepted
+    );
     let after_ann = unann.plan_sync_response(D, &empty_req, now, false, 200);
     assert_eq!(after_ann.packets.len(), 2);
-    assert_eq!(after_ann.packets[0].packet_type, MessageType::Announce.as_u8());
+    assert_eq!(
+        after_ann.packets[0].packet_type,
+        MessageType::Announce.as_u8()
+    );
 
     // 4. GroupMessage envelope shape & silent telemetry exclusion
     let mut env = Vec::new();
@@ -1311,9 +1356,19 @@ fn gossip_android_dependency_closure_historical_orphan_and_router_policy() {
         wire_payload: None,
     };
     assert!(group_message_is_acceptable(&silent_pkt, now));
-    assert!(!unann.on_public_packet_seen_at(silent_pkt, now, 300, Some(100)).accepted);
-    assert!(is_fresh_broadcast_packet(&mk_msg(B, now - PUBLIC_MESSAGE_MAX_AGE_MS, "edge"), now));
-    assert!(!is_fresh_broadcast_packet(&mk_msg(B, now - PUBLIC_MESSAGE_MAX_AGE_MS - 1, "old"), now));
+    assert!(
+        !unann
+            .on_public_packet_seen_at(silent_pkt, now, 300, Some(100))
+            .accepted
+    );
+    assert!(is_fresh_broadcast_packet(
+        &mk_msg(B, now - PUBLIC_MESSAGE_MAX_AGE_MS, "edge"),
+        now
+    ));
+    assert!(!is_fresh_broadcast_packet(
+        &mk_msg(B, now - PUBLIC_MESSAGE_MAX_AGE_MS - 1, "old"),
+        now
+    ));
 
     // 5. Outbox retry backoff, expiry, and DM route policy
     assert_eq!(outbox_retry_backoff_ms(0, false), 0);
@@ -1321,9 +1376,30 @@ fn gossip_android_dependency_closure_historical_orphan_and_router_policy() {
     assert_eq!(outbox_retry_backoff_ms(1, true), 120_000);
     assert_eq!(handshake_retry_backoff_ms(0), 5_000);
     assert_eq!(handshake_retry_backoff_ms(99), 60_000);
-    assert!(outbox_entry_is_due(0, 0, false, now, false, DEFAULT_MAX_SEND_ATTEMPTS));
-    assert!(!outbox_entry_is_due(1, now, false, now + 9_999, false, DEFAULT_MAX_SEND_ATTEMPTS));
-    assert!(outbox_entry_is_due(1, now, false, now + 10_000, false, DEFAULT_MAX_SEND_ATTEMPTS));
+    assert!(outbox_entry_is_due(
+        0,
+        0,
+        false,
+        now,
+        false,
+        DEFAULT_MAX_SEND_ATTEMPTS
+    ));
+    assert!(!outbox_entry_is_due(
+        1,
+        now,
+        false,
+        now + 9_999,
+        false,
+        DEFAULT_MAX_SEND_ATTEMPTS
+    ));
+    assert!(outbox_entry_is_due(
+        1,
+        now,
+        false,
+        now + 10_000,
+        false,
+        DEFAULT_MAX_SEND_ATTEMPTS
+    ));
     // Exhausted mesh expires after final backoff window; Nostr waits full 24h TTL
     assert!(outbox_entry_is_expired(
         now,
@@ -1344,7 +1420,12 @@ fn gossip_android_dependency_closure_historical_orphan_and_router_policy() {
         DEFAULT_MAX_SEND_ATTEMPTS,
     ));
     assert_eq!(
-        select_dm_route(false, true, NostrRouteKind::StandardNip17Plaintext, &"x".repeat(16_385)),
+        select_dm_route(
+            false,
+            true,
+            NostrRouteKind::StandardNip17Plaintext,
+            &"x".repeat(16_385)
+        ),
         DirectMessageDecision::DropOversized
     );
     assert_eq!(

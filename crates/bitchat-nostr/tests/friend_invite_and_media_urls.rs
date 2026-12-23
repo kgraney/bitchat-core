@@ -45,10 +45,7 @@ fn friend_invite_cross_key_bindings_and_favorite_control_messages() {
     let ed_digest = friend_invite_ed25519_binding_digest(&noise_pk, &ed_pk, &npub).unwrap();
     let ed_sig = ed_sk.sign(&ed_digest).to_bytes();
     assert!(friend_invite_verify_ed25519_binding(
-        &noise_pk,
-        &ed_pk,
-        &npub,
-        &ed_sig
+        &noise_pk, &ed_pk, &npub, &ed_sig
     ));
 
     // 3. FavoriteControlMessage legacy & extended co-signed formats

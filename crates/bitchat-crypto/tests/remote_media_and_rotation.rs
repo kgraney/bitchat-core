@@ -34,7 +34,8 @@ fn remote_media_opens_ios_cryptokit_golden_fixture_and_rejects_tampering() {
     // Re-sealing with same key & nonce produces byte-for-byte identical Apple CryptoKit ciphertext
     let key: [u8; 32] = core::array::from_fn(|i| i as u8);
     let nonce: [u8; 12] = core::array::from_fn(|i| 0xa0 + i as u8);
-    let deterministic = seal_remote_media_with_key_and_nonce(b"synthetic media", &key, &nonce).unwrap();
+    let deterministic =
+        seal_remote_media_with_key_and_nonce(b"synthetic media", &key, &nonce).unwrap();
     assert_eq!(deterministic.blob, blob);
     assert_eq!(deterministic.cipher_sha256, desc.cipher_sha256);
     assert_eq!(deterministic.plain_sha256, desc.plain_sha256);
@@ -62,7 +63,10 @@ fn remote_media_opens_ios_cryptokit_golden_fixture_and_rejects_tampering() {
     // Random seal/open roundtrip + size limit enforcement
     let payload: Vec<u8> = (0..4096).map(|i| (i % 251) as u8).collect();
     let sealed = seal_remote_media(&payload).unwrap();
-    assert_eq!(sealed.blob.len(), payload.len() + REMOTE_MEDIA_OVERHEAD_BYTES);
+    assert_eq!(
+        sealed.blob.len(),
+        payload.len() + REMOTE_MEDIA_OVERHEAD_BYTES
+    );
     let blob_copy = sealed.blob.clone();
     let d2 = sealed.into_descriptor(
         "https://media.example.com/a.bin".into(),
@@ -106,7 +110,10 @@ fn courier_tags_prekey_bundle_verify_and_peer_id_rotation() {
     bundle.signature = ed25519_sign(alice_sign.seed_bytes(), &bundle.signable_bytes()).unwrap();
     assert!(verify_prekey_bundle(&bundle, alice_sign.public_key_bytes()));
     bundle.generated_at += 1;
-    assert!(!verify_prekey_bundle(&bundle, alice_sign.public_key_bytes()));
+    assert!(!verify_prekey_bundle(
+        &bundle,
+        alice_sign.public_key_bytes()
+    ));
 
     // PeerIDRotation: directional recognition tags & constant-time block matching across ±1 epoch
     let shared_ab = bitchat_crypto::x25519_dh(
@@ -177,5 +184,8 @@ fn courier_tags_prekey_bundle_verify_and_peer_id_rotation() {
     ));
 
     let binding = peer_rotation_binding_message(ep, &alice_pid, alice_noise.public_key_bytes());
-    assert_eq!(binding.len(), b"bitchat-peerid-binding-v1".len() + 4 + 8 + 32);
+    assert_eq!(
+        binding.len(),
+        b"bitchat-peerid-binding-v1".len() + 4 + 8 + 32
+    );
 }

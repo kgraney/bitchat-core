@@ -595,6 +595,201 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 
+public protocol BlossomServerPoolProtocol: AnyObject, Sendable {
+    
+    func isCooledDown(baseUrl: String, contentType: String, nowSecs: Int64)  -> Bool
+    
+    func lastWorkingServer(contentType: String)  -> String?
+    
+    func orderedCandidates(baseUrls: [String], contentType: String, isCustomServer: Bool, preferLastWorking: Bool, nowSecs: Int64)  -> [String]
+    
+    func recordFailure(baseUrl: String, contentType: String, isCustomServer: Bool, nowSecs: Int64) 
+    
+    func recordSuccess(baseUrl: String, contentType: String, isCustomServer: Bool) 
+    
+    func resetForPanic() 
+    
+}
+open class BlossomServerPool: BlossomServerPoolProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_blossomserverpool(self.pointer, $0) }
+    }
+public convenience init(cooldownSecs: Int64) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_blossomserverpool_new(
+        FfiConverterInt64.lower(cooldownSecs),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_blossomserverpool(pointer, $0) }
+    }
+
+    
+public static func withDefaults() -> BlossomServerPool  {
+    return try!  FfiConverterTypeBlossomServerPool_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_blossomserverpool_with_defaults($0
+    )
+})
+}
+    
+
+    
+open func isCooledDown(baseUrl: String, contentType: String, nowSecs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_blossomserverpool_is_cooled_down(self.uniffiClonePointer(),
+        FfiConverterString.lower(baseUrl),
+        FfiConverterString.lower(contentType),
+        FfiConverterInt64.lower(nowSecs),$0
+    )
+})
+}
+    
+open func lastWorkingServer(contentType: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_blossomserverpool_last_working_server(self.uniffiClonePointer(),
+        FfiConverterString.lower(contentType),$0
+    )
+})
+}
+    
+open func orderedCandidates(baseUrls: [String], contentType: String, isCustomServer: Bool, preferLastWorking: Bool, nowSecs: Int64) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_blossomserverpool_ordered_candidates(self.uniffiClonePointer(),
+        FfiConverterSequenceString.lower(baseUrls),
+        FfiConverterString.lower(contentType),
+        FfiConverterBool.lower(isCustomServer),
+        FfiConverterBool.lower(preferLastWorking),
+        FfiConverterInt64.lower(nowSecs),$0
+    )
+})
+}
+    
+open func recordFailure(baseUrl: String, contentType: String, isCustomServer: Bool, nowSecs: Int64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_blossomserverpool_record_failure(self.uniffiClonePointer(),
+        FfiConverterString.lower(baseUrl),
+        FfiConverterString.lower(contentType),
+        FfiConverterBool.lower(isCustomServer),
+        FfiConverterInt64.lower(nowSecs),$0
+    )
+}
+}
+    
+open func recordSuccess(baseUrl: String, contentType: String, isCustomServer: Bool)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_blossomserverpool_record_success(self.uniffiClonePointer(),
+        FfiConverterString.lower(baseUrl),
+        FfiConverterString.lower(contentType),
+        FfiConverterBool.lower(isCustomServer),$0
+    )
+}
+}
+    
+open func resetForPanic()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_blossomserverpool_reset_for_panic(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBlossomServerPool: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = BlossomServerPool
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> BlossomServerPool {
+        return BlossomServerPool(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: BlossomServerPool) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BlossomServerPool {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: BlossomServerPool, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomServerPool_lift(_ pointer: UnsafeMutableRawPointer) throws -> BlossomServerPool {
+    return try FfiConverterTypeBlossomServerPool.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomServerPool_lower(_ value: BlossomServerPool) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeBlossomServerPool.lower(value)
+}
+
+
+
+
+
+
 public protocol BoundedIdSetProtocol: AnyObject, Sendable {
     
     func add(id: String)  -> Bool
@@ -10912,6 +11107,76 @@ public func FfiConverterTypeBitchatPacket_lift(_ buf: RustBuffer) throws -> Bitc
 #endif
 public func FfiConverterTypeBitchatPacket_lower(_ value: BitchatPacket) -> RustBuffer {
     return FfiConverterTypeBitchatPacket.lower(value)
+}
+
+
+public struct BlossomUploadTargets {
+    public var servers: [String]
+    public var isCustomServer: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(servers: [String], isCustomServer: Bool) {
+        self.servers = servers
+        self.isCustomServer = isCustomServer
+    }
+}
+
+#if compiler(>=6)
+extension BlossomUploadTargets: Sendable {}
+#endif
+
+
+extension BlossomUploadTargets: Equatable, Hashable {
+    public static func ==(lhs: BlossomUploadTargets, rhs: BlossomUploadTargets) -> Bool {
+        if lhs.servers != rhs.servers {
+            return false
+        }
+        if lhs.isCustomServer != rhs.isCustomServer {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(servers)
+        hasher.combine(isCustomServer)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBlossomUploadTargets: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BlossomUploadTargets {
+        return
+            try BlossomUploadTargets(
+                servers: FfiConverterSequenceString.read(from: &buf), 
+                isCustomServer: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BlossomUploadTargets, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.servers, into: &buf)
+        FfiConverterBool.write(value.isCustomServer, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomUploadTargets_lift(_ buf: RustBuffer) throws -> BlossomUploadTargets {
+    return try FfiConverterTypeBlossomUploadTargets.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomUploadTargets_lower(_ value: BlossomUploadTargets) -> RustBuffer {
+    return FfiConverterTypeBlossomUploadTargets.lower(value)
 }
 
 
@@ -22408,6 +22673,146 @@ extension BeginVerificationAction: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum BlossomAuthAction {
+    
+    case upload
+    case delete
+}
+
+
+#if compiler(>=6)
+extension BlossomAuthAction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBlossomAuthAction: FfiConverterRustBuffer {
+    typealias SwiftType = BlossomAuthAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BlossomAuthAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .upload
+        
+        case 2: return .delete
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: BlossomAuthAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .upload:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .delete:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomAuthAction_lift(_ buf: RustBuffer) throws -> BlossomAuthAction {
+    return try FfiConverterTypeBlossomAuthAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomAuthAction_lower(_ value: BlossomAuthAction) -> RustBuffer {
+    return FfiConverterTypeBlossomAuthAction.lower(value)
+}
+
+
+extension BlossomAuthAction: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum BlossomMediaPool {
+    
+    case encryptedBlob
+    case publicMedia
+}
+
+
+#if compiler(>=6)
+extension BlossomMediaPool: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBlossomMediaPool: FfiConverterRustBuffer {
+    typealias SwiftType = BlossomMediaPool
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BlossomMediaPool {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .encryptedBlob
+        
+        case 2: return .publicMedia
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: BlossomMediaPool, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .encryptedBlob:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .publicMedia:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomMediaPool_lift(_ buf: RustBuffer) throws -> BlossomMediaPool {
+    return try FfiConverterTypeBlossomMediaPool.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlossomMediaPool_lower(_ value: BlossomMediaPool) -> RustBuffer {
+    return FfiConverterTypeBlossomMediaPool.lower(value)
+}
+
+
+extension BlossomMediaPool: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum BridgeCarrierOutcome {
     
     case rejected
@@ -31216,11 +31621,39 @@ public func androidCompatDecodeLimits() -> DecodeLimits  {
     )
 })
 }
+public func blossomBuildAuthHeader(action: BlossomAuthAction, sha256Hex: String, nowUnixSecs: Int64, expirationUnixSecs: Int64?, signerPrivateKeyHex: String?)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_blossom_build_auth_header(
+        FfiConverterTypeBlossomAuthAction_lower(action),
+        FfiConverterString.lower(sha256Hex),
+        FfiConverterInt64.lower(nowUnixSecs),
+        FfiConverterOptionInt64.lower(expirationUnixSecs),
+        FfiConverterOptionString.lower(signerPrivateKeyHex),$0
+    )
+})
+}
 public func blossomBuildUploadAuthHeader(sha256Hex: String, nowUnixSecs: Int64)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_blossom_build_upload_auth_header(
         FfiConverterString.lower(sha256Hex),
         FfiConverterInt64.lower(nowUnixSecs),$0
+    )
+})
+}
+public func blossomCreateAuthEvent(action: BlossomAuthAction, sha256Hex: String, nowUnixSecs: Int64, expirationUnixSecs: Int64, signerPrivateKeyHex: String?)throws  -> NostrEvent  {
+    return try  FfiConverterTypeNostrEvent_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_blossom_create_auth_event(
+        FfiConverterTypeBlossomAuthAction_lower(action),
+        FfiConverterString.lower(sha256Hex),
+        FfiConverterInt64.lower(nowUnixSecs),
+        FfiConverterInt64.lower(expirationUnixSecs),
+        FfiConverterOptionString.lower(signerPrivateKeyHex),$0
+    )
+})
+}
+public func blossomDefaultPublicMediaServers() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_blossom_default_public_media_servers($0
     )
 })
 }
@@ -31235,6 +31668,15 @@ public func blossomParseUploadResponse(bodyBytes: Data, expectedSha256Hex: Strin
     uniffi_bitchat_core_fn_func_blossom_parse_upload_response(
         FfiConverterData.lower(bodyBytes),
         FfiConverterString.lower(expectedSha256Hex),$0
+    )
+})
+}
+public func blossomResolveUploadTargets(customServerUrl: String?, pool: BlossomMediaPool, allowOnion: Bool)throws  -> BlossomUploadTargets  {
+    return try  FfiConverterTypeBlossomUploadTargets_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_blossom_resolve_upload_targets(
+        FfiConverterOptionString.lower(customServerUrl),
+        FfiConverterTypeBlossomMediaPool_lower(pool),
+        FfiConverterBool.lower(allowOnion),$0
     )
 })
 }
@@ -33380,6 +33822,14 @@ public func nostrValidateRemoteHttpsUrl(rawUrl: String) -> String?  {
     )
 })
 }
+public func nostrValidateRemoteHttpsUrlWithOptions(rawUrl: String, allowOnion: Bool) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url_with_options(
+        FfiConverterString.lower(rawUrl),
+        FfiConverterBool.lower(allowOnion),$0
+    )
+})
+}
 public func nostrVerifyEventSignature(event: NostrEvent) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_nostr_verify_event_signature(
@@ -34237,13 +34687,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_android_compat_decode_limits() != 34001) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_blossom_build_auth_header() != 36766) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_blossom_build_upload_auth_header() != 35505) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_blossom_create_auth_event() != 23469) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_blossom_default_public_media_servers() != 52115) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_blossom_default_servers() != 39797) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_blossom_parse_upload_response() != 9743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_blossom_resolve_upload_targets() != 19672) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell() != 12836) {
@@ -35038,6 +35500,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url() != 48392) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url_with_options() != 18131) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_verify_event_signature() != 37202) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35348,6 +35813,24 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 51578) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down() != 3147) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_blossomserverpool_last_working_server() != 29414) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_blossomserverpool_ordered_candidates() != 36696) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_blossomserverpool_record_failure() != 47525) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_blossomserverpool_record_success() != 25265) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_blossomserverpool_reset_for_panic() != 17564) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_boundedidset_add() != 25378) {
@@ -36599,6 +37082,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence() != 42312) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_blossomserverpool_new() != 23006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_blossomserverpool_with_defaults() != 34558) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_boundedidset_new() != 42083) {

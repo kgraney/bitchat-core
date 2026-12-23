@@ -118,11 +118,26 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
 /// non-HTTPS schemes, credentials, percent-encoded hostnames, `.onion`, and all
 /// non-global/private/loopback/internal hosts (SSRF hardening).
 pub fn validate_remote_https_url(raw: &str) -> Option<String> {
+    validate_remote_https_url_with_options(raw, false)
+}
+
+/// Validates a remote HTTPS URL with configurable `.onion` allowance (for Tor-routed
+/// self-hosted Blossom servers).
+///
+/// - Enforces `<= 1024` bytes and case-insensitive `https://` scheme (cleartext `http://` is
+///   always rejected, even for `.onion`).
+/// - Rejects userinfo (`@`), raw percent-encoded hostnames (`%`), non-ASCII/control host bytes,
+///   single-label/internal/reserved domains, and all non-global IPv4/legacy-IPv4/IPv6 addresses.
+/// - Accepts valid `.onion` hosts if and only if `allow_onion == true`.
+pub fn validate_remote_https_url_with_options(raw: &str, allow_onion: bool) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > 1024 {
         return None;
     }
-    let after_scheme = trimmed.strip_prefix("https://")?;
+    let (scheme, after_scheme) = trimmed.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("https") {
+        return None;
+    }
     let raw_authority = after_scheme
         .split(['/', '?', '#'])
         .next()
@@ -133,12 +148,18 @@ pub fn validate_remote_https_url(raw: &str) -> Option<String> {
     if is_single_label_raw_authority(raw_authority) {
         return None;
     }
-    let parsed = Url::parse(trimmed).ok()?;
+    let mut parsed = Url::parse(trimmed).ok()?;
     if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
         return None;
     }
     let raw_host = parsed.host_str()?.to_ascii_lowercase();
     if raw_host.is_empty() || raw_host.contains('%') {
+        return None;
+    }
+    if !raw_host
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b':' | b'[' | b']'))
+    {
         return None;
     }
     let normalized_host = if let Some(stripped) = raw_host.strip_suffix('.') {
@@ -149,8 +170,16 @@ pub fn validate_remote_https_url(raw: &str) -> Option<String> {
     } else {
         raw_host.as_str()
     };
-    if normalized_host.ends_with(".onion") || is_disallowed_remote_host(normalized_host) {
+    if normalized_host.ends_with(".onion") {
+        if !allow_onion || !is_valid_onion_host(normalized_host) {
+            return None;
+        }
+    } else if is_disallowed_remote_host(normalized_host) {
         return None;
+    }
+    if normalized_host != raw_host {
+        let host_owned = normalized_host.to_string();
+        parsed.set_host(Some(&host_owned)).ok()?;
     }
     Some(parsed.to_string())
 }

@@ -2490,6 +2490,34 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2509,11 +2537,19 @@ internal interface IntegrityCheckingUniffiLib : Library {
 ): Short
 fun uniffi_bitchat_core_checksum_func_android_compat_decode_limits(
 ): Short
+fun uniffi_bitchat_core_checksum_func_blossom_build_auth_header(
+): Short
 fun uniffi_bitchat_core_checksum_func_blossom_build_upload_auth_header(
+): Short
+fun uniffi_bitchat_core_checksum_func_blossom_create_auth_event(
+): Short
+fun uniffi_bitchat_core_checksum_func_blossom_default_public_media_servers(
 ): Short
 fun uniffi_bitchat_core_checksum_func_blossom_default_servers(
 ): Short
 fun uniffi_bitchat_core_checksum_func_blossom_parse_upload_response(
+): Short
+fun uniffi_bitchat_core_checksum_func_blossom_resolve_upload_targets(
 ): Short
 fun uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell(
 ): Short
@@ -3043,6 +3079,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_validate_relay_directory_csv(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url_with_options(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_verify_event_signature(
 ): Short
 fun uniffi_bitchat_core_checksum_func_optimal_wire_block_size(
@@ -3250,6 +3288,18 @@ fun uniffi_bitchat_core_checksum_func_spam_trigrams(
 fun uniffi_bitchat_core_checksum_func_split_frame_into_fragments(
 ): Short
 fun uniffi_bitchat_core_checksum_func_unpad_pkcs7(
+): Short
+fun uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down(
+): Short
+fun uniffi_bitchat_core_checksum_method_blossomserverpool_last_working_server(
+): Short
+fun uniffi_bitchat_core_checksum_method_blossomserverpool_ordered_candidates(
+): Short
+fun uniffi_bitchat_core_checksum_method_blossomserverpool_record_failure(
+): Short
+fun uniffi_bitchat_core_checksum_method_blossomserverpool_record_success(
+): Short
+fun uniffi_bitchat_core_checksum_method_blossomserverpool_reset_for_panic(
 ): Short
 fun uniffi_bitchat_core_checksum_method_boundedidset_add(
 ): Short
@@ -4085,6 +4135,10 @@ fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_flush(
 ): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence(
 ): Short
+fun uniffi_bitchat_core_checksum_constructor_blossomserverpool_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_blossomserverpool_with_defaults(
+): Short
 fun uniffi_bitchat_core_checksum_constructor_boundedidset_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_boundedratetracker_new(
@@ -4252,7 +4306,27 @@ internal interface UniffiLib : Library {
     }
 
     // FFI functions
-    fun uniffi_bitchat_core_fn_clone_boundedidset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_bitchat_core_fn_clone_blossomserverpool(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_blossomserverpool(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_blossomserverpool_new(`cooldownSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_constructor_blossomserverpool_with_defaults(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_blossomserverpool_is_cooled_down(`ptr`: Pointer,`baseUrl`: RustBuffer.ByValue,`contentType`: RustBuffer.ByValue,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_blossomserverpool_last_working_server(`ptr`: Pointer,`contentType`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_blossomserverpool_ordered_candidates(`ptr`: Pointer,`baseUrls`: RustBuffer.ByValue,`contentType`: RustBuffer.ByValue,`isCustomServer`: Byte,`preferLastWorking`: Byte,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_blossomserverpool_record_failure(`ptr`: Pointer,`baseUrl`: RustBuffer.ByValue,`contentType`: RustBuffer.ByValue,`isCustomServer`: Byte,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_blossomserverpool_record_success(`ptr`: Pointer,`baseUrl`: RustBuffer.ByValue,`contentType`: RustBuffer.ByValue,`isCustomServer`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_blossomserverpool_reset_for_panic(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_clone_boundedidset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_boundedidset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -5368,11 +5442,19 @@ fun uniffi_bitchat_core_fn_func_adts_frame_aac_16k_mono(`payload`: RustBuffer.By
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_android_compat_decode_limits(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_blossom_build_auth_header(`action`: RustBuffer.ByValue,`sha256Hex`: RustBuffer.ByValue,`nowUnixSecs`: Long,`expirationUnixSecs`: RustBuffer.ByValue,`signerPrivateKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_blossom_build_upload_auth_header(`sha256Hex`: RustBuffer.ByValue,`nowUnixSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_blossom_create_auth_event(`action`: RustBuffer.ByValue,`sha256Hex`: RustBuffer.ByValue,`nowUnixSecs`: Long,`expirationUnixSecs`: Long,`signerPrivateKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_blossom_default_public_media_servers(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_blossom_default_servers(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_blossom_parse_upload_response(`bodyBytes`: RustBuffer.ByValue,`expectedSha256Hex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_blossom_resolve_upload_targets(`customServerUrl`: RustBuffer.ByValue,`pool`: RustBuffer.ByValue,`allowOnion`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_bridge_canonicalize_cell(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -5902,6 +5984,8 @@ fun uniffi_bitchat_core_fn_func_nostr_validate_relay_directory_csv(`csvBytes`: R
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url(`rawUrl`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url_with_options(`rawUrl`: RustBuffer.ByValue,`allowOnion`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_verify_event_signature(`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_optimal_wire_block_size(`dataSize`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -6242,13 +6326,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_android_compat_decode_limits() != 34001.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_blossom_build_auth_header() != 36766.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_blossom_build_upload_auth_header() != 35505.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_blossom_create_auth_event() != 23469.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_blossom_default_public_media_servers() != 52115.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_blossom_default_servers() != 39797.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_blossom_parse_upload_response() != 9743.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_blossom_resolve_upload_targets() != 19672.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell() != 12836.toShort()) {
@@ -7043,6 +7139,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url() != 48392.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url_with_options() != 18131.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_verify_event_signature() != 37202.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -7353,6 +7452,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 51578.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down() != 3147.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_last_working_server() != 29414.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_ordered_candidates() != 36696.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_record_failure() != 47525.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_record_success() != 25265.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_blossomserverpool_reset_for_panic() != 17564.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_boundedidset_add() != 25378.toShort()) {
@@ -8606,6 +8723,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence() != 42312.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_constructor_blossomserverpool_new() != 23006.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_blossomserverpool_with_defaults() != 34558.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_constructor_boundedidset_new() != 42083.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -9183,6 +9306,327 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface BlossomServerPoolInterface {
+    
+    fun `isCooledDown`(`baseUrl`: kotlin.String, `contentType`: kotlin.String, `nowSecs`: kotlin.Long): kotlin.Boolean
+    
+    fun `lastWorkingServer`(`contentType`: kotlin.String): kotlin.String?
+    
+    fun `orderedCandidates`(`baseUrls`: List<kotlin.String>, `contentType`: kotlin.String, `isCustomServer`: kotlin.Boolean, `preferLastWorking`: kotlin.Boolean, `nowSecs`: kotlin.Long): List<kotlin.String>
+    
+    fun `recordFailure`(`baseUrl`: kotlin.String, `contentType`: kotlin.String, `isCustomServer`: kotlin.Boolean, `nowSecs`: kotlin.Long)
+    
+    fun `recordSuccess`(`baseUrl`: kotlin.String, `contentType`: kotlin.String, `isCustomServer`: kotlin.Boolean)
+    
+    fun `resetForPanic`()
+    
+    companion object
+}
+
+open class BlossomServerPool: Disposable, AutoCloseable, BlossomServerPoolInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`cooldownSecs`: kotlin.Long) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_blossomserverpool_new(
+        FfiConverterLong.lower(`cooldownSecs`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_blossomserverpool(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_blossomserverpool(pointer!!, status)
+        }
+    }
+
+    override fun `isCooledDown`(`baseUrl`: kotlin.String, `contentType`: kotlin.String, `nowSecs`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_blossomserverpool_is_cooled_down(
+        it, FfiConverterString.lower(`baseUrl`),FfiConverterString.lower(`contentType`),FfiConverterLong.lower(`nowSecs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `lastWorkingServer`(`contentType`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_blossomserverpool_last_working_server(
+        it, FfiConverterString.lower(`contentType`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `orderedCandidates`(`baseUrls`: List<kotlin.String>, `contentType`: kotlin.String, `isCustomServer`: kotlin.Boolean, `preferLastWorking`: kotlin.Boolean, `nowSecs`: kotlin.Long): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_blossomserverpool_ordered_candidates(
+        it, FfiConverterSequenceString.lower(`baseUrls`),FfiConverterString.lower(`contentType`),FfiConverterBoolean.lower(`isCustomServer`),FfiConverterBoolean.lower(`preferLastWorking`),FfiConverterLong.lower(`nowSecs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `recordFailure`(`baseUrl`: kotlin.String, `contentType`: kotlin.String, `isCustomServer`: kotlin.Boolean, `nowSecs`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_blossomserverpool_record_failure(
+        it, FfiConverterString.lower(`baseUrl`),FfiConverterString.lower(`contentType`),FfiConverterBoolean.lower(`isCustomServer`),FfiConverterLong.lower(`nowSecs`),_status)
+}
+    }
+    
+    
+
+    override fun `recordSuccess`(`baseUrl`: kotlin.String, `contentType`: kotlin.String, `isCustomServer`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_blossomserverpool_record_success(
+        it, FfiConverterString.lower(`baseUrl`),FfiConverterString.lower(`contentType`),FfiConverterBoolean.lower(`isCustomServer`),_status)
+}
+    }
+    
+    
+
+    override fun `resetForPanic`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_blossomserverpool_reset_for_panic(
+        it, _status)
+}
+    }
+    
+    
+
+    
+
+    
+    companion object {
+         fun `withDefaults`(): BlossomServerPool {
+            return FfiConverterTypeBlossomServerPool.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_blossomserverpool_with_defaults(
+        _status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlossomServerPool: FfiConverter<BlossomServerPool, Pointer> {
+
+    override fun lower(value: BlossomServerPool): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): BlossomServerPool {
+        return BlossomServerPool(value)
+    }
+
+    override fun read(buf: ByteBuffer): BlossomServerPool {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: BlossomServerPool) = 8UL
+
+    override fun write(value: BlossomServerPool, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
     }
 }
 
@@ -24929,6 +25373,38 @@ public object FfiConverterTypeBitchatPacket: FfiConverterRustBuffer<BitchatPacke
 
 
 
+data class BlossomUploadTargets (
+    var `servers`: List<kotlin.String>, 
+    var `isCustomServer`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlossomUploadTargets: FfiConverterRustBuffer<BlossomUploadTargets> {
+    override fun read(buf: ByteBuffer): BlossomUploadTargets {
+        return BlossomUploadTargets(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BlossomUploadTargets) = (
+            FfiConverterSequenceString.allocationSize(value.`servers`) +
+            FfiConverterBoolean.allocationSize(value.`isCustomServer`)
+    )
+
+    override fun write(value: BlossomUploadTargets, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`servers`, buf)
+            FfiConverterBoolean.write(value.`isCustomServer`, buf)
+    }
+}
+
+
+
 data class BridgeCounters (
     var `uplinksSent`: kotlin.ULong, 
     var `uplinksAccepted`: kotlin.ULong, 
@@ -30286,6 +30762,66 @@ public object FfiConverterTypeBeginVerificationAction : FfiConverterRustBuffer<B
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class BlossomAuthAction {
+    
+    UPLOAD,
+    DELETE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlossomAuthAction: FfiConverterRustBuffer<BlossomAuthAction> {
+    override fun read(buf: ByteBuffer) = try {
+        BlossomAuthAction.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: BlossomAuthAction) = 4UL
+
+    override fun write(value: BlossomAuthAction, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class BlossomMediaPool {
+    
+    ENCRYPTED_BLOB,
+    PUBLIC_MEDIA;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlossomMediaPool: FfiConverterRustBuffer<BlossomMediaPool> {
+    override fun read(buf: ByteBuffer) = try {
+        BlossomMediaPool.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: BlossomMediaPool) = 4UL
+
+    override fun write(value: BlossomMediaPool, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -39094,11 +39630,40 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+    @Throws(NostrException::class) fun `blossomBuildAuthHeader`(`action`: BlossomAuthAction, `sha256Hex`: kotlin.String, `nowUnixSecs`: kotlin.Long, `expirationUnixSecs`: kotlin.Long?, `signerPrivateKeyHex`: kotlin.String?): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_blossom_build_auth_header(
+        FfiConverterTypeBlossomAuthAction.lower(`action`),FfiConverterString.lower(`sha256Hex`),FfiConverterLong.lower(`nowUnixSecs`),FfiConverterOptionalLong.lower(`expirationUnixSecs`),FfiConverterOptionalString.lower(`signerPrivateKeyHex`),_status)
+}
+    )
+    }
+    
+
     @Throws(NostrException::class) fun `blossomBuildUploadAuthHeader`(`sha256Hex`: kotlin.String, `nowUnixSecs`: kotlin.Long): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_blossom_build_upload_auth_header(
         FfiConverterString.lower(`sha256Hex`),FfiConverterLong.lower(`nowUnixSecs`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `blossomCreateAuthEvent`(`action`: BlossomAuthAction, `sha256Hex`: kotlin.String, `nowUnixSecs`: kotlin.Long, `expirationUnixSecs`: kotlin.Long, `signerPrivateKeyHex`: kotlin.String?): NostrEvent {
+            return FfiConverterTypeNostrEvent.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_blossom_create_auth_event(
+        FfiConverterTypeBlossomAuthAction.lower(`action`),FfiConverterString.lower(`sha256Hex`),FfiConverterLong.lower(`nowUnixSecs`),FfiConverterLong.lower(`expirationUnixSecs`),FfiConverterOptionalString.lower(`signerPrivateKeyHex`),_status)
+}
+    )
+    }
+    
+ fun `blossomDefaultPublicMediaServers`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_blossom_default_public_media_servers(
+        _status)
 }
     )
     }
@@ -39118,6 +39683,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_blossom_parse_upload_response(
         FfiConverterByteArray.lower(`bodyBytes`),FfiConverterString.lower(`expectedSha256Hex`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `blossomResolveUploadTargets`(`customServerUrl`: kotlin.String?, `pool`: BlossomMediaPool, `allowOnion`: kotlin.Boolean): BlossomUploadTargets {
+            return FfiConverterTypeBlossomUploadTargets.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_blossom_resolve_upload_targets(
+        FfiConverterOptionalString.lower(`customServerUrl`),FfiConverterTypeBlossomMediaPool.lower(`pool`),FfiConverterBoolean.lower(`allowOnion`),_status)
 }
     )
     }
@@ -41599,6 +42174,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url(
         FfiConverterString.lower(`rawUrl`),_status)
+}
+    )
+    }
+    
+ fun `nostrValidateRemoteHttpsUrlWithOptions`(`rawUrl`: kotlin.String, `allowOnion`: kotlin.Boolean): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url_with_options(
+        FfiConverterString.lower(`rawUrl`),FfiConverterBoolean.lower(`allowOnion`),_status)
 }
     )
     }

@@ -731,6 +731,14 @@ pub fn nostr_validate_remote_https_url(raw_url: String) -> Option<String> {
 }
 
 #[uniffi::export]
+pub fn nostr_validate_remote_https_url_with_options(
+    raw_url: String,
+    allow_onion: bool,
+) -> Option<String> {
+    nostr::validate_remote_https_url_with_options(&raw_url, allow_onion)
+}
+
+#[uniffi::export]
 pub fn nostr_parse_remote_media_strict_https(content: String) -> Option<RemoteMediaDescriptor> {
     nostr::parse_remote_media_strict_https(&content).map(Into::into)
 }
@@ -947,11 +955,106 @@ impl VerifiedEventFilter {
     }
 }
 
-// --- Blossom BUD-01 / BUD-02 ---
+// --- Blossom BUD-01 / BUD-02 / BUD-11 ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BlossomAuthAction {
+    Upload,
+    Delete,
+}
+
+impl From<BlossomAuthAction> for nostr::BlossomAuthAction {
+    fn from(a: BlossomAuthAction) -> Self {
+        match a {
+            BlossomAuthAction::Upload => Self::Upload,
+            BlossomAuthAction::Delete => Self::Delete,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BlossomMediaPool {
+    EncryptedBlob,
+    PublicMedia,
+}
+
+impl From<BlossomMediaPool> for nostr::BlossomMediaPool {
+    fn from(p: BlossomMediaPool) -> Self {
+        match p {
+            BlossomMediaPool::EncryptedBlob => Self::EncryptedBlob,
+            BlossomMediaPool::PublicMedia => Self::PublicMedia,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BlossomUploadTargets {
+    pub servers: Vec<String>,
+    pub is_custom_server: bool,
+}
 
 #[uniffi::export]
 pub fn blossom_default_servers() -> Vec<String> {
     nostr::default_blossom_servers()
+}
+
+#[uniffi::export]
+pub fn blossom_default_public_media_servers() -> Vec<String> {
+    nostr::default_public_media_blossom_servers()
+}
+
+#[uniffi::export]
+pub fn blossom_resolve_upload_targets(
+    custom_server_url: Option<String>,
+    pool: BlossomMediaPool,
+    allow_onion: bool,
+) -> Result<BlossomUploadTargets, NostrError> {
+    let resolved = nostr::resolve_blossom_upload_targets(
+        custom_server_url.as_deref(),
+        pool.into(),
+        allow_onion,
+    )?;
+    Ok(BlossomUploadTargets {
+        servers: resolved.servers,
+        is_custom_server: resolved.is_custom_server,
+    })
+}
+
+#[uniffi::export]
+pub fn blossom_create_auth_event(
+    action: BlossomAuthAction,
+    sha256_hex: String,
+    now_unix_secs: i64,
+    expiration_unix_secs: i64,
+    signer_private_key_hex: Option<String>,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_blossom_auth_event(
+        action.into(),
+        &sha256_hex,
+        now_unix_secs,
+        expiration_unix_secs,
+        signer_private_key_hex.as_deref(),
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn blossom_build_auth_header(
+    action: BlossomAuthAction,
+    sha256_hex: String,
+    now_unix_secs: i64,
+    expiration_unix_secs: Option<i64>,
+    signer_private_key_hex: Option<String>,
+) -> Result<String, NostrError> {
+    nostr::build_blossom_auth_header(
+        action.into(),
+        &sha256_hex,
+        now_unix_secs,
+        expiration_unix_secs,
+        signer_private_key_hex.as_deref(),
+    )
+    .map_err(Into::into)
 }
 
 #[uniffi::export]
@@ -968,6 +1071,83 @@ pub fn blossom_parse_upload_response(
     expected_sha256_hex: String,
 ) -> Result<String, NostrError> {
     nostr::parse_blossom_upload_response(&body_bytes, &expected_sha256_hex).map_err(Into::into)
+}
+
+#[derive(Default, uniffi::Object)]
+pub struct BlossomServerPool {
+    inner: Mutex<nostr::BlossomServerPool>,
+}
+
+#[uniffi::export]
+impl BlossomServerPool {
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self::default()
+    }
+
+    #[uniffi::constructor]
+    pub fn new(cooldown_secs: i64) -> Self {
+        Self {
+            inner: Mutex::new(nostr::BlossomServerPool::new(cooldown_secs)),
+        }
+    }
+
+    pub fn is_cooled_down(&self, base_url: String, content_type: String, now_secs: i64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .is_cooled_down(&base_url, &content_type, now_secs)
+    }
+
+    pub fn ordered_candidates(
+        &self,
+        base_urls: Vec<String>,
+        content_type: String,
+        is_custom_server: bool,
+        prefer_last_working: bool,
+        now_secs: i64,
+    ) -> Vec<String> {
+        self.inner.lock().unwrap().ordered_candidates(
+            &base_urls,
+            &content_type,
+            is_custom_server,
+            prefer_last_working,
+            now_secs,
+        )
+    }
+
+    pub fn record_success(&self, base_url: String, content_type: String, is_custom_server: bool) {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_success(&base_url, &content_type, is_custom_server);
+    }
+
+    pub fn record_failure(
+        &self,
+        base_url: String,
+        content_type: String,
+        is_custom_server: bool,
+        now_secs: i64,
+    ) {
+        self.inner.lock().unwrap().record_failure(
+            &base_url,
+            &content_type,
+            is_custom_server,
+            now_secs,
+        );
+    }
+
+    pub fn last_working_server(&self, content_type: String) -> Option<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .last_working_server(&content_type)
+    }
+
+    pub fn reset_for_panic(&self) {
+        self.inner.lock().unwrap().reset_for_panic();
+    }
 }
 
 // --- Place Feed Organizer & Validation ---

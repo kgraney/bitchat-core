@@ -43,13 +43,13 @@ export RUSTFLAGS="\
 --remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup"
 
 for target in "${TARGETS[@]}"; do
-    echo "==> Building bitchat-ffi for ${target}..."
+    echo "==> Building bitchat-ffi staticlib (fat LTO) for ${target}..."
     case "$target" in
         *-apple-ios*)
-            IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked --release -p bitchat-ffi --target "$target"
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo rustc --locked --release -p bitchat-ffi --lib --crate-type staticlib --target "$target"
             ;;
         *-apple-darwin*)
-            MACOSX_DEPLOYMENT_TARGET=14.0 cargo build --locked --release -p bitchat-ffi --target "$target"
+            MACOSX_DEPLOYMENT_TARGET=14.0 cargo rustc --locked --release -p bitchat-ffi --lib --crate-type staticlib --target "$target"
             ;;
     esac
 done

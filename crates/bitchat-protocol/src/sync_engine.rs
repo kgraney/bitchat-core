@@ -20,6 +20,162 @@ pub const RSR_BROADCAST_WINDOW_MS: u64 = 30_000;
 pub const SYNC_RESPONSE_MAX_PER_WINDOW: usize = 8;
 pub const SYNC_RESPONSE_RATE_WINDOW_MS: u64 = 30_000;
 
+/// Freshness and capacity limits shared across gossip sync & broadcast packet admission.
+pub const PUBLIC_MESSAGE_MAX_AGE_MS: u64 = 6 * 60 * 60 * 1_000; // 6 hours
+pub const GROUP_MESSAGE_MAX_AGE_MS: u64 = 6 * 60 * 60 * 1_000; // 6 hours
+pub const SHORT_PACKET_MAX_AGE_MS: u64 = 15 * 60 * 1_000; // 15 minutes
+pub const ANNOUNCE_MAX_CLOCK_SKEW_MS: u64 = 10 * 60 * 1_000; // 10 minutes
+pub const STALE_PEER_TIMEOUT_MS: u64 = 180_000; // 3 minutes
+pub const HISTORICAL_ANNOUNCE_MAX_AGE_MS: u64 = PUBLIC_MESSAGE_MAX_AGE_MS + STALE_PEER_TIMEOUT_MS;
+pub const HISTORICAL_ANNOUNCE_ORPHAN_GRACE_MS: u64 = 30_000;
+pub const MAX_ORPHAN_HISTORICAL_ANNOUNCEMENTS: usize = 64;
+pub const MAX_UNANNOUNCED_MESSAGE_RETRIES: u32 = 2;
+pub const MAX_UNANNOUNCED_TRACKING_ENTRIES: usize = 2_048;
+
+pub const GROUP_MESSAGE_CAPACITY: usize = 200;
+pub const GROUP_MESSAGE_MAX_BYTES: usize = 4 * 1024 * 1024;
+pub const FRAGMENT_CAPACITY: usize = 600;
+pub const FRAGMENT_MAX_BYTES: usize = 4 * 1024 * 1024;
+pub const FILE_TRANSFER_CAPACITY: usize = 200;
+pub const FILE_TRANSFER_MAX_BYTES: usize = 4 * 1024 * 1024;
+
+// GroupMessageEnvelope cleartext TLV tags & lengths (matches iOS & Android GroupMessagePacketPolicy).
+const GROUP_ENV_FIELD_GROUP_ID: u8 = 0x01;
+const GROUP_ENV_FIELD_EPOCH: u8 = 0x02;
+const GROUP_ENV_FIELD_NONCE: u8 = 0x03;
+const GROUP_ENV_FIELD_CIPHERTEXT: u8 = 0x04;
+const GROUP_ENV_FIELD_SILENT_TELEMETRY: u8 = 0x05;
+const GROUP_ENV_SILENT_TELEMETRY_VALUE: u8 = 0x01;
+const GROUP_ENV_GROUP_ID_LEN: usize = 16;
+const GROUP_ENV_EPOCH_LEN: usize = 4;
+const GROUP_ENV_NONCE_LEN: usize = 12;
+const GROUP_ENV_TAG_LEN: usize = 16;
+
+/// Returns `true` when `packet` is addressed to broadcast (absent or all-`0xFF` recipient).
+pub fn is_broadcast_packet(packet: &BitchatPacket) -> bool {
+    packet
+        .recipient_id
+        .as_deref()
+        .is_none_or(|r| r == BROADCAST_RECIPIENT_ID.as_slice())
+}
+
+/// Maximum retention age in milliseconds for public broadcast packets of `packet_type`.
+pub const fn broadcast_max_age_ms(packet_type: u8) -> Option<u64> {
+    match MessageType::from_u8(packet_type) {
+        Some(MessageType::Message) => Some(PUBLIC_MESSAGE_MAX_AGE_MS),
+        Some(MessageType::GroupMessage) => Some(GROUP_MESSAGE_MAX_AGE_MS),
+        Some(MessageType::Fragment | MessageType::FileTransfer) => Some(SHORT_PACKET_MAX_AGE_MS),
+        _ => None,
+    }
+}
+
+/// Returns `true` when `packet` is within the allowed broadcast freshness window
+/// (or is not a broadcast packet subject to broadcast age bounds).
+pub fn is_fresh_broadcast_packet(packet: &BitchatPacket, now_ms: u64) -> bool {
+    if !is_broadcast_packet(packet) {
+        return true;
+    }
+    let Some(max_age) = broadcast_max_age_ms(packet.packet_type) else {
+        return true;
+    };
+    if packet.timestamp > i64::MAX as u64 {
+        return false;
+    }
+    let max_future = now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS);
+    let min_past = now_ms.saturating_sub(max_age);
+    packet.timestamp <= max_future && packet.timestamp >= min_past
+}
+
+/// Wall-clock timestamp (ms) after which a broadcast packet is no longer fresh.
+pub fn broadcast_packet_expires_at_ms(packet: &BitchatPacket) -> Option<u64> {
+    let max_age = broadcast_max_age_ms(packet.packet_type)?;
+    if packet.timestamp > i64::MAX as u64 {
+        return None;
+    }
+    Some(
+        packet
+            .timestamp
+            .saturating_add(max_age)
+            .min(i64::MAX as u64),
+    )
+}
+
+/// Validates the cleartext TLV framing of an opaque `GroupMessageEnvelope` without decrypting.
+pub fn group_message_has_envelope_shape(payload: &[u8]) -> bool {
+    let mut group_id_len: Option<usize> = None;
+    let mut epoch_len: Option<usize> = None;
+    let mut nonce_len: Option<usize> = None;
+    let mut ciphertext_len: Option<usize> = None;
+
+    let mut offset = 0usize;
+    while offset < payload.len() {
+        if offset + 3 > payload.len() {
+            return false;
+        }
+        let tag = payload[offset];
+        let len = u16::from_be_bytes([payload[offset + 1], payload[offset + 2]]) as usize;
+        offset += 3;
+        if len > payload.len() - offset {
+            return false;
+        }
+        match tag {
+            GROUP_ENV_FIELD_GROUP_ID => group_id_len = Some(len),
+            GROUP_ENV_FIELD_EPOCH => epoch_len = Some(len),
+            GROUP_ENV_FIELD_NONCE => nonce_len = Some(len),
+            GROUP_ENV_FIELD_CIPHERTEXT => ciphertext_len = Some(len),
+            _ => {}
+        }
+        offset += len;
+    }
+
+    group_id_len == Some(GROUP_ENV_GROUP_ID_LEN)
+        && epoch_len == Some(GROUP_ENV_EPOCH_LEN)
+        && nonce_len == Some(GROUP_ENV_NONCE_LEN)
+        && ciphertext_len.is_some_and(|n| n > GROUP_ENV_TAG_LEN)
+}
+
+/// Returns `true` when `payload` is a Crew Mode silent-telemetry envelope (`0x05 = 0x01`).
+/// Ephemeral silent pins must not be archived in the 6-hour gossip store.
+pub fn group_message_is_silent_telemetry(payload: &[u8]) -> bool {
+    if payload.is_empty() {
+        return false;
+    }
+    let mut is_silent = false;
+    let mut offset = 0usize;
+    while offset < payload.len() {
+        if offset + 3 > payload.len() {
+            return false;
+        }
+        let tag = payload[offset];
+        let len = u16::from_be_bytes([payload[offset + 1], payload[offset + 2]]) as usize;
+        offset += 3;
+        if len > payload.len() - offset {
+            return false;
+        }
+        if tag == GROUP_ENV_FIELD_SILENT_TELEMETRY {
+            is_silent = len == 1 && payload[offset] == GROUP_ENV_SILENT_TELEMETRY_VALUE;
+        }
+        offset += len;
+    }
+    is_silent
+}
+
+/// Returns `true` when an opaque `GROUP_MESSAGE` packet is broadcast, non-empty, fresh (<= 6h,
+/// +2m skew), and carries a well-formed `GroupMessageEnvelope` TLV shape.
+pub fn group_message_is_acceptable(packet: &BitchatPacket, now_ms: u64) -> bool {
+    if !is_broadcast_packet(packet) || packet.payload.is_empty() {
+        return false;
+    }
+    if packet.timestamp > i64::MAX as u64 {
+        return false;
+    }
+    let max_future = now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS);
+    let min_past = now_ms.saturating_sub(GROUP_MESSAGE_MAX_AGE_MS);
+    packet.timestamp <= max_future
+        && packet.timestamp >= min_past
+        && group_message_has_envelope_shape(&packet.payload)
+}
+
 /// Result of validating an inbound `is_rsr == true` packet (`REQUEST_SYNC_MANAGER.md`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RsrValidation {
@@ -109,10 +265,7 @@ impl RequestSyncTracker {
             }
             Some(_) => {
                 // Non-fragment RSR packets must be broadcast (no single-peer recipient)
-                let is_directed = packet
-                    .recipient_id
-                    .as_deref()
-                    .is_some_and(|r| r != BROADCAST_RECIPIENT_ID.as_slice());
+                let is_directed = !is_broadcast_packet(packet);
                 !is_directed && is_gossip_syncable_type(packet.packet_type)
             }
             None => false,
@@ -166,27 +319,220 @@ impl Default for SyncConfig {
             seen_capacity: 128,
             gcs_max_bytes: 400,
             gcs_target_fpr: 0.01,
-            max_announcement_age_ms: 180_000, // 3 minutes
+            max_announcement_age_ms: STALE_PEER_TIMEOUT_MS,
         }
     }
 }
 
+/// Outcome of observing one public packet via `GossipSyncEngine::on_public_packet_seen_at`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GossipSeenOutcome {
+    pub accepted: bool,
+    pub cache_invalidated: bool,
+    pub archive_dirty: bool,
+    pub wake_maintenance: bool,
+}
+
+/// Built dependency-closed GCS sync request payload and expiry metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GossipSnapshotPayload {
+    pub encoded_payload: Vec<u8>,
+    pub earliest_expiry_wall_ms: u64,
+    pub included_count: usize,
+    pub since_timestamp: Option<u64>,
+    pub messages_pruned: bool,
+}
+
+/// Planned ordered response for an inbound `REQUEST_SYNC`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GossipResponsePlan {
+    pub packets: Vec<BitchatPacket>,
+    pub messages_pruned: bool,
+    pub other_pruned: bool,
+}
+
+/// Summary of packets pruned during a maintenance sweep.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GossipPruneResult {
+    pub stale_announcements_pruned: usize,
+    pub messages_pruned: bool,
+    pub other_pruned: bool,
+}
+
+/// Signed public messages and their latest key-bearing sender announcements for durable archiving.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GossipArchiveSnapshot {
+    pub messages: Vec<BitchatPacket>,
+    pub announcements: Vec<BitchatPacket>,
+}
+
+/// Result of merging a validated durable archive snapshot back into the in-memory gossip stores.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GossipRestoreResult {
+    pub added_count: usize,
+    pub retained_messages: Vec<BitchatPacket>,
+    pub retained_announcements: Vec<BitchatPacket>,
+}
+
+#[derive(Clone)]
 struct StoredGossipPacket {
     packet_id: [u8; 16],
     packet: BitchatPacket,
     fragment_stream_id: Option<[u8; 8]>,
 }
 
-/// Sans-I/O gossip synchronization engine managing stored public packets, GCS filter
-/// construction, `REQUEST_SYNC` handling (with rate limiting & targeted fragment resync),
+#[derive(Clone)]
+struct StoredHistoricalAnnouncement {
+    packet_id: [u8; 16],
+    packet: BitchatPacket,
+    recorded_at_mono_ms: u64,
+}
+
+/// Insertion-ordered packet store matching `LinkedHashMap` FIFO eviction and exact payload-byte accounting.
+#[derive(Default)]
+struct OrderedPacketStore {
+    order: VecDeque<[u8; 16]>,
+    map: HashMap<[u8; 16], StoredGossipPacket>,
+    total_payload_bytes: usize,
+}
+
+impl OrderedPacketStore {
+    fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+
+    fn contains_key(&self, id: &[u8; 16]) -> bool {
+        self.map.contains_key(id)
+    }
+
+    fn insert(&mut self, entry: StoredGossipPacket) {
+        let id = entry.packet_id;
+        let new_len = entry.packet.payload.len();
+        if let Some(prev) = self.map.insert(id, entry) {
+            self.total_payload_bytes = self
+                .total_payload_bytes
+                .saturating_sub(prev.packet.payload.len())
+                .saturating_add(new_len);
+        } else {
+            self.order.push_back(id);
+            self.total_payload_bytes = self.total_payload_bytes.saturating_add(new_len);
+        }
+    }
+
+    fn trim_by_count(&mut self, max_count: usize) {
+        let cap = max_count.max(1);
+        while self.map.len() > cap {
+            let Some(oldest_id) = self.order.pop_front() else {
+                break;
+            };
+            if let Some(removed) = self.map.remove(&oldest_id) {
+                self.total_payload_bytes = self
+                    .total_payload_bytes
+                    .saturating_sub(removed.packet.payload.len());
+            }
+        }
+    }
+
+    fn trim_by_count_and_bytes(&mut self, max_count: usize, max_bytes: usize) {
+        self.trim_by_count(max_count);
+        while self.total_payload_bytes > max_bytes {
+            let Some(oldest_id) = self.order.pop_front() else {
+                break;
+            };
+            if let Some(removed) = self.map.remove(&oldest_id) {
+                self.total_payload_bytes = self
+                    .total_payload_bytes
+                    .saturating_sub(removed.packet.payload.len());
+            }
+        }
+    }
+
+    fn trim_oldest_timestamp(&mut self, max_count: usize) {
+        let cap = max_count.max(1);
+        if self.map.len() <= cap {
+            return;
+        }
+        let mut by_age: Vec<([u8; 16], u64)> = self
+            .map
+            .iter()
+            .map(|(&id, e)| (id, e.packet.timestamp))
+            .collect();
+        by_age.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        let drop_count = self.map.len() - cap;
+        for (id, _) in by_age.into_iter().take(drop_count) {
+            if let Some(removed) = self.map.remove(&id) {
+                self.total_payload_bytes = self
+                    .total_payload_bytes
+                    .saturating_sub(removed.packet.payload.len());
+            }
+        }
+        self.order.retain(|id| self.map.contains_key(id));
+    }
+
+    fn retain<F>(&mut self, mut keep: F) -> bool
+    where
+        F: FnMut(&StoredGossipPacket) -> bool,
+    {
+        let before = self.map.len();
+        let mut removed_bytes = 0usize;
+        self.map.retain(|_, entry| {
+            let k = keep(entry);
+            if !k {
+                removed_bytes = removed_bytes.saturating_add(entry.packet.payload.len());
+            }
+            k
+        });
+        if self.map.len() != before {
+            self.total_payload_bytes = self.total_payload_bytes.saturating_sub(removed_bytes);
+            self.order.retain(|id| self.map.contains_key(id));
+            true
+        } else {
+            false
+        }
+    }
+
+    fn clear(&mut self) -> bool {
+        let had_any = !self.map.is_empty();
+        self.order.clear();
+        self.map.clear();
+        self.total_payload_bytes = 0;
+        had_any
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &StoredGossipPacket> {
+        self.order.iter().filter_map(|id| self.map.get(id))
+    }
+
+    fn take_all_ordered(&mut self) -> Vec<StoredGossipPacket> {
+        let mut out = Vec::with_capacity(self.map.len());
+        while let Some(id) = self.order.pop_front() {
+            if let Some(entry) = self.map.remove(&id) {
+                out.push(entry);
+            }
+        }
+        self.total_payload_bytes = 0;
+        out
+    }
+}
+
+/// Sans-I/O gossip synchronization engine managing per-type stored public packets,
+/// historical key-bearing announcements, dependency-closed GCS filter construction,
+/// `REQUEST_SYNC` handling (with rate limiting, unannounced retry caps & targeted fragment resync),
 /// and `RequestSyncTracker` attribution.
 pub struct GossipSyncEngine {
     local_peer_id: PeerIdBytes,
     config: SyncConfig,
     latest_announcements: HashMap<PeerIdBytes, StoredGossipPacket>,
-    packets: HashMap<[u8; 16], StoredGossipPacket>,
+    historical_announcements: HashMap<PeerIdBytes, StoredHistoricalAnnouncement>,
+    messages: OrderedPacketStore,
+    group_messages: OrderedPacketStore,
+    fragments: OrderedPacketStore,
+    file_transfers: OrderedPacketStore,
+    other_packets: OrderedPacketStore,
     tracker: RequestSyncTracker,
     response_history: HashMap<PeerIdBytes, VecDeque<u64>>,
+    unannounced_serve_order: VecDeque<(PeerIdBytes, [u8; 16])>,
+    unannounced_serve_counts: HashMap<(PeerIdBytes, [u8; 16]), (u32, PeerIdBytes)>,
 }
 
 impl GossipSyncEngine {
@@ -195,9 +541,16 @@ impl GossipSyncEngine {
             local_peer_id,
             config,
             latest_announcements: HashMap::new(),
-            packets: HashMap::new(),
+            historical_announcements: HashMap::new(),
+            messages: OrderedPacketStore::default(),
+            group_messages: OrderedPacketStore::default(),
+            fragments: OrderedPacketStore::default(),
+            file_transfers: OrderedPacketStore::default(),
+            other_packets: OrderedPacketStore::default(),
             tracker: RequestSyncTracker::new(),
             response_history: HashMap::new(),
+            unannounced_serve_order: VecDeque::new(),
+            unannounced_serve_counts: HashMap::new(),
         }
     }
 
@@ -209,18 +562,35 @@ impl GossipSyncEngine {
         &mut self.tracker
     }
 
-    /// Archive an observed public/broadcast gossip packet (announcements replace older per-sender).
+    pub fn is_empty(&self) -> bool {
+        self.latest_announcements.is_empty()
+            && self.historical_announcements.is_empty()
+            && self.messages.is_empty()
+            && self.group_messages.is_empty()
+            && self.fragments.is_empty()
+            && self.file_transfers.is_empty()
+            && self.other_packets.is_empty()
+    }
+
+    pub fn has_fresh_media_candidates(&self, wall_now_ms: u64) -> bool {
+        self.fragments
+            .iter()
+            .any(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+            || self
+                .file_transfers
+                .iter()
+                .any(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+    }
+
+    /// Archive an observed public/broadcast gossip packet without wall-clock freshness filtering
+    /// (backwards-compatible entry point used by iOS-style and synthetic-timestamp callers).
     pub fn on_public_packet_seen(&mut self, packet: BitchatPacket) -> bool {
         let Some(msg_type) = MessageType::from_u8(packet.packet_type) else {
             return false;
         };
 
         // Directed non-fragment packets are never gossip-archived
-        let is_directed = packet
-            .recipient_id
-            .as_deref()
-            .is_some_and(|r| r != BROADCAST_RECIPIENT_ID.as_slice());
-        if is_directed {
+        if !is_broadcast_packet(&packet) {
             return false;
         }
 
@@ -243,7 +613,7 @@ impl GossipSyncEngine {
                     fragment_stream_id: None,
                 },
             );
-            self.enforce_announcement_capacity();
+            self.enforce_announcement_capacity(self.config.seen_capacity);
             return true;
         }
 
@@ -261,16 +631,443 @@ impl GossipSyncEngine {
             return false;
         };
 
-        self.packets.insert(
+        let entry = StoredGossipPacket {
             packet_id,
-            StoredGossipPacket {
-                packet_id,
-                packet,
-                fragment_stream_id,
-            },
-        );
-        self.enforce_packet_capacity();
+            packet,
+            fragment_stream_id,
+        };
+        let cap = self.config.seen_capacity.max(1);
+        match msg_type {
+            MessageType::Message => {
+                self.messages.insert(entry);
+                self.messages.trim_oldest_timestamp(cap);
+            }
+            MessageType::GroupMessage => {
+                self.group_messages.insert(entry);
+                self.group_messages.trim_oldest_timestamp(cap);
+            }
+            MessageType::Fragment => {
+                self.fragments.insert(entry);
+                self.fragments.trim_oldest_timestamp(cap);
+            }
+            MessageType::FileTransfer => {
+                self.file_transfers.insert(entry);
+                self.file_transfers.trim_oldest_timestamp(cap);
+            }
+            _ => {
+                self.other_packets.insert(entry);
+                self.other_packets.trim_oldest_timestamp(cap);
+            }
+        }
         true
+    }
+
+    /// Archive an observed public/broadcast gossip packet with full freshness, clock-skew,
+    /// per-type byte/count caps, silent-telemetry exclusion, and historical key-bearing
+    /// announcement tracking.
+    pub fn on_public_packet_seen_at(
+        &mut self,
+        packet: BitchatPacket,
+        wall_now_ms: u64,
+        mono_now_ms: u64,
+        seen_capacity_override: Option<usize>,
+    ) -> GossipSeenOutcome {
+        let Some(msg_type) = MessageType::from_u8(packet.packet_type) else {
+            return GossipSeenOutcome::default();
+        };
+        let is_broadcast = is_broadcast_packet(&packet);
+        let cap = seen_capacity_override
+            .unwrap_or(self.config.seen_capacity)
+            .max(1);
+        let is_signed = packet.signature.as_ref().is_some_and(|s| !s.is_empty());
+
+        match msg_type {
+            MessageType::GroupMessage => {
+                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                    return GossipSeenOutcome::default();
+                }
+                if group_message_is_silent_telemetry(&packet.payload) {
+                    return GossipSeenOutcome::default();
+                }
+                let packet_id = compute_packet_id(&packet);
+                self.group_messages.insert(StoredGossipPacket {
+                    packet_id,
+                    packet,
+                    fragment_stream_id: None,
+                });
+                self.group_messages
+                    .trim_by_count_and_bytes(GROUP_MESSAGE_CAPACITY, GROUP_MESSAGE_MAX_BYTES);
+                GossipSeenOutcome {
+                    accepted: true,
+                    cache_invalidated: true,
+                    archive_dirty: false,
+                    wake_maintenance: true,
+                }
+            }
+            MessageType::Message => {
+                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                    return GossipSeenOutcome::default();
+                }
+                let packet_id = compute_packet_id(&packet);
+                let sender = PeerIdBytes::try_from(packet.sender_id.as_slice()).ok();
+                self.messages.insert(StoredGossipPacket {
+                    packet_id,
+                    packet,
+                    fragment_stream_id: None,
+                });
+                self.messages.trim_by_count(cap);
+                if let Some(sender_id) = sender {
+                    if let Some(live) = self.latest_announcements.get(&sender_id).cloned() {
+                        self.record_historical_announcement(
+                            sender_id,
+                            live.packet_id,
+                            live.packet,
+                            cap,
+                            mono_now_ms,
+                        );
+                    }
+                }
+                GossipSeenOutcome {
+                    accepted: true,
+                    cache_invalidated: true,
+                    archive_dirty: is_signed,
+                    wake_maintenance: true,
+                }
+            }
+            MessageType::Fragment => {
+                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                    return GossipSeenOutcome::default();
+                }
+                let Ok(frag) = FragmentPayload::decode(&packet.payload) else {
+                    return GossipSeenOutcome::default();
+                };
+                if !is_gossip_syncable_type(frag.original_type) {
+                    return GossipSeenOutcome::default();
+                }
+                let packet_id = compute_packet_id(&packet);
+                self.fragments.insert(StoredGossipPacket {
+                    packet_id,
+                    packet,
+                    fragment_stream_id: Some(frag.fragment_id),
+                });
+                self.fragments
+                    .trim_by_count_and_bytes(FRAGMENT_CAPACITY, FRAGMENT_MAX_BYTES);
+                GossipSeenOutcome {
+                    accepted: true,
+                    cache_invalidated: true,
+                    archive_dirty: false,
+                    wake_maintenance: true,
+                }
+            }
+            MessageType::FileTransfer => {
+                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                    return GossipSeenOutcome::default();
+                }
+                let packet_id = compute_packet_id(&packet);
+                self.file_transfers.insert(StoredGossipPacket {
+                    packet_id,
+                    packet,
+                    fragment_stream_id: None,
+                });
+                self.file_transfers
+                    .trim_by_count_and_bytes(FILE_TRANSFER_CAPACITY, FILE_TRANSFER_MAX_BYTES);
+                GossipSeenOutcome {
+                    accepted: true,
+                    cache_invalidated: true,
+                    archive_dirty: false,
+                    wake_maintenance: true,
+                }
+            }
+            MessageType::Announce => {
+                if packet.timestamp > i64::MAX as u64 {
+                    return GossipSeenOutcome::default();
+                }
+                if packet.timestamp > wall_now_ms.saturating_add(ANNOUNCE_MAX_CLOCK_SKEW_MS) {
+                    return GossipSeenOutcome::default();
+                }
+                let Ok(sender) = PeerIdBytes::try_from(packet.sender_id.as_slice()) else {
+                    return GossipSeenOutcome::default();
+                };
+                let packet_id = compute_packet_id(&packet);
+                let age = wall_now_ms.saturating_sub(packet.timestamp);
+
+                if age <= self.config.max_announcement_age_ms {
+                    self.latest_announcements.insert(
+                        sender,
+                        StoredGossipPacket {
+                            packet_id,
+                            packet: packet.clone(),
+                            fragment_stream_id: None,
+                        },
+                    );
+                    self.enforce_announcement_capacity(cap);
+                    self.clear_unannounced_tracking_for_sender(sender);
+                    let has_messages = self
+                        .messages
+                        .iter()
+                        .any(|m| m.packet.sender_id.as_slice() == sender.as_slice());
+                    let mut archive_dirty = false;
+                    if has_messages {
+                        self.record_historical_announcement(
+                            sender,
+                            packet_id,
+                            packet,
+                            cap,
+                            mono_now_ms,
+                        );
+                        archive_dirty = is_signed;
+                    }
+                    GossipSeenOutcome {
+                        accepted: true,
+                        cache_invalidated: true,
+                        archive_dirty,
+                        wake_maintenance: true,
+                    }
+                } else if packet.ttl == 0 && age <= HISTORICAL_ANNOUNCE_MAX_AGE_MS {
+                    let recorded = self.record_historical_announcement(
+                        sender,
+                        packet_id,
+                        packet,
+                        cap,
+                        mono_now_ms,
+                    );
+                    self.clear_unannounced_tracking_for_sender(sender);
+                    let has_messages = self
+                        .messages
+                        .iter()
+                        .any(|m| m.packet.sender_id.as_slice() == sender.as_slice());
+                    GossipSeenOutcome {
+                        accepted: recorded,
+                        cache_invalidated: false,
+                        archive_dirty: recorded && is_signed && has_messages,
+                        wake_maintenance: recorded,
+                    }
+                } else {
+                    GossipSeenOutcome::default()
+                }
+            }
+            MessageType::BoardPost | MessageType::PrekeyBundle => {
+                if !is_broadcast {
+                    return GossipSeenOutcome::default();
+                }
+                let packet_id = compute_packet_id(&packet);
+                self.other_packets.insert(StoredGossipPacket {
+                    packet_id,
+                    packet,
+                    fragment_stream_id: None,
+                });
+                self.other_packets.trim_by_count(cap);
+                GossipSeenOutcome {
+                    accepted: true,
+                    cache_invalidated: true,
+                    archive_dirty: false,
+                    wake_maintenance: true,
+                }
+            }
+            _ => GossipSeenOutcome::default(),
+        }
+    }
+
+    /// Build a dependency-closed, hole-free `REQUEST_SYNC` TLV payload matching Android
+    /// `GossipSyncManager.buildGcsPayload(types)`:
+    /// - Clamps future-dated `ANNOUNCE` sort timestamps to `now + 2m` so `+10m` announces
+    ///   cannot starve legitimate `+2m` messages.
+    /// - Bundles each admitted `MESSAGE`'s fresh sender `ANNOUNCE` ahead of the message so
+    ///   every GCS prefix stays dependency-closed, breaking cleanly at the capacity boundary
+    ///   (with a `limit == 1` fallback so non-empty caches never emit empty filters).
+    /// - Emits `since_timestamp` iff not all fresh non-announce candidates fit.
+    pub fn build_gcs_request_payload(
+        &mut self,
+        types: SyncTypeFlags,
+        seen_capacity: usize,
+        gcs_max_bytes: usize,
+        gcs_target_fpr: f64,
+        wall_now_ms: u64,
+    ) -> Result<GossipSnapshotPayload, ProtocolError> {
+        let configured_cap = seen_capacity.max(1);
+        let media_types = SyncTypeFlags::FRAGMENT.union(SyncTypeFlags::FILE_TRANSFER);
+        let cap = if types == media_types {
+            configured_cap.max(FRAGMENT_CAPACITY + FILE_TRANSFER_CAPACITY)
+        } else {
+            configured_cap
+        };
+
+        let max_announcement_age_ms = self.config.max_announcement_age_ms;
+        let mut earliest_expiry_wall_ms = i64::MAX as u64;
+        let mut fresh_announcements: HashMap<PeerIdBytes, StoredGossipPacket> = HashMap::new();
+        let mut candidates: Vec<StoredGossipPacket> = Vec::new();
+
+        if types.contains_type(MessageType::Announce) {
+            for (&peer, entry) in &self.latest_announcements {
+                if entry.packet.timestamp > i64::MAX as u64 {
+                    continue;
+                }
+                let age = wall_now_ms.saturating_sub(entry.packet.timestamp);
+                if age <= max_announcement_age_ms {
+                    fresh_announcements.insert(peer, entry.clone());
+                    candidates.push(entry.clone());
+                    let expires = entry
+                        .packet
+                        .timestamp
+                        .saturating_add(max_announcement_age_ms)
+                        .min(i64::MAX as u64);
+                    if expires < earliest_expiry_wall_ms {
+                        earliest_expiry_wall_ms = expires;
+                    }
+                }
+            }
+        }
+
+        let mut messages_pruned = false;
+        if types.contains_type(MessageType::Message) {
+            if self
+                .messages
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+            {
+                messages_pruned = true;
+            }
+            for entry in self.messages.iter() {
+                candidates.push(entry.clone());
+                if let Some(exp) = broadcast_packet_expires_at_ms(&entry.packet) {
+                    earliest_expiry_wall_ms = earliest_expiry_wall_ms.min(exp);
+                }
+            }
+        }
+        if types.contains_type(MessageType::GroupMessage) {
+            self.group_messages
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+            for entry in self.group_messages.iter() {
+                candidates.push(entry.clone());
+                if let Some(exp) = broadcast_packet_expires_at_ms(&entry.packet) {
+                    earliest_expiry_wall_ms = earliest_expiry_wall_ms.min(exp);
+                }
+            }
+        }
+        if types.contains_type(MessageType::Fragment) {
+            self.fragments
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+            for entry in self.fragments.iter() {
+                candidates.push(entry.clone());
+                if let Some(exp) = broadcast_packet_expires_at_ms(&entry.packet) {
+                    earliest_expiry_wall_ms = earliest_expiry_wall_ms.min(exp);
+                }
+            }
+        }
+        if types.contains_type(MessageType::FileTransfer) {
+            self.file_transfers
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+            for entry in self.file_transfers.iter() {
+                candidates.push(entry.clone());
+                if let Some(exp) = broadcast_packet_expires_at_ms(&entry.packet) {
+                    earliest_expiry_wall_ms = earliest_expiry_wall_ms.min(exp);
+                }
+            }
+        }
+
+        let max_future_timestamp = wall_now_ms
+            .saturating_add(STANDARD_TIMESTAMP_SKEW_MS)
+            .min(i64::MAX as u64);
+
+        candidates.sort_by(|a, b| {
+            let ts_a = if a.packet.packet_type == MessageType::Announce.as_u8() {
+                a.packet.timestamp.min(max_future_timestamp)
+            } else {
+                a.packet.timestamp
+            };
+            let ts_b = if b.packet.packet_type == MessageType::Announce.as_u8() {
+                b.packet.timestamp.min(max_future_timestamp)
+            } else {
+                b.packet.timestamp
+            };
+            let ann_rank_a = u8::from(a.packet.packet_type == MessageType::Announce.as_u8());
+            let ann_rank_b = u8::from(b.packet.packet_type == MessageType::Announce.as_u8());
+            ts_b.cmp(&ts_a)
+                .then_with(|| ann_rank_a.cmp(&ann_rank_b))
+                .then_with(|| a.packet_id.cmp(&b.packet_id))
+        });
+
+        let p = gcs_derive_p(gcs_target_fpr);
+        let limit = cap.min(gcs_estimate_max_elements(gcs_max_bytes, p)).max(1);
+        let include_announces = types.contains_type(MessageType::Announce);
+
+        let mut selected: Vec<StoredGossipPacket> = Vec::with_capacity(limit.min(candidates.len()));
+        let mut selected_ids: HashSet<[u8; 16]> = HashSet::with_capacity(limit.min(candidates.len()));
+
+        for entry in &candidates {
+            if selected_ids.contains(&entry.packet_id) {
+                continue;
+            }
+            let dep_announce = if entry.packet.packet_type == MessageType::Message.as_u8()
+                && include_announces
+            {
+                PeerIdBytes::try_from(entry.packet.sender_id.as_slice())
+                    .ok()
+                    .and_then(|sender| fresh_announcements.get(&sender))
+                    .filter(|ann| !selected_ids.contains(&ann.packet_id))
+            } else {
+                None
+            };
+            let required = if dep_announce.is_some() { 2 } else { 1 };
+            if selected.len() + required > limit {
+                if selected.is_empty() && required > limit && limit >= 1 {
+                    selected_ids.insert(entry.packet_id);
+                    selected.push(entry.clone());
+                }
+                break;
+            }
+            if let Some(ann) = dep_announce {
+                selected_ids.insert(ann.packet_id);
+                selected.push(ann.clone());
+            }
+            selected_ids.insert(entry.packet_id);
+            selected.push(entry.clone());
+        }
+
+        let id_refs: Vec<&[u8]> = selected.iter().map(|e| e.packet_id.as_slice()).collect();
+        let params = gcs_build_filter(&id_refs, gcs_max_bytes, gcs_target_fpr);
+        let encoded_count = params.included_count.min(selected.len());
+        let included = &selected[..encoded_count];
+
+        let total_non_announce = candidates
+            .iter()
+            .filter(|e| e.packet.packet_type != MessageType::Announce.as_u8())
+            .count();
+        let mut included_non_announce_count = 0usize;
+        let mut min_included_non_announce_ts: Option<u64> = None;
+        for entry in included {
+            if entry.packet.packet_type != MessageType::Announce.as_u8() {
+                included_non_announce_count += 1;
+                min_included_non_announce_ts = Some(match min_included_non_announce_ts {
+                    Some(prev) => prev.min(entry.packet.timestamp),
+                    None => entry.packet.timestamp,
+                });
+            }
+        }
+
+        let since_timestamp = if included_non_announce_count < total_non_announce {
+            min_included_non_announce_ts
+        } else {
+            None
+        };
+
+        let wire_types = (!types.is_empty()).then_some(types);
+        let req = RequestSyncPacket {
+            p: params.p,
+            m: params.m.max(1),
+            data: params.data,
+            types: wire_types,
+            since_timestamp,
+            fragment_id_filter: None,
+        };
+        let encoded_payload = req.encode()?;
+
+        Ok(GossipSnapshotPayload {
+            encoded_payload,
+            earliest_expiry_wall_ms,
+            included_count: encoded_count,
+            since_timestamp,
+            messages_pruned,
+        })
     }
 
     /// Build a link-local (`ttl = 0`) `REQUEST_SYNC` packet covering our cached gossip set,
@@ -348,10 +1145,265 @@ impl GossipSyncEngine {
         })
     }
 
+    /// Check whether `peer` has exhausted its per-window sync response quota (8 / 30 s)
+    /// without consuming a slot.
+    pub fn is_peer_rate_limited(&mut self, peer: PeerIdBytes, mono_now_ms: u64) -> bool {
+        let Some(hist) = self.response_history.get_mut(&peer) else {
+            return false;
+        };
+        while let Some(&ts) = hist.front() {
+            if mono_now_ms.saturating_sub(ts) >= SYNC_RESPONSE_RATE_WINDOW_MS {
+                hist.pop_front();
+            } else {
+                break;
+            }
+        }
+        hist.len() >= SYNC_RESPONSE_MAX_PER_WINDOW
+    }
+
+    /// Attempt to consume one sync-response quota slot for `peer` at `mono_now_ms`.
+    pub fn try_consume_peer_response_quota(
+        &mut self,
+        peer: PeerIdBytes,
+        mono_now_ms: u64,
+    ) -> bool {
+        self.prune_response_history(mono_now_ms);
+        let hist = self.response_history.entry(peer).or_default();
+        if hist.len() >= SYNC_RESPONSE_MAX_PER_WINDOW {
+            return false;
+        }
+        hist.push_back(mono_now_ms);
+        true
+    }
+
+    /// Plan an ordered sync response matching Android `GossipSyncManager.drainSyncResponses`:
+    /// - Enforces broadcast/group freshness and prunes expired packets.
+    /// - Serves fresh announces (`since == None || ts >= since || sender has missing message`)
+    ///   plus historical key-bearing announces for departed senders of missing messages.
+    /// - Caps repeated unannounced-message sends (`MAX_UNANNOUNCED_MESSAGE_RETRIES = 2`).
+    /// - Emits `[missing_announces (chronological), missing_non_announce (chronological)]`
+    ///   with `ttl = 0` and `is_rsr = true`.
+    pub fn plan_sync_response(
+        &mut self,
+        from_peer_id: PeerIdBytes,
+        request: &RequestSyncPacket,
+        wall_now_ms: u64,
+        enforce_rate_limit: bool,
+        mono_now_ms: u64,
+    ) -> GossipResponsePlan {
+        if enforce_rate_limit && !self.try_consume_peer_response_quota(from_peer_id, mono_now_ms) {
+            return GossipResponsePlan {
+                packets: Vec::new(),
+                messages_pruned: false,
+                other_pruned: false,
+            };
+        }
+
+        let requested_types = request.types.unwrap_or(SyncTypeFlags::PUBLIC_MESSAGES);
+        let include_announces = requested_types.contains_type(MessageType::Announce);
+        let peer_set = gcs_decode_to_sorted_set(request.p, request.m, &request.data);
+        let targeted_streams: Option<HashSet<[u8; 8]>> = request
+            .fragment_id_filter
+            .as_deref()
+            .map(RequestSyncPacket::decode_fragment_id_filter)
+            .filter(|v| !v.is_empty())
+            .map(|v| v.into_iter().collect());
+
+        let max_announce_future = wall_now_ms.saturating_add(ANNOUNCE_MAX_CLOCK_SKEW_MS);
+        let mut fresh_announcements: HashMap<PeerIdBytes, StoredGossipPacket> = HashMap::new();
+        if include_announces {
+            for (&peer, entry) in &self.latest_announcements {
+                if entry.packet.timestamp > i64::MAX as u64 {
+                    continue;
+                }
+                if entry.packet.timestamp <= max_announce_future
+                    && wall_now_ms.saturating_sub(entry.packet.timestamp)
+                        <= self.config.max_announcement_age_ms
+                {
+                    fresh_announcements.insert(peer, entry.clone());
+                }
+            }
+        }
+
+        let mut messages_pruned = false;
+        let mut other_pruned = false;
+        let mut non_announce_candidates: Vec<StoredGossipPacket> = Vec::new();
+
+        if requested_types.contains_type(MessageType::Message) {
+            if self
+                .messages
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+            {
+                messages_pruned = true;
+            }
+            non_announce_candidates.extend(self.messages.iter().cloned());
+        }
+        if requested_types.contains_type(MessageType::GroupMessage) {
+            if self
+                .group_messages
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+            {
+                other_pruned = true;
+            }
+            non_announce_candidates.extend(self.group_messages.iter().cloned());
+        }
+        if requested_types.contains_type(MessageType::Fragment) {
+            if self
+                .fragments
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+            {
+                other_pruned = true;
+            }
+            non_announce_candidates.extend(self.fragments.iter().cloned());
+        }
+        if requested_types.contains_type(MessageType::FileTransfer) {
+            if self
+                .file_transfers
+                .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+            {
+                other_pruned = true;
+            }
+            non_announce_candidates.extend(self.file_transfers.iter().cloned());
+        }
+        for entry in self.other_packets.iter() {
+            if let Some(mt) = MessageType::from_u8(entry.packet.packet_type) {
+                if requested_types.contains_type(mt) {
+                    non_announce_candidates.push(entry.clone());
+                }
+            }
+        }
+
+        let mut historical_announcements: HashMap<PeerIdBytes, StoredGossipPacket> = HashMap::new();
+        if include_announces && requested_types.contains_type(MessageType::Message) {
+            for (&peer, stored) in &self.historical_announcements {
+                if stored.packet.timestamp > i64::MAX as u64 {
+                    continue;
+                }
+                if stored.packet.timestamp <= max_announce_future
+                    && wall_now_ms.saturating_sub(stored.packet.timestamp)
+                        <= HISTORICAL_ANNOUNCE_MAX_AGE_MS
+                {
+                    historical_announcements.insert(
+                        peer,
+                        StoredGossipPacket {
+                            packet_id: stored.packet_id,
+                            packet: stored.packet.clone(),
+                            fragment_stream_id: None,
+                        },
+                    );
+                }
+            }
+        }
+
+        let since = request.since_timestamp;
+        let mut missing_non_announce: Vec<([u8; 16], BitchatPacket)> = Vec::new();
+        let mut senders_with_missing_messages: HashSet<PeerIdBytes> = HashSet::new();
+
+        for entry in non_announce_candidates {
+            let Some(msg_type) = MessageType::from_u8(entry.packet.packet_type) else {
+                continue;
+            };
+            match msg_type {
+                MessageType::Fragment => {
+                    if let Some(ref wanted_streams) = targeted_streams {
+                        match entry.fragment_stream_id {
+                            Some(fid) if wanted_streams.contains(&fid) => {}
+                            _ => continue,
+                        }
+                    } else if let Some(cutoff) = since {
+                        if entry.packet.timestamp < cutoff {
+                            continue;
+                        }
+                    }
+                }
+                MessageType::PrekeyBundle => {}
+                _ => {
+                    if let Some(cutoff) = since {
+                        if entry.packet.timestamp < cutoff {
+                            continue;
+                        }
+                    }
+                }
+            }
+
+            if gcs_contains_id(&peer_set, request.m, &entry.packet_id) {
+                continue;
+            }
+
+            if msg_type == MessageType::Message {
+                if let Ok(sender) = PeerIdBytes::try_from(entry.packet.sender_id.as_slice()) {
+                    let has_sender_announce = fresh_announcements.contains_key(&sender)
+                        || historical_announcements.contains_key(&sender);
+                    if include_announces
+                        && !has_sender_announce
+                        && !self.try_consume_unannounced_message_send(
+                            from_peer_id,
+                            entry.packet_id,
+                            sender,
+                        )
+                    {
+                        continue;
+                    }
+                    senders_with_missing_messages.insert(sender);
+                }
+            }
+            missing_non_announce.push((entry.packet_id, entry.packet));
+        }
+
+        let mut missing_announces: Vec<([u8; 16], BitchatPacket)> = Vec::new();
+        if include_announces {
+            for (&sender, entry) in &fresh_announcements {
+                let within_window = since.is_none()
+                    || entry.packet.timestamp >= since.unwrap()
+                    || senders_with_missing_messages.contains(&sender);
+                if !within_window {
+                    continue;
+                }
+                if gcs_contains_id(&peer_set, request.m, &entry.packet_id) {
+                    continue;
+                }
+                missing_announces.push((entry.packet_id, entry.packet.clone()));
+            }
+            for sender in &senders_with_missing_messages {
+                if fresh_announcements.contains_key(sender) {
+                    continue;
+                }
+                if let Some(hist) = historical_announcements.get(sender) {
+                    if gcs_contains_id(&peer_set, request.m, &hist.packet_id) {
+                        continue;
+                    }
+                    missing_announces.push((hist.packet_id, hist.packet.clone()));
+                }
+            }
+        }
+
+        missing_announces.sort_by(|(id_a, a), (id_b, b)| {
+            a.timestamp.cmp(&b.timestamp).then_with(|| id_a.cmp(id_b))
+        });
+        missing_non_announce.sort_by(|(id_a, a), (id_b, b)| {
+            a.timestamp.cmp(&b.timestamp).then_with(|| id_a.cmp(id_b))
+        });
+
+        let mut packets = Vec::with_capacity(missing_announces.len() + missing_non_announce.len());
+        for (_, mut pkt) in missing_announces.into_iter().chain(missing_non_announce) {
+            pkt.ttl = 0;
+            pkt.is_rsr = true;
+            packets.push(pkt);
+        }
+
+        GossipResponsePlan {
+            packets,
+            messages_pruned,
+            other_pruned,
+        }
+    }
+
     /// Handle an inbound `REQUEST_SYNC` from `from_peer_id`, returning the ordered list of
     /// missing gossip packets marked with `is_rsr = true` and `ttl = 0`.
     ///
-    /// Enforces per-peer response rate limiting (8 responses / 30 s window).
+    /// Enforces per-peer response rate limiting (8 responses / 30 s window) and preserves
+    /// iOS semantics (legacy `types == None` defaults to `PUBLIC_MESSAGES`, fresh announces
+    /// & prekey bundles exempt from `since_timestamp`).
     pub fn handle_sync_request(
         &mut self,
         from_peer_id: PeerIdBytes,
@@ -362,8 +1414,6 @@ impl GossipSyncEngine {
             return Vec::new();
         }
 
-        // Legacy peers omitting TLV 0x04 (`request.types == None`) default strictly to
-        // `PUBLIC_MESSAGES` (`Announce | Message`), matching iOS `GossipSyncManager.swift:573`.
         let requested_types = request.types.unwrap_or(SyncTypeFlags::PUBLIC_MESSAGES);
         let max_future_ts = now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS);
 
@@ -395,8 +1445,8 @@ impl GossipSyncEngine {
             }
         }
 
-        // 2. Archived broadcast packets & fragments
-        for entry in self.packets.values() {
+        // 2. Archived broadcast packets & fragments across all non-announce stores
+        for entry in self.all_non_announce_packets() {
             let Some(msg_type) = MessageType::from_u8(entry.packet.packet_type) else {
                 continue;
             };
@@ -409,7 +1459,6 @@ impl GossipSyncEngine {
 
             match msg_type {
                 MessageType::Fragment => {
-                    // `fragment_id_filter` narrows ONLY the fragment branch and bypasses `since_timestamp`.
                     if let Some(ref wanted_streams) = targeted_streams {
                         match entry.fragment_stream_id {
                             Some(fid) if wanted_streams.contains(&fid) => {}
@@ -421,7 +1470,6 @@ impl GossipSyncEngine {
                         }
                     }
                 }
-                // Prekey bundles are exempt from `since_timestamp` (matching iOS `GossipSyncManager.swift:644-653`).
                 MessageType::PrekeyBundle => {}
                 _ => {
                     if let Some(since) = request.since_timestamp {
@@ -458,6 +1506,402 @@ impl GossipSyncEngine {
             .collect()
     }
 
+    /// Periodic maintenance sweep: demotes stale live announces to historical (if sender still has
+    /// fresh 6h messages), expires old packets & orphaned historical announces, and trims rate history.
+    pub fn prune_expired(
+        &mut self,
+        wall_now_ms: u64,
+        mono_now_ms: u64,
+        seen_capacity_override: Option<usize>,
+    ) -> GossipPruneResult {
+        let cap = seen_capacity_override
+            .unwrap_or(self.config.seen_capacity)
+            .max(1);
+
+        let stale_peers: Vec<PeerIdBytes> = self
+            .latest_announcements
+            .iter()
+            .filter_map(|(&peer, entry)| {
+                let age = wall_now_ms.saturating_sub(entry.packet.timestamp);
+                (age > self.config.max_announcement_age_ms).then_some(peer)
+            })
+            .collect();
+        let stale_announcements_pruned = stale_peers.len();
+        for peer in stale_peers {
+            self.remove_announcement_for_peer(peer, wall_now_ms, mono_now_ms, Some(cap));
+        }
+
+        let messages_pruned = self
+            .messages
+            .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+
+        let active_message_senders: HashSet<PeerIdBytes> = self
+            .messages
+            .iter()
+            .filter_map(|e| PeerIdBytes::try_from(e.packet.sender_id.as_slice()).ok())
+            .collect();
+
+        self.historical_announcements.retain(|sender, stored| {
+            let expired_by_age = stored.packet.timestamp > i64::MAX as u64
+                || wall_now_ms.saturating_sub(stored.packet.timestamp)
+                    > HISTORICAL_ANNOUNCE_MAX_AGE_MS;
+            let orphaned = !active_message_senders.contains(sender)
+                && mono_now_ms.saturating_sub(stored.recorded_at_mono_ms)
+                    > HISTORICAL_ANNOUNCE_ORPHAN_GRACE_MS;
+            !expired_by_age && !orphaned
+        });
+
+        let groups_pruned = self
+            .group_messages
+            .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+        let frags_pruned = self
+            .fragments
+            .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+        let files_pruned = self
+            .file_transfers
+            .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
+
+        self.prune_response_history(mono_now_ms);
+
+        GossipPruneResult {
+            stale_announcements_pruned,
+            messages_pruned,
+            other_pruned: groups_pruned || frags_pruned || files_pruned,
+        }
+    }
+
+    /// Removes only the live announcement for `peer`, preserving it as a historical key-bearing
+    /// prerequisite while any fresh 6-hour message from `peer` remains cached.
+    pub fn remove_announcement_for_peer(
+        &mut self,
+        peer: PeerIdBytes,
+        wall_now_ms: u64,
+        mono_now_ms: u64,
+        seen_capacity_override: Option<usize>,
+    ) -> bool {
+        let Some(removed) = self.latest_announcements.remove(&peer) else {
+            return false;
+        };
+        let has_fresh_messages = self.messages.iter().any(|e| {
+            e.packet.sender_id.as_slice() == peer.as_slice()
+                && is_fresh_broadcast_packet(&e.packet, wall_now_ms)
+        });
+        if has_fresh_messages {
+            let cap = seen_capacity_override
+                .unwrap_or(self.config.seen_capacity)
+                .max(1);
+            self.record_historical_announcement(
+                peer,
+                removed.packet_id,
+                removed.packet,
+                cap,
+                mono_now_ms,
+            );
+        }
+        true
+    }
+
+    pub fn remove_group_messages_from(&mut self, peer: PeerIdBytes) -> bool {
+        self.group_messages
+            .retain(|e| e.packet.sender_id.as_slice() != peer.as_slice())
+    }
+
+    /// Drops cached announcements, historical announces, unannounced tracking, messages,
+    /// fragments, and file transfers from a blocked peer.
+    pub fn remove_public_messages_from(&mut self, peer: PeerIdBytes) -> bool {
+        let r_live = self.latest_announcements.remove(&peer).is_some();
+        let r_hist = self.historical_announcements.remove(&peer).is_some();
+        self.clear_unannounced_tracking_for_sender(peer);
+        let r_msgs = self
+            .messages
+            .retain(|e| e.packet.sender_id.as_slice() != peer.as_slice());
+        let r_frags = self
+            .fragments
+            .retain(|e| e.packet.sender_id.as_slice() != peer.as_slice());
+        let r_files = self
+            .file_transfers
+            .retain(|e| e.packet.sender_id.as_slice() != peer.as_slice());
+        r_live || r_hist || r_msgs || r_frags || r_files
+    }
+
+    pub fn remove_all_public_messages(&mut self) -> bool {
+        self.historical_announcements.clear();
+        self.unannounced_serve_order.clear();
+        self.unannounced_serve_counts.clear();
+        self.messages.clear()
+    }
+
+    pub fn clear(&mut self) {
+        self.latest_announcements.clear();
+        self.historical_announcements.clear();
+        self.messages.clear();
+        self.group_messages.clear();
+        self.fragments.clear();
+        self.file_transfers.clear();
+        self.other_packets.clear();
+        self.response_history.clear();
+        self.unannounced_serve_order.clear();
+        self.unannounced_serve_counts.clear();
+    }
+
+    /// Builds a snapshot of signed public messages and their latest signed announcements
+    /// (preferring the newer of live vs historical) for durable local archiving.
+    pub fn archive_snapshot(&self) -> GossipArchiveSnapshot {
+        let signed_messages: Vec<BitchatPacket> = self
+            .messages
+            .iter()
+            .filter(|e| e.packet.signature.as_ref().is_some_and(|s| !s.is_empty()))
+            .map(|e| e.packet.clone())
+            .collect();
+        if signed_messages.is_empty() {
+            return GossipArchiveSnapshot::default();
+        }
+        let mut seen_senders = HashSet::new();
+        let mut ordered_senders = Vec::new();
+        for msg in &signed_messages {
+            if let Ok(sender) = PeerIdBytes::try_from(msg.sender_id.as_slice()) {
+                if seen_senders.insert(sender) {
+                    ordered_senders.push(sender);
+                }
+            }
+        }
+        let mut announcements = Vec::with_capacity(ordered_senders.len());
+        for sender in ordered_senders {
+            let live = self
+                .latest_announcements
+                .get(&sender)
+                .map(|e| &e.packet)
+                .filter(|p| p.signature.as_ref().is_some_and(|s| !s.is_empty()));
+            let hist = self
+                .historical_announcements
+                .get(&sender)
+                .map(|e| &e.packet)
+                .filter(|p| p.signature.as_ref().is_some_and(|s| !s.is_empty()));
+            let best = match (live, hist) {
+                (Some(l), Some(h)) => {
+                    if l.timestamp >= h.timestamp {
+                        Some(l)
+                    } else {
+                        Some(h)
+                    }
+                }
+                (Some(l), None) => Some(l),
+                (None, Some(h)) => Some(h),
+                (None, None) => None,
+            };
+            if let Some(pkt) = best {
+                announcements.push(pkt.clone());
+            }
+        }
+        GossipArchiveSnapshot {
+            messages: signed_messages,
+            announcements,
+        }
+    }
+
+    /// Merges restored messages ahead of existing in-memory messages, trims to `seen_capacity`,
+    /// and records historical announcements for retained senders.
+    pub fn restore_archive_snapshot(
+        &mut self,
+        restored_messages: Vec<BitchatPacket>,
+        restored_announcements: Vec<BitchatPacket>,
+        seen_capacity: usize,
+        mono_now_ms: u64,
+    ) -> GossipRestoreResult {
+        let cap = seen_capacity.max(1);
+        let existing = self.messages.take_all_ordered();
+        let existing_ids: HashSet<[u8; 16]> = existing.iter().map(|e| e.packet_id).collect();
+        let mut added_count = 0usize;
+
+        for packet in &restored_messages {
+            let id = compute_packet_id(packet);
+            if !existing_ids.contains(&id) {
+                self.messages.insert(StoredGossipPacket {
+                    packet_id: id,
+                    packet: packet.clone(),
+                    fragment_stream_id: None,
+                });
+                added_count += 1;
+            }
+        }
+        for entry in existing {
+            self.messages.insert(entry);
+        }
+        self.messages.trim_by_count(cap);
+
+        let retained_senders: HashSet<PeerIdBytes> = self
+            .messages
+            .iter()
+            .filter_map(|e| PeerIdBytes::try_from(e.packet.sender_id.as_slice()).ok())
+            .collect();
+        let mut retained_announcements = Vec::new();
+        for announce in restored_announcements {
+            let Ok(sender) = PeerIdBytes::try_from(announce.sender_id.as_slice()) else {
+                continue;
+            };
+            if !retained_senders.contains(&sender) {
+                continue;
+            }
+            let id = compute_packet_id(&announce);
+            self.record_historical_announcement(sender, id, announce.clone(), cap, mono_now_ms);
+            retained_announcements.push(announce);
+        }
+
+        let retained_messages: Vec<BitchatPacket> = restored_messages
+            .into_iter()
+            .filter(|p| self.messages.contains_key(&compute_packet_id(p)))
+            .collect();
+
+        GossipRestoreResult {
+            added_count,
+            retained_messages,
+            retained_announcements,
+        }
+    }
+
+    pub fn messages_is_empty(&self) -> bool {
+        self.messages.is_empty()
+    }
+
+    fn all_non_announce_packets(&self) -> impl Iterator<Item = &StoredGossipPacket> {
+        self.messages
+            .iter()
+            .chain(self.group_messages.iter())
+            .chain(self.fragments.iter())
+            .chain(self.file_transfers.iter())
+            .chain(self.other_packets.iter())
+    }
+
+    fn record_historical_announcement(
+        &mut self,
+        sender: PeerIdBytes,
+        packet_id: [u8; 16],
+        packet: BitchatPacket,
+        cap: usize,
+        mono_now_ms: u64,
+    ) -> bool {
+        if let Some(existing) = self.historical_announcements.get(&sender) {
+            if packet.timestamp < existing.packet.timestamp {
+                return false;
+            }
+            if existing.packet_id == packet_id {
+                return false;
+            }
+        }
+        let referenced_senders: HashSet<PeerIdBytes> = self
+            .messages
+            .iter()
+            .filter_map(|e| PeerIdBytes::try_from(e.packet.sender_id.as_slice()).ok())
+            .collect();
+        let is_referenced = referenced_senders.contains(&sender);
+        let orphan_cap = MAX_ORPHAN_HISTORICAL_ANNOUNCEMENTS.min(cap);
+
+        self.historical_announcements.insert(
+            sender,
+            StoredHistoricalAnnouncement {
+                packet_id,
+                packet,
+                recorded_at_mono_ms: mono_now_ms,
+            },
+        );
+
+        // Cap orphan (unreferenced) historical announces separately so an orphan TTL=0 flood can
+        // never evict a departed sender who still has cached 6-hour messages.
+        let mut orphan_count = self
+            .historical_announcements
+            .keys()
+            .filter(|k| !referenced_senders.contains(*k))
+            .count();
+        while orphan_count > orphan_cap {
+            let victim = self
+                .historical_announcements
+                .iter()
+                .filter(|(k, _)| !referenced_senders.contains(*k))
+                .min_by_key(|(k, v)| (v.recorded_at_mono_ms, v.packet.timestamp, **k))
+                .map(|(&k, _)| k);
+            let Some(victim_key) = victim else {
+                break;
+            };
+            self.historical_announcements.remove(&victim_key);
+            orphan_count -= 1;
+        }
+
+        // Cap referenced entries at `cap`, always evicting any remaining orphans before referenced senders.
+        let mut referenced_count = self
+            .historical_announcements
+            .keys()
+            .filter(|k| referenced_senders.contains(*k))
+            .count();
+        while referenced_count > cap {
+            let victim = self
+                .historical_announcements
+                .iter()
+                .filter(|(k, _)| !referenced_senders.contains(*k))
+                .min_by_key(|(k, v)| (v.packet.timestamp, **k))
+                .or_else(|| {
+                    self.historical_announcements
+                        .iter()
+                        .min_by_key(|(k, v)| (v.packet.timestamp, **k))
+                })
+                .map(|(&k, _)| k);
+            let Some(victim_key) = victim else {
+                break;
+            };
+            self.historical_announcements.remove(&victim_key);
+            if referenced_senders.contains(&victim_key) {
+                referenced_count -= 1;
+            }
+        }
+
+        is_referenced
+            || self
+                .historical_announcements
+                .get(&sender)
+                .is_some_and(|e| e.packet_id == packet_id)
+    }
+
+    fn try_consume_unannounced_message_send(
+        &mut self,
+        requester: PeerIdBytes,
+        packet_id: [u8; 16],
+        sender: PeerIdBytes,
+    ) -> bool {
+        let key = (requester, packet_id);
+        let count = self
+            .unannounced_serve_counts
+            .get(&key)
+            .map_or(0, |&(c, _)| c);
+        if count >= MAX_UNANNOUNCED_MESSAGE_RETRIES {
+            return false;
+        }
+        if count > 0 {
+            self.unannounced_serve_order.retain(|k| k != &key);
+        }
+        self.unannounced_serve_counts
+            .insert(key, (count + 1, sender));
+        self.unannounced_serve_order.push_back(key);
+        while self.unannounced_serve_counts.len() > MAX_UNANNOUNCED_TRACKING_ENTRIES {
+            let Some(oldest) = self.unannounced_serve_order.pop_front() else {
+                break;
+            };
+            self.unannounced_serve_counts.remove(&oldest);
+        }
+        true
+    }
+
+    fn clear_unannounced_tracking_for_sender(&mut self, sender: PeerIdBytes) {
+        if self.unannounced_serve_counts.is_empty() {
+            return;
+        }
+        let before = self.unannounced_serve_counts.len();
+        self.unannounced_serve_counts
+            .retain(|_, &mut (_, s)| s != sender);
+        if self.unannounced_serve_counts.len() != before {
+            self.unannounced_serve_order
+                .retain(|k| self.unannounced_serve_counts.contains_key(k));
+        }
+    }
+
     fn select_sync_candidates(
         &self,
         types: SyncTypeFlags,
@@ -480,7 +1924,7 @@ impl GossipSyncEngine {
             }
         }
 
-        for entry in self.packets.values() {
+        for entry in self.all_non_announce_packets() {
             let Some(mt) = MessageType::from_u8(entry.packet.packet_type) else {
                 continue;
             };
@@ -514,8 +1958,8 @@ impl GossipSyncEngine {
         all
     }
 
-    fn enforce_announcement_capacity(&mut self) {
-        let cap = self.config.seen_capacity.max(1);
+    fn enforce_announcement_capacity(&mut self, seen_capacity: usize) {
+        let cap = seen_capacity.max(1);
         if self.latest_announcements.len() <= cap {
             return;
         }
@@ -531,21 +1975,17 @@ impl GossipSyncEngine {
         }
     }
 
-    fn enforce_packet_capacity(&mut self) {
-        let cap = self.config.seen_capacity.max(1);
-        if self.packets.len() <= cap {
-            return;
-        }
-        let mut by_age: Vec<([u8; 16], u64)> = self
-            .packets
-            .iter()
-            .map(|(&id, e)| (id, e.packet.timestamp))
-            .collect();
-        by_age.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
-        let drop_count = self.packets.len() - cap;
-        for (id, _) in by_age.into_iter().take(drop_count) {
-            self.packets.remove(&id);
-        }
+    fn prune_response_history(&mut self, now_ms: u64) {
+        self.response_history.retain(|_, hist| {
+            while let Some(&ts) = hist.front() {
+                if now_ms.saturating_sub(ts) >= SYNC_RESPONSE_RATE_WINDOW_MS {
+                    hist.pop_front();
+                } else {
+                    break;
+                }
+            }
+            !hist.is_empty()
+        });
     }
 
     fn check_and_record_response_rate(&mut self, peer: PeerIdBytes, now_ms: u64) -> bool {

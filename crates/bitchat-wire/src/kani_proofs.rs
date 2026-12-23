@@ -2,7 +2,10 @@
 //!
 //! Run locally with: `cargo kani -p bitchat-wire`
 
-use crate::fragment::{FragmentPayload, FRAGMENT_HEADER_SIZE, MAX_FRAGMENT_COUNT};
+use crate::fragment::{
+    compute_outbound_fragment_data_size, FragmentPayload, FRAGMENT_HEADER_SIZE,
+    FRAGMENT_SIZE_THRESHOLD, MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE,
+};
 use crate::limits::{DecodeLimits, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO};
 use crate::noise_payload::PrivateMessagePacket;
 use crate::packet::{expected_frame_length, flags, FrameLengthCheck};
@@ -219,4 +222,27 @@ fn proof_private_message_rejects_empty_id() {
     // Wire TLV with empty message_id (tag=0x00, len=0, tag=0x01, len=2, "hi") must fail decode.
     let wire = [0x00u8, 0x00, 0x01, 0x02, b'h', b'i'];
     assert!(PrivateMessagePacket::decode(&wire).is_err());
+}
+
+#[kani::proof]
+fn proof_outbound_fragment_data_size_bounded_and_monotonic() {
+    let has_recipient: bool = kani::any();
+    let has_route: bool = kani::any();
+    let hops: usize = kani::any();
+    let route_hops = has_route.then_some(hops);
+
+    let size = compute_outbound_fragment_data_size(has_recipient, route_hops);
+    if let Some(chunk) = size {
+        assert!(chunk >= 1);
+        assert!(chunk <= MAX_FRAGMENT_DATA_SIZE);
+        assert!(chunk < FRAGMENT_SIZE_THRESHOLD);
+    }
+
+    // Adding a recipient never increases chunk capacity.
+    if let (Some(with_r), Some(without_r)) = (
+        compute_outbound_fragment_data_size(true, route_hops),
+        compute_outbound_fragment_data_size(false, route_hops),
+    ) {
+        assert!(with_r <= without_r);
+    }
 }

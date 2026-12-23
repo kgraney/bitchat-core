@@ -20,13 +20,25 @@ pub use relay::{
     HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 pub use router::{
-    allows_extended_encoding_over_nostr, select_receipt_transport, transport_can_carry_content,
-    DeliveryState, FailureReason, MessageRouter, PeerReachability, RouterCommand, TransportKind,
+    allows_extended_encoding_over_nostr, fits_standard_nip17_plaintext, handshake_retry_backoff_ms,
+    outbox_entry_is_due, outbox_entry_is_expired, outbox_retry_backoff_ms, select_dm_route,
+    select_receipt_transport, transport_can_carry_content, DeliveryState, DirectMessageDecision,
+    FailureReason, MessageRouter, NostrRouteKind, PeerReachability, RouterCommand, TransportKind,
     DEFAULT_FAILOVER_DELAY_MS, DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS,
-    DEFAULT_MESSAGE_TTL_MS,
+    DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS, MAX_STANDARD_NIP17_PLAINTEXT_BYTES,
+    NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
 };
 pub use sync_engine::{
-    is_gossip_syncable_type, GossipSyncEngine, RequestSyncTracker, RsrValidation, SyncConfig,
-    RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS,
-    SYNC_RESPONSE_MAX_PER_WINDOW, SYNC_RESPONSE_RATE_WINDOW_MS,
+    broadcast_max_age_ms, broadcast_packet_expires_at_ms, group_message_has_envelope_shape,
+    group_message_is_acceptable, group_message_is_silent_telemetry, is_broadcast_packet,
+    is_fresh_broadcast_packet, is_gossip_syncable_type, GossipArchiveSnapshot, GossipPruneResult,
+    GossipResponsePlan, GossipRestoreResult, GossipSeenOutcome, GossipSnapshotPayload,
+    GossipSyncEngine, RequestSyncTracker, RsrValidation, SyncConfig, ANNOUNCE_MAX_CLOCK_SKEW_MS,
+    FILE_TRANSFER_CAPACITY, FILE_TRANSFER_MAX_BYTES, FRAGMENT_CAPACITY, FRAGMENT_MAX_BYTES,
+    GROUP_MESSAGE_CAPACITY, GROUP_MESSAGE_MAX_AGE_MS, GROUP_MESSAGE_MAX_BYTES,
+    HISTORICAL_ANNOUNCE_MAX_AGE_MS, HISTORICAL_ANNOUNCE_ORPHAN_GRACE_MS,
+    MAX_ORPHAN_HISTORICAL_ANNOUNCEMENTS, MAX_UNANNOUNCED_MESSAGE_RETRIES,
+    MAX_UNANNOUNCED_TRACKING_ENTRIES, PUBLIC_MESSAGE_MAX_AGE_MS, RSR_ACTIVITY_WINDOW_MS,
+    RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS, SHORT_PACKET_MAX_AGE_MS,
+    STALE_PEER_TIMEOUT_MS, SYNC_RESPONSE_MAX_PER_WINDOW, SYNC_RESPONSE_RATE_WINDOW_MS,
 };

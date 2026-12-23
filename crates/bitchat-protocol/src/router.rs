@@ -8,6 +8,155 @@ pub const DEFAULT_MESSAGE_TTL_MS: u64 = 24 * 60 * 60 * 1000; // 24 hours
 pub const DEFAULT_FAILOVER_DELAY_MS: u64 = 4_000; // 4 seconds
 pub const DEFAULT_MAX_SEND_ATTEMPTS: u32 = 8;
 pub const DEFAULT_MAX_COURIERS_PER_MESSAGE: usize = 3;
+/// Largest plain NIP-17 message body, in UTF-8 bytes, keeping every NIP-44 v2 layer within 65,535 B.
+pub const MAX_STANDARD_NIP17_PLAINTEXT_BYTES: usize = 16_384;
+/// Mesh outbox retry backoff schedule (ms) across up to 8 attempts.
+pub const OUTBOX_RETRY_BACKOFF_MS: [u64; 7] = [
+    10_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000,
+];
+/// Nostr store-and-forward retry backoff schedule (ms) spanning the 24-hour outbox TTL.
+pub const NOSTR_OUTBOX_RETRY_BACKOFF_MS: [u64; 7] = [
+    120_000, 600_000, 1_800_000, 3_600_000, 10_800_000, 21_600_000, 21_600_000,
+];
+/// Noise handshake / persistence retry backoff schedule (ms).
+pub const HANDSHAKE_RETRY_BACKOFF_MS: [u64; 4] = [5_000, 15_000, 30_000, 60_000];
+
+/// Available Nostr route capability for a destination conversation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NostrRouteKind {
+    None,
+    BitChatAcked,
+    StandardNip17Plaintext,
+    AccountBitChat,
+}
+
+/// Immediate direct-message routing decision given live mesh & Nostr reachability.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DirectMessageDecision {
+    SendMesh,
+    SendStandardNip17,
+    SendBitChatNostr,
+    SendAccountNostr,
+    Queue,
+    DropOversized,
+}
+
+/// Returns `true` when `content` fits within the 16 KiB standard NIP-17 plaintext limit.
+pub const fn fits_standard_nip17_plaintext(content: &str) -> bool {
+    content.len() <= MAX_STANDARD_NIP17_PLAINTEXT_BYTES
+}
+
+/// Returns the backoff delay (ms) after `send_attempts` previous attempts.
+pub const fn outbox_retry_backoff_ms(send_attempts: u32, use_nostr_backoff: bool) -> u64 {
+    if send_attempts == 0 {
+        return 0;
+    }
+    let idx = (send_attempts - 1) as usize;
+    if use_nostr_backoff {
+        if idx >= NOSTR_OUTBOX_RETRY_BACKOFF_MS.len() {
+            NOSTR_OUTBOX_RETRY_BACKOFF_MS[NOSTR_OUTBOX_RETRY_BACKOFF_MS.len() - 1]
+        } else {
+            NOSTR_OUTBOX_RETRY_BACKOFF_MS[idx]
+        }
+    } else if idx >= OUTBOX_RETRY_BACKOFF_MS.len() {
+        OUTBOX_RETRY_BACKOFF_MS[OUTBOX_RETRY_BACKOFF_MS.len() - 1]
+    } else {
+        OUTBOX_RETRY_BACKOFF_MS[idx]
+    }
+}
+
+/// Returns the handshake / persistence retry backoff (ms) for 0-based `attempt_index`.
+pub const fn handshake_retry_backoff_ms(attempt_index: u32) -> u64 {
+    let idx = attempt_index as usize;
+    if idx >= HANDSHAKE_RETRY_BACKOFF_MS.len() {
+        HANDSHAKE_RETRY_BACKOFF_MS[HANDSHAKE_RETRY_BACKOFF_MS.len() - 1]
+    } else {
+        HANDSHAKE_RETRY_BACKOFF_MS[idx]
+    }
+}
+
+/// Returns `true` when an outbox entry is due to be sent/retried over `via_nostr` at `now_ms`.
+pub const fn outbox_entry_is_due(
+    send_attempts: u32,
+    last_attempt_at_ms: u64,
+    last_sent_via_nostr: bool,
+    now_ms: u64,
+    via_nostr: bool,
+    max_send_attempts: u32,
+) -> bool {
+    if send_attempts == 0 {
+        return true;
+    }
+    if send_attempts >= max_send_attempts {
+        return false;
+    }
+    let use_nostr_backoff = via_nostr && last_sent_via_nostr;
+    now_ms.saturating_sub(last_attempt_at_ms)
+        >= outbox_retry_backoff_ms(send_attempts, use_nostr_backoff)
+}
+
+/// Returns `true` when an outbox entry has expired at `now_ms`:
+/// - Always expires once `now_ms - enqueued_at_ms > ttl_ms` (24 h).
+/// - Direct mesh retries also expire once `max_send_attempts` are exhausted AND the final ACK
+///   backoff window has elapsed; store-and-forward Nostr messages stay eligible until full TTL.
+pub const fn outbox_entry_is_expired(
+    enqueued_at_ms: u64,
+    send_attempts: u32,
+    last_attempt_at_ms: u64,
+    last_sent_via_nostr: bool,
+    now_ms: u64,
+    ttl_ms: u64,
+    max_send_attempts: u32,
+) -> bool {
+    if now_ms.saturating_sub(enqueued_at_ms) > ttl_ms {
+        return true;
+    }
+    if !last_sent_via_nostr
+        && send_attempts >= max_send_attempts
+        && now_ms.saturating_sub(last_attempt_at_ms) >= outbox_retry_backoff_ms(send_attempts, false)
+    {
+        return true;
+    }
+    false
+}
+
+/// Pure routing decision for a non-geohash private message.
+pub const fn select_dm_route(
+    mesh_ready: bool,
+    nostr_ready: bool,
+    nostr_route: NostrRouteKind,
+    content: &str,
+) -> DirectMessageDecision {
+    if mesh_ready {
+        return DirectMessageDecision::SendMesh;
+    }
+    match nostr_route {
+        NostrRouteKind::StandardNip17Plaintext => {
+            if !fits_standard_nip17_plaintext(content) {
+                DirectMessageDecision::DropOversized
+            } else if nostr_ready {
+                DirectMessageDecision::SendStandardNip17
+            } else {
+                DirectMessageDecision::Queue
+            }
+        }
+        NostrRouteKind::BitChatAcked => {
+            if nostr_ready {
+                DirectMessageDecision::SendBitChatNostr
+            } else {
+                DirectMessageDecision::Queue
+            }
+        }
+        NostrRouteKind::AccountBitChat => {
+            if nostr_ready {
+                DirectMessageDecision::SendAccountNostr
+            } else {
+                DirectMessageDecision::Queue
+            }
+        }
+        NostrRouteKind::None => DirectMessageDecision::Queue,
+    }
+}
 
 /// Available delivery transports in priority order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -550,6 +550,74 @@ impl From<wire::ReassemblyStatus> for ReassemblyStatus {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FragmentReassemblerPolicy {
+    pub limits: DecodeLimits,
+    pub max_streams: u32,
+    pub max_total_buffered_bytes: u64,
+    pub per_entry_overhead_bytes: u32,
+    pub stream_ttl_ms: u64,
+    pub max_assembly_lifetime_ms: u64,
+    pub evict_on_full: bool,
+}
+
+impl From<FragmentReassemblerPolicy> for wire::FragmentReassemblerPolicy {
+    fn from(p: FragmentReassemblerPolicy) -> Self {
+        Self {
+            limits: p.limits.into(),
+            max_streams: p.max_streams as usize,
+            max_total_buffered_bytes: p.max_total_buffered_bytes as usize,
+            per_entry_overhead_bytes: p.per_entry_overhead_bytes as usize,
+            stream_ttl_ms: p.stream_ttl_ms,
+            max_assembly_lifetime_ms: p.max_assembly_lifetime_ms,
+            evict_on_full: p.evict_on_full,
+        }
+    }
+}
+
+impl From<wire::FragmentReassemblerPolicy> for FragmentReassemblerPolicy {
+    fn from(p: wire::FragmentReassemblerPolicy) -> Self {
+        Self {
+            limits: p.limits.into(),
+            max_streams: p.max_streams as u32,
+            max_total_buffered_bytes: p.max_total_buffered_bytes as u64,
+            per_entry_overhead_bytes: p.per_entry_overhead_bytes as u32,
+            stream_ttl_ms: p.stream_ttl_ms,
+            max_assembly_lifetime_ms: p.max_assembly_lifetime_ms,
+            evict_on_full: p.evict_on_full,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ActiveFragmentStreamInfo {
+    pub sender_id: Vec<u8>,
+    pub fragment_id: Vec<u8>,
+    pub original_type: u8,
+    pub received: u16,
+    pub total: u16,
+    pub payload_bytes: u64,
+    pub charged_bytes: u64,
+    pub created_at_ms: u64,
+    pub last_updated_ms: u64,
+}
+
+impl From<wire::ActiveFragmentStreamInfo> for ActiveFragmentStreamInfo {
+    fn from(info: wire::ActiveFragmentStreamInfo) -> Self {
+        Self {
+            sender_id: info.sender_id.to_vec(),
+            fragment_id: info.fragment_id.to_vec(),
+            original_type: info.original_type,
+            received: info.received,
+            total: info.total,
+            payload_bytes: info.payload_bytes as u64,
+            charged_bytes: info.charged_bytes as u64,
+            created_at_ms: info.created_at_ms,
+            last_updated_ms: info.last_updated_ms,
+        }
+    }
+}
+
 /// Thread-safe stateful fragment reassembler exported to Swift, Kotlin, and Python.
 #[derive(uniffi::Object)]
 pub struct FragmentReassembler {
@@ -573,6 +641,20 @@ impl FragmentReassembler {
     pub fn canonical() -> Self {
         Self {
             inner: Mutex::new(wire::FragmentReassembler::canonical()),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn android_compat() -> Self {
+        Self {
+            inner: Mutex::new(wire::FragmentReassembler::android_compat()),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_policy(policy: FragmentReassemblerPolicy) -> Self {
+        Self {
+            inner: Mutex::new(wire::FragmentReassembler::with_policy(policy.into())),
         }
     }
 
@@ -626,6 +708,11 @@ impl FragmentReassembler {
         guard.prune_expired(now_ms) as u64
     }
 
+    pub fn clear(&self) {
+        let mut guard = self.inner.lock().unwrap();
+        guard.clear();
+    }
+
     pub fn active_stream_count(&self) -> u64 {
         let guard = self.inner.lock().unwrap();
         guard.active_stream_count() as u64
@@ -642,6 +729,15 @@ impl FragmentReassembler {
             .active_fragment_ids()
             .into_iter()
             .map(|id| id.to_vec())
+            .collect()
+    }
+
+    pub fn active_stream_infos(&self) -> Vec<ActiveFragmentStreamInfo> {
+        let guard = self.inner.lock().unwrap();
+        guard
+            .active_stream_infos()
+            .into_iter()
+            .map(Into::into)
             .collect()
     }
 }
@@ -982,6 +1078,36 @@ pub fn split_frame_into_fragments(
     wire::split_frame_into_fragments(&frame_bytes, original_type, fid, chunk_size as usize)
         .map(|v| v.into_iter().map(Into::into).collect())
         .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn compute_outbound_fragment_data_size(
+    has_recipient: bool,
+    route_hop_count: Option<u32>,
+) -> Option<u32> {
+    wire::compute_outbound_fragment_data_size(has_recipient, route_hop_count.map(|n| n as usize))
+        .map(|n| n as u32)
+}
+
+#[uniffi::export]
+pub fn plan_outbound_fragments(
+    packet: BitchatPacket,
+    fragment_id: Vec<u8>,
+    max_fragments: u32,
+    max_frame_bytes: Option<u64>,
+) -> Result<Vec<BitchatPacket>, WireError> {
+    let fid: [u8; wire::FRAGMENT_ID_SIZE] = fragment_id
+        .try_into()
+        .map_err(|_| WireError::InvalidFragment)?;
+    let inner: wire::BitchatPacket = packet.into();
+    wire::plan_outbound_fragments(
+        &inner,
+        fid,
+        max_fragments as usize,
+        max_frame_bytes.map(|n| n as usize),
+    )
+    .map(|v| v.into_iter().map(Into::into).collect())
+    .map_err(Into::into)
 }
 
 // --- GCS Filter & RequestSync ---

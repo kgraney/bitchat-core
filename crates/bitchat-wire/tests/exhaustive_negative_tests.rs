@@ -950,3 +950,119 @@ fn ios_audit_wire_regression_suite() {
         Err(WireError::InvalidFragment)
     );
 }
+
+#[test]
+fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
+    use bitchat_wire::{
+        compute_outbound_fragment_data_size, plan_outbound_fragments, ANDROID_ENTRY_OVERHEAD_BYTES,
+        ANDROID_MAX_STREAMS, DEFAULT_MAX_ASSEMBLY_LIFETIME_MS,
+    };
+
+    // 1. Outbound route-aware chunk sizing & planning
+    let no_route_sz = compute_outbound_fragment_data_size(true, None).unwrap();
+    let five_hop_sz = compute_outbound_fragment_data_size(true, Some(5)).unwrap();
+    assert!(five_hop_sz + 40 <= no_route_sz);
+    assert_eq!(compute_outbound_fragment_data_size(true, Some(100)), None);
+
+    let big_pkt = BitchatPacket {
+        version: 2,
+        packet_type: MessageType::FileTransfer.as_u8(),
+        sender_id: vec![0x11; 8],
+        recipient_id: Some(vec![0x22; 8]),
+        timestamp: 1_700_000_000_000,
+        payload: (0..2_000).map(|i| (i % 251) as u8).collect(),
+        signature: None,
+        ttl: 7,
+        route: Some(vec![vec![0xaa; 8], vec![0xbb; 8]]),
+        is_rsr: false,
+        wire_payload: None,
+    };
+    let frags = plan_outbound_fragments(&big_pkt, [0x42; 8], 256, Some(10_000)).unwrap();
+    assert!(frags.len() > 2);
+    assert!(frags.iter().all(|f| f.version == 2 && f.route == big_pkt.route));
+
+    // Reassemble with android_compat() policy (per-entry 64B overhead + non-evicting caps)
+    let mut reasm = FragmentReassembler::android_compat();
+    for (i, frag) in frags.iter().enumerate() {
+        let out = reasm.insert_packet(frag, 1_000 + (i as u64) * 15_000).unwrap();
+        if i + 1 < frags.len() {
+            assert!(out.is_none());
+            assert!(reasm.total_buffered_bytes() >= (i + 1) * ANDROID_ENTRY_OVERHEAD_BYTES);
+        } else {
+            let recovered = out.expect("reassembled");
+            assert_eq!(recovered.payload, big_pkt.payload);
+            assert_eq!(reasm.total_buffered_bytes(), 0);
+        }
+    }
+
+    // 2. Differing duplicate at held index is rejected without destroying active stream
+    let f0 = FragmentPayload {
+        fragment_id: [0x55; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![1, 2, 3, 4],
+    };
+    assert!(reasm.insert_scoped([0x11; 8], f0.clone(), true, false, 10_000).is_ok());
+    let charged_after_f0 = reasm.total_buffered_bytes();
+    assert_eq!(charged_after_f0, 4 + ANDROID_ENTRY_OVERHEAD_BYTES);
+
+    let tampered = FragmentPayload {
+        data: vec![9, 9, 9, 9],
+        ..f0.clone()
+    };
+    assert_eq!(
+        reasm.insert_scoped([0x11; 8], tampered, true, false, 10_500),
+        Err(WireError::InvalidFragment)
+    );
+    assert_eq!(reasm.total_buffered_bytes(), charged_after_f0);
+    assert_eq!(reasm.active_stream_infos().len(), 1);
+
+    // 3. Slow-loris hard lifetime cap (300 s) reaps streams even with fresh chunks every 20 s
+    reasm.clear();
+    assert_eq!(reasm.total_buffered_bytes(), 0);
+    let mut now = 1_000u64;
+    let start = now;
+    let mut idx = 0u16;
+    while now - start <= DEFAULT_MAX_ASSEMBLY_LIFETIME_MS {
+        let chunk = FragmentPayload {
+            fragment_id: [0x77; 8],
+            index: idx,
+            total: 10_000,
+            original_type: MessageType::FileTransfer.as_u8(),
+            data: vec![0x01],
+        };
+        assert!(reasm.insert_scoped([0x11; 8], chunk, true, false, now).is_ok());
+        idx += 1;
+        now += 20_000;
+    }
+    assert!(reasm.total_buffered_bytes() > 0);
+    assert_eq!(reasm.prune_expired(now), 1);
+    assert_eq!(reasm.total_buffered_bytes(), 0);
+
+    // 4. Non-evicting stream count cap rejects the 65th stream while preserving existing 64
+    for s in 0..ANDROID_MAX_STREAMS {
+        let mut fid = [0u8; 8];
+        fid[0] = s as u8;
+        let p = FragmentPayload {
+            fragment_id: fid,
+            index: 0,
+            total: 2,
+            original_type: MessageType::Message.as_u8(),
+            data: vec![0xaa],
+        };
+        assert!(reasm.insert_scoped([0x11; 8], p, true, false, 50_000).is_ok());
+    }
+    let overflow_stream = FragmentPayload {
+        fragment_id: [0xff; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![0xaa],
+    };
+    assert_eq!(
+        reasm.insert_scoped([0x11; 8], overflow_stream, true, false, 50_000),
+        Err(WireError::InvalidFragment)
+    );
+    assert_eq!(reasm.active_stream_count(), ANDROID_MAX_STREAMS);
+}

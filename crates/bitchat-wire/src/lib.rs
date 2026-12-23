@@ -22,8 +22,11 @@ pub use chat_message::ChatMessagePayload;
 pub use error::WireError;
 pub use file_packet::FilePacket;
 pub use fragment::{
-    split_frame_into_fragments, FragmentKey, FragmentPayload, FragmentReassembler,
-    ReassemblyStatus, FRAGMENT_HEADER_SIZE, FRAGMENT_ID_SIZE, MAX_FRAGMENT_COUNT,
+    compute_outbound_fragment_data_size, plan_outbound_fragments, split_frame_into_fragments,
+    ActiveFragmentStreamInfo, FragmentKey, FragmentPayload, FragmentReassembler,
+    FragmentReassemblerPolicy, ReassemblyStatus, ANDROID_ENTRY_OVERHEAD_BYTES, ANDROID_MAX_STREAMS,
+    ANDROID_MAX_TOTAL_BUFFERED_BYTES, DEFAULT_MAX_ASSEMBLY_LIFETIME_MS, FRAGMENT_HEADER_SIZE,
+    FRAGMENT_ID_SIZE, FRAGMENT_SIZE_THRESHOLD, MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE,
 };
 pub use gcs::{
     bucket as gcs_bucket, bucket_for_hash64 as gcs_bucket_for_hash64,

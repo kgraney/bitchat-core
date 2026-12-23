@@ -442,6 +442,116 @@ impl From<protocol::SyncConfig> for SyncConfig {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct GossipSeenOutcome {
+    pub accepted: bool,
+    pub cache_invalidated: bool,
+    pub archive_dirty: bool,
+    pub wake_maintenance: bool,
+}
+
+impl From<protocol::GossipSeenOutcome> for GossipSeenOutcome {
+    fn from(o: protocol::GossipSeenOutcome) -> Self {
+        Self {
+            accepted: o.accepted,
+            cache_invalidated: o.cache_invalidated,
+            archive_dirty: o.archive_dirty,
+            wake_maintenance: o.wake_maintenance,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipSnapshotPayload {
+    pub encoded_payload: Vec<u8>,
+    pub earliest_expiry_wall_ms: u64,
+    pub included_count: u64,
+    pub since_timestamp: Option<u64>,
+    pub messages_pruned: bool,
+}
+
+impl From<protocol::GossipSnapshotPayload> for GossipSnapshotPayload {
+    fn from(s: protocol::GossipSnapshotPayload) -> Self {
+        Self {
+            encoded_payload: s.encoded_payload,
+            earliest_expiry_wall_ms: s.earliest_expiry_wall_ms,
+            included_count: s.included_count as u64,
+            since_timestamp: s.since_timestamp,
+            messages_pruned: s.messages_pruned,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipResponsePlan {
+    pub packets: Vec<BitchatPacket>,
+    pub messages_pruned: bool,
+    pub other_pruned: bool,
+}
+
+impl From<protocol::GossipResponsePlan> for GossipResponsePlan {
+    fn from(p: protocol::GossipResponsePlan) -> Self {
+        Self {
+            packets: p.packets.into_iter().map(Into::into).collect(),
+            messages_pruned: p.messages_pruned,
+            other_pruned: p.other_pruned,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct GossipPruneResult {
+    pub stale_announcements_pruned: u64,
+    pub messages_pruned: bool,
+    pub other_pruned: bool,
+}
+
+impl From<protocol::GossipPruneResult> for GossipPruneResult {
+    fn from(r: protocol::GossipPruneResult) -> Self {
+        Self {
+            stale_announcements_pruned: r.stale_announcements_pruned as u64,
+            messages_pruned: r.messages_pruned,
+            other_pruned: r.other_pruned,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipArchiveSnapshot {
+    pub messages: Vec<BitchatPacket>,
+    pub announcements: Vec<BitchatPacket>,
+}
+
+impl From<protocol::GossipArchiveSnapshot> for GossipArchiveSnapshot {
+    fn from(s: protocol::GossipArchiveSnapshot) -> Self {
+        Self {
+            messages: s.messages.into_iter().map(Into::into).collect(),
+            announcements: s.announcements.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipRestoreResult {
+    pub added_count: u64,
+    pub retained_messages: Vec<BitchatPacket>,
+    pub retained_announcements: Vec<BitchatPacket>,
+}
+
+impl From<protocol::GossipRestoreResult> for GossipRestoreResult {
+    fn from(r: protocol::GossipRestoreResult) -> Self {
+        Self {
+            added_count: r.added_count as u64,
+            retained_messages: r.retained_messages.into_iter().map(Into::into).collect(),
+            retained_announcements: r
+                .retained_announcements
+                .into_iter()
+                .map(Into::into)
+                .collect(),
+        }
+    }
+}
+
 /// Thread-safe Sans-I/O gossip sync & RSR validation engine exported via UniFFI.
 #[derive(uniffi::Object)]
 pub struct GossipSyncEngine {
@@ -469,11 +579,67 @@ impl GossipSyncEngine {
         })
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.inner.lock().unwrap().is_empty()
+    }
+
+    pub fn messages_is_empty(&self) -> bool {
+        self.inner.lock().unwrap().messages_is_empty()
+    }
+
+    pub fn has_fresh_media_candidates(&self, wall_now_ms: u64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .has_fresh_media_candidates(wall_now_ms)
+    }
+
     pub fn on_public_packet_seen(&self, packet: BitchatPacket) -> bool {
         self.inner
             .lock()
             .unwrap()
             .on_public_packet_seen(packet.into())
+    }
+
+    pub fn on_public_packet_seen_at(
+        &self,
+        packet: BitchatPacket,
+        wall_now_ms: u64,
+        mono_now_ms: u64,
+        seen_capacity_override: Option<u32>,
+    ) -> GossipSeenOutcome {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_public_packet_seen_at(
+                packet.into(),
+                wall_now_ms,
+                mono_now_ms,
+                seen_capacity_override.map(|n| n as usize),
+            )
+            .into()
+    }
+
+    pub fn build_gcs_request_payload(
+        &self,
+        types_raw: u64,
+        seen_capacity: u32,
+        gcs_max_bytes: u32,
+        gcs_target_fpr: f64,
+        wall_now_ms: u64,
+    ) -> Result<GossipSnapshotPayload, ProtocolError> {
+        self.inner
+            .lock()
+            .unwrap()
+            .build_gcs_request_payload(
+                wire::SyncTypeFlags::from_raw(types_raw),
+                seen_capacity as usize,
+                gcs_max_bytes as usize,
+                gcs_target_fpr,
+                wall_now_ms,
+            )
+            .map(Into::into)
+            .map_err(Into::into)
     }
 
     pub fn build_sync_request(
@@ -501,6 +667,56 @@ impl GossipSyncEngine {
             .map_err(Into::into)
     }
 
+    pub fn is_peer_rate_limited(
+        &self,
+        peer_id: Vec<u8>,
+        mono_now_ms: u64,
+    ) -> Result<bool, ProtocolError> {
+        let id = to_peer_id(&peer_id)?;
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .is_peer_rate_limited(id, mono_now_ms))
+    }
+
+    pub fn try_consume_peer_response_quota(
+        &self,
+        peer_id: Vec<u8>,
+        mono_now_ms: u64,
+    ) -> Result<bool, ProtocolError> {
+        let id = to_peer_id(&peer_id)?;
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .try_consume_peer_response_quota(id, mono_now_ms))
+    }
+
+    pub fn plan_sync_response(
+        &self,
+        from_peer_id: Vec<u8>,
+        request: RequestSyncPacket,
+        wall_now_ms: u64,
+        enforce_rate_limit: bool,
+        mono_now_ms: u64,
+    ) -> Result<GossipResponsePlan, ProtocolError> {
+        let from_id = to_peer_id(&from_peer_id)?;
+        let inner_req: wire::RequestSyncPacket = request.into();
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .plan_sync_response(
+                from_id,
+                &inner_req,
+                wall_now_ms,
+                enforce_rate_limit,
+                mono_now_ms,
+            )
+            .into())
+    }
+
     pub fn handle_sync_request(
         &self,
         from_peer_id: Vec<u8>,
@@ -517,6 +733,78 @@ impl GossipSyncEngine {
             .into_iter()
             .map(Into::into)
             .collect())
+    }
+
+    pub fn prune_expired(
+        &self,
+        wall_now_ms: u64,
+        mono_now_ms: u64,
+        seen_capacity_override: Option<u32>,
+    ) -> GossipPruneResult {
+        self.inner
+            .lock()
+            .unwrap()
+            .prune_expired(
+                wall_now_ms,
+                mono_now_ms,
+                seen_capacity_override.map(|n| n as usize),
+            )
+            .into()
+    }
+
+    pub fn remove_announcement_for_peer(
+        &self,
+        peer_id: Vec<u8>,
+        wall_now_ms: u64,
+        mono_now_ms: u64,
+        seen_capacity_override: Option<u32>,
+    ) -> Result<bool, ProtocolError> {
+        let id = to_peer_id(&peer_id)?;
+        Ok(self.inner.lock().unwrap().remove_announcement_for_peer(
+            id,
+            wall_now_ms,
+            mono_now_ms,
+            seen_capacity_override.map(|n| n as usize),
+        ))
+    }
+
+    pub fn remove_group_messages_from(&self, peer_id: Vec<u8>) -> Result<bool, ProtocolError> {
+        let id = to_peer_id(&peer_id)?;
+        Ok(self.inner.lock().unwrap().remove_group_messages_from(id))
+    }
+
+    pub fn remove_public_messages_from(&self, peer_id: Vec<u8>) -> Result<bool, ProtocolError> {
+        let id = to_peer_id(&peer_id)?;
+        Ok(self.inner.lock().unwrap().remove_public_messages_from(id))
+    }
+
+    pub fn remove_all_public_messages(&self) -> bool {
+        self.inner.lock().unwrap().remove_all_public_messages()
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+
+    pub fn archive_snapshot(&self) -> GossipArchiveSnapshot {
+        self.inner.lock().unwrap().archive_snapshot().into()
+    }
+
+    pub fn restore_archive_snapshot(
+        &self,
+        restored_messages: Vec<BitchatPacket>,
+        restored_announcements: Vec<BitchatPacket>,
+        seen_capacity: u32,
+        mono_now_ms: u64,
+    ) -> GossipRestoreResult {
+        let msgs: Vec<wire::BitchatPacket> = restored_messages.into_iter().map(Into::into).collect();
+        let anns: Vec<wire::BitchatPacket> =
+            restored_announcements.into_iter().map(Into::into).collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .restore_archive_snapshot(msgs, anns, seen_capacity as usize, mono_now_ms)
+            .into()
     }
 
     pub fn register_unicast_request(
@@ -924,6 +1212,48 @@ pub fn protocol_transport_can_carry_content(transport: TransportKind, content: S
     protocol::transport_can_carry_content(transport.into(), &content)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum NostrRouteKind {
+    None,
+    BitChatAcked,
+    StandardNip17Plaintext,
+    AccountBitChat,
+}
+
+impl From<NostrRouteKind> for protocol::NostrRouteKind {
+    fn from(r: NostrRouteKind) -> Self {
+        match r {
+            NostrRouteKind::None => Self::None,
+            NostrRouteKind::BitChatAcked => Self::BitChatAcked,
+            NostrRouteKind::StandardNip17Plaintext => Self::StandardNip17Plaintext,
+            NostrRouteKind::AccountBitChat => Self::AccountBitChat,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DirectMessageDecision {
+    SendMesh,
+    SendStandardNip17,
+    SendBitChatNostr,
+    SendAccountNostr,
+    Queue,
+    DropOversized,
+}
+
+impl From<protocol::DirectMessageDecision> for DirectMessageDecision {
+    fn from(d: protocol::DirectMessageDecision) -> Self {
+        match d {
+            protocol::DirectMessageDecision::SendMesh => Self::SendMesh,
+            protocol::DirectMessageDecision::SendStandardNip17 => Self::SendStandardNip17,
+            protocol::DirectMessageDecision::SendBitChatNostr => Self::SendBitChatNostr,
+            protocol::DirectMessageDecision::SendAccountNostr => Self::SendAccountNostr,
+            protocol::DirectMessageDecision::Queue => Self::Queue,
+            protocol::DirectMessageDecision::DropOversized => Self::DropOversized,
+        }
+    }
+}
+
 #[uniffi::export]
 pub fn protocol_select_receipt_transport(
     reachability: Vec<PeerReachability>,
@@ -932,4 +1262,108 @@ pub fn protocol_select_receipt_transport(
     let converted: Vec<protocol::PeerReachability> =
         reachability.into_iter().map(Into::into).collect();
     protocol::select_receipt_transport(&converted, nostr_allowed).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn protocol_fits_standard_nip17_plaintext(content: String) -> bool {
+    protocol::fits_standard_nip17_plaintext(&content)
+}
+
+#[uniffi::export]
+pub fn protocol_outbox_retry_backoff_ms(send_attempts: u32, use_nostr_backoff: bool) -> u64 {
+    protocol::outbox_retry_backoff_ms(send_attempts, use_nostr_backoff)
+}
+
+#[uniffi::export]
+pub fn protocol_handshake_retry_backoff_ms(attempt_index: u32) -> u64 {
+    protocol::handshake_retry_backoff_ms(attempt_index)
+}
+
+#[uniffi::export]
+pub fn protocol_outbox_entry_is_due(
+    send_attempts: u32,
+    last_attempt_at_ms: u64,
+    last_sent_via_nostr: bool,
+    now_ms: u64,
+    via_nostr: bool,
+    max_send_attempts: u32,
+) -> bool {
+    protocol::outbox_entry_is_due(
+        send_attempts,
+        last_attempt_at_ms,
+        last_sent_via_nostr,
+        now_ms,
+        via_nostr,
+        max_send_attempts,
+    )
+}
+
+#[uniffi::export]
+pub fn protocol_outbox_entry_is_expired(
+    enqueued_at_ms: u64,
+    send_attempts: u32,
+    last_attempt_at_ms: u64,
+    last_sent_via_nostr: bool,
+    now_ms: u64,
+    ttl_ms: u64,
+    max_send_attempts: u32,
+) -> bool {
+    protocol::outbox_entry_is_expired(
+        enqueued_at_ms,
+        send_attempts,
+        last_attempt_at_ms,
+        last_sent_via_nostr,
+        now_ms,
+        ttl_ms,
+        max_send_attempts,
+    )
+}
+
+#[uniffi::export]
+pub fn protocol_select_dm_route(
+    mesh_ready: bool,
+    nostr_ready: bool,
+    nostr_route: NostrRouteKind,
+    content: String,
+) -> DirectMessageDecision {
+    protocol::select_dm_route(mesh_ready, nostr_ready, nostr_route.into(), &content).into()
+}
+
+#[uniffi::export]
+pub fn protocol_is_broadcast_packet(packet: BitchatPacket) -> bool {
+    let inner: wire::BitchatPacket = packet.into();
+    protocol::is_broadcast_packet(&inner)
+}
+
+#[uniffi::export]
+pub fn protocol_broadcast_max_age_ms(packet_type: u8) -> Option<u64> {
+    protocol::broadcast_max_age_ms(packet_type)
+}
+
+#[uniffi::export]
+pub fn protocol_is_fresh_broadcast_packet(packet: BitchatPacket, now_ms: u64) -> bool {
+    let inner: wire::BitchatPacket = packet.into();
+    protocol::is_fresh_broadcast_packet(&inner, now_ms)
+}
+
+#[uniffi::export]
+pub fn protocol_broadcast_packet_expires_at_ms(packet: BitchatPacket) -> Option<u64> {
+    let inner: wire::BitchatPacket = packet.into();
+    protocol::broadcast_packet_expires_at_ms(&inner)
+}
+
+#[uniffi::export]
+pub fn protocol_group_message_has_envelope_shape(payload: Vec<u8>) -> bool {
+    protocol::group_message_has_envelope_shape(&payload)
+}
+
+#[uniffi::export]
+pub fn protocol_group_message_is_silent_telemetry(payload: Vec<u8>) -> bool {
+    protocol::group_message_is_silent_telemetry(&payload)
+}
+
+#[uniffi::export]
+pub fn protocol_group_message_is_acceptable(packet: BitchatPacket, now_ms: u64) -> bool {
+    let inner: wire::BitchatPacket = packet.into();
+    protocol::group_message_is_acceptable(&inner, now_ms)
 }

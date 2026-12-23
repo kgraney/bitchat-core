@@ -11,10 +11,15 @@ use crate::relay::{
     MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 use crate::router::{
-    allows_extended_encoding_over_nostr, select_receipt_transport, transport_can_carry_content,
-    PeerReachability, TransportKind,
+    allows_extended_encoding_over_nostr, handshake_retry_backoff_ms, outbox_entry_is_due,
+    outbox_entry_is_expired, outbox_retry_backoff_ms, select_dm_route, select_receipt_transport,
+    transport_can_carry_content, DirectMessageDecision, NostrRouteKind, PeerReachability,
+    TransportKind, DEFAULT_MAX_SEND_ATTEMPTS, DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS,
+    NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
 };
-use crate::sync_engine::is_gossip_syncable_type;
+use crate::sync_engine::{
+    group_message_has_envelope_shape, group_message_is_silent_telemetry, is_gossip_syncable_type,
+};
 
 /// Exhaustive proof over ALL `(pkt_ts, now_ms) ∈ u64^2`:
 /// matches exact arbitrary-precision `|pkt_ts - now_ms| <= 120_000` with zero overflow.
@@ -338,4 +343,88 @@ fn proof_allows_extended_nostr_rejects_unstructured_text() {
         let is_fav = bytes.starts_with(b"[FAVORITED]:");
         assert!(is_media || is_fav);
     }
+}
+
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_group_envelope_tlv_parsers_panic_free() {
+    let buf: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len());
+    let slice = &buf[..len];
+
+    // Any 16-byte buffer cannot carry a full GroupMessageEnvelope (needs >= 16+4+12+17 + 12 header bytes = 61 bytes).
+    assert!(!group_message_has_envelope_shape(slice));
+    // Silent telemetry parser is total and panic-free; empty buffer is never silent telemetry.
+    let silent = group_message_is_silent_telemetry(slice);
+    if len == 0 {
+        assert!(!silent);
+    }
+}
+
+#[kani::proof]
+fn proof_outbox_backoff_due_and_expiry_invariants() {
+    let send_attempts: u32 = kani::any();
+    let last_attempt_at_ms: u64 = kani::any();
+    let enqueued_at_ms: u64 = kani::any();
+    let now_ms: u64 = kani::any();
+    let last_sent_via_nostr: bool = kani::any();
+    let via_nostr: bool = kani::any();
+
+    let mesh_bo = outbox_retry_backoff_ms(send_attempts, false);
+    let nostr_bo = outbox_retry_backoff_ms(send_attempts, true);
+    if send_attempts == 0 {
+        assert_eq!(mesh_bo, 0);
+        assert_eq!(nostr_bo, 0);
+    } else {
+        assert!(mesh_bo >= OUTBOX_RETRY_BACKOFF_MS[0]);
+        assert!(mesh_bo <= OUTBOX_RETRY_BACKOFF_MS[OUTBOX_RETRY_BACKOFF_MS.len() - 1]);
+        assert!(nostr_bo >= NOSTR_OUTBOX_RETRY_BACKOFF_MS[0]);
+        assert!(nostr_bo <= NOSTR_OUTBOX_RETRY_BACKOFF_MS[NOSTR_OUTBOX_RETRY_BACKOFF_MS.len() - 1]);
+        assert!(nostr_bo >= mesh_bo);
+    }
+
+    let hs_bo = handshake_retry_backoff_ms(send_attempts);
+    assert!(hs_bo >= HANDSHAKE_RETRY_BACKOFF_MS[0]);
+    assert!(hs_bo <= HANDSHAKE_RETRY_BACKOFF_MS[HANDSHAKE_RETRY_BACKOFF_MS.len() - 1]);
+
+    // Exhausted attempts are never due.
+    if send_attempts >= DEFAULT_MAX_SEND_ATTEMPTS {
+        assert!(!outbox_entry_is_due(
+            send_attempts,
+            last_attempt_at_ms,
+            last_sent_via_nostr,
+            now_ms,
+            via_nostr,
+            DEFAULT_MAX_SEND_ATTEMPTS,
+        ));
+    }
+
+    // Store-and-forward Nostr messages never expire before full 24h TTL even after max attempts.
+    if last_sent_via_nostr && now_ms.saturating_sub(enqueued_at_ms) <= DEFAULT_MESSAGE_TTL_MS {
+        assert!(!outbox_entry_is_expired(
+            enqueued_at_ms,
+            send_attempts,
+            last_attempt_at_ms,
+            true,
+            now_ms,
+            DEFAULT_MESSAGE_TTL_MS,
+            DEFAULT_MAX_SEND_ATTEMPTS,
+        ));
+    }
+
+    // Mesh ready always wins DM route selection.
+    let route_idx: u8 = kani::any();
+    kani::assume(route_idx < 4);
+    let route = match route_idx {
+        0 => NostrRouteKind::None,
+        1 => NostrRouteKind::BitChatAcked,
+        2 => NostrRouteKind::StandardNip17Plaintext,
+        _ => NostrRouteKind::AccountBitChat,
+    };
+    let nostr_ready: bool = kani::any();
+    assert_eq!(
+        select_dm_route(true, nostr_ready, route, "hello"),
+        DirectMessageDecision::SendMesh
+    );
 }

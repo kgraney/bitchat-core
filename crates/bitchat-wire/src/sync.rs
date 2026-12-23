@@ -27,12 +27,19 @@ impl SyncTypeFlags {
     pub const PREKEY_BUNDLE: Self = Self(1 << 9);
     pub const GROUP_MESSAGE: Self = Self(1 << 10);
 
+    /// Default legacy type set (`ANNOUNCE | MESSAGE`) served when TLV `0x04` is omitted.
+    pub const PUBLIC_MESSAGES: Self = Self((1 << 0) | (1 << 1));
+
     pub const fn from_raw(raw: u64) -> Self {
         Self(raw & Self::KNOWN_TYPE_MASK)
     }
 
     pub const fn raw_value(self) -> u64 {
         self.0
+    }
+
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
     }
 
     pub const fn union(self, other: Self) -> Self {
@@ -69,17 +76,19 @@ impl SyncTypeFlags {
     }
 
     /// Minimal little-endian encoding (1..=8 bytes, trailing zero bytes omitted).
-    pub fn encode(self) -> Vec<u8> {
+    /// Returns `None` when empty (`raw == 0`), matching iOS `SyncTypeFlags.toData()`,
+    /// so `RequestSyncPacket::encode` omits TLV `0x04` instead of encoding `[0x00]`.
+    pub fn encode(self) -> Option<Vec<u8>> {
+        if self.0 == 0 {
+            return None;
+        }
         let mut value = self.0;
         let mut out = Vec::with_capacity(8);
-        loop {
+        while value != 0 {
             out.push((value & 0xFF) as u8);
             value >>= 8;
-            if value == 0 {
-                break;
-            }
         }
-        out
+        Some(out)
     }
 
     /// Decode 1..=8 little-endian bytes, masking out unknown high bits.
@@ -137,7 +146,11 @@ impl RequestSyncPacket {
 
     pub fn decode_fragment_id_filter(filter: &str) -> Vec<[u8; 8]> {
         let mut ids = Vec::new();
-        for token in filter.split(',').take(Self::MAX_FRAGMENT_ID_FILTER_COUNT) {
+        for token in filter
+            .split(',')
+            .filter(|t| !t.is_empty())
+            .take(Self::MAX_FRAGMENT_ID_FILTER_COUNT)
+        {
             if token.len() == 16 {
                 if let Some(bytes) = parse_hex_bytes(token) {
                     if let Ok(arr) = <[u8; 8]>::try_from(bytes.as_slice()) {
@@ -162,8 +175,9 @@ impl RequestSyncPacket {
             });
         }
         if let Some(types) = self.types {
-            let bytes = types.encode();
-            writer.append(Self::TAG_TYPES, &bytes);
+            if let Some(bytes) = types.encode() {
+                writer.append(Self::TAG_TYPES, &bytes);
+            }
         }
         if let Some(ts) = self.since_timestamp {
             writer.append(Self::TAG_SINCE_TIMESTAMP, &ts.to_be_bytes());
@@ -217,7 +231,9 @@ impl RequestSyncPacket {
                         data = Some(value.to_vec());
                     }
                     Self::TAG_TYPES => {
-                        types = SyncTypeFlags::decode(value);
+                        if let Some(decoded) = SyncTypeFlags::decode(value) {
+                            types = Some(decoded);
+                        }
                     }
                     Self::TAG_SINCE_TIMESTAMP => {
                         if value.len() == 8 {

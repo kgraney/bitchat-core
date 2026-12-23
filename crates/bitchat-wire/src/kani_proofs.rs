@@ -2,11 +2,13 @@
 //!
 //! Run locally with: `cargo kani -p bitchat-wire`
 
-use crate::fragment::{FragmentPayload, FRAGMENT_HEADER_SIZE};
+use crate::fragment::{FragmentPayload, FRAGMENT_HEADER_SIZE, MAX_FRAGMENT_COUNT};
 use crate::limits::{DecodeLimits, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO};
+use crate::noise_payload::PrivateMessagePacket;
 use crate::packet::{expected_frame_length, flags, FrameLengthCheck};
 use crate::padding::{optimal_block_size, pad, signing_block_size, unpad, unpadded_count};
 use crate::peer::PeerCapabilities;
+use crate::sync::SyncTypeFlags;
 use crate::tlv::{TlvLengthWidth, TlvReader, TlvStep};
 
 #[kani::proof]
@@ -156,25 +158,65 @@ fn proof_fragment_payload_roundtrip_and_bounds() {
     let index: u16 = kani::any();
     let total: u16 = kani::any();
     let original_type: u8 = kani::any();
+    let non_empty: bool = kani::any();
     let chunk: [u8; 4] = kani::any();
+
+    let data = if non_empty {
+        chunk.to_vec()
+    } else {
+        Vec::new()
+    };
 
     let frag = FragmentPayload {
         fragment_id,
         index,
         total,
         original_type,
-        data: chunk.to_vec(),
+        data,
     };
 
     match frag.encode() {
         Ok(encoded) => {
-            assert!(total > 0 && index < total);
+            assert!(total > 0 && total <= MAX_FRAGMENT_COUNT && index < total && non_empty);
             assert_eq!(encoded.len(), FRAGMENT_HEADER_SIZE + chunk.len());
             let decoded = FragmentPayload::decode(&encoded).unwrap();
             assert_eq!(decoded, frag);
         }
         Err(_) => {
-            assert!(total == 0 || index >= total);
+            assert!(total == 0 || total > MAX_FRAGMENT_COUNT || index >= total || !non_empty);
         }
     }
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn proof_sync_type_flags_empty_omitted_and_roundtrip() {
+    let raw: u64 = kani::any();
+    let flags = SyncTypeFlags::from_raw(raw);
+    match flags.encode() {
+        None => {
+            assert_eq!(flags.raw_value(), 0);
+            assert!(flags.is_empty());
+        }
+        Some(bytes) => {
+            assert!(!bytes.is_empty() && bytes.len() <= 8);
+            assert_ne!(flags.raw_value(), 0);
+            assert_eq!(SyncTypeFlags::decode(&bytes), Some(flags));
+        }
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_private_message_rejects_empty_id() {
+    let allow_ext: bool = kani::any();
+    let pm = PrivateMessagePacket {
+        message_id: String::new(),
+        content: String::from("hi"),
+    };
+    assert!(pm.encode(allow_ext).is_err());
+
+    // Wire TLV with empty message_id (tag=0x00, len=0, tag=0x01, len=2, "hi") must fail decode.
+    let wire = [0x00u8, 0x00, 0x01, 0x02, b'h', b'i'];
+    assert!(PrivateMessagePacket::decode(&wire).is_err());
 }

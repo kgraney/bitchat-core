@@ -367,7 +367,7 @@ fn fragment_reassembler_enforces_security_bounds_and_ttl() {
         Err(WireError::InvalidFragment)
     );
 
-    // 3. Reject oversized assembly exceeding max_frame_bytes(Announce)
+    // 3. Reject oversized assembly exceeding max_frame_bytes(Announce) while PRESERVING active stream (M9)
     let announce_cap = DecodeLimits::canonical().max_frame_bytes(MessageType::Announce.as_u8());
     let big_f0 = FragmentPayload {
         fragment_id: [3; 8],
@@ -388,12 +388,25 @@ fn fragment_reassembler_enforces_security_bounds_and_ttl() {
         reassembler.insert(big_f1, 1003),
         Err(WireError::PayloadTooLarge { .. })
     ));
-    // Oversized stream was purged from buffer
+    // Active stream is preserved so an honest chunk can still complete it
+    assert_eq!(reassembler.active_stream_count(), 2);
+    let honest_f1 = FragmentPayload {
+        fragment_id: [3; 8],
+        index: 1,
+        total: 2,
+        original_type: MessageType::Announce.as_u8(),
+        data: vec![0xcc; 10],
+    };
+    assert!(matches!(
+        reassembler.insert(honest_f1, 1004),
+        Ok(bitchat_wire::ReassemblyStatus::Completed { .. })
+    ));
     assert_eq!(reassembler.active_stream_count(), 1);
 
     // 4. TTL expiration clears stale stream
     assert_eq!(reassembler.prune_expired(12_000), 1);
     assert_eq!(reassembler.active_stream_count(), 0);
+    assert_eq!(reassembler.total_buffered_bytes(), 0);
 }
 
 #[test]
@@ -439,7 +452,7 @@ fn gcs_filter_zero_false_negatives_trimming_and_edge_cases() {
     let flags = SyncTypeFlags::ANNOUNCE
         .union(SyncTypeFlags::MESSAGE)
         .union(SyncTypeFlags::GROUP_MESSAGE);
-    let encoded = flags.encode();
+    let encoded = flags.encode().unwrap();
     assert_eq!(encoded.len(), 2); // bit 10 widens to 2 bytes
     assert_eq!(SyncTypeFlags::decode(&encoded), Some(flags));
     assert!(flags.contains_type(MessageType::GroupMessage));
@@ -616,7 +629,7 @@ fn wire_descriptions_limits_sync_caps_compression_and_helpers_coverage() {
     assert!(!flags.contains_type(MessageType::FileTransfer));
     assert!(SyncTypeFlags::decode(&[]).is_none());
     assert!(SyncTypeFlags::decode(&[0x01; 9]).is_none());
-    assert_eq!(SyncTypeFlags::decode(&flags.encode()), Some(flags));
+    assert_eq!(SyncTypeFlags::decode(&flags.encode().unwrap()), Some(flags));
 
     // RequestSyncPacket::decode_with_cap enforces max_accept_bytes strictly & parses uppercase hex fragment_id_filter
     let req = RequestSyncPacket {
@@ -708,4 +721,227 @@ fn wire_descriptions_limits_sync_caps_compression_and_helpers_coverage() {
     assert!(bitchat_wire::compression::decompress_exact(&comp, sample.len() + 1).is_err());
     assert!(bitchat_wire::compression::decompress_exact(&[], 10).is_err());
     assert!(bitchat_wire::compression::decompress_exact(&comp, 0).is_err());
+}
+
+#[test]
+fn ios_audit_wire_regression_suite() {
+    use bitchat_wire::{
+        gcs_derive_p, ReassemblyStatus, BROADCAST_RECIPIENT_ID, MAX_FRAGMENT_COUNT,
+    };
+
+    // 1. PrivateMessagePacket rejects empty message_id on encode and decode
+    let empty_id = PrivateMessagePacket {
+        message_id: String::new(),
+        content: "hello".into(),
+    };
+    assert_eq!(
+        empty_id.encode(false),
+        Err(WireError::MissingRequiredField("message_id"))
+    );
+    assert_eq!(
+        empty_id.encode(true),
+        Err(WireError::MissingRequiredField("message_id"))
+    );
+    let empty_id_wire = [0x00u8, 0x00, 0x01, 0x02, b'h', b'i'];
+    assert!(matches!(
+        PrivateMessagePacket::decode(&empty_id_wire),
+        Err(WireError::InvalidPayload(_))
+    ));
+
+    // 2. SyncTypeFlags(0) encodes to None and omits TLV 0x04 in RequestSyncPacket
+    assert_eq!(SyncTypeFlags::from_raw(0).encode(), None);
+    let req_empty_types = RequestSyncPacket {
+        p: 7,
+        m: 128,
+        data: vec![0x01],
+        types: Some(SyncTypeFlags::from_raw(0)),
+        since_timestamp: None,
+        fragment_id_filter: None,
+    };
+    let wire_empty_types = req_empty_types.encode().unwrap();
+    // 01 00 01 07 | 02 00 04 00 00 00 80 | 03 00 01 01 (15 bytes, no 0x04)
+    assert_eq!(wire_empty_types.len(), 15);
+    let decoded_empty_types = RequestSyncPacket::decode(&wire_empty_types).unwrap();
+    assert_eq!(decoded_empty_types.types, None);
+
+    // 3. Duplicate malformed TLV 0x04 does not clobber earlier valid types
+    let mut with_bad_dup = RequestSyncPacket {
+        p: 7,
+        m: 128,
+        data: vec![0x01],
+        types: Some(SyncTypeFlags::PUBLIC_MESSAGES),
+        since_timestamp: None,
+        fragment_id_filter: None,
+    }
+    .encode()
+    .unwrap();
+    with_bad_dup.extend_from_slice(&[0x04, 0x00, 0x00]); // malformed 0-length 0x04
+    let decoded_preserved = RequestSyncPacket::decode(&with_bad_dup).unwrap();
+    assert_eq!(decoded_preserved.types, Some(SyncTypeFlags::PUBLIC_MESSAGES));
+
+    // 4. decode_fragment_id_filter ignores empty comma subsequences before cap 60
+    let many_commas = format!("{}0011223344556677", ",".repeat(60));
+    assert_eq!(
+        RequestSyncPacket::decode_fragment_id_filter(&many_commas),
+        vec![[0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77]]
+    );
+
+    // 5. GCS NaN & max_bytes == 0 edge cases match iOS
+    assert_eq!(gcs_derive_p(f64::NAN), 2);
+    let zero_cap = gcs_build_filter(&[&[0x11; 16]], 0, 0.01);
+    assert_eq!(zero_cap.data, Vec::<u8>::new());
+    assert_eq!(zero_cap.included_count, 0);
+    assert_eq!(zero_cap.m, 1u32 << (zero_cap.p as u32));
+
+    // 6. FragmentPayload enforces MAX_FRAGMENT_COUNT (10_000) and non-empty data
+    let too_many = FragmentPayload {
+        fragment_id: [1; 8],
+        index: 0,
+        total: MAX_FRAGMENT_COUNT + 1,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![0xaa],
+    };
+    assert!(!too_many.is_valid());
+    assert_eq!(too_many.encode(), Err(WireError::InvalidFragment));
+    // Raw wire bytes with total = 10_001
+    let mut bad_total_wire = vec![1u8; 8];
+    bad_total_wire.extend_from_slice(&0u16.to_be_bytes());
+    bad_total_wire.extend_from_slice(&(MAX_FRAGMENT_COUNT + 1).to_be_bytes());
+    bad_total_wire.push(MessageType::Message.as_u8());
+    bad_total_wire.push(0xaa);
+    assert_eq!(
+        FragmentPayload::decode(&bad_total_wire),
+        Err(WireError::InvalidFragment)
+    );
+    // Raw wire bytes with empty chunk data
+    let mut empty_chunk_wire = vec![1u8; 8];
+    empty_chunk_wire.extend_from_slice(&0u16.to_be_bytes());
+    empty_chunk_wire.extend_from_slice(&1u16.to_be_bytes());
+    empty_chunk_wire.push(MessageType::Message.as_u8());
+    assert_eq!(
+        FragmentPayload::decode(&empty_chunk_wire),
+        Err(WireError::InvalidFragment)
+    );
+    // split_frame_into_fragments rejects > 10_000 chunks
+    let huge = vec![0x55u8; (MAX_FRAGMENT_COUNT as usize) + 1];
+    assert_eq!(
+        split_frame_into_fragments(&huge, MessageType::Message.as_u8(), [9; 8], 1),
+        Err(WireError::InvalidFragment)
+    );
+
+    // 7. FragmentReassembler: single-fragment doesn't evict active streams, duplicates don't refresh TTL,
+    //    broadcast mismatch rejected, global byte cap enforced, and insert_packet blocks RSR smuggling
+    let mut reasm = FragmentReassembler::with_byte_budget(DecodeLimits::canonical(), 1, 200, 1_000);
+    let active_f0 = FragmentPayload {
+        fragment_id: [0x10; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![0xaa; 50],
+    };
+    assert!(matches!(
+        reasm.insert_scoped([1; 8], active_f0.clone(), true, false, 1_000),
+        Ok(ReassemblyStatus::InProgress { received: 1, .. })
+    ));
+    // Mixing directed chunk into broadcast stream is rejected
+    assert_eq!(
+        reasm.insert_scoped(
+            [1; 8],
+            FragmentPayload {
+                index: 1,
+                ..active_f0.clone()
+            },
+            false,
+            false,
+            1_050
+        ),
+        Err(WireError::InvalidFragment)
+    );
+    // Single-fragment packet completes WITHOUT evicting active stream even when max_streams == 1
+    let single = FragmentPayload {
+        fragment_id: [0x20; 8],
+        index: 0,
+        total: 1,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![0xbb; 20],
+    };
+    assert!(matches!(
+        reasm.insert_scoped([2; 8], single, true, false, 1_100),
+        Ok(ReassemblyStatus::Completed { .. })
+    ));
+    assert_eq!(reasm.active_stream_count(), 1);
+    // Duplicate non-RSR chunk does NOT extend TTL
+    assert!(matches!(
+        reasm.insert_scoped([1; 8], active_f0, true, false, 1_900),
+        Ok(ReassemblyStatus::Duplicate { .. })
+    ));
+    assert_eq!(reasm.prune_expired(2_001), 1);
+    assert_eq!(reasm.active_stream_count(), 0);
+
+    // 8. insert_packet blocks inner-RSR smuggling & relayed/RSR fragmented REQUEST_SYNC
+    let mut pkt_reasm = FragmentReassembler::canonical();
+    let inner_rsr = BitchatPacket {
+        version: 1,
+        packet_type: MessageType::Message.as_u8(),
+        sender_id: vec![0x33; 8],
+        recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+        timestamp: 1_700_000_000_000,
+        payload: b"hello".to_vec(),
+        signature: None,
+        ttl: 5,
+        route: None,
+        is_rsr: true,
+        wire_payload: None,
+    };
+    let inner_bytes = encode(&inner_rsr, false).unwrap();
+    let frags = split_frame_into_fragments(&inner_bytes, MessageType::Message.as_u8(), [0x77; 8], 16).unwrap();
+    assert!(frags.len() >= 2);
+    for (idx, f) in frags.iter().enumerate() {
+        let outer = BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Fragment.as_u8(),
+            sender_id: vec![0x33; 8],
+            recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+            timestamp: 1_700_000_000_000,
+            payload: f.encode().unwrap(),
+            signature: None,
+            ttl: 5,
+            route: None,
+            // Only first chunk has outer is_rsr; remaining chunks do NOT -> smuggling attempt!
+            is_rsr: idx == 0,
+            wire_payload: None,
+        };
+        let res = pkt_reasm.insert_packet(&outer, 5_000 + idx as u64);
+        if idx + 1 < frags.len() {
+            assert_eq!(res, Ok(None));
+        } else {
+            assert_eq!(res, Err(WireError::InvalidFragment));
+        }
+    }
+
+    // Relayed fragmented REQUEST_SYNC (ttl != 0) rejected
+    let req_sync_frag = FragmentPayload {
+        fragment_id: [0x88; 8],
+        index: 0,
+        total: 1,
+        original_type: MessageType::RequestSync.as_u8(),
+        data: vec![0x01; 20],
+    };
+    let bad_req_outer = BitchatPacket {
+        version: 1,
+        packet_type: MessageType::Fragment.as_u8(),
+        sender_id: vec![0x44; 8],
+        recipient_id: None,
+        timestamp: 1_700_000_000_000,
+        payload: req_sync_frag.encode().unwrap(),
+        signature: None,
+        ttl: 1,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    assert_eq!(
+        pkt_reasm.insert_packet(&bad_req_outer, 6_000),
+        Err(WireError::InvalidFragment)
+    );
 }

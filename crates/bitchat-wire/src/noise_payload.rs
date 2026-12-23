@@ -130,6 +130,9 @@ impl PrivateMessagePacket {
             Self::MAX_CONTENT_UTF8_BYTES
         };
 
+        if id_bytes.is_empty() {
+            return Err(WireError::MissingRequiredField("message_id"));
+        }
         if id_bytes.len() > Self::MAX_CONTENT_UTF8_BYTES {
             return Err(WireError::PayloadTooLarge {
                 actual: id_bytes.len(),
@@ -213,6 +216,11 @@ impl PrivateMessagePacket {
                 Self::TAG_MESSAGE_ID => {
                     if message_id.is_some() {
                         return Err(WireError::DuplicateTlv(tag));
+                    }
+                    if text.is_empty() {
+                        return Err(WireError::InvalidPayload(
+                            "empty message_id in PrivateMessagePacket",
+                        ));
                     }
                     message_id = Some(text);
                 }

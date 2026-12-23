@@ -16,7 +16,12 @@ pub struct GcsFilterParams {
 
 /// Derive Golomb-Rice parameter `P` from target false-positive rate (~1 / 2^P).
 pub fn derive_p(target_fpr: f64) -> u8 {
-    let f = target_fpr.clamp(0.000_001, 0.25);
+    // Match IEEE minNum / Swift `max(0.000001, min(0.25, targetFpr))`: NaN -> 0.25 -> P = 2.
+    let f = if target_fpr.is_nan() {
+        0.25
+    } else {
+        target_fpr.clamp(0.000_001, 0.25)
+    };
     let p = (1.0 / f).log2().ceil() as u8;
     p.clamp(1, GCS_MAX_P)
 }
@@ -74,7 +79,7 @@ fn hash_range(count: usize, p: u8) -> u32 {
 /// the tail if needed so the encoded bitstream fits within `max_bytes`.
 pub fn build_filter(ids: &[&[u8]], max_bytes: usize, target_fpr: f64) -> GcsFilterParams {
     let p = derive_p(target_fpr);
-    if ids.is_empty() || max_bytes == 0 {
+    if ids.is_empty() {
         return GcsFilterParams {
             p,
             m: 1,

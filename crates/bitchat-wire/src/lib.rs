@@ -22,8 +22,8 @@ pub use chat_message::ChatMessagePayload;
 pub use error::WireError;
 pub use file_packet::FilePacket;
 pub use fragment::{
-    split_frame_into_fragments, FragmentPayload, FragmentReassembler, ReassemblyStatus,
-    FRAGMENT_HEADER_SIZE, FRAGMENT_ID_SIZE,
+    split_frame_into_fragments, FragmentKey, FragmentPayload, FragmentReassembler,
+    ReassemblyStatus, FRAGMENT_HEADER_SIZE, FRAGMENT_ID_SIZE, MAX_FRAGMENT_COUNT,
 };
 pub use gcs::{
     bucket as gcs_bucket, bucket_for_hash64 as gcs_bucket_for_hash64,

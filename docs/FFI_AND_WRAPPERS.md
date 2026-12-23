@@ -5,7 +5,7 @@
 ## Contents
 
 - [1. How the UniFFI Boundary Works](#1-how-the-uniffi-boundary-works)
-- [2. Exported API Surface](#2-exported-api-surface)
+- [2. Exported API Surface (6 Modules, 28 Stateful Objects)](#2-exported-api-surface-6-modules-28-stateful-objects)
 - [3. Android Wrapper & Integration (`bitchat-android`)](#3-android-wrapper--integration-bitchat-android)
 - [4. iOS & macOS Wrapper & Integration (`bitchat-ios`)](#4-ios--macos-wrapper--integration-bitchat-ios)
 - [5. Adding or Updating an FFI API](#5-adding-or-updating-an-ffi-api)
@@ -23,13 +23,6 @@
 - **Stateful Engine Objects (`#[derive(uniffi::Object)]`):**
   - Exported as opaque, reference-counted handles with `std::sync::Mutex` interior mutability so concurrent calls from Swift 6 actors or Kotlin coroutines are data-race free.
   - In Kotlin, every UniFFI object implements `AutoCloseable`, allowing deterministic native cleanup with `.use { ... }` (or explicit `.close()`).
-  - The six exported stateful engines are:
-    1. `FragmentReassembler` (`bitchat-wire`)
-    2. `NoiseSession` (`bitchat-crypto`)
-    3. `MeshTopologyGraph` (`bitchat-protocol`)
-    4. `RelayEngine` (`bitchat-protocol`)
-    5. `GossipSyncEngine` (`bitchat-protocol`)
-    6. `MessageRouter` (`bitchat-protocol`)
 - **Binding Configuration ([`crates/bitchat-ffi/uniffi.toml`](../crates/bitchat-ffi/uniffi.toml)):**
   - **Swift:** Module `BitChatCore` wrapping C module `BitChatCoreFFI` (`BitChatCoreFFI.h` + `module.modulemap`).
   - **Kotlin:** Package `com.bitchat.core`, loading native library `"bitchat_core"` via JNA.
@@ -39,14 +32,16 @@
 
 ---
 
-## 2. Exported API Surface
+## 2. Exported API Surface (6 Modules, 28 Stateful Objects)
 
-| FFI Source Module | Domain | Key Exported Types & Functions |
-|---|---|---|
-| [`crates/bitchat-ffi/src/lib.rs`](../crates/bitchat-ffi/src/lib.rs) | Wire Framing & Codecs | `encode_packet`, `decode_packet`, `decode_packet_with_limits`, `expected_frame_length`, `encode_packet_for_signing`, `signing_preimages_for_verification`, `compute_packet_id`, PKCS#7 padding, `DecodeLimits`, `PeerCapabilities`, `PeerID`/fingerprint helpers, inner TLV codecs (`Announcement`, `AuthenticatedPeerState`, `NoisePayload`, `PrivateMessage`, `ChatMessage`, `FilePacket`, `Fragment`, `RequestSync`), GCS filters, and `FragmentReassembler` |
-| [`crates/bitchat-ffi/src/nostr.rs`](../crates/bitchat-ffi/src/nostr.rs) | Nostr & Geohash | `nostr_generate_keypair`, BIP-340 Schnorr sign/verify, Bech32 `npub`/`nsec`, NIP-01 event ID/signing/parsing, NIP-13 PoW mining/validation, NIP-44 v2 encrypt/decrypt, legacy `v2:` encrypt/decrypt, `nostr_create_private_message` / `nostr_decrypt_private_message` (NIP-17/59), `bitchat1:` embedded PM/ack codecs, geohash encode/decode/neighbors, and DM relay lists/URL normalization |
-| [`crates/bitchat-ffi/src/crypto.rs`](../crates/bitchat-ffi/src/crypto.rs) | Noise & Signatures | `NoiseSession` (`new_xx`, `new_ik`, handshake steps, `encrypt`/`decrypt`, `handshake_hash`, `needs_renegotiation`, `is_expired`), one-way Noise `X` (`crypto_noise_seal_one_way_x` / `open`), X25519 & Ed25519 keygen/derive/sign/verify, `crypto_sign_packet`, `crypto_verify_packet_signature`, `crypto_verify_announcement_binding`, and `crypto_is_qr_timestamp_fresh` |
-| [`crates/bitchat-ffi/src/protocol.rs`](../crates/bitchat-ffi/src/protocol.rs) | Mesh Routing & Sync | `MeshTopologyGraph`, `RelayEngine`, `GossipSyncEngine`, `MessageRouter`, plus standalone helpers (`protocol_is_timestamp_within_standard_skew`, `protocol_adaptive_relay_probability`, `protocol_is_gossip_syncable_type`, `protocol_transport_can_carry_content`, `protocol_select_receipt_transport`) |
+| FFI Source Module | Domain | Stateful `uniffi::Object` Handles | Key Stateless Functions & Value Types |
+|---|---|---|---|
+| [`crates/bitchat-ffi/src/lib.rs`](../crates/bitchat-ffi/src/lib.rs) | Wire Framing & Codecs | `FragmentReassembler`, `VoiceBurstPacketizer` (2) | `encode_packet`, `decode_packet*`, `expected_frame_length`, signing preimages, `compute_packet_id`, padding, `DecodeLimits`, `PeerCapabilities`, `PeerID`/fingerprint helpers, inner TLV codecs, GCS filters, `MeshPing`, `VoiceBurst`, `CourierEnvelope`, `PrekeyBundle`, `AnnounceV2`, `NostrCarrier`, reactions/stable IDs/remote media descriptors, Cashu V3/V4 decoder (`cashu_decode_token`, `cashu_bare_token`) |
+| [`crates/bitchat-ffi/src/crypto.rs`](../crates/bitchat-ffi/src/crypto.rs) | Noise, Signatures, Media & Channels | `NoiseSession`, `ChannelEncryptionStore` (2) | One-way Noise `X` (`crypto_noise_seal_one_way_x` / `open`), X25519 & Ed25519 keygen/derive/sign/verify, `crypto_sign_packet`, `crypto_verify_packet_signature`, `crypto_verify_announcement_binding`, QR & challenge/response verification, Blossom AES-256-GCM remote media (`crypto_seal_remote_media` / `open`), courier tags, peer ID rotation & recognition tag blocks, prekey verification, channel key packet codec |
+| [`crates/bitchat-ffi/src/nostr.rs`](../crates/bitchat-ffi/src/nostr.rs) | Nostr, Place Feed, Blossom & Interop | `VerifiedEventFilter`, `PlaceFeedDeletionTracker`, `NostrEventDeduplicator`, `NostrPeerInteropState`, `DmRelayListRetrySchedule`, `DmRelayListResolverState` (6) | secp256k1/BIP-340 Schnorr, Bech32, NIP-01/13/17/44/59, legacy `v2:`, `bitchat1:` embedded packets, geohash math, relay/HTTPS URL hardening, Place Feed NIP-10/13/25/40/92 parsing & organizer, Blossom BUD-01/02/11 auth & media validation, Friend Invites, DM timestamp/reconnect policies, `nostr_missed_inbox_relays` |
+| [`crates/bitchat-ffi/src/protocol.rs`](../crates/bitchat-ffi/src/protocol.rs) | Mesh Routing, Spam, Security & Commands | `MeshTopologyGraph`, `RelayEngine`, `GossipSyncEngine`, `MessageRouter`, `SpamFilter`, `LinkAuthState`, `NoiseRateLimiter`, `PeerStateCoordinatorState` (8) | Skew/TTL/relay/sync/receipt/outbox helpers, spam text normalization/trigrams/alignment, packet & announcement security preflight, HSTS private-media send policy & transfer framing, IRC slash-command parser, context-aware command suggestions, and mention autocomplete |
+| [`crates/bitchat-ffi/src/groups.rs`](../crates/bitchat-ffi/src/groups.rs) | Groups & Crews | `GroupInboxBuffer`, `GroupOutboxQueue`, `GroupKeyDeliveryTracker`, `CrewRadarState`, `GroupMeshResendTracker` (5) | Group TLV/roster/envelope codecs, Crew location & check-in codecs, `crew_relative_vector`, group message sealing/opening/preimages, Nostr binding, state signing/verification/epoch transition evaluation, key-sync signing/verification, delivery content validation & initial status |
+| [`crates/bitchat-ffi/src/bridge.rs`](../crates/bitchat-ffi/src/bridge.rs) | Internet Bridge & Gateway | `BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`, `CarrierRelayState`, `BridgeTimelineTracker` (5) | Geohash/bridge cell canonicalization, `BridgeOutboundPolicy`, carrier/gateway freshness & NIP-40 expiration, gateway structure validation, bridge event classification |
 
 ---
 
@@ -71,7 +66,7 @@ dist/android/
 
 ### Leaf Gradle Module (`:core:bitchat-core`)
 
-In `bitchat-android`, `bitchat-core` is vendored as an isolated leaf Android library module (`:core:bitchat-core`) with **zero project dependencies**, consumed by `:core:domain` and `:core:mesh`:
+In `bitchat-android`, `bitchat-core` is vendored as an isolated leaf Android library module (`:core:bitchat-core`) with **zero project dependencies**, consumed by `:core:domain`, `:core:mesh`, and `:app` (which also displays the vendored `git_commit` from `PROVENANCE.json` via `BitchatCoreBuildInfo`):
 
 ```kotlin
 dependencies {
@@ -92,7 +87,7 @@ Android 15+ devices with 16 KiB memory pages require **every** 64-bit shared lib
 
 ### Host JVM / Robolectric Unit Testing
 
-Android local unit tests (`testDebugUnitTest`) execute on the host JVM (Linux/macOS) rather than Android Bionic. `:core:bitchat-core` therefore loads a host-compiled `libbitchat_core.so`/`.dylib` (e.g., via `test-native/linux-x86-64/` or `-Djna.library.path`) so `./gradlew testDebugUnitTest` exercises the real Rust implementation directly through JNA without mocks.
+Android local unit tests (`testDebugUnitTest`) execute on the host JVM (Linux/macOS) rather than Android Bionic. `:core:bitchat-core` therefore loads a host-compiled `libbitchat_core.so`/`.dylib` (via `test-native/linux-x86-64/` or `-Djna.library.path`) so `./gradlew testDebugUnitTest` exercises the real Rust implementation directly through JNA without mocks.
 
 ### Kotlin Usage Example
 
@@ -116,7 +111,7 @@ NoiseSession.newXx(
 
 ### Thin Kotlin Façade Pattern
 
-Existing Android protocol classes (`BinaryProtocol`, `MessagePadding`, `BitchatMessage`, `IdentityAnnouncement`, `NoiseSession`, `NoiseEncryptionService`, `NostrCrypto`, `NostrEvent`, `Nip44v2`, `NostrEmbeddedBitChat`, `MeshGraphService`, `RoutePlanner`, `PacketRelayManager`, etc.) stay in place as thin façades delegating to `com.bitchat.core.*`, keeping Android Keystore, persistence, BLE, and UI contracts intact.
+Existing Android classes (`BinaryProtocol`, `NoiseSession`, `NoiseChannelEncryption`, `AuthenticatedPeerStateCoordinator`, `PrivateMediaTransferPreparer`, `NostrProtocol`, `NostrEventDeduplicator`, `NostrPeerInteropStore`, `DmRelayListResolver`, `PlaceFeedManager`, `GroupCrypto`, `GroupInbox`, `GroupOutbox`, `CrewRadarStore`, `GroupMessageDelivery`, `BridgeEngine`, `SpamFilter`, `CashuTokenDecoder`, `CommandProcessor`, etc.) remain thin façades delegating pure logic and state reduction to `com.bitchat.core.*`, while Android retains Keystore/file persistence, BLE/WebSocket I/O, coroutine timers, and Compose UI.
 
 ---
 
@@ -146,7 +141,7 @@ dist/apple/BitChatCore/
 - **Swift 6 Strict Concurrency:** [`bindings/swift/Package.swift`](../bindings/swift/Package.swift) compiles `BitChatCore` with `-strict-concurrency=complete`, enforced on every PR by CI's `verify-swift-bindings` job.
 - **Zero Static Symbol Collisions:** Pure-Rust `k256` and the ban on `secp256k1-sys` / `openssl-sys` ensure `BitChatCoreFFI.xcframework` links cleanly alongside `BitSecp256k1` and `Arti`.
 - **Notification Service Extension (NSE) Safe:** No background threads, no async runtime, and a `< 5 MiB` binary ceiling preserve the 24 MiB iOS NSE memory budget.
-- **Thin Swift Façade Pattern:** `bitchat-ios` imports `localPackages/BitChatCore` from `BitFoundation` and delegates framing, codecs, Noise, Nostr, and routing to `BitChatCore`.
+- **Thin Swift Façade Pattern:** `bitchat-ios` imports `localPackages/BitChatCore` from `BitFoundation` and delegates framing, codecs, cryptography, Nostr, and protocol state machines to `BitChatCore`.
 
 ### Swift Usage Example
 
@@ -199,6 +194,6 @@ Every PR compiles and executes the real C-ABI across three host languages with z
 | Language / Check | Test Driver | What CI Verifies |
 |---|---|---|
 | **Golden Bindings Diff** | [`tests/test_golden_bindings.py`](../tests/test_golden_bindings.py) | Regenerates Swift & Kotlin bindings into gitignored `bindings/` and diffs all 4 outputs byte-for-byte against checked-in snapshots in [`tests/golden_bindings/`](../tests/golden_bindings). |
-| **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.{so,dylib}` on Linux & macOS and runs end-to-end protocol flows (framing, Noise XX + replay protection, NIP-44/NIP-17, source routing, relay, gossip sync, `MessageRouter`). |
+| **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.{so,dylib}` on Linux & macOS and runs end-to-end protocol flows across framing, Noise, Nostr, routing, relay, gossip sync, and `MessageRouter`. |
 | **Swift 6** | [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) | Generates Swift bindings on the fly, compiles `BitChatCore.swift` + smoke driver via `swiftc -strict-concurrency=complete` on macOS, and executes live C-ABI calls. |
 | **Kotlin / JVM** | [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) | Generates Kotlin bindings on the fly, compiles `bitchat_core.kt` + smoke driver via `kotlinc` + JNA on Linux, and executes live C-ABI calls via `java -Djna.library.path=...`. |

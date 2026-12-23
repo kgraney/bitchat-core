@@ -1,6 +1,6 @@
 # Cryptography
 
-`bitchat-core` implements all BitChat cryptographic operations in **pure Rust** across [`crates/bitchat-crypto`](../crates/bitchat-crypto) (Noise Protocol sessions, Ed25519 signatures, and peer-ID binding) and [`crates/bitchat-nostr`](../crates/bitchat-nostr) (secp256k1/Schnorr, NIP-44 v2, legacy `v2:` AEAD, and NIP-17/59 gift-wrapping).
+`bitchat-core` implements all BitChat cryptographic operations in **pure Rust** across [`crates/bitchat-crypto`](../crates/bitchat-crypto) (Noise Protocol sessions, Ed25519 signatures, verification QR/challenges, Groups & Crews AEAD/dual-signing, Blossom AES-256-GCM remote media, peer ID rotation & courier tags, and legacy PBKDF2 channel encryption) and [`crates/bitchat-nostr`](../crates/bitchat-nostr) (secp256k1/Schnorr, NIP-44 v2, legacy `v2:` AEAD, NIP-17/59 gift-wrapping, Place Feed, Blossom BUD-01/02/11, Friend Invites, and Nostr interop).
 
 All secret key material is zeroized on `Drop` and after intermediate key derivations via `zeroize`; all randomness is drawn directly from the OS CSPRNG via `getrandom`.
 
@@ -12,13 +12,19 @@ All secret key material is zeroized on `Drop` and after intermediate key derivat
   - [Cryptographic Hardening](#cryptographic-hardening)
   - [Transport Framing & RFC 6479 Replay Protection](#transport-framing--rfc-6479-replay-protection)
   - [`NoiseSession` Lifecycle & Peer-ID Binding](#noisesession-lifecycle--peer-id-binding)
-- [3. Ed25519 Mesh Signatures & QR Verification](#3-ed25519-mesh-signatures--qr-verification)
-- [4. Nostr Cryptography & Envelopes (`bitchat-nostr`)](#4-nostr-cryptography--envelopes-bitchat-nostr)
+- [3. Ed25519 Mesh Signatures & Peer Verification](#3-ed25519-mesh-signatures--peer-verification)
+- [4. Groups & Crews Cryptography (`groups.rs`)](#4-groups--crews-cryptography-groupsrs)
+- [5. Encrypted Remote Media, Peer Rotation & Channel Encryption](#5-encrypted-remote-media-peer-rotation--channel-encryption)
+  - [Blossom Encrypted Remote Media (`remote_media.rs`)](#blossom-encrypted-remote-media-remote_mediars)
+  - [Courier Tags, Prekeys & Peer ID Rotation (`peer_rotation.rs`)](#courier-tags-prekeys--peer-id-rotation-peer_rotationrs)
+  - [Legacy Password-Protected Channel Encryption (`channel_encryption.rs`)](#legacy-password-protected-channel-encryption-channel_encryptionrs)
+- [6. Nostr Cryptography, Envelopes & Interop (`bitchat-nostr`)](#6-nostr-cryptography-envelopes--interop-bitchat-nostr)
   - [secp256k1, BIP-340 Schnorr & Bech32](#secp256k1-bip-340-schnorr--bech32)
   - [NIP-44 v2 Authenticated Encryption](#nip-44-v2-authenticated-encryption)
   - [Legacy BitChat `v2:` Envelope Compatibility](#legacy-bitchat-v2-envelope-compatibility)
   - [NIP-17 / NIP-59 Gift-Wrapping & `bitchat1:` Embedded Packets](#nip-17--nip-59-gift-wrapping--bitchat1-embedded-packets)
-- [5. Memory Zeroization Summary](#5-memory-zeroization-summary)
+  - [Place Feed, Blossom Auth, Friend Invites & Kind-10050 Interop](#place-feed-blossom-auth-friend-invites--kind-10050-interop)
+- [7. Memory Zeroization Summary](#7-memory-zeroization-summary)
 
 ---
 
@@ -29,8 +35,8 @@ Every BitChat peer maintains three independent keypairs with strict domain separ
 | Keypair | Primitive | Crate | Purpose |
 |---|---|---|---|
 | **Noise Static Identity** | X25519 (`x25519-dalek`) | `bitchat-crypto` | Authenticated key exchange in Noise `XX`/`IK`/`X`; **defines the peer's canonical mesh identity** |
-| **Mesh Signing Key** | Ed25519 (`ed25519-dalek`) | `bitchat-crypto` | Signs public mesh packets (`Announce`, `Message`, `Leave`, `FileTransfer`, etc.) |
-| **Nostr Identity** | secp256k1 (`k256`) | `bitchat-nostr` | BIP-340 Schnorr event signing, NIP-44 v2 / legacy `v2:` ECDH, `npub`/`nsec` Bech32 encoding |
+| **Mesh Signing Key** | Ed25519 (`ed25519-dalek`) | `bitchat-crypto` | Signs public mesh packets, verification QRs/responses, group messages/states, prekey bundles, and peer-rotation bindings |
+| **Nostr Identity** | secp256k1 (`k256`) | `bitchat-nostr` | BIP-340 Schnorr event signing, NIP-44 v2 / legacy `v2:` ECDH, Blossom BUD-01/02/11 auth, `npub`/`nsec` Bech32 encoding |
 
 ### Peer ID & Fingerprint Derivation (`bitchat-wire::peer`)
 
@@ -72,7 +78,7 @@ sequenceDiagram
 
 ### Cryptographic Hardening
 
-- **Low-Order X25519 Public Key Rejection (`x25519_dh`):** Every Diffie-Hellman output is checked in constant time (`subtle::ConstantTimeEq`) against `[0u8; 32]`. Any non-contributory or low-order public key aborts immediately with `CryptoError::WeakPublicKey`.
+- **Low-Order & Blacklisted X25519 Key Rejection (`validate_x25519_public_key`, `x25519_dh`):** Constant-time validation rejects wrong lengths, all 15 blacklisted X25519 points (14 RFC 7748 low-order/MSB-set points plus `[0xFF; 32]`, proven in Kani), and any all-zero Diffie-Hellman output (`CryptoError::WeakPublicKey`).
 - **ChaCha20-Poly1305 Nonce Encoding (Noise Rev 34 §4.1):**
   $`\text{nonce}_{96} = \texttt{0x00000000} \parallel \text{LE}_{64}(n)`$ (proven zero-prefixed and strictly injective over all $`n \in [0, 2^{64}-1]`$ in Kani).
 - **Standard Noise Rekey:**
@@ -90,10 +96,10 @@ flowchart LR
     end
 ```
 
-- **Outbound Nonce Ceiling:** Increments monotonically and fails with `CryptoError::NonceExceeded` before reaching `u32::MAX` (preventing 32-bit wraparound).
+- **Outbound Nonce Ceiling:** Increments monotonically and fails with `CryptoError::NonceExceeded` before reaching `u32::MAX`.
 - **1024-Packet Circular-Bitmap Sliding Window (`REPLAY_WINDOW_SIZE = 1024`):**
   - Stored as a WireGuard/RFC 6479-style 32-word × 64-bit circular ring (`replay_ring: [u64; 32]`, 2048 bit slots for word-aligned sliding advance).
-  - **Pre-AEAD Check:** Rejects any duplicate nonce or stale nonce satisfying $`h \ge 1024 \land n \le h - 1024`$ (where $`h`$ is `highest_received_nonce`) before running decryption.
+  - **Pre-AEAD Check:** Rejects any duplicate nonce or stale nonce satisfying $`h \ge 1024 \land n \le h - 1024`$ before running decryption.
   - **Atomic Post-AEAD Commit:** `mark_nonce_as_seen(received)` executes **only after** Poly1305 authentication succeeds. Forged packets carrying arbitrary huge nonces can **never** advance `highest_received_nonce` or evict legitimate in-flight packets.
   - **Formally Verified:** Kani proves exact equivalence to an idealized set-based RFC 6479 specification over all $`(n_1, n_2, n_3) \in [0, 2^{64}-1]^3`$ plus ring wraparound; `proptest` fuzzes arbitrary nonce streams against a `HashSet` oracle.
 
@@ -101,33 +107,23 @@ flowchart LR
 
 `NoiseSession` (`crates/bitchat-crypto/src/session.rs`) manages the full handshake-to-transport lifecycle with an explicit clock (`now_ms: u64`):
 
-1. **Pre-Exposure Peer-ID Binding:**
-   - When `expected_remote_peer_id: Some([u8; 8])` is set, handshake completion derives `short_peer_id_bytes(&remote_static_pub)` and enforces equality **before** transitioning to `NoiseSessionState::Established` or storing transport ciphers.
-   - Any mismatch fails with `CryptoError::PeerIdentityMismatch`, leaving the session unestablished with zero transport exposure (verified in `NoiseSessionLifecycle.tla`).
-2. **Channel-Binding Session Token:** Exposes the 32-byte final `handshake_hash` (`h`) for SAS/QR identity verification.
-3. **Payload Size Ceilings & `.privateFile` Extension:**
-   - Handshake messages: `MAX_HANDSHAKE_MESSAGE_SIZE = 2_048` bytes.
-   - Standard transport plaintext: `MAX_MESSAGE_SIZE = 65_535` bytes.
-   - `.privateFile` extension: Up to `MAX_PRIVATE_FILE_PLAINTEXT_SIZE` (~1.18 MiB minus outer header & 20 B transport overhead) is allowed on encrypt and decrypt **only** when the plaintext begins with `NoisePayloadType::PrivateFile (0x20)` or its prerelease alias `0x09`.
-4. **Expiry & Proactive Renegotiation:**
-   - Hard expiry: `SESSION_TIMEOUT_MS = 86_400_000 ms` (24 hours) or `MAX_MESSAGES_PER_SESSION = 1_000_000_000` messages. Expired sessions unconditionally refuse encrypt and decrypt.
-   - `needs_renegotiation(now_ms)` signals proactive rekeying at **>= 90%** of message quota, **> 90%** of session age, or when idle for `> 24 hours`.
+1. **Pre-Exposure Peer-ID Binding:** When `expected_remote_peer_id: Some([u8; 8])` is set, handshake completion derives `short_peer_id_bytes(&remote_static_pub)` and enforces equality **before** transitioning to `NoiseSessionState::Established` or storing transport ciphers (`NoiseSessionLifecycle.tla`).
+2. **Channel-Binding Session Token:** Exposes the 32-byte final `handshake_hash` (`h`) for SAS/QR verification and peer-state `0x21` generation binding.
+3. **Payload Size Ceilings & `.privateFile` Extension:** Handshake messages capped at `2_048` B; standard transport plaintext capped at `65_535` B; `.privateFile` extension allows up to `MAX_PRIVATE_FILE_PLAINTEXT_SIZE` (~1.18 MiB minus outer/transport overhead) **only** when plaintext begins with `NoisePayloadType::PrivateFile (0x20)` or its prerelease alias `0x09`.
+4. **Expiry & Proactive Renegotiation:** Hard expiry at `SESSION_TIMEOUT_MS = 86_400_000 ms` (24 hours) or `1_000_000_000` messages; `needs_renegotiation(now_ms)` triggers at `>= 90%` message quota, `> 90%` session age, or `> 24 h` idle.
 
 ---
 
-## 3. Ed25519 Mesh Signatures & QR Verification
+## 3. Ed25519 Mesh Signatures & Peer Verification
 
-Implemented in `crates/bitchat-crypto/src/keys.rs`:
+Implemented in `crates/bitchat-crypto/src/keys.rs` and `crates/bitchat-crypto/src/verification.rs`:
 
-- **Packet Signing (`sign_packet`):** Encodes via `encode_packet_for_signing` (`ttl = 0`, `signature = None`, `is_rsr = false`, legacy signing block padding) and signs with the peer's 32-byte Ed25519 seed.
-- **Dual-Preimage Verification (`verify_packet_signature`):** Verifies against `signing_preimages_for_verification`, accepting both the canonical signing-padded preimage and the 256-byte wire-padded preimage.
-- **Announcement Identity Binding (`verify_announcement_binding`):** Atomically checks that:
-  1. `AnnouncementPacket` decodes cleanly,
-  2. `short_peer_id_bytes(announcement.noise_public_key) == packet.sender_id`, and
-  3. `verify_packet_signature(packet, announcement.signing_public_key)` passes.
-#### Overflow-Safe QR Freshness (`is_qr_timestamp_fresh`)
-
-Default tolerance is `DEFAULT_QR_MAX_SKEW_SECS = 300` seconds ($`\pm 5\text{ min}`$). Freshness is evaluated using `i128` widening to eliminate signed 64-bit overflow edge cases (exhaustively proven across all $`2^{192}`$ triples $`(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \in [-2^{63}, 2^{63}-1]^3`$ in Kani):
+- **Packet Signing & Dual-Preimage Verification (`sign_packet`, `verify_packet_signature`):** Encodes via `encode_packet_for_signing` (`ttl = 0`, `signature = None`, `is_rsr = false`, legacy signing block padding) and verifies against `signing_preimages_for_verification`.
+- **Announcement Identity Binding (`verify_announcement_binding`):** Atomically decodes `AnnouncementPacket`, checks `short_peer_id_bytes(noise_public_key) == packet.sender_id`, and verifies the Ed25519 packet signature.
+- **QR & Interactive Peer Verification (`verification.rs`):**
+  - Signed `bitchat://verify?...` QR URL generation & verification (`VERIFICATION_QR_VERSION = 1`, domain-separated `VERIFICATION_QR_CONTEXT`).
+  - Binary challenge/response TLV codecs (`encode_verify_challenge` / `decode_verify_challenge`, `encode_verify_response_with_signature` / `decode_verify_response`) and Ed25519 signature verification over `VERIFICATION_RESPONSE_CONTEXT` (proven panic-free and round-trip exact in Kani).
+  - **Overflow-Safe QR Freshness (`is_qr_timestamp_fresh`, `qr_timestamp_skew_seconds`):** Uses `i128` widening (default $`\pm 300\text{ s}`$), exhaustively proven across all $`2^{192}`$ triples in Kani:
 
 ```math
 \text{fresh}(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \iff s_{\max} \ge 0 \;\land\; \lvert t_{\text{qr}} - t_{\text{now}} \rvert \le s_{\max}
@@ -135,7 +131,43 @@ Default tolerance is `DEFAULT_QR_MAX_SKEW_SECS = 300` seconds ($`\pm 5\text{ min
 
 ---
 
-## 4. Nostr Cryptography & Envelopes (`bitchat-nostr`)
+## 4. Groups & Crews Cryptography (`groups.rs`)
+
+Implemented in `crates/bitchat-crypto/src/groups.rs` and formally verified in `GroupEpochSafety.tla` and Kani:
+
+- **Group Message Sealing (`seal_group_message`, `open_group_message`):**
+  - Encrypts group TLV plaintexts (message ID, sender signing key, nickname, timestamp, text content, optional dual-signed Nostr binding, optional Crew Mode telemetry) with **ChaCha20-Poly1305** using the 32-byte symmetric group epoch key, fresh 96-bit nonce, and AAD binding `(group_id, epoch)`.
+  - Produces/verifies Ed25519 v2 signatures (`group_message_signing_preimages`), legacy v1 compatibility signatures, and optional Crew telemetry signatures (`crew_telemetry_signing_content`)—also supporting external hardware/Keystore signing via `seal_group_message_with_signatures`.
+- **Dual-Signed Nostr Binding (`make_group_nostr_binding`, `verify_group_nostr_binding`):** Cross-signs a group member's Ed25519 signing key and secp256k1 Nostr pubkey so peers can authenticate relay-routed group messages.
+- **Group State & Key-Sync Signing (`sign_group_state`, `verify_group_state`, `sign_group_key_sync_request`, `verify_group_key_sync_request`):** Authenticates founder-pinned group rosters, admin lists, epoch keys, and key-sync requests.
+- **Epoch Transition & Tie-Break State Machine (`evaluate_group_state_transition`):** Enforces founder pinning, forward epoch step limit (`0 <= delta <= GROUP_MAX_EPOCH_STEP`), deterministic lexicographic key tie-breaking on concurrent co-admin rotations at equal epochs, and departed-group replay rejection (proven in Kani and `GroupEpochSafety.tla`).
+
+---
+
+## 5. Encrypted Remote Media, Peer Rotation & Channel Encryption
+
+### Blossom Encrypted Remote Media (`remote_media.rs`)
+
+- **Cipher:** **AES-256-GCM** with fresh CSPRNG 256-bit key and 96-bit nonce, producing `blob = nonce (12 B) || ciphertext || tag (16 B)` (capped at `REMOTE_MEDIA_MAX_PLAINTEXT_BYTES = 2 MiB`).
+- **Descriptor Integrity (`seal_remote_media` / `open_remote_media`):** Computes and verifies both `cipher_sha256` (before decryption) and `plain_sha256` (after decryption) in constant time (`subtle::ConstantTimeEq`) along with exact ciphertext/plaintext lengths.
+
+### Courier Tags, Prekeys & Peer ID Rotation (`peer_rotation.rs`)
+
+- **Courier Recipient Tags:** Daily-epoch (`courier_epoch_day`) HKDF/HMAC-derived tags (`courier_recipient_tag`, `courier_candidate_tags`) so store-and-forward couriers can route envelopes without learning static identities.
+- **Rotating Peer IDs (`AnnounceV2`):** Epoch-based rotating 8-byte peer IDs (`peer_rotation_epoch`, `peer_rotation_secret`, `peer_rotation_id`) paired with Ed25519 rotation bindings (`peer_rotation_binding_message`), per-contact recognition keys/tags, and fixed-size recognition tag blocks (`pack_recognition_tag_block`, `recognition_block_matches`).
+- **Prekey Verification:** `verify_prekey_bundle` authenticates signed one-time prekey batches before asynchronous handshake initiation.
+
+### Legacy Password-Protected Channel Encryption (`channel_encryption.rs`)
+
+Used for legacy password-protected mesh channels:
+
+- **Key Derivation:** RFC 2898 **PBKDF2-HMAC-SHA256** (`CHANNEL_PBKDF2_ITERATIONS = 100_000`, UTF-8 channel name as salt, 256-bit AES key), verified against official RFC 6070 / NIST test vectors and cross-verified against JVM JCA.
+- **Message AEAD:** **AES-256-GCM** with fresh CSPRNG 96-bit IV prepended (`nonce (12 B) || ciphertext || tag (16 B)`, minimum length `28` bytes proven in Kani).
+- **Key Commitment & Sharing:** Lowercase hex SHA-256 key commitments compared in constant time (`constant_time_ascii_eq_ignore_case`, proven in Kani), JSON key-sharing packet codec (`create_channel_key_packet` / `process_channel_key_packet`), and `ChannelEncryptionStore` keeping all derived keys and passwords inside `Zeroizing<...>` wrappers.
+
+---
+
+## 6. Nostr Cryptography, Envelopes & Interop (`bitchat-nostr`)
 
 ### secp256k1, BIP-340 Schnorr & Bech32
 
@@ -143,13 +175,11 @@ Default tolerance is `DEFAULT_QR_MAX_SKEW_SECS = 300` seconds ($`\pm 5\text{ min
 - **NIP-01 & BIP-340:** Computes canonical event IDs (`SHA-256([0, pubkey, created_at, kind, tags, content])`), signs/verifies BIP-340 Schnorr signatures, and enforces strict lowercase-hex pubkeys/signatures.
 - **Inbound Tag Safety Bounds:** Caps inbound event parsing at `MAX_EVENT_TAGS = 256`, `MAX_EVENT_TAG_VALUES = 32`, and `MAX_EVENT_TAG_VALUE_BYTES = 4_096`.
 - **BIP-173 Bech32 (`bech32.rs`):** Strict `npub`/`nsec` encoding and decoding with canonical zero-padding validation and extended Nostr payload support.
-- **NIP-13 Proof-of-Work (`pow.rs`):** Leading zero-bit difficulty calculation (bounded in Kani), `nonce` tag commitment checks, and event mining.
+- **NIP-13 Proof-of-Work (`pow.rs`):** Leading zero-bit difficulty calculation (bounded in Kani), `nonce` tag commitment validation, and event mining.
 
 ### NIP-44 v2 Authenticated Encryption
 
 Full specification-compliant NIP-44 v2 (`crates/bitchat-nostr/src/nip44.rs`):
-
-#### Step 1 — Conversation Key
 
 ```math
 \text{shared}_x = \text{ECDH}_{\text{x-only}}(\text{sk}, \text{pk}_{\text{peer}}),
@@ -157,20 +187,10 @@ Full specification-compliant NIP-44 v2 (`crates/bitchat-nostr/src/nip44.rs`):
 \text{conv\_key} = \text{HKDF-Extract}_{\text{SHA-256}}\!\left(\texttt{"nip44-v2"},\; \text{shared}_x\right)
 ```
 
-#### Step 2 — Per-Message Key Expansion
-
-Using a fresh 32-byte CSPRNG $`\text{nonce} \in \{0,1\}^{256}`$:
-
 ```math
 k_{\text{chacha}} \parallel \text{iv}_{\text{chacha}} \parallel k_{\text{hmac}}
 = \text{HKDF-Expand}_{\text{SHA-256}}\!\left(\text{conv\_key},\; \text{nonce},\; 76\right)
 ```
-
-with $`\lvert k_{\text{chacha}} \rvert = 32`$, $`\lvert \text{iv}_{\text{chacha}} \rvert = 12`$, and $`\lvert k_{\text{hmac}} \rvert = 32`$ bytes.
-
-#### Step 3 — Power-of-Two Chunk Padding
-
-For plaintext byte length $`L \in [1, 65\,535]`$ (yielding $`p(L) \in [32, 65\,536]`$):
 
 ```math
 p(L) =
@@ -181,19 +201,9 @@ c \cdot \left(\left\lfloor \dfrac{L - 1}{c} \right\rfloor + 1\right) & \text{oth
 ```
 
 ```math
-\text{padded} = \text{BE}_{16}(L) \parallel \text{plaintext} \parallel 0^{p(L) - L}
-```
-
-#### Step 4 — Encrypt-then-MAC
-
-```math
-\text{ct} = \text{ChaCha20}(k_{\text{chacha}}, \text{iv}_{\text{chacha}}, \text{padded}),
+\text{padded} = \text{BE}_{16}(L) \parallel \text{plaintext} \parallel 0^{p(L) - L},
 \qquad
-\text{mac} = \text{HMAC-SHA256}\!\left(k_{\text{hmac}},\; \text{nonce} \parallel \text{ct}\right)
-```
-
-```math
-\text{output} = \text{Base64}\!\left(\texttt{0x02} \parallel \text{nonce} \parallel \text{ct} \parallel \text{mac}\right)
+\text{output} = \text{Base64}\!\left(\texttt{0x02} \parallel \text{nonce} \parallel \text{ct} \parallel \text{HMAC-SHA256}(k_{\text{hmac}}, \text{nonce} \parallel \text{ct})\right)
 ```
 
 - Base64 payload lengths are strictly bounded ($`132 \le \lvert \text{output} \rvert \le 87\,472`$ bytes).
@@ -201,7 +211,7 @@ c \cdot \left(\left\lfloor \dfrac{L - 1}{c} \right\rfloor + 1\right) & \text{oth
 
 ### Legacy BitChat `v2:` Envelope Compatibility
 
-Maintains full backward compatibility with deployed BitChat iOS (`733098bb`) and Android (`b7f0b33d`) legacy Nostr DMs (verified against frozen fixtures in [`spec/nostr-fixtures/`](../spec/nostr-fixtures)):
+Maintains full backward compatibility with deployed BitChat legacy Nostr DMs (verified against frozen fixtures in [`spec/nostr-fixtures/`](../spec/nostr-fixtures)):
 
 ```math
 k = \text{HKDF-SHA256}\!\left(\text{salt} = \varepsilon,\; \text{ikm} = P_{\text{shared},33},\; \text{info} = \texttt{"nip44-v2"},\; L = 32\right)
@@ -215,23 +225,23 @@ Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y 
 
 ### NIP-17 / NIP-59 Gift-Wrapping & `bitchat1:` Embedded Packets
 
-- **3-Layer Privacy Envelope (`protocol.rs`):**
-  `Rumor (unsigned kind 14)` → encrypted into `Seal (kind 13, signed by real sender, empty tags)` → encrypted into `Gift Wrap (kind 1059, signed by fresh ephemeral keypair)`.
-- **Timestamp Obfuscation:**
-  - NIP-17 / NIP-44 v2 gift-wraps randomize `created_at` backward by up to `NIP17_DEFAULT_MAX_PAST_SECONDS = 79_200` (**22 hours**), reserving 2 hours of slack inside iOS's 24-hour subscription lookback window.
-  - Legacy `v2:` envelopes apply `±LEGACY_V2_JITTER_SECONDS = 900` (±15 minutes).
-- **Linked-Device Sync:** `create_nip17_self_copy` wraps a NIP-17 copy addressed to the sender's own pubkey carrying a `bitchat-mid` tag for multi-device deduplication.
-- **Strict 5-Step Decryption (`decrypt_private_message`):**
-  1. Validate outer gift-wrap size (`<= 87,472` B), `kind == 1059`, recipient `p`-tag addressing, and BIP-340 Schnorr signature.
-  2. Decrypt outer layer and parse inner seal (`kind == 13`, **must have empty tags**, valid sender Schnorr signature).
-  3. **Anti-downgrade check:** Verify `inner_format == outer_format` (prevents mixing `LegacyV2` and `Nip44V2` across layers).
-  4. Decrypt inner seal and parse rumor (`kind == 14`, **must be unsigned** `sig == None`).
-  5. **Anti-forgery check:** Verify `seal.pubkey == rumor.pubkey` (case-insensitive) and validate inner rumor `p`-tags.
-- **Unlinkable Geohash DMs (`embedded.rs`):** `bitchat1:` base64url-encoded embedded packets generate a fresh random 8-byte `sender_id` in `encode_pm_for_nostr_no_recipient` and `encode_ack_for_nostr_no_recipient` so ephemeral/geohash DMs cannot be correlated with a peer's persistent BLE routing ID.
+- **3-Layer Privacy Envelope (`protocol.rs`):** `Rumor (unsigned kind 14)` → `Seal (kind 13, signed by real sender, empty tags)` → `Gift Wrap (kind 1059, signed by ephemeral keypair)`.
+- **Timestamp Obfuscation:** NIP-17 / NIP-44 v2 gift-wraps randomize `created_at` backward by up to `NIP17_DEFAULT_MAX_PAST_SECONDS = 79_200` (22 h); legacy `v2:` envelopes apply `±900 s`.
+- **Linked-Device Sync:** `create_nip17_self_copy` wraps a copy addressed to the sender's own pubkey carrying a `bitchat-mid` tag.
+- **Strict 5-Step Decryption (`decrypt_private_message`):** Verifies outer size/kind/recipient `p`-tag/Schnorr signature, inner seal kind/empty-tags/Schnorr signature, **anti-downgrade** `inner_format == outer_format`, unsigned kind-14 rumor, and **anti-forgery** `seal.pubkey == rumor.pubkey`.
+- **Unlinkable Geohash DMs (`embedded.rs`):** `bitchat1:` base64url embedded packets generate fresh random 8-byte `sender_id`s for recipient-less geohash DMs/acks.
+
+### Place Feed, Blossom Auth, Friend Invites & Kind-10050 Interop
+
+- **SSRF-Hardened URLs (`relays.rs`):** Validates public `wss://` (and valid v3 `.onion` `ws://`) relay URLs and public `https://` remote URLs, blocking loopback, RFC 1918, CGNAT, link-local, documentation/multicast/reserved IPv4/IPv6 ranges, trailing-dot DNS bypasses, percent-encoded hosts, and credentials (proven in Kani & Proptest).
+- **Place Feed (`place_feed.rs`):** NIP-10 thread parsing, NIP-13 PoW validation, NIP-25 single-emoji reaction normalization & target extraction, NIP-40 expiration parsing & `created_at` skew clamping (proven in Kani), NIP-92 `imeta` encoding & fail-closed parsing, post organizer/scoring, and bounded author-scoped NIP-09 `PlaceFeedDeletionTracker`.
+- **Blossom Media (`blossom.rs`):** BUD-01/02/11 upload/delete authorization event builders (`kind 24242`), HTTP `Authorization: Nostr ...` header encoding, and MIME/size/URL validation.
+- **Friend Invites (`friend_invite.rs`):** Signed `bitchat://friend?...` invite URI and event builder/verifier binding Noise static, Ed25519 signing, and Nostr pubkeys.
+- **Event Filtering & Interop (`policy.rs`, `interop.rs`):** `VerifiedEventFilter`, DM timestamp clamping & reconnect backoff schedules (proven in Kani), O(1) LRU `NostrEventDeduplicator`, bounded v1-JSON `NostrPeerInteropState` (modes, DM relays, `nostr_<16hex>` aliases, 72 h own-outgoing rumors), `DmRelayListRetrySchedule` (proven in Kani), and `DmRelayListResolverState` (concurrency/pending caps, cooldowns, kind-10050 Schnorr verification, and strict version monotonicity).
 
 ---
 
-## 5. Memory Zeroization Summary
+## 7. Memory Zeroization Summary
 
 | Secret Material | Zeroization Mechanism |
 |---|---|
@@ -239,5 +249,7 @@ Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y 
 | `Ed25519Keypair.seed` | `Zeroize` in `Drop` + temporary generation buffers zeroized immediately |
 | `NoiseCipherState` (`key`, `replay_ring`) | `Zeroize` in `Drop`, on `initialize_key`, and on old key during `rekey` |
 | `NoiseSymmetricState` (`ck`, `h`, intermediate HKDF outputs) | `Zeroize` in `Drop` and after every `mix_key` / `split` |
+| `ChannelEncryptionStore` (PBKDF2 keys & passwords) + PBKDF2 `U`/`T` buffers | Stored in `Zeroizing<[u8; 32]>` / `Zeroizing<String>`; intermediate HMAC blocks zeroized after each block |
+| Remote media AES-256-GCM keys (`seal_remote_media` / `open_remote_media`) | Held in `Zeroizing<[u8; 32]>` and wiped immediately on return |
 | `NostrKeypair.private_key` & ECDH shared secrets | `Zeroize` in `Drop` and immediately after `HKDF-Extract` / `derive_legacy_v2_key` |
 | NIP-44 expanded `okm`, `chacha_key`, `hmac_key` | `Zeroize` immediately after cipher and HMAC initialization |

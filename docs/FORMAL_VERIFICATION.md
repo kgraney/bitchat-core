@@ -1,15 +1,15 @@
 # Formal Verification & Testing Strategy
 
-Because `bitchat-core` is the single security and protocol authority shared by both iOS and Android, bugs in replay protection, identity binding, wire parsing, or routing logic would affect every BitChat client at once.
+Because `bitchat-core` is the single security and protocol authority shared by both iOS and Android, bugs in replay protection, identity binding, wire parsing, group epoch rotation, bridge consent, or routing logic would affect every BitChat client at once.
 
-To defend against both **implementation-level bugs** (integer overflows, out-of-bounds panics, bitmask math errors) and **protocol-level flaws** (state-machine races, impersonation paths, routing loops, amplification attacks), `bitchat-core` pairs a **3-layer formal verification pyramid** with cross-platform golden vectors, negative/fuzz sweeps, multi-language FFI E2E suites, coverage gates, and dependency auditing.
+To defend against both **implementation-level bugs** (integer overflows, out-of-bounds panics, bitmask math errors, downgrade gaps) and **protocol-level flaws** (state-machine races, impersonation paths, routing loops, amplification attacks, bridge leaks), `bitchat-core` pairs a **3-layer formal verification pyramid** with cross-platform golden vectors, negative/fuzz sweeps, multi-language FFI E2E suites, coverage gates, mutation testing, and dependency auditing.
 
 ## Contents
 
 - [Why 3 Complementary Layers?](#why-3-complementary-layers)
-- [Layer 1: Kani CBMC Proofs (20 Harnesses)](#layer-1-kani-cbmc-proofs-20-harnesses)
-- [Layer 2: TLA+ / TLC Model Checking (4 Specs, 19 Invariants)](#layer-2-tla--tlc-model-checking-4-specs-19-invariants)
-- [Layer 3: `proptest` Refinement & Differential Oracles (18 Suites)](#layer-3-proptest-refinement--differential-oracles-18-suites)
+- [Layer 1: Kani CBMC Proofs (52 Harnesses)](#layer-1-kani-cbmc-proofs-52-harnesses)
+- [Layer 2: TLA+ / TLC Model Checking (6 Specs, 31 Invariants)](#layer-2-tla--tlc-model-checking-6-specs-31-invariants)
+- [Layer 3: `proptest` Refinement & Differential Oracles (22 Suites)](#layer-3-proptest-refinement--differential-oracles-22-suites)
 - [Testing Pyramid & CI Quality Gates](#testing-pyramid--ci-quality-gates)
 - [Running Verification Locally](#running-verification-locally)
 
@@ -21,9 +21,9 @@ No single formal method catches every bug class efficiently on a practical Rust 
 
 ```mermaid
 flowchart TD
-    L1["Layer 1: Kani CBMC (20 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, and exact math/bitmask equivalence"]
-    L2["Layer 2: TLA+ / TLC (4 specs, 19 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, lifecycle, and protocol safety"]
-    L3["Layer 3: Proptest Refinement & Differential Oracles (18 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
+    L1["Layer 1: Kani CBMC (52 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security policies, and exact math/bitmask equivalence"]
+    L2["Layer 2: TLA+ / TLC (6 specs, 31 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, epoch safety, bridge consent, and protocol safety"]
+    L3["Layer 3: Proptest Refinement & Differential Oracles (22 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
     F0["Foundation: Golden Vectors + Negative/Fuzz Sweeps + Multi-Node E2E + Cross-Language FFI E2E (Python, Swift 6, Kotlin)"]
 
     L1 --> L2 --> L3 --> F0
@@ -31,13 +31,13 @@ flowchart TD
 
 | Layer | Engine | Bug Classes Eliminated | Local & CI Runner |
 |---|---|---|---|
-| **Layer 1** | **Kani** (CBMC + CaDiCaL SAT solver) | Signed/unsigned overflow, OOB indexing, circular-bitmap wraparound bugs, spec-math divergence in production Rust | [`scripts/verify-kani.sh`](../scripts/verify-kani.sh) / [`formal-verification.yml`](../.github/workflows/formal-verification.yml) |
-| **Layer 2** | **TLA+ / TLC** (`tla2tools.jar`) | Protocol design holes under arbitrary adversarial interleavings, clock ticks, and topology/reachability flips | [`scripts/verify-tla.sh`](../scripts/verify-tla.sh) / [`formal-verification.yml`](../.github/workflows/formal-verification.yml) |
-| **Layer 3** | **`proptest`** refinement & oracles | Drift between TLA+ specs and real Rust code; parser panics; GCS false negatives; replay ring vs. `HashSet` drift | [`scripts/verify-formal.sh`](../scripts/verify-formal.sh) / [`formal-verification.yml`](../.github/workflows/formal-verification.yml) |
+| **Layer 1** | **Kani** (CBMC + CaDiCaL SAT solver) | Signed/unsigned overflow, OOB indexing, circular-bitmap wraparound bugs, CBOR/TLV parser panics, HSTS/policy downgrades, spec-math divergence in production Rust | [`scripts/verify-kani.sh`](../scripts/verify-kani.sh) / [`formal-verification.yml`](../.github/workflows/formal-verification.yml) |
+| **Layer 2** | **TLA+ / TLC** (`tla2tools.jar`) | Protocol design holes under arbitrary adversarial interleavings, clock ticks, co-admin rotation races, bridge consent/loop hazards, and topology/reachability flips | [`scripts/verify-tla.sh`](../scripts/verify-tla.sh) / [`formal-verification.yml`](../.github/workflows/formal-verification.yml) |
+| **Layer 3** | **`proptest`** refinement & oracles | Drift between TLA+ specs and real Rust code; parser panics; SSRF filter bypasses; GCS false negatives; replay ring vs. `HashSet` drift | [`scripts/verify-formal.sh`](../scripts/verify-formal.sh) / [`formal-verification.yml`](../.github/workflows/formal-verification.yml) |
 
 ---
 
-## Layer 1: Kani CBMC Proofs (20 Harnesses)
+## Layer 1: Kani CBMC Proofs (52 Harnesses)
 
 Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constraints solved with CaDiCaL, mathematically proving properties hold for **every** possible input in the symbolic domain rather than sampled test points.
 
@@ -45,19 +45,26 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 ./scripts/verify-kani.sh
 ```
 
-### `bitchat-wire` — 7 Proofs ([`crates/bitchat-wire/src/kani_proofs.rs`](../crates/bitchat-wire/src/kani_proofs.rs))
+### `bitchat-wire` — 14 Proofs ([`crates/bitchat-wire/src/kani_proofs.rs`](../crates/bitchat-wire/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
 | `proof_padding_bucket_stride_invariants` | All `data_size: usize` | `optimal_block_size` is always `>= data_size`, follows the 256-byte bucket stride for `1..=2048`, maps `0 -> 256`, leaves `> 2048` unchanged; `signing_block_size >= data_size`. |
 | `proof_padding_pad_unpad_safety` | Arbitrary 8-byte buffers | `pad`/`unpad` round-trips when `target > len`, is a no-op when `target <= len`, and `unpadded_count` never panics and always returns `< len`. |
 | `proof_peer_capabilities_canonical_bijection` | All $`2^{64}`$ values of `u64` | Minimal little-endian `encode`/`decode`/`decode_canonical` is an exact bijection ($`\text{len} \le 8`$), and appending a trailing `0x00` byte is always rejected by `decode_canonical`. |
-| `proof_tlv_reader_monotonic_and_panic_free` | Arbitrary 0–16 B buffers, 1 B & 2 B length widths, both trailing modes | `TlvReader` strictly advances every step, never exceeds buffer bounds, terminates in bounded steps, and never panics. |
-| `proof_expected_frame_length_panic_free_and_version_rules` | Arbitrary 0–40 B buffers | `expected_frame_length` never panics, returns `Incomplete` for `< 22 B`, returns `Invalid` for versions `!= 1, 2`, and ignores `HAS_ROUTE (0x08)` on v1 frames (`SOURCE_ROUTING.md` §1). |
+| `proof_tlv_reader_monotonic_and_panic_free` | Arbitrary 0–16 B buffers, 1 B & 2 B lengths, both trailing modes | `TlvReader` strictly advances every step, never exceeds buffer bounds, terminates in bounded steps, and never panics. |
+| `proof_expected_frame_length_panic_free_and_version_rules` | Arbitrary 0–40 B buffers | `expected_frame_length` never panics, returns `Incomplete` for `< 22 B`, rejects versions `!= 1, 2`, and ignores `HAS_ROUTE (0x08)` on v1 frames (`SOURCE_ROUTING.md` §1). |
 | `proof_decode_limits_overflow_safe_and_consistent` | All 256 `packet_type: u8` | Canonical and `android_compat` caps are positive, `android_compat >= canonical`, deflate ratios match `{32, 1032}`, and `max_frame_bytes > max_payload_bytes` without overflow. |
 | `proof_fragment_payload_roundtrip_and_bounds` | All `fragment_id`, `index: u16`, `total: u16`, `original_type: u8`, chunks | Encode succeeds iff `total > 0 && index < total`, output length equals `13 + chunk.len()`, and decode recovers the exact `FragmentPayload`. |
+| `proof_sync_type_flags_empty_omitted_and_roundtrip` | All $`2^{64}`$ values of `u64` | Empty `SyncTypeFlags` encodes to `None`; all non-zero bitmasks encode in `1..=8` bytes and round-trip identically. |
+| `proof_private_message_rejects_empty_id` | Both `allow_extended` modes + empty wire TLV | Empty `message_id` is unconditionally rejected on both encode and decode. |
+| `proof_outbound_fragment_data_size_bounded_and_monotonic` | Arbitrary recipient & route hop counts | Computed fragment chunk size is strictly bounded by `MAX_FRAGMENT_DATA_SIZE` / `FRAGMENT_SIZE_THRESHOLD` and never increases when adding a recipient. |
+| `proof_mesh_ping_roundtrip_and_hop_count` | All `nonce: [u8; 8]`, `origin_ttl: u8`, `received_ttl: u8` | 9-byte `MeshPingPayload` round-trips losslessly; `hop_count` succeeds iff `origin_ttl >= received_ttl` with result in `1..=256`. |
+| `proof_voice_burst_decode_panic_free_and_adts_header` | Arbitrary 0–16 B buffers + 4 B AAC payload | `VoiceBurstPacket::decode` never panics; `adts_frame_aac_16k_mono` emits canonical 7-byte `0xFF 0xF1` ADTS framing with 8,184 B ceiling. |
+| `proof_crew_telemetry_codecs_and_group_tlv_panic_free` | All 15-byte location, 2-byte check-in, and 0–10 B group TLV inputs | Valid decoded Crew locations stay within globe/heading/battery/TTL bounds and round-trip; valid check-ins have status `<= 4` and round-trip; group TLV parser is panic-free. |
+| `proof_cashu_cbor_reader_panic_free_and_depth_bounded` | Arbitrary 0–10 B CBOR streams + 17-deep nested array | `CborReader` head/slice parsing never panics or overflows, and nesting depth `>= 16` is unconditionally rejected. |
 
-### `bitchat-crypto` — 4 Proofs ([`crates/bitchat-crypto/src/kani_proofs.rs`](../crates/bitchat-crypto/src/kani_proofs.rs))
+### `bitchat-crypto` — 8 Proofs ([`crates/bitchat-crypto/src/kani_proofs.rs`](../crates/bitchat-crypto/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -65,31 +72,56 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_replay_window_ring_wraparound_clears_stale_bits` | Symbolic $`\text{base}`$ and $`\text{jump} \in [1, 4096]`$ | Advancing `highest_received_nonce` across word boundaries and modulo-$`2048`$ ring aliases clears stale slots cleanly, accepts $`\text{base} + 2048`$, rejects $`\text{next} - 1024`$, and preserves unseen $`\text{next} - 1023`$. |
 | `proof_qr_timestamp_freshness_matches_exact_i128_spec` | All $`2^{192}`$ triples $`(t_{\text{qr}}, t_{\text{now}}, s_{\max}) \in [-2^{63}, 2^{63}-1]^3`$ | `is_qr_timestamp_fresh` matches exact arbitrary-precision $`s_{\max} \ge 0 \land \lvert t_{\text{qr}} - t_{\text{now}} \rvert \le s_{\max}`$ with zero signed overflow. |
 | `proof_chacha_nonce_injective_and_zero_prefixed` | All $`(n_1, n_2) \in [0, 2^{64}-1]^2`$ | `make_chacha_nonce` always begins with `[0, 0, 0, 0]` and is strictly injective ($`c_1 = c_2 \iff n_1 = n_2`$). |
+| `proof_x25519_blacklist_and_wrong_len_rejection` | Arbitrary non-32 B slices + all 15 blacklisted keys | Every wrong length and all 15 blacklisted X25519 points (14 RFC 7748 low-order/MSB-set points + `[0xFF; 32]`) are rejected in constant time. |
+| `proof_group_state_transition_epoch_and_tiebreak_safety` | Symbolic epochs, keys, creator flags, and departed records | `evaluate_group_state_transition` enforces founder pinning, `0 <= delta <= GROUP_MAX_EPOCH_STEP`, lexicographic equal-epoch key tie-break, and departed-group replay blocking. |
+| `proof_verification_skew_and_tlv_panic_free` | All $`(t_{\text{now}}, t_{\text{qr}}) \in [-2^{63}, 2^{63}-1]^2`$ + arbitrary 0–16 B TLVs | `qr_timestamp_skew_seconds` matches saturating `i128` absolute difference; verification challenge/response TLV parsers are panic-free and round-trip exact. |
+| `proof_channel_ciphertext_bounds_and_commitment_ct` | All `len: usize` + symbolic byte buffers | Rejects any channel ciphertext `< 28` B (`12 B nonce + 16 B tag`); `constant_time_ascii_eq_ignore_case` is reflexive, symmetric, and matches exact ASCII case-insensitive equality. |
 
-### `bitchat-nostr` — 3 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
+### `bitchat-nostr` — 8 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
 | `proof_nip44_calc_padded_length_spec` | All $`L \in \mathbb{N}`$ ($`1 \le L \le 65\,535`$ + out-of-range) | Rejects $`0`$ and $`> 65\,535`$; matches the exact NIP-44 v2 power-of-two chunk formula, bounds $`p(L) \in [32, 65\,536]`$, and monotonicity $`p(L + 1) \ge p(L)`$. |
 | `proof_nip44_pad_unpad_roundtrip_and_nonzero_pad_rejection` | Arbitrary 4-byte message + symbolic tampered padding index | `pad`/`unpad` round-trips ($`\text{len} = 34`$), and flipping **any** trailing padding byte to non-zero unconditionally fails `unpad`. |
 | `proof_nip13_calculate_difficulty_bounds` | Arbitrary 8-byte ASCII strings | `calculate_difficulty` never panics and never exceeds $`4 \cdot \text{len}`$ bits. |
+| `proof_relay_ssrf_ip_filtering_soundness` | All symbolic IPv4 octets + IPv6 private/link-local/mapped ranges | Blocks loopback, RFC 1918, CGNAT, link-local, multicast, unspecified, documentation, IPv4-mapped IPv6, and ULA addresses with zero false accepts. |
+| `proof_nip44_likely_payload_checks_version_byte_prefix` | Arbitrary version bytes & payload lengths | `is_likely_nip44_v2_payload` accepts only base64 payloads decoding to version byte `0x02` within NIP-44 length ceilings. |
+| `proof_nostr_dm_timestamp_and_reconnect_backoff_bounds` | All symbolic timestamps & retry attempt counts | DM timestamp clamping stays within skew window without overflow; relay reconnect backoff is monotonic and strictly bounded. |
+| `proof_dm_relay_list_retry_backoff_bounds` | All symbolic `initial`, `max`, `current` delays | `dm_relay_list_retry_step` is overflow-free, monotonically bounded by `max(initial, max)`, and resets cleanly on acceptance. |
+| `proof_place_feed_created_at_clamping_exact` | All $`(\text{created\_at}, \text{now}) \in [-2^{63}, 2^{63}-1]^2`$ | `clamp_place_feed_created_at` never exceeds `now + 300 s`, preserves non-future timestamps verbatim, and never overflows. |
 
-### `bitchat-protocol` — 6 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
+### `bitchat-protocol` — 22 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
 | `proof_standard_timestamp_skew_exact_spec` | All $`(t_{\text{pkt}}, t_{\text{now}}) \in [0, 2^{64}-1]^2`$ | `is_timestamp_within_standard_skew` matches exact $`\lvert t_{\text{pkt}} - t_{\text{now}} \rvert \le 120\,000`$ with zero overflow. |
+| `proof_compute_relay_ttl_never_emits_zero_and_respects_caps` | All 256 `raw_type`, `ttl: u8`, `directed: bool`, `network_size: usize` | Link-local types and `ttl <= 1` never relay; all relayed packets satisfy $`1 \le \text{ttl}' < \text{ttl}`$ and respect dense-network & critical-packet rules. |
+| `proof_source_route_packet_gates_exact` | Arbitrary peer IDs, packet type, `ttl`, route flag | `check_source_route_packet_gates` matches the exact conjunction of all packet-level `SOURCE_ROUTING.md` §8 origination gates. |
 | `proof_adaptive_relay_probability_bounds` | All $`\text{ttl}' \in [0, 255]`$, $`n \in \mathbb{N}`$ | Probability satisfies $`p(\text{ttl}', n) \in [0.40, 1.0]`$, and $`(\text{ttl}' \ge 4 \lor n \le 10) \implies p = 1.0`$. |
-| `proof_gossip_syncable_type_allowlist_exact` | All 256 possible `u8` values | `is_gossip_syncable_type` accepts **only** `{0x01, 0x02, 0x22, 0x23, 0x24, 0x25}` and explicitly rejects `Leave`, `NoiseHandshake`, `NoiseEncrypted`, `Fragment`, `RequestSync`, `AnnounceV2`, and `VoiceFrame`. |
+| `proof_gossip_syncable_type_allowlist_exact` | All 256 possible `u8` values | `is_gossip_syncable_type` accepts **only** `{0x01, 0x02, 0x22, 0x23, 0x24, 0x25}` and rejects all security-sensitive and link-local types. |
 | `proof_is_addressed_to_peer_never_matches_broadcast` | All `local: [u8; 8]` | A broadcast packet (`recipient_id = 0xFF..FF`) is never treated as addressed directly to any local peer ID (even `[0xFF; 8]`). |
-| `proof_select_receipt_transport_respects_nostr_policy` | Arbitrary pairs of `PeerReachability` across all 5 transports | When `nostr_allowed == false`, `select_receipt_transport` **never** selects `TransportKind::Nostr`. |
-| `proof_transport_content_length_bounds` | Boundary lengths (255 B vs. 256 B) | `BleMesh` and `Courier` accept 255 B and reject 256 B; `Nostr` accepts 256 B (up to 16,000 B). |
+| `proof_select_receipt_transport_respects_nostr_policy` | Arbitrary `PeerReachability` pairs across all 5 transports | When `nostr_allowed == false`, `select_receipt_transport` **never** selects `TransportKind::Nostr`. |
+| `proof_select_receipt_transport_priority_order` | Symbolic slice order & `nostr_allowed` | Live Nostr beats stale disconnected BLE when allowed; directly connected secure BLE always beats Nostr regardless of input order. |
+| `proof_transport_content_length_bounds` | 255 B vs. 256 B plain, `[bitchat-media:v1:...]`, `[FAVORITED]:...` | Mesh/Courier reject 256 B; Nostr rejects unstructured 256 B plain text while allowing structured media/favorite payloads. |
+| `proof_allows_extended_nostr_rejects_unstructured_text` | Arbitrary 20-byte printable ASCII strings | `allows_extended_encoding_over_nostr` accepts only `[bitchat-media:v1:...` (after optional spaces) or `[FAVORITED]:...`. |
+| `proof_group_envelope_tlv_parsers_panic_free` | Arbitrary 0–16 B buffers | Group envelope shape and silent-telemetry checks are total, panic-free, and reject undersized buffers. |
+| `proof_outbox_backoff_due_and_expiry_invariants` | Symbolic attempts, timestamps, route flags | Mesh/Nostr/handshake backoffs stay within bounds (`nostr >= mesh`), exhausted attempts are never due, Nostr store-and-forward never expires early, and ready mesh always wins DM route selection. |
+| `proof_trigram_overlap_symmetry_and_unit_bounds` | Symbolic sorted trigram sets | `trigram_overlap(a, b) == trigram_overlap(b, a)` and result is strictly in $`[0.0, 1.0]`$ (1.0 when either set is empty). |
+| `proof_self_similarity_reaches_exact_equivalence` | Bounded symbolic code-point sequences | Early-exit `self_similarity_reaches(seq, 0.85)` matches `self_similarity(seq) >= 0.85` identically. |
+| `proof_token_bucket_schedule_capacity_and_rejection_invariants` | Symbolic capacities & admission costs | Tokens never exceed capacity, overdraws are rejected, and rejections leave schedule state completely unchanged. |
+| `proof_packet_and_announce_timestamp_bounds_exact` | All `(packet_type, ts, now, allow_hist)` | `validate_packet_timestamp` and `validate_announcement_timestamp` match exact `i128` arithmetic with zero overflow. |
+| `proof_private_media_hsts_pin_never_downgrades` | All `(has_session, status, pinned)` | Missing session always yields `NeedsHandshake`; pinned peers **never** return `RequiresLegacyConsent`; `Encrypted` implies live session + proven support. |
+| `proof_bridge_outbound_policy_opt_in_and_opt_out_safety` | All $`(\text{en}_{\text{send}}, \text{nb}_{\text{send}}, \text{en}_{\text{now}}, \text{nb}_{\text{now}}) \in \{0,1\}^4`$ | Radio-only captures never publish, and disabling or enabling `nearby_only` immediately blocks queued publications. |
+| `proof_carrier_freshness_and_nip40_expiration_exact` | All symbolic kinds, `created_at`, `now_ms`, `max_age`, NIP-40 `exp` | Overflow-free freshness matches exact `i128` spec; expired NIP-40 timestamps and excessive future/past skew are always rejected. |
+| `proof_group_delivery_retry_backoff_bounds` | All `u32` attempt & failure counts | `group_inbox_retry_delay_ms` and `group_key_delivery_retry_delay_ms` are overflow-free, monotonic, and strictly bounded. |
+| `proof_private_media_transfer_plan_enforces_size_and_hsts_pin` | All symbolic sizes, fragment caps, policies, fallback flags | Oversized payloads always reject fail-fast; pinned blocks never downgrade even when `allow_legacy_fallback == true`; raw `0x22` requires explicit consent; wire version is `2` whenever `payload_len > 65,535`. |
+| `proof_crew_radar_expiry_and_out_of_order_merge` | All symbolic `i64` timestamps, `u16` TTLs, delivery flags | Saturating location/check-in expiry never underflows; expired or strictly older fields are never accepted; `group_initial_delivery_status` matches exact transport rules. |
 
 ---
 
-## Layer 2: TLA+ / TLC Model Checking (4 Specs, 19 Invariants)
+## Layer 2: TLA+ / TLC Model Checking (6 Specs, 31 Invariants)
 
-The TLA+ specifications under [`formal/tla/`](../formal/tla) exhaustively explore every reachable execution state under adversarial peers, link flaps, clock advances, and packet loss.
+The TLA+ specifications under [`formal/tla/`](../formal/tla) exhaustively explore every reachable execution state under adversarial peers, link flaps, clock advances, co-admin races, and packet loss.
 
 ```sh
 ./scripts/verify-tla.sh
@@ -97,37 +129,45 @@ The TLA+ specifications under [`formal/tla/`](../formal/tla) exhaustively explor
 
 | Specification & Config | Modeled Scenario | Verified Safety Invariants |
 |---|---|---|
-| [`NoiseSessionLifecycle.tla`](../formal/tla/NoiseSessionLifecycle.tla)<br>([`.cfg`](../formal/tla/NoiseSessionLifecycle.cfg)) | Noise XX establishment against expected peer (`"Bob"`) and impersonator (`"Mallory"`), separate responder rehandshake candidates, scaled session timeout, and RFC 6479 replay window | `InvNoTransportWithoutBoundIdentity`, `InvRehandshakeNeverClobbersActiveSession`, `InvExpiredSessionCannotDecrypt`, `InvNoReplayAccepted`, `InvSeenNoncesConsistent` |
-| [`SourceRouting.tla`](../formal/tla/SourceRouting.tla)<br>([`.cfg`](../formal/tla/SourceRouting.cfg)) | 4-node dynamic mesh (`A, B, C, D`) with asymmetric vs. confirmed edges, v1/v2 capability updates, cooldowns, and unicast source-route forwarding | `InvConfirmedEdgesSymmetricAndIrreflexive`, `InvNoRoutingLoops`, `InvOriginationPolicyRespected`, `InvTtlBoundedAndMonotonic`, `InvCurrentHopOnRouteOrRecipient` |
-| [`RequestSyncRSR.tla`](../formal/tla/RequestSyncRSR.tla)<br>([`.cfg`](../formal/tla/RequestSyncRSR.cfg)) | Adversarial inbound RSR packets (disallowed types, directed, future-dated, unsolicited), unicast sliding + hard lifetimes, broadcast windows, and per-peer response rate limiting | `InvAcceptedRsrIsStrictlyAuthorized`, `InvUnicastHardLifetimeEnforced`, `InvBroadcastWindowEnforced`, `InvSyncResponseRateLimitBounded` |
-| [`MessageRouter.tla`](../formal/tla/MessageRouter.tla)<br>([`.cfg`](../formal/tla/MessageRouter.cfg)) | Tracked outbox across BLE, Nostr, Courier, and BridgeCourier under reachability flips, failover deadlines, Nostr `OK`s, receipts, and TTL expiry | `InvMonotonicDeliveryState`, `InvNostrOkSuppressesCourierFallback`, `InvCourierDepositCap`, `InvAttemptsBounded`, `InvNoExpiredMessageRetained` |
+| [`NoiseSessionLifecycle.tla`](../formal/tla/NoiseSessionLifecycle.tla)<br>([`.cfg`](../formal/tla/NoiseSessionLifecycle.cfg)) | Noise XX establishment against expected peer (`"Bob"`) and impersonator (`"Mallory"`), separate responder rehandshake candidates, scaled session timeout, and RFC 6479 replay window | `InvNoTransportWithoutBoundIdentity`, `InvRehandshakeNeverClobbersActiveSession`, `InvExpiredSessionCannotDecrypt`, `InvNoReplayAccepted`, `InvSeenNoncesConsistent` (5) |
+| [`SourceRouting.tla`](../formal/tla/SourceRouting.tla)<br>([`.cfg`](../formal/tla/SourceRouting.cfg)) | 4-node dynamic mesh (`A, B, C, D`) with asymmetric vs. confirmed edges, v1/v2 capability updates, cooldowns, and unicast source-route forwarding | `InvConfirmedEdgesSymmetricAndIrreflexive`, `InvNoRoutingLoops`, `InvOriginationPolicyRespected`, `InvTtlBoundedAndMonotonic`, `InvCurrentHopOnRouteOrRecipient` (5) |
+| [`RequestSyncRSR.tla`](../formal/tla/RequestSyncRSR.tla)<br>([`.cfg`](../formal/tla/RequestSyncRSR.cfg)) | Adversarial inbound RSR packets (disallowed types, directed, future-dated, unsolicited), unicast sliding + hard lifetimes, broadcast windows, and per-peer response rate limiting | `InvAcceptedRsrIsStrictlyAuthorized`, `InvUnicastHardLifetimeEnforced`, `InvBroadcastWindowEnforced`, `InvSyncResponseRateLimitBounded` (4) |
+| [`MessageRouter.tla`](../formal/tla/MessageRouter.tla)<br>([`.cfg`](../formal/tla/MessageRouter.cfg)) | Tracked outbox across BLE, Nostr, Courier, and BridgeCourier under reachability flips, failover deadlines, Nostr `OK`s, receipts, and TTL expiry | `InvMonotonicDeliveryState`, `InvNostrOkSuppressesCourierFallback`, `InvCourierDepositCap`, `InvAttemptsBounded`, `InvNoExpiredMessageRetained`, `InvNoFailoverTimerOnNostr`, `InvAcceptedMessageNeverExpiresAsFailed` (7) |
+| [`GroupEpochSafety.tla`](../formal/tla/GroupEpochSafety.tla)<br>([`.cfg`](../formal/tla/GroupEpochSafety.cfg)) | 3 principals (`Founder`, `CoAdmin`, `Member`) under adversarial replay, unauthorized forgeries, member removal/re-invite, and concurrent co-admin rotations | `InvNoForgeViolation`, `InvFounderPinned`, `InvRemovedNeverLearnsExcludedKey`, `InvDepartedEpochNeverRegresses`, `InvTieBreakOrderConsistent` (5) |
+| [`CarrierBridgeSafety.tla`](../formal/tla/CarrierBridgeSafety.tla)<br>([`.cfg`](../formal/tla/CarrierBridgeSafety.cfg)) | Multi-gateway BLE mesh island bridged to a Nostr geo-relay with per-node `enabled`/`nearbyOnly` consent, forged carrier injection, and radio-vs-bridge arrival races | `InvOptInConsent`, `InvLoopFreedom`, `InvRebroadcastAtMostOnce`, `InvRadioWinsOverBridge`, `InvNoForgedPoisoning` (5) |
 
 ---
 
-## Layer 3: `proptest` Refinement & Differential Oracles (18 Suites)
+## Layer 3: `proptest` Refinement & Differential Oracles (22 Suites)
 
 Layer 3 closes the abstraction gap between TLA+ models and compiled Rust by driving the actual Rust engines with randomized adversarial action sequences (**500 cases/property locally, 1,000 cases/property in CI**) and checking every invariant and differential oracle on every transition:
 
-- **[`crates/bitchat-wire/tests/formal_properties.rs`](../crates/bitchat-wire/tests/formal_properties.rs) (5 suites):**
+- **[`crates/bitchat-wire/tests/formal_properties.rs`](../crates/bitchat-wire/tests/formal_properties.rs) (7 suites):**
   - `prop_outer_packet_roundtrip_and_frame_length_exact`
   - `prop_arbitrary_bytes_never_panic_any_wire_decoder`
   - `prop_gcs_filter_has_zero_false_negatives_vs_hashset_oracle`
   - `prop_fragment_split_and_reassemble_in_any_order_is_exact`
   - `prop_private_message_and_noise_payload_roundtrip`
+  - `prop_sync_type_flags_empty_omits_tlv_0x04`
+  - `prop_fragment_reassembler_sender_scoped_isolation_and_byte_budget`
 - **[`crates/bitchat-crypto`](../crates/bitchat-crypto) (4 suites):**
   - [`src/cipher.rs`](../crates/bitchat-crypto/src/cipher.rs): `differential_replay_ring_matches_ideal_hashset_oracle`
   - [`tests/formal_properties.rs`](../crates/bitchat-crypto/tests/formal_properties.rs): `prop_qr_freshness_matches_exact_i128_spec`, `prop_cipher_state_aead_roundtrip_and_tamper_resistance`, `prop_noise_session_refines_tla_lifecycle_invariants`
-- **[`crates/bitchat-nostr/tests/formal_properties.rs`](../crates/bitchat-nostr/tests/formal_properties.rs) (4 suites):**
+- **[`crates/bitchat-nostr/tests/formal_properties.rs`](../crates/bitchat-nostr/tests/formal_properties.rs) (6 suites):**
   - `prop_bech32_encode_decode_bijection`
   - `prop_nip44_v2_encrypt_decrypt_roundtrip_and_tamper_rejection`
   - `prop_geohash_bounding_box_always_contains_source_point`
   - `prop_nip13_difficulty_exact_for_arbitrary_hex_ids`
+  - `prop_nip13_validate_enforces_committed_target_and_64_hex`
+  - `prop_relay_ssrf_blocks_trailing_dot_and_private_ranges`
 - **[`crates/bitchat-protocol/tests/formal_refinement.rs`](../crates/bitchat-protocol/tests/formal_refinement.rs) (5 suites):**
   - `prop_source_routing_refines_tla_invariants` (including independent BFS shortest-path oracle)
   - `prop_request_sync_rsr_refines_tla_invariants`
   - `prop_gossip_sync_diff_never_misses_packets`
   - `prop_message_router_refines_tla_invariants`
   - `prop_relay_engine_rejects_any_duplicate_hop_loop`
+
+In addition to those 22 `formal_*` / `replay_oracle_tests` suites executed by [`verify-formal.sh`](../scripts/verify-formal.sh), `cargo test --workspace` runs 6 domain property tests (28 total workspace `proptest` properties): `prop_group_state_transition_refines_tla_invariants` in [`crates/bitchat-crypto/tests/groups_and_crews.rs`](../crates/bitchat-crypto/tests/groups_and_crews.rs) and 5 anti-spam similarity/token-bucket properties in [`crates/bitchat-protocol/tests/spam_filter.rs`](../crates/bitchat-protocol/tests/spam_filter.rs).
 
 ---
 
@@ -139,11 +179,11 @@ Beyond the 3 formal layers, `bitchat-core` maintains four additional verificatio
    - [`spec/wire-format-test-vectors.json`](../spec/wire-format-test-vectors.json) — canonical framing, TLV, padding, compression, and packet-ID vectors.
    - [`spec/noise-test-vectors.json`](../spec/noise-test-vectors.json) — official Noise Protocol `XX`/`IK`/`NK`/`X` handshake & transport vectors.
    - [`spec/nostr-fixtures/`](../spec/nostr-fixtures) — frozen legacy Nostr DMs captured from released iOS (`733098bb`) and Android (`b7f0b33d`) builds.
-2. **Negative, Truncation & Security Tests:** Prefix-truncation sweeps, zip-bomb ratio enforcement, low-order X25519 key rejection, forged seal/rumor rejection, and protocol corner cases.
-3. **Multi-Node E2E Mesh Simulations:** Pure-Rust multi-peer routing, gossip sync, fragmentation, and Noise session simulations (`e2e_mesh_scenarios.rs`, `protocol_e2e_simulation.rs`, `noise_security_and_e2e.rs`, `nostr_security_and_e2e.rs`).
+2. **Negative, Truncation & Security Tests:** Prefix-truncation sweeps, zip-bomb ratio enforcement, low-order & blacklisted X25519 key rejection, RFC 6070 PBKDF2-HMAC-SHA256 vectors, Cashu CBOR nesting/overflow limits, forged seal/rumor rejection, and protocol corner cases.
+3. **Multi-Node E2E Mesh Simulations:** Pure-Rust multi-peer routing, gossip sync, fragmentation, Noise sessions, Groups & Crews, Spam, Bridge/Gateway, and Nostr simulations (`e2e_mesh_scenarios.rs`, `protocol_e2e_simulation.rs`, `noise_security_and_e2e.rs`, `nostr_security_and_e2e.rs`, `groups_and_crews.rs`, `spam_filter.rs`, `remote_media_and_rotation.rs`, `friend_invite_and_media_urls.rs`).
 4. **Automated GitHub Actions Workflows:**
    - [`ci.yml`](../.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, dependency-tree invariants, Rust tests (Linux + macOS), golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM line-coverage gate.
-   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC, Layer 2 TLA+/TLC, Layer 3 `proptest` refinement (`PROPTEST_CASES=1000`).
+   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (52 proofs), Layer 2 TLA+/TLC (6 specs, 31 invariants), Layer 3 `proptest` refinement (22 suites, `PROPTEST_CASES=1000`).
    - [`mutation-testing.yml`](../.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep across all four core crates enforcing per-crate mutation kill-rate floors.
    - [`security-audit.yml`](../.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
    - [`release-artifacts.yml`](../.github/workflows/release-artifacts.yml) — Deterministic Android Docker build & Apple XCFramework build + provenance verification.

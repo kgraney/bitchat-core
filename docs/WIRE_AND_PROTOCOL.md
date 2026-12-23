@@ -1,6 +1,6 @@
 # Wire Format & Protocol State Machines
 
-This document specifies the binary wire format in [`crates/bitchat-wire`](../crates/bitchat-wire) and the Sans-I/O mesh protocol state machines in [`crates/bitchat-protocol`](../crates/bitchat-protocol).
+This document specifies the binary wire format and codecs in [`crates/bitchat-wire`](../crates/bitchat-wire) and the Sans-I/O protocol state machines in [`crates/bitchat-protocol`](../crates/bitchat-protocol).
 
 ## Contents
 
@@ -9,9 +9,12 @@ This document specifies the binary wire format in [`crates/bitchat-wire`](../cra
   - [Relay Byte Preservation (`WirePayloadEncoding`)](#relay-byte-preservation-wirepayloadencoding)
   - [Message Types & Admission Limits](#message-types--admission-limits)
   - [Padding, Compression & Sync Packet IDs](#padding-compression--sync-packet-ids)
-- [Part 2: Inner Codecs, Fragmentation & GCS Sync (`bitchat-wire`)](#part-2-inner-codecs-fragmentation--gcs-sync-bitchat-wire)
+- [Part 2: Inner Codecs, Fragmentation & Structured Decoders (`bitchat-wire`)](#part-2-inner-codecs-fragmentation--structured-decoders-bitchat-wire)
   - [Peer Identity & Capabilities](#peer-identity--capabilities)
   - [Inner TLV Payloads](#inner-tlv-payloads)
+  - [Groups & Crews Wire Codecs (`groups.rs`)](#groups--crews-wire-codecs-groupsrs)
+  - [Mesh Ping, Voice Bursts, Courier, Prekeys, AnnounceV2 & Carriers](#mesh-ping-voice-bursts-courier-prekeys-announcev2--carriers)
+  - [Interactions, Stable Message IDs & Cashu V3/V4 Tokens](#interactions-stable-message-ids--cashu-v3v4-tokens)
   - [Fragmentation & `FragmentReassembler`](#fragmentation--fragmentreassembler)
   - [Golomb-Coded Sets (`GcsFilter`) & `RequestSyncPacket`](#golomb-coded-sets-gcsfilter--requestsyncpacket)
 - [Part 3: Protocol State Machines (`bitchat-protocol`)](#part-3-protocol-state-machines-bitchat-protocol)
@@ -19,6 +22,11 @@ This document specifies the binary wire format in [`crates/bitchat-wire`](../cra
   - [2. `RelayEngine` & `PacketDeduplicator`](#2-relayengine--packetdeduplicator)
   - [3. `GossipSyncEngine` & `RequestSyncTracker`](#3-gossipsyncengine--requestsynctracker)
   - [4. `MessageRouter`](#4-messagerouter)
+  - [5. Anti-Spam Engine (`SpamFilter`)](#5-anti-spam-engine-spamfilter)
+  - [6. Link Auth, Rate Limiting, Peer-State `0x21` & Private Media Admission (`security.rs`)](#6-link-auth-rate-limiting-peer-state-0x21--private-media-admission-securityrs)
+  - [7. Internet Bridge & Gateway (`bridge.rs`)](#7-internet-bridge--gateway-bridgers)
+  - [8. Groups & Crews Delivery & Crew Radar (`groups_delivery.rs`)](#8-groups--crews-delivery--crew-radar-groups_deliveryrs)
+  - [9. IRC Slash Commands & Mention Autocomplete (`commands.rs`)](#9-irc-slash-commands--mention-autocomplete-commandsrs)
 
 ---
 
@@ -105,6 +113,7 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
 - **Signing Preimages:**
   - `encode_packet_for_signing()` clears `ttl = 0`, strips `signature`, clears `IS_RSR (0x10)`, and pads using the legacy signing block sizes (`[256, 512, 1024, 2048]`) so Ed25519 signatures remain valid across hops and sync replay.
   - `signing_preimages_for_verification()` returns both the canonical signing-padded preimage and (when distinct) the 256-byte wire-padded preimage for backward-compatible signature verification.
+
 #### Deterministic 16-Byte Sync Packet ID (`compute_packet_id`)
 
 ```math
@@ -115,37 +124,60 @@ Because mutable routing fields (`ttl`, `route`, `is_rsr`) are excluded, every re
 
 ---
 
-## Part 2: Inner Codecs, Fragmentation & GCS Sync (`bitchat-wire`)
+## Part 2: Inner Codecs, Fragmentation & Structured Decoders (`bitchat-wire`)
 
 ### Peer Identity & Capabilities
 
 - **Full Fingerprint:** `SHA-256(x25519_static_public_key)` (32 bytes / 64 lowercase hex characters).
 - **Short Routing Peer ID:** First 8 bytes of the fingerprint (16 lowercase hex characters).
-- **`PeerCapabilities(u64)`:** Minimal little-endian byte encoding (no trailing `0x00` bytes). `decode_canonical` rejects any encoding with trailing zero bytes (proven as an exact bijection over all $`2^{64}`$ values in Kani).
+- **`PeerCapabilities(u64)`:** Minimal little-endian byte encoding (no trailing `0x00` bytes). `decode_canonical` rejects any encoding with trailing zero bytes (proven as an exact bijection over all $`2^{64}`$ values in Kani). Defines capability bits `PREKEYS (0)` through `LORA_BRIDGE (12)`, including `PRIVATE_MEDIA (8)`, `PRIVATE_MEDIA_RECEIPTS (9)`, and `NON_DESTRUCTIVE_NOISE_REPLACEMENT (10)`.
 
 ### Inner TLV Payloads
 
 - **`AnnouncementPacket`:** TLV-encoded nickname, 32-byte Noise X25519 static public key, 32-byte Ed25519 signing public key, direct neighbor list (chunks of 8-byte peer IDs), optional `PeerCapabilities` TLV, and `unknown_tlvs` preserving unrecognized TLVs verbatim for forward compatibility.
-- **`AuthenticatedPeerStatePacket`:** Authenticated inner payload carried inside Noise sessions (`NoisePayloadType::AuthenticatedPeerState = 0x21`) to exchange verified identity/capability state.
+- **`AuthenticatedPeerStatePacket`:** Authenticated inner payload carried inside Noise sessions (`NoisePayloadType::AuthenticatedPeerState = 0x21`) carrying `PeerCapabilities` and the 32-byte Ed25519 signing public key.
 - **`NoisePayload` (`[type_byte][body...]`):** Carries 15 typed inner payloads inside `MessageType::NoiseEncrypted`:
   - `PrivateMessage (0x01)`, `ReadReceipt (0x02)`, `Delivered (0x03)`, `GroupInvite (0x06)`, `GroupKeyUpdate (0x07)`, `VoiceFrame (0x08)`, `VerifyChallenge (0x10)`, `VerifyResponse (0x11)`, `Vouch (0x12)`, `PrivateFile (0x20)`, `AuthenticatedPeerState (0x21)`, `NostrRouteExchange (0x22)`, `UwbHandshake (0x23)`, `WifiBulkOffer (0x24)`, `WifiBulkAccept (0x25)`.
   - Automatically upgrades the prerelease private-file alias `0x09` to canonical `0x20` on decode.
 - **`PrivateMessagePacket`:** Inner TLV body of `NoisePayloadType::PrivateMessage (0x01)`:
-  - Tag `0x00`: `message_id` (1-byte length, `<= 255` UTF-8 bytes)
+  - Tag `0x00`: `message_id` (1-byte length, non-empty `<= 255` UTF-8 bytes; empty IDs rejected in Kani)
   - Tag `0x01`: `content` (1-byte length, `<= 255` UTF-8 bytes — default for BLE/mesh)
   - Tag `0x02`: `extended_content` (2-byte BE length, `<= 16,000` UTF-8 bytes — opt-in via `allow_extended_content` for Nostr)
 - **`ChatMessagePayload`:** Binary public/channel chat payload with flags, millisecond timestamp, UTF-8 byte-length prefixes, and encrypted-content substitution support.
 - **`FilePacket`:** Mixed-width v2 TLV file metadata (`fileName`, `fileSize`, `mimeType`, `content`) with backward-compatible decoding for legacy 8-byte `fileSize` and 2-byte `content` headers, bounded by `file_transfer_limits::MAX_PAYLOAD_BYTES` (1 MiB; voice notes and compressed images capped at 512 KiB).
 
+### Groups & Crews Wire Codecs (`groups.rs`)
+
+- **Group Identity & Roster:** 16-byte `group_id` mapped to `group_<32hex>` peer IDs, canonical binary roster encoding (`count || (fingerprint[32] || signing_key[32] || nick_len || nick)*`), founder-pinning checks, and group name/message-ID validation.
+- **Encrypted Envelope (`GroupMessageEnvelope`):** `group_id (16 B)`, `epoch (4 B)`, `nonce (12 B)`, `ciphertext || Poly1305 tag`, and `is_silent_telemetry` flag.
+- **State & Key-Sync Payloads:** `GroupStatePayload` (including optional admin/signer TLV extensions and legacy dual-signature wire compatibility) and `GroupKeySyncRequest` (`0x07`) with canonical domain-separated signing preimages.
+- **Crew Mode Binary Telemetry:**
+  - `CrewLocationBeacon`: compact **15-byte** wire frame encoding microdegree coordinates ($`[-90^\circ, 90^\circ] \times [-180^\circ, 180^\circ]`$), accuracy, heading (`0..359` or unknown), battery (`0..100` or unknown), and TTL (`>= 60 s`), proven round-trip exact and bounded in Kani.
+  - `CrewCheckInPayload`: **2-byte** wire frame (`status` `0..4` + optional battery) with localized fallback text and offline great-circle distance/bearing/cardinal math (`crew_relative_vector`).
+
+### Mesh Ping, Voice Bursts, Courier, Prekeys, AnnounceV2 & Carriers
+
+- **`MeshPingPayload` (`mesh_ping.rs`):** 9-byte `Ping`/`Pong` payload (`nonce[8] || origin_ttl`) and validated hop-count arithmetic (`1..=256`, proven in Kani).
+- **`VoiceBurstPacket` & `VoiceBurstPacketizer` (`voice_burst.rs`):** Push-to-talk AAC burst framing (`stream_id`, sequence number, sample rate, ADTS 7-byte header generation `adts_frame_aac_16k_mono` capped at 8,184 B, and stateful streaming packetization/reassembly).
+- **`CourierEnvelope` (`courier.rs`):** Store-and-forward envelope carrying daily-rotated `recipient_tag`, encrypted inner payload, and TTL metadata.
+- **`PrekeyBundle` (`prekey_bundle.rs`):** Signed batch of one-time X25519 prekeys for asynchronous session setup.
+- **`AnnounceV2` (`announce_v2.rs`):** Identity-free rotating peer-ID announcement carrying a fixed-size recognition tag block (`PeerIDRotation`).
+- **`NostrCarrier` (`nostr_carrier.rs`):** Binary carrier envelope ferrying signed Nostr events (`TO_GATEWAY` / `FROM_GATEWAY` / `TO_BRIDGE` / `FROM_BRIDGE`) across the BLE mesh.
+
+### Interactions, Stable Message IDs & Cashu V3/V4 Tokens
+
+- **Interactions & Stable IDs (`interactions.rs`):**
+  - Deterministic `mesh_message_stable_id`, `private_media_stable_id` (canonical `img_<uuid>.jpg` / `voice_<uuid>.m4a` only), and `is_stable_private_media_id`.
+  - Reaction control codec (`[REACT:<target>:<emoji>]`) and single-grapheme emoji validation via `unicode-segmentation`.
+  - Encrypted remote media marker codec (`[bitchat-media:v1:<base64url-json>]`) and `RemoteMediaDescriptor` validation.
+- **Cashu V3/V4 Token Decoder (`cashu.rs`):**
+  - Strict, panic-free decoder for Cashu V3 (`cashuA...` base64url JSON) and V4 (`cashuB...` base64url CBOR) bearer tokens with a custom bounded CBOR reader (`CASHU_MAX_NESTING_DEPTH = 16`, proven panic-free and depth-bounded in Kani), extracting unit, mint URL, total amount (overflow-checked), proof count, and memo.
+
 ### Fragmentation & `FragmentReassembler`
 
 - **`FragmentPayload`:** 13-byte fixed header (`fragment_id[8] || index: u16 BE || total: u16 BE || original_type: u8`) followed by chunk bytes, enforcing `total > 0 && index < total` (proven in Kani).
-- **`split_frame_into_fragments`:** Splits an oversized encoded outer frame into MTU-sized fragment payloads.
-- **`FragmentReassembler`:** Stateful Sans-I/O reassembler enforcing:
-  - Bounded concurrent reassembly streams (`max_streams`),
-  - Per-type maximum reassembled frame size (`DecodeLimits`), and
-  - Explicit-clock TTL expiry (`stream_ttl_ms`).
-  - Handles out-of-order and duplicate chunks idempotently; returns `ReassemblyStatus::Complete(frame_bytes)` once all `total` chunks arrive.
+- **`split_frame_into_fragments` & `plan_outbound_fragments`:** Splits oversized encoded outer frames into MTU-sized fragments while accounting for recipient/source-route header overhead (`compute_outbound_fragment_data_size`, proven bounded and monotonic in Kani).
+- **`FragmentReassembler`:** Stateful Sans-I/O reassembler enforcing sender-scoped stream isolation, bounded concurrent streams (`max_streams`), total byte budgets, per-type maximum reassembled frame size (`DecodeLimits`), and explicit-clock TTL expiry (`stream_ttl_ms`).
 
 ### Golomb-Coded Sets (`GcsFilter`) & `RequestSyncPacket`
 
@@ -170,13 +202,13 @@ h \bmod M & \text{otherwise}
 \;\in [1, M)
 ```
 
-Buckets are sorted and delta-encoded with Golomb-Rice coding using parameter $`P`$, trimming from the tail if needed to fit the BLE byte budget (`estimate_max_elements`). **`RequestSyncPacket`** bundles `SyncTypeFlags`, optional `since_timestamp` cursor, GCS parameters $`(P, M, \text{data})`$, and optional `fragment_id_filter` for targeted missing-fragment recovery.
+Buckets are sorted and delta-encoded with Golomb-Rice coding using parameter $`P`$, trimming from the tail if needed to fit the BLE byte budget (`estimate_max_elements`). **`RequestSyncPacket`** bundles `SyncTypeFlags` (omitting TLV `0x04` when empty, proven in Kani), optional `since_timestamp` cursor, GCS parameters $`(P, M, \text{data})`$, and optional `fragment_id_filter`.
 
 ---
 
 ## Part 3: Protocol State Machines (`bitchat-protocol`)
 
-Every engine in `bitchat-protocol` is purely synchronous and takes an explicit `now_ms: u64` clock.
+Every engine in `bitchat-protocol` is purely synchronous and takes an explicit `now_ms` clock.
 
 ### 1. `MeshTopologyGraph` & v2 Source Routing
 
@@ -188,27 +220,16 @@ Builds the local topology view from verified `AnnouncementPacket`s and v2 traffi
 
 - **Claim Hygiene:** Self-loops are stripped, per-peer neighbors are capped at `MAX_NEIGHBORS_PER_PEER = 10`, and older/equal `packet_timestamp_ms` updates cannot overwrite newer claims.
 - **Deterministic BFS (`find_source_route`):** Computes the shortest intermediate-hop path (excluding `from` and `to`) over sorted confirmed adjacency lists, requiring every intermediate hop and the destination to be v2-capable, up to `DEFAULT_MAX_INTERMEDIATE_HOPS = 4`.
-- **All 6 Origination Policy Gates (`plan_source_route_for_packet`, `SOURCE_ROUTING.md` §8):**
-  1. **Authored locally:** `packet.sender_id == local_peer_id`.
-  2. **Directed unicast:** `recipient_id` is present and is neither broadcast (`0xFF..FF`) nor `local_peer_id`.
-  3. **TTL headroom:** `packet.ttl > 1` (link-local TTL 0/1 packets are never source-routed).
-  4. **Not directly connected:** `recipient` is not in `directly_connected_peers` (and has no direct confirmed edge).
-  5. **Confirmed v2 path:** A complete confirmed path exists where all intermediate hops and `recipient` are v2-capable (`<= 4` intermediate hops).
-  6. **No active cooldown:** `(local_peer_id, recipient)` has not failed within `DEFAULT_ROUTE_FAILURE_COOLDOWN_MS = 30_000 ms`.
+- **All 6 Origination Policy Gates (`plan_source_route_for_packet`, `SOURCE_ROUTING.md` §8, proven in Kani):** locally authored, directed non-broadcast/non-self unicast, `ttl > 1`, not directly connected, confirmed v2 path, and no active 30 s route-failure cooldown.
 
 ### 2. `RelayEngine` & `PacketDeduplicator`
 
-Evaluates each inbound packet and returns a `RelayDecision` (`crates/bitchat-protocol/src/relay.rs`):
-- `RelayDecision::Drop(DropReason)` — `AddressedToSelf`, `OwnPacket`, `TtlExpired`, `LinkLocalType`, `UnknownType`, `DuplicatePacket`, `RouteLoopDetected`, `RelayDisabled`, or `ProbabilisticThrottle`.
-- `RelayDecision::ForwardUnicast { next_hop, packet, fallback_flood }` — v2 source-routed unicast hop.
-- `RelayDecision::Flood { packet }` — broadcast flood to connected neighbors.
+Evaluates each inbound packet and returns `RelayDecision::Drop(DropReason)`, `ForwardUnicast { next_hop, packet, fallback_flood }`, or `Flood { packet }` (`crates/bitchat-protocol/src/relay.rs`):
 
-Key rules:
 - **Deduplication (`PacketDeduplicator`):** Bounded cache (`DEFAULT_DEDUP_CAPACITY = 2_048`, `DEFAULT_DEDUP_TTL_MS = 300_000 ms`) keyed by 16-byte `compute_packet_id`.
-- **Link-Local Filtering:** Never relays `RequestSync`, `AnnounceV2`, unknown packet types, `ttl == 0`, own echoes, or packets addressed directly to `local_peer_id`.
-- **VoiceFrame TTL Cap:** When `network_size > 6`, caps decremented `VoiceFrame` TTL to `min(next_ttl, 5)`.
+- **TTL Computation (`compute_relay_ttl`, proven in Kani):** Never emits `0` on relayed frames; link-local types (`RequestSync`, `AnnounceV2`) and `ttl <= 1` are never relayed; session-critical (`NoiseHandshake`) and directed frames bypass dense-network clamping; non-directed `Fragment`/`VoiceFrame` and general broadcasts clamp deterministically in dense networks (`HIGH_DEGREE_THRESHOLD`).
 - **v2 Source-Route Unicast & Loop Rejection:** Rejects any route containing duplicate hops (`DropReason::RouteLoopDetected`), decrements `ttl` while preserving `WirePayloadEncoding`, and forwards to `route[idx + 1]` (or `recipient_id` at the final intermediate hop).
-- **Timestamp Skew Helper:** Exposes `is_timestamp_within_standard_skew`, enforcing $`\lvert t_{\text{pkt}} - t_{\text{now}} \rvert \le 120\,000\text{ ms}`$ ($`\pm 2\text{ min}`$, proven overflow-free in Kani).
+- **Timestamp Skew Helper:** `is_timestamp_within_standard_skew` enforces $`\lvert t_{\text{pkt}} - t_{\text{now}} \rvert \le 120\,000\text{ ms}`$ ($`\pm 2\text{ min}`$, proven overflow-free in Kani).
 
 #### Adaptive Flood Throttling (`adaptive_relay_probability`)
 
@@ -229,21 +250,52 @@ p(\text{ttl}', n) =
 
 Implements GCS-based mesh reconciliation with strict anti-amplification and anti-injection controls (`crates/bitchat-protocol/src/sync_engine.rs`, `REQUEST_SYNC_MANAGER.md`):
 
-- **Strict Sync Allowlist:** Only `{Announce (0x01), Message (0x02), FileTransfer (0x22), BoardPost (0x23), PrekeyBundle (0x24), GroupMessage (0x25)}` are gossip-syncable (exhaustively proven over all 256 byte values in Kani). `Leave`, `NoiseHandshake`, `NoiseEncrypted`, `Fragment`, `RequestSync`, `VoiceFrame`, and `AnnounceV2` are **never** gossip-synced.
-- **Serving Sync Responses:** Diffs the peer's GCS filter (plus optional `since_timestamp` and `fragment_id_filter`) against cached packets, marks outgoing packets `is_rsr = true` and `ttl = 0`, and enforces a rolling per-peer rate limit of **`8` responses per `30_000 ms`** (`SYNC_RESPONSE_MAX_PER_WINDOW` / `SYNC_RESPONSE_RATE_WINDOW_MS`).
-- **Inbound RSR Validation (`RequestSyncTracker`):** Accepts an `is_rsr = true` packet **only if** its type is allowlisted, it is non-directed, its timestamp is not future-dated beyond the skew bound, and it falls inside an active solicited sync window:
-  - **Unicast window:** `30_000 ms` sliding activity timeout (`RSR_ACTIVITY_WINDOW_MS`), strictly bounded by a **`300_000 ms` hard lifetime** (`RSR_MAX_RESPONSE_LIFETIME_MS`) that activity can never extend past.
-  - **Broadcast discovery window:** fixed `30_000 ms` (`RSR_BROADCAST_WINDOW_MS`).
+- **Strict Sync Allowlist:** Only `{Announce (0x01), Message (0x02), FileTransfer (0x22), BoardPost (0x23), PrekeyBundle (0x24), GroupMessage (0x25)}` are gossip-syncable (exhaustively proven over all 256 byte values in Kani). Silent Crew telemetry envelopes are excluded from gossip caching.
+- **Serving Sync Responses & Archiving:** Diffs peer GCS filters against bounded per-type stores, marks outgoing packets `is_rsr = true` and `ttl = 0`, enforces **`8` responses per `30_000 ms`** per peer, and supports archive snapshot/restore across restarts.
+- **Inbound RSR Validation (`RequestSyncTracker`):** Accepts `is_rsr = true` packets only when allowlisted, non-directed, within skew bounds, and inside an active solicited window (unicast `30_000 ms` sliding / **`300_000 ms` hard lifetime**; broadcast `30_000 ms`).
 
 ### 4. `MessageRouter`
 
 Sans-I/O private-message outbox and multi-transport failover state machine (`crates/bitchat-protocol/src/router.rs`):
 
-- **Declarative Commands (`RouterCommand`):** Returns `SendViaTransport`, `DepositToCourier { via_bridge }`, `UpdateStatus`, and `DropMessage` for the native shell to execute.
-- **Transports & Content Limits:** Supports `BleMesh`, `WifiAware`, `Nostr`, `Courier`, and `BridgeCourier`. Mesh/Courier transports accept `<= 255` UTF-8 bytes; `Nostr` accepts up to `16,000` UTF-8 bytes (`transport_can_carry_content`).
-- **Receipt Routing (`select_receipt_transport`):** Prefers `reachable && secure` → `connected` → `reachable && prompt`, and strictly obeys `nostr_allowed == false` (proven in Kani).
-- **Failover & Deduplicated Courier Fallback:**
-  - Live transport failover every `DEFAULT_FAILOVER_DELAY_MS = 4_000 ms` up to `DEFAULT_MAX_SEND_ATTEMPTS = 8`.
-  - Once a Nostr relay confirms `OK`, failover cancels and **never** deposits to a courier.
-  - Non-bridge courier deposits are capped at `DEFAULT_MAX_COURIERS_PER_MESSAGE = 3`.
-- **Monotonic Lifecycle & Expiry:** `Sending → Carried → Sent → Delivered → Read` (or `Failed`). Delivery/read receipts retire the outbox entry and state never regresses; unacknowledged messages expire after `DEFAULT_MESSAGE_TTL_MS = 24 hours`.
+- **Transports & Content Limits:** Supports `BleMesh`, `WifiAware`, `Nostr`, `Courier`, and `BridgeCourier`. Mesh/Courier accept `<= 255` UTF-8 bytes; extended Nostr encoding (`> 255` B up to `16,000` B) is restricted to structured `[bitchat-media:v1:...]` and `[FAVORITED]:...` payloads (proven in Kani).
+- **Receipt Routing (`select_receipt_transport`):** Prioritizes directly connected/secure transports over Nostr, live Nostr over stale disconnected BLE, and strictly obeys `nostr_allowed == false` (both proven in Kani).
+- **Failover & Outbox Backoff:** Exponential mesh/Nostr/handshake backoff schedules (proven bounded in Kani), 4 s failover, Nostr `OK` courier suppression, max 3 courier deposits, and monotonic delivery states (`Sending → Carried → Sent → Delivered → Read` or `Failed`).
+
+### 5. Anti-Spam Engine (`SpamFilter`)
+
+Multi-stage public chat spam & abuse filter (`crates/bitchat-protocol/src/spam.rs`):
+
+- **Unicode Normalization (`icu_normalizer`, `icu_properties`):** NFKC decomposition, diacritic/combining-mark stripping, Cyrillic/Greek confusable folding, and invisible/zero-width character removal.
+- **Repetition & Cross-Message Similarity:** Early-exit self-similarity (`self_similarity_reaches`, proven equivalent to full `self_similarity` in Kani), shifted text alignment (`align_texts` / `cross_similarity`), sorted trigram Jaccard overlap (`trigram_overlap`, proven symmetric and in $`[0, 1]`$ in Kani), and link-count detection.
+- **Multi-Bucket Token Schedule (`TokenBucketSchedule`):** 3-tier rate limiter (burst, sustained, long-horizon) proven never to exceed capacity or mutate state on rejection in Kani.
+
+### 6. Link Auth, Rate Limiting, Peer-State `0x21` & Private Media Admission (`security.rs`)
+
+- **`LinkAuthState`:** Tracks per-link Noise authentication ownership, reconnect revalidation reservations with cooldowns (`60 s`), and link rebind / redundant-retirement containment cooldowns.
+- **`NoiseRateLimiter`:** Dual sliding-window rate limiter enforcing global and per-peer ceilings on both Noise handshakes (100 global / 10 per peer per 60 s) and encrypted messages (1,000 global / 100 per peer per 1 s).
+- **Packet & Announcement Security Preflight:** Signature requirement checks, overflow-safe packet/announcement timestamp bounds (`PACKET_FUTURE_SKEW_MS = 10 min`, `LEAVE_CLOCK_SKEW_MS = 5 min`, proven in Kani), bridged local-Noise drop policy, and side-effect-free `preflight_announcement_identity`.
+- **`PeerStateCoordinatorState`:** Generation-scoped state machine for Noise payload `0x21` authenticated peer-state exchange—validates peer-ID binding and non-zero 32-byte session tokens, tracks monotonic `generation_seq`, separates side-effect-free `preflight_receive` from post-persistence `commit_received`, enforces idempotence on equal replays, and rejects conflicting proofs within the same generation.
+- **HSTS Private Media Policy & Transfer Framing:** `evaluate_private_media_send_policy` and `plan_private_media_transfer` guarantee fail-fast payload upper-bound rejection (`max_fragments * max_fragment_size`) and HSTS pin enforcement (a pinned peer can **never** downgrade to unencrypted `0x22`, even if `allow_legacy_fallback` is requested — both proven in Kani), alongside packet version (`1`/`2`), packet type (`0x11`/`0x22`), shared stable ID, and fragment-count limit checks.
+
+### 7. Internet Bridge & Gateway (`bridge.rs`)
+
+Sans-I/O coordination for relaying public mesh messages and Place Feed events between BLE islands and Nostr relays (modeled in `CarrierBridgeSafety.tla`):
+
+- **`BridgeOutboundPolicy`:** Captures `(enabled, nearby_only)` at message creation and checks against live settings before publication—a message authored while disabled or `nearby_only` can **never** leak to relays, and disabling immediately blocks queued sends (proven in Kani).
+- **Carrier Freshness & NIP-40 Expiry:** `is_carrier_event_fresh` and `is_gateway_event_fresh` enforce overflow-safe 15-minute symmetric windows (24-hour downlink for Place Feed) and strict NIP-40 expiration rejection (proven in Kani).
+- **`CarrierRelayState` & `BridgeTimelineTracker`:** Bounded dedup/loop sets (`BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`), uplink/downlink queues, per-signer rate limits, and radio-wins-over-bridge deduplication via verified `m`-tag hints.
+
+### 8. Groups & Crews Delivery & Crew Radar (`groups_delivery.rs`)
+
+- **`GroupInboxBuffer`:** Bounded waiting queues for messages awaiting invites or epoch keys (`32` msgs / `64 KiB` per msg / `4 MiB` total), exponential key-sync retry scheduling (proven bounded in Kani), state-acceptance draining, and textless check-in dedup.
+- **`GroupOutboxQueue`:** Durable-friendly per-group (`100`) and global (`400` / `4 MiB`) outbox with per-recipient relay attempt tracking (`max 8`), 24 h pruning, and mesh-sent flags.
+- **`GroupKeyDeliveryTracker`:** Strictly-newer key-sync answer gating (6 answers / 60 s per recipient), 10 s mesh reconnect replay cooldown, and capped exponential retry backoff (`15 s` → `300 s`, proven in Kani).
+- **`CrewRadarState`:** In-memory Crew Mode state reducer independently merging location pins (author TTL) and check-ins (`30 min` TTL) using out-of-order monotonic timestamps (`sent_at_ms >= existing`, proven in Kani), earliest-expiry scheduling (`next_expiry_ms`), recency-sorted snapshots, and live-location sharing windows (`1h`, `3h`, `8h`, `UntilStopped`).
+- **Group Delivery Scheduler:** `group_is_valid_message_content` (non-blank, `<= 60,000` Unicode scalar values), `group_initial_delivery_status` (proven in Kani), and `GroupMeshResendTracker` (10 min window, 10 s per-message reconnect resend throttle).
+
+### 9. IRC Slash Commands & Mention Autocomplete (`commands.rs`)
+
+- **`parse_slash_command`:** Parses `/j`/`/join`, `/m`/`/msg` (preserving internal whitespace in the body), `/pay` (with trailing `public` confirmation), `/w`, `/clear`, `/pass`, `/block`/`/ban`, `/unblock`, `/hug`, `/slap`, `/channels`, `/group`, and `Unknown`.
+- **`command_suggestions`:** Context-aware, alias-matching, alphabetically sorted command catalog that adds channel commands (`/pass`, `/save`, `/transfer`) in named channels, hides `/pay` in public geohash channels, and hides `/group` in geohash/Nostr contexts (`is_geohash_command_context`).
+- **Mention Autocomplete:** `split_nickname_suffix`, `is_unannounced_nickname` (filters bare `anon` / `anon#xxxx` while keeping announced names like `anon1234`), `extract_mention_query`, `apply_mention_suggestion`, and case-insensitive prefix-filtered, deduplicated, sorted `filter_mention_candidates`.

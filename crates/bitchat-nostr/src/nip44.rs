@@ -125,9 +125,9 @@ pub fn is_likely_nip44_v2_payload(payload: &str) -> bool {
     if bytes[0] == b'#' {
         return false;
     }
-    // Version byte 0x02 encodes top 6 bits = 000000 -> first base64 char is 'A'
-    // (0x02 = 000000_10 -> char 0 is 'A', char 1 is in 'g'..'v' i.e. indices 32..47).
-    bytes[0] == b'A'
+    // Version byte 0x02 encodes top 6 bits = 000000 -> first base64 char is 'A',
+    // next 2 bits = 10 -> second base64 char is in 'g'..='v' (indices 32..=47).
+    bytes[0] == b'A' && (b'g'..=b'v').contains(&bytes[1])
 }
 
 /// Encrypt UTF-8 plaintext with NIP-44 v2 using a fresh 32-byte CSPRNG nonce.
@@ -207,7 +207,7 @@ pub fn decrypt(payload: &str, conversation_key: &[u8; 32]) -> Result<String, Nos
     chacha_key.zeroize();
     chacha_nonce.zeroize();
 
-    let unpadded = unpad(&padded)?;
+    let unpadded = unpad(&padded);
     padded.zeroize();
-    String::from_utf8(unpadded).map_err(|_| NostrError::InvalidUtf8)
+    String::from_utf8(unpadded?).map_err(|_| NostrError::InvalidUtf8)
 }

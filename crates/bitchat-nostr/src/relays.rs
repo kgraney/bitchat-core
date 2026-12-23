@@ -20,14 +20,15 @@ pub fn default_dm_relays() -> Vec<String> {
 
 /// Normalize and security-validate a Nostr relay URL.
 ///
-/// Rules matching `bitchat-ios` `NostrRelayURL.swift`:
+/// Rules matching `bitchat-ios` `NostrRelayURL.swift` & `NostrProtocol+MeshBridge.swift`:
 /// - Trims whitespace; rejects empty or >1024-char inputs
 /// - `wss://` / `https://` -> `wss://` (strips default port 443)
-/// - `ws://` / `http://` -> `ws://` ONLY for `.onion` hosts (strips default port 80);
+/// - `ws://` / `http://` -> `ws://` ONLY for valid `.onion` hosts (strips default port 80);
 ///   rejects cleartext WebSockets on the public internet
-/// - Rejects credentials (userinfo), query strings, percent-encoded hostnames,
-///   and disallowed local/private/link-local/loopback hosts
-/// - Lowercases host, removes trailing lone `/` path and `#fragment`
+/// - Rejects credentials / empty userinfo (`@`), query strings, raw percent-encoded hostnames,
+///   single-label/internal/reserved domains (even with trailing DNS root dot), and all
+///   non-global IPv4/IPv6 addresses (SSRF hardening)
+/// - Lowercases host, removes trailing DNS root dot, trailing lone `/` path, and `#fragment`
 pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > 1024 {
@@ -41,17 +42,46 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
         trimmed.to_string()
     };
 
+    // Inspect raw authority before `url::Url::parse` percent-decodes hosts or discards empty `@`.
+    let after_scheme = candidate.split_once("://")?.1;
+    let raw_authority = after_scheme
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    if raw_authority.is_empty() || raw_authority.contains('@') || raw_authority.contains('%') {
+        return None;
+    }
+
     let mut parsed = Url::parse(&candidate).ok()?;
     if !parsed.username().is_empty() || parsed.password().is_some() || parsed.query().is_some() {
         return None;
     }
 
-    let host_str = parsed.host_str()?.to_ascii_lowercase();
-    if host_str.is_empty() || host_str.contains('%') || is_disallowed_remote_host(&host_str) {
+    let raw_host = parsed.host_str()?.to_ascii_lowercase();
+    if raw_host.is_empty() || raw_host.contains('%') {
         return None;
     }
 
-    let is_onion = host_str.ends_with(".onion");
+    // Strip a single trailing DNS root dot before validation (prevents `localhost.` bypass
+    // while allowing valid FQDN `.onion.` hosts). Reject double trailing dots (`..`).
+    let normalized_host = if let Some(stripped) = raw_host.strip_suffix('.') {
+        if stripped.is_empty() || stripped.ends_with('.') {
+            return None;
+        }
+        stripped
+    } else {
+        raw_host.as_str()
+    };
+
+    if is_disallowed_remote_host(normalized_host) {
+        return None;
+    }
+
+    let is_onion = is_valid_onion_host(normalized_host);
+    if normalized_host.ends_with(".onion") && !is_onion {
+        return None;
+    }
+
     let target_scheme = match parsed.scheme() {
         "wss" | "https" => "wss",
         "ws" | "http" => {
@@ -63,6 +93,9 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
         _ => return None,
     };
 
+    if normalized_host != raw_host {
+        parsed.set_host(Some(normalized_host)).ok()?;
+    }
     parsed.set_scheme(target_scheme).ok()?;
     if (target_scheme == "wss" && parsed.port() == Some(443))
         || (target_scheme == "ws" && parsed.port() == Some(80))
@@ -78,37 +111,93 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
     Some(out)
 }
 
-fn is_disallowed_remote_host(host: &str) -> bool {
+fn is_valid_onion_host(host: &str) -> bool {
+    if !host.ends_with(".onion") || host.len() <= 6 || host.starts_with('.') {
+        return false;
+    }
+    host.split('.').all(|label| !label.is_empty())
+}
+
+pub(crate) fn is_disallowed_remote_host(host: &str) -> bool {
     let bare = host.trim_start_matches('[').trim_end_matches(']');
-    if bare == "localhost" || bare.ends_with(".localhost") || bare.ends_with(".local") {
+    let bare = bare.strip_suffix('.').unwrap_or(bare);
+    if bare.is_empty() {
         return true;
     }
+
     if let Ok(ip) = bare.parse::<IpAddr>() {
         return match ip {
             IpAddr::V4(v4) => is_disallowed_ipv4(v4),
             IpAddr::V6(v6) => is_disallowed_ipv6(v6),
         };
     }
-    false
+
+    // Reject single-label hostnames (e.g., `localhost`, `intranet`, `metadata`, `local`, `onion`),
+    // leading/trailing/empty labels, and reserved internal/local DNS suffixes.
+    if !bare.contains('.')
+        || bare.starts_with('.')
+        || bare.ends_with('.')
+        || bare.split('.').any(|label| label.is_empty())
+    {
+        return true;
+    }
+    bare == "localhost"
+        || bare == "home.arpa"
+        || bare.ends_with(".localhost")
+        || bare.ends_with(".local")
+        || bare.ends_with(".internal")
+        || bare.ends_with(".home.arpa")
 }
 
-fn is_disallowed_ipv4(ip: Ipv4Addr) -> bool {
-    let [a, b, _, _] = ip.octets();
-    ip.is_loopback()
-        || ip.is_private()
-        || ip.is_link_local()
-        || ip.is_unspecified()
-        || ip.is_broadcast()
-        || ip.is_multicast()
-        || (a == 100 && (64..=127).contains(&b)) // RFC 6598 CGNAT
+pub(crate) fn is_disallowed_ipv4(ip: Ipv4Addr) -> bool {
+    let [a, b, c, _] = ip.octets();
+    a == 0 // 0.0.0.0/8 ("this host on this network")
+        || a == 10 // 10.0.0.0/8 private
+        || (a == 100 && (64..=127).contains(&b)) // 100.64.0.0/10 RFC 6598 CGNAT
+        || a == 127 // 127.0.0.0/8 loopback
+        || (a == 169 && b == 254) // 169.254.0.0/16 link-local
+        || (a == 172 && (16..=31).contains(&b)) // 172.16.0.0/12 private
+        || (a == 192 && b == 0 && c == 0) // 192.0.0.0/24 IETF protocol assignments
+        || (a == 192 && b == 0 && c == 2) // 192.0.2.0/24 TEST-NET-1
+        || (a == 192 && b == 168) // 192.168.0.0/16 private
+        || (a == 198 && (b == 18 || b == 19)) // 198.18.0.0/15 benchmarking
+        || (a == 198 && b == 51 && c == 100) // 198.51.100.0/24 TEST-NET-2
+        || (a == 203 && b == 0 && c == 113) // 203.0.113.0/24 TEST-NET-3
+        || a >= 224 // 224.0.0.0/4 multicast + 240.0.0.0/4 reserved + 255.255.255.255 broadcast
 }
 
-fn is_disallowed_ipv6(ip: Ipv6Addr) -> bool {
-    let seg0 = ip.segments()[0];
+pub(crate) fn is_disallowed_ipv6(ip: Ipv6Addr) -> bool {
+    let segs = ip.segments();
+    let seg0 = segs[0];
+    let seg1 = segs[1];
+
+    // IPv4-mapped `::ffff:0:0/96`: allow iff the embedded IPv4 is globally routable.
+    if let Some(v4) = ip.to_ipv4_mapped() {
+        return is_disallowed_ipv4(v4);
+    }
+
+    // 6to4 `2002::/16`: disallow when the embedded IPv4 address is non-global.
+    if seg0 == 0x2002 {
+        let embedded = Ipv4Addr::from(((seg1 as u32) << 16) | (segs[2] as u32));
+        if is_disallowed_ipv4(embedded) {
+            return true;
+        }
+    }
+
     ip.is_loopback()
         || ip.is_unspecified()
         || ip.is_multicast()
         || (seg0 & 0xfe00) == 0xfc00 // Unique local (fc00::/7)
         || (seg0 & 0xffc0) == 0xfe80 // Link-local (fe80::/10)
-        || ip.to_ipv4_mapped().is_some_and(is_disallowed_ipv4)
+        || (seg0 & 0xffc0) == 0xfec0 // Site-local deprecated (fec0::/10)
+        || (segs[0..6] == [0, 0, 0, 0, 0, 0]) // Deprecated IPv4-compatible (::/96)
+        || (segs[0..4] == [0, 0, 0, 0] && segs[4] == 0xffff && segs[5] == 0) // IPv4-translated (::ffff:0:0:0/96)
+        || (seg0 == 0x0064 && seg1 == 0xff9b && segs[2..6] == [0, 0, 0, 0]) // NAT64 well-known (64:ff9b::/96)
+        || (seg0 == 0x0064 && seg1 == 0xff9b && segs[2] == 0x0001) // NAT64 local-use (64:ff9b:1::/48)
+        || (seg0 == 0x0100 && seg1 == 0 && segs[2] == 0 && segs[3] == 0) // Discard-only (100::/64)
+        || (seg0 == 0x2001 && seg1 == 0x0000) // Teredo (2001::/32)
+        || (seg0 == 0x2001 && seg1 == 0x0002 && segs[2] == 0) // Benchmarking (2001:2::/48)
+        || (seg0 == 0x2001 && (seg1 & 0xfff0) == 0x0010) // ORCHID (2001:10::/28)
+        || (seg0 == 0x2001 && (seg1 & 0xfff0) == 0x0020) // ORCHIDv2 (2001:20::/28)
+        || (seg0 == 0x2001 && seg1 == 0x0db8) // Documentation (2001:db8::/32)
 }

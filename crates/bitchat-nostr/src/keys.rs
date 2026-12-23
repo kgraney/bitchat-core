@@ -62,9 +62,10 @@ pub fn derive_xonly_public_key_bytes(private_key: &[u8]) -> Result<[u8; 32], Nos
 
 /// Derive lowercase 64-char hex x-only public key from a 64-char hex private key.
 pub fn derive_xonly_public_key_hex(private_key_hex: &str) -> Result<String, NostrError> {
-    let priv_bytes = decode_hex_32(private_key_hex, NostrError::InvalidPrivateKey)?;
-    let pub_bytes = derive_xonly_public_key_bytes(&priv_bytes)?;
-    Ok(hex::encode(pub_bytes))
+    let mut priv_bytes = decode_hex_32(private_key_hex, NostrError::InvalidPrivateKey)?;
+    let res = derive_xonly_public_key_bytes(&priv_bytes);
+    priv_bytes.zeroize();
+    Ok(hex::encode(res?))
 }
 
 /// Sign a 32-byte message hash with BIP-340 Schnorr using fresh 32-byte OS randomness.
@@ -146,6 +147,9 @@ pub fn ecdh_compressed_from_sec1(
     private_key: &[u8],
     compressed_pubkey_33: &[u8],
 ) -> Result<[u8; 33], NostrError> {
+    if compressed_pubkey_33.len() != 33 {
+        return Err(NostrError::InvalidPublicKey);
+    }
     let sk = SecretKey::from_slice(private_key).map_err(|_| NostrError::InvalidPrivateKey)?;
     let encoded =
         Sec1Point::from_bytes(compressed_pubkey_33).map_err(|_| NostrError::InvalidPublicKey)?;

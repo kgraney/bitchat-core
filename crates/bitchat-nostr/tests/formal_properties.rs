@@ -1,6 +1,7 @@
 use bitchat_nostr::{
     bech32_decode, bech32_encode, geohash_decode_bounds, geohash_encode, nip44_calc_padded_length,
-    nip44_decrypt, nip44_encrypt_with_nonce, nip44_pad, nip44_unpad, pow_calculate_difficulty,
+    nip44_decrypt, nip44_encrypt_with_nonce, nip44_pad, nip44_unpad, normalize_relay_url,
+    pow_calculate_difficulty, pow_validate_difficulty, EventKind, NostrEvent,
 };
 use proptest::prelude::*;
 
@@ -68,5 +69,42 @@ proptest! {
             }
         }
         prop_assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn prop_nip13_validate_enforces_committed_target_and_64_hex(
+        bytes in prop::array::uniform32(any::<u8>()),
+        committed in 1u32..=32u32,
+        min_diff in 1u32..=32u32,
+    ) {
+        let hex_id = hex::encode(bytes);
+        let actual = pow_calculate_difficulty(&hex_id);
+        let mut evt = NostrEvent::new(
+            "a".repeat(64),
+            1_764_460_800,
+            EventKind::TextNote.as_u32(),
+            vec![vec!["nonce".into(), "42".into(), committed.to_string()]],
+            "test",
+        );
+        evt.id = hex_id;
+        let expected = committed >= min_diff && actual >= committed;
+        prop_assert_eq!(pow_validate_difficulty(&evt, min_diff), expected);
+    }
+
+    #[test]
+    fn prop_relay_ssrf_blocks_trailing_dot_and_private_ranges(
+        sub in "[a-z0-9]{1,8}",
+        b in any::<u8>(),
+        c in any::<u8>(),
+        d in any::<u8>(),
+    ) {
+        prop_assert_eq!(normalize_relay_url(&format!("wss://{sub}.localhost."), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://{sub}.local."), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://{sub}.internal"), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://{sub}.home.arpa"), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://{sub}"), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://0.{b}.{c}.{d}"), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://240.{b}.{c}.{d}"), None), None);
+        prop_assert_eq!(normalize_relay_url(&format!("wss://[64:ff9b::{b}:{c}]"), None), None);
     }
 }

@@ -7,10 +7,21 @@ use crate::keys::{
     verify_schnorr,
 };
 
-/// Bounds untrusted relay tag arrays to prevent allocation DoS on inbound events.
-pub const MAX_EVENT_TAGS: usize = 256;
-pub const MAX_EVENT_TAG_VALUES: usize = 32;
-pub const MAX_EVENT_TAG_VALUE_BYTES: usize = 4_096;
+/// Bounds untrusted relay tag arrays to prevent allocation DoS on inbound events
+/// (aligned with `bitchat-ios` `TransportConfig`).
+pub const MAX_EVENT_TAGS: usize = 64;
+pub const MAX_EVENT_TAG_VALUES: usize = 16;
+pub const MAX_EVENT_TAG_VALUE_BYTES: usize = 1_024;
+/// Maximum raw inbound Nostr event JSON payload size (256 KiB, matches iOS `nostrMaxInboundMessageBytes`).
+pub const MAX_INBOUND_EVENT_JSON_BYTES: usize = 256 * 1024;
+
+fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    T: Default + Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
 
 /// Canonical Nostr event kinds used by BitChat.
 #[repr(u32)]
@@ -40,7 +51,7 @@ impl EventKind {
 /// NIP-01 Nostr Event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NostrEvent {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub id: String,
     pub pubkey: String,
     pub created_at: i64,
@@ -178,6 +189,11 @@ impl NostrEvent {
     }
 
     pub fn from_json(json: &str) -> Result<Self, NostrError> {
+        if json.len() > MAX_INBOUND_EVENT_JSON_BYTES {
+            return Err(NostrError::InvalidEvent(
+                "event JSON exceeds inbound byte limit",
+            ));
+        }
         let event: Self =
             serde_json::from_str(json).map_err(|e| NostrError::InvalidJson(e.to_string()))?;
         if !Self::is_within_inbound_tag_limits(&event.tags) {

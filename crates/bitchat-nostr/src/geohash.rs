@@ -30,13 +30,26 @@ pub fn is_valid_geohash(geohash: &str) -> bool {
     bytes.iter().all(|&b| decode_char(b).is_some())
 }
 
+/// Maximum precision accepted by `encode` (32 chars = 160 bits > `f64` precision; prevents OOM DoS).
+pub const MAX_ENCODE_PRECISION: usize = 32;
+
 /// Encode `(latitude, longitude)` into a lowercase base32 geohash of length `precision`.
 pub fn encode(latitude: f64, longitude: f64, precision: usize) -> String {
+    let precision = precision.min(MAX_ENCODE_PRECISION);
     if precision == 0 {
         return String::new();
     }
-    let lat = latitude.clamp(-90.0, 90.0);
-    let lon = longitude.clamp(-180.0, 180.0);
+    // Match IEEE minNum / Swift `max(-90, min(90, lat))` semantics on NaN.
+    let lat = if latitude.is_nan() {
+        90.0
+    } else {
+        latitude.clamp(-90.0, 90.0)
+    };
+    let lon = if longitude.is_nan() {
+        180.0
+    } else {
+        longitude.clamp(-180.0, 180.0)
+    };
 
     let mut lat_min = -90.0;
     let mut lat_max = 90.0;

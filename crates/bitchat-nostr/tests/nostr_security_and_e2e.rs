@@ -700,3 +700,182 @@ fn nostr_keys_schnorr_bech32_tag_limits_nip17_ssrf_and_geohash_gaps() {
     assert!(geohash_neighbors("").is_empty());
     assert!(geohash_neighbors("invalid!").is_empty());
 }
+
+#[test]
+fn ios_audit_nostr_regression_suite() {
+    use bitchat_nostr::{
+        ecdh_compressed_from_sec1, geohash_encode, is_likely_nip44_v2_payload, normalize_relay_url,
+        pow_validate_difficulty, MAX_EVENT_TAGS, MAX_EVENT_TAG_VALUES, MAX_EVENT_TAG_VALUE_BYTES,
+        NIP17_DEFAULT_MAX_PAST_SECONDS,
+    };
+
+    // 1. Tag DoS limits match iOS TransportConfig (64 / 16 / 1024) & NIP-59 window is 48h
+    assert_eq!(MAX_EVENT_TAGS, 64);
+    assert_eq!(MAX_EVENT_TAG_VALUES, 16);
+    assert_eq!(MAX_EVENT_TAG_VALUE_BYTES, 1_024);
+    assert_eq!(NIP17_DEFAULT_MAX_PAST_SECONDS, 172_800);
+
+    // 2. NostrEvent::from_json accepts `"id": null` for unsigned NIP-17 rumors & enforces 256 KiB cap
+    let alice = generate_keypair().unwrap();
+    let bob = generate_keypair().unwrap();
+    let null_id_json = format!(
+        r#"{{"id":null,"pubkey":"{}","created_at":1764460800,"kind":14,"tags":[],"content":"hi"}}"#,
+        alice.public_key_hex
+    );
+    let parsed = NostrEvent::from_json(&null_id_json).expect("must accept null id on rumor");
+    assert_eq!(parsed.id, "");
+    let oversized_json = format!(
+        r#"{{"id":"","pubkey":"{}","created_at":1764460800,"kind":1,"tags":[],"content":"{}"}}"#,
+        alice.public_key_hex,
+        "a".repeat(256 * 1024 + 10)
+    );
+    assert!(NostrEvent::from_json(&oversized_json).is_err());
+
+    // 3. NIP-17 decrypt accepts rumor with `"id": null` inside seal, and rejects uppercase `rumor.pubkey`
+    let now = 1_764_460_800i64;
+    let alice_priv = hex::decode(&alice.private_key_hex).unwrap();
+    let bob_pub = hex::decode(&bob.public_key_hex).unwrap();
+    let conv_ab = nip44_conversation_key(&alice_priv, &bob_pub).unwrap();
+    let wrap_kp = generate_keypair().unwrap();
+    let wrap_priv = hex::decode(&wrap_kp.private_key_hex).unwrap();
+    let conv_wrap = nip44_conversation_key(&wrap_priv, &bob_pub).unwrap();
+
+    let null_rumor_json = format!(
+        r#"{{"id":null,"pubkey":"{}","created_at":{},"kind":14,"tags":[["p","{}"]],"content":"null id rumor"}}"#,
+        alice.public_key_hex, now, bob.public_key_hex
+    );
+    let null_seal = NostrEvent::new(
+        &alice.public_key_hex,
+        now,
+        EventKind::Seal.as_u32(),
+        vec![],
+        nip44_encrypt(&null_rumor_json, &conv_ab).unwrap(),
+    )
+    .sign(&alice_priv)
+    .unwrap();
+    let null_wrap = NostrEvent::new(
+        &wrap_kp.public_key_hex,
+        now,
+        EventKind::GiftWrap.as_u32(),
+        vec![vec!["p".into(), bob.public_key_hex.clone()]],
+        nip44_encrypt(&null_seal.to_json().unwrap(), &conv_wrap).unwrap(),
+    )
+    .sign(&wrap_priv)
+    .unwrap();
+    let dec_null = decrypt_private_message(&null_wrap, &bob.private_key_hex).unwrap();
+    assert_eq!(dec_null.content, "null id rumor");
+    assert_eq!(dec_null.rumor_id.len(), 64);
+
+    // Uppercase rumor.pubkey MUST be rejected (prevents non-canonical rumor_id dedup split)
+    let upper_rumor = NostrEvent::new(
+        alice.public_key_hex.to_uppercase(),
+        now,
+        EventKind::DirectMessage.as_u32(),
+        vec![vec!["p".into(), bob.public_key_hex.clone()]],
+        "uppercase pubkey",
+    );
+    let upper_seal = NostrEvent::new(
+        &alice.public_key_hex,
+        now,
+        EventKind::Seal.as_u32(),
+        vec![],
+        nip44_encrypt(&upper_rumor.to_json().unwrap(), &conv_ab).unwrap(),
+    )
+    .sign(&alice_priv)
+    .unwrap();
+    let upper_wrap = NostrEvent::new(
+        &wrap_kp.public_key_hex,
+        now,
+        EventKind::GiftWrap.as_u32(),
+        vec![vec!["p".into(), bob.public_key_hex.clone()]],
+        nip44_encrypt(&upper_seal.to_json().unwrap(), &conv_wrap).unwrap(),
+    )
+    .sign(&wrap_priv)
+    .unwrap();
+    assert!(matches!(
+        decrypt_private_message(&upper_wrap, &bob.private_key_hex),
+        Err(NostrError::InvalidEvent(_))
+    ));
+
+    // 4. is_likely_nip44_v2_payload checks second base64 character ('g'..='v')
+    assert!(!is_likely_nip44_v2_payload(&format!("AA{}", "A".repeat(130))));
+    assert!(!is_likely_nip44_v2_payload(&format!("Aw{}", "A".repeat(130))));
+    assert!(is_likely_nip44_v2_payload(&format!("Ag{}", "A".repeat(130))));
+
+    // 5. Complete SSRF relay URL hardening regressions
+    let ssrf_bypasses = [
+        "wss://localhost.",
+        "wss://sub.localhost.",
+        "wss://printer.local.",
+        "ws://.onion",
+        "wss://.onion",
+        "ws://foo..onion",
+        "wss://intranet",
+        "wss://metadata",
+        "wss://router",
+        "wss://foo.internal",
+        "wss://home.arpa",
+        "wss://foo.home.arpa",
+        "wss://0.0.0.1",
+        "wss://240.0.0.1",
+        "wss://192.0.0.1",
+        "wss://192.0.2.1",
+        "wss://198.18.0.1",
+        "wss://198.51.100.1",
+        "wss://203.0.113.1",
+        "wss://[::127.0.0.1]",
+        "wss://[::10.0.0.1]",
+        "wss://[::ffff:0:127.0.0.1]",
+        "wss://[64:ff9b::169.254.169.254]",
+        "wss://[64:ff9b:1::1]",
+        "wss://[2002:7f00:1::1]",
+        "wss://[fec0::1]",
+        "wss://[100::1]",
+        "wss://[2001::1]",
+        "wss://[2001:2::1]",
+        "wss://[2001:10::1]",
+        "wss://[2001:20::1]",
+        "wss://[2001:db8::1]",
+        "wss://relay%2edamus.io",
+        "wss://@relay.damus.io",
+    ];
+    for bad in ssrf_bypasses {
+        assert_eq!(
+            normalize_relay_url(bad, None),
+            None,
+            "SSRF bypass must be rejected: {bad}"
+        );
+    }
+    // Valid trailing-dot onion normalizes cleanly
+    assert_eq!(
+        normalize_relay_url("ws://abc123def456.onion.", None).as_deref(),
+        Some("ws://abc123def456.onion")
+    );
+
+    // 6. NIP-13 PoW: uncommitted/malformed nonce, failed target commitment, and multi-nonce ordering
+    let mut evt = NostrEvent::new(&alice.public_key_hex, now, 1, vec![], "pow");
+    evt.id = format!("0000{}", "f".repeat(60)); // 16 leading zero bits
+    // Uncommitted nonce (missing 3rd element) MUST fail
+    evt.tags = vec![vec!["nonce".into(), "123".into()]];
+    assert!(!pow_validate_difficulty(&evt, 8));
+    // Malformed 3rd element MUST fail even if a later tag is valid
+    evt.tags = vec![
+        vec!["nonce".into(), "123".into(), "bad".into()],
+        vec!["nonce".into(), "456".into(), "16".into()],
+    ];
+    assert!(!pow_validate_difficulty(&evt, 8));
+    // Committed 20 bits but only achieved 16 bits MUST fail even for minimum_difficulty = 8
+    evt.tags = vec![vec!["nonce".into(), "123".into(), "20".into()]];
+    assert!(!pow_validate_difficulty(&evt, 8));
+    // Committed 16 bits and achieved 16 bits passes for minimum_difficulty = 8 and 16
+    evt.tags = vec![vec!["nonce".into(), "123".into(), "16".into()]];
+    assert!(pow_validate_difficulty(&evt, 8));
+    assert!(pow_validate_difficulty(&evt, 16));
+    assert!(!pow_validate_difficulty(&evt, 17));
+
+    // 7. ecdh_compressed_from_sec1 rejects 65-byte uncompressed SEC1 points; geohash precision capped
+    let uncompressed = vec![0x04u8; 65];
+    assert!(ecdh_compressed_from_sec1(&alice_priv, &uncompressed).is_err());
+    assert_eq!(geohash_encode(57.64911, 10.40744, 10_000).len(), 32);
+    assert_eq!(geohash_encode(f64::NAN, f64::NAN, 5), "zzzzz");
+}

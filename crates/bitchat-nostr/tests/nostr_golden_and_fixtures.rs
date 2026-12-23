@@ -203,12 +203,20 @@ fn bech32_strict_padding_and_android_contract_vectors_match() {
 
 #[test]
 fn nip13_pow_difficulty_validation_and_mining() {
-    assert_eq!(pow_calculate_difficulty("0000ffffffff"), 16);
-    assert_eq!(pow_calculate_difficulty("00007fffffff"), 17);
-    assert_eq!(pow_calculate_difficulty("00003fffffff"), 18);
-    assert_eq!(pow_calculate_difficulty("00001fffffff"), 19);
-    assert_eq!(pow_calculate_difficulty("00000fffffff"), 20);
-    assert_eq!(pow_calculate_difficulty("800000000000"), 0);
+    let pad52 = "f".repeat(52);
+    assert_eq!(pow_calculate_difficulty(&format!("0000ffffffff{pad52}")), 16);
+    assert_eq!(pow_calculate_difficulty(&format!("00007fffffff{pad52}")), 17);
+    assert_eq!(pow_calculate_difficulty(&format!("00003fffffff{pad52}")), 18);
+    assert_eq!(pow_calculate_difficulty(&format!("00001fffffff{pad52}")), 19);
+    assert_eq!(pow_calculate_difficulty(&format!("00000fffffff{pad52}")), 20);
+    assert_eq!(pow_calculate_difficulty(&format!("800000000000{pad52}")), 0);
+    // Non-64-char or malformed hex tails must strictly return 0 (never > 256 or accept garbage)
+    assert_eq!(pow_calculate_difficulty("0000ffffffff"), 0);
+    assert_eq!(pow_calculate_difficulty(&"0".repeat(100)), 0);
+    assert_eq!(
+        pow_calculate_difficulty(&format!("00001{}", "g".repeat(59))),
+        0
+    );
 
     let pk = derive_xonly_public_key_hex(&"01".repeat(32)).unwrap();
     let base = NostrEvent::new(

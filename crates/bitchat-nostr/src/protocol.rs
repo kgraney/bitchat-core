@@ -1,3 +1,5 @@
+use zeroize::Zeroize;
+
 use crate::error::NostrError;
 use crate::event::{EventKind, NostrEvent};
 use crate::keys::{decode_hex_32, derive_xonly_public_key_hex, generate_keypair, random_bytes};
@@ -7,9 +9,9 @@ use crate::legacy_v2::{
 use crate::nip44;
 use crate::relays::normalize_relay_url;
 
-/// Outbound NIP-17 / NIP-59 backdating ceiling: 22 hours (79,200 s), reserving
-/// 2 hours of safety slack inside iOS's 24-hour DM subscription lookback window.
-pub const NIP17_DEFAULT_MAX_PAST_SECONDS: i64 = 79_200;
+/// Outbound NIP-17 / NIP-59 backdating ceiling: 48 hours (172,800 s, standard NIP-59
+/// and aligned with `bitchat-ios` `TransportConfig.nostrNIP59MaxBackdateSeconds`).
+pub const NIP17_DEFAULT_MAX_PAST_SECONDS: i64 = 172_800;
 
 /// Legacy `v2:` seal & gift-wrap timestamp jitter (±15 minutes).
 pub const LEGACY_V2_JITTER_SECONDS: i64 = 900;
@@ -123,7 +125,7 @@ pub fn create_private_message_with_options(
     rumor_created_at: i64,
     now_unix_secs: i64,
 ) -> Result<NostrEvent, NostrError> {
-    let sender_priv = decode_hex_32(sender_private_key_hex, NostrError::InvalidPrivateKey)?;
+    let mut sender_priv = decode_hex_32(sender_private_key_hex, NostrError::InvalidPrivateKey)?;
     let sender_pubkey = derive_xonly_public_key_hex(sender_private_key_hex)?;
 
     let recipient_norm = recipient_pubkey_hex.to_ascii_lowercase();
@@ -155,9 +157,11 @@ pub fn create_private_message_with_options(
             randomize_legacy_timestamp(now_unix_secs)?,
         ),
         EnvelopeFormat::Nip44V2 => {
-            let conv_key = nip44::conversation_key(&sender_priv, &wrap_target_bytes)?;
+            let mut conv_key = nip44::conversation_key(&sender_priv, &wrap_target_bytes)?;
+            let enc = nip44::encrypt(&rumor_json, &conv_key);
+            conv_key.zeroize();
             (
-                nip44::encrypt(&rumor_json, &conv_key)?,
+                enc?,
                 randomize_nip59_timestamp(now_unix_secs, NIP17_DEFAULT_MAX_PAST_SECONDS)?,
             )
         }
@@ -170,11 +174,13 @@ pub fn create_private_message_with_options(
         Vec::new(),
         seal_content,
     )
-    .sign(&sender_priv)?;
+    .sign(&sender_priv);
+    sender_priv.zeroize();
+    let seal = seal?;
 
     let seal_json = seal.to_json()?;
     let wrap_kp = generate_keypair()?;
-    let wrap_priv = decode_hex_32(&wrap_kp.private_key_hex, NostrError::InvalidPrivateKey)?;
+    let mut wrap_priv = decode_hex_32(&wrap_kp.private_key_hex, NostrError::InvalidPrivateKey)?;
 
     let (wrap_content, wrap_created_at) = match format {
         EnvelopeFormat::LegacyV2 => (
@@ -182,22 +188,26 @@ pub fn create_private_message_with_options(
             randomize_legacy_timestamp(now_unix_secs)?,
         ),
         EnvelopeFormat::Nip44V2 => {
-            let conv_key = nip44::conversation_key(&wrap_priv, &wrap_target_bytes)?;
+            let mut conv_key = nip44::conversation_key(&wrap_priv, &wrap_target_bytes)?;
+            let enc = nip44::encrypt(&seal_json, &conv_key);
+            conv_key.zeroize();
             (
-                nip44::encrypt(&seal_json, &conv_key)?,
+                enc?,
                 randomize_nip59_timestamp(now_unix_secs, NIP17_DEFAULT_MAX_PAST_SECONDS)?,
             )
         }
     };
 
-    NostrEvent::new(
+    let res = NostrEvent::new(
         wrap_kp.public_key_hex,
         wrap_created_at,
         EventKind::GiftWrap.as_u32(),
         vec![vec!["p".to_string(), wrap_target_norm]],
         wrap_content,
     )
-    .sign(&wrap_priv)
+    .sign(&wrap_priv);
+    wrap_priv.zeroize();
+    res
 }
 
 /// Check whether `gift_wrap`'s outer tags address `recipient_pubkey_hex` and no other key.
@@ -207,7 +217,7 @@ pub fn is_gift_wrap_addressed_to(gift_wrap: &NostrEvent, recipient_pubkey_hex: &
         gift_wrap.tags.len() == 1
             && gift_wrap.tags[0].len() == 2
             && gift_wrap.tags[0][0] == "p"
-            && gift_wrap.tags[0][1].eq_ignore_ascii_case(&target)
+            && gift_wrap.tags[0][1] == target
     } else {
         let p_tags: Vec<&Vec<String>> = gift_wrap
             .tags
@@ -227,7 +237,18 @@ pub fn decrypt_private_message(
     gift_wrap: &NostrEvent,
     recipient_private_key_hex: &str,
 ) -> Result<DecryptedPrivateMessage, NostrError> {
-    let recipient_priv = decode_hex_32(recipient_private_key_hex, NostrError::InvalidPrivateKey)?;
+    let mut recipient_priv =
+        decode_hex_32(recipient_private_key_hex, NostrError::InvalidPrivateKey)?;
+    let result = decrypt_private_message_inner(gift_wrap, recipient_private_key_hex, &recipient_priv);
+    recipient_priv.zeroize();
+    result
+}
+
+fn decrypt_private_message_inner(
+    gift_wrap: &NostrEvent,
+    recipient_private_key_hex: &str,
+    recipient_priv: &[u8; 32],
+) -> Result<DecryptedPrivateMessage, NostrError> {
     let recipient_pub = derive_xonly_public_key_hex(recipient_private_key_hex)?;
 
     // 0. Validate outer gift-wrap before decrypting
@@ -252,7 +273,7 @@ pub fn decrypt_private_message(
     let wrap_pub_bytes = decode_hex_32(&gift_wrap.pubkey, NostrError::InvalidPublicKey)?;
     let seal_json = decrypt_layer(
         &gift_wrap.content,
-        &recipient_priv,
+        recipient_priv,
         &wrap_pub_bytes,
         outer_format,
     )?;
@@ -279,7 +300,7 @@ pub fn decrypt_private_message(
     let seal_pub_bytes = decode_hex_32(&seal.pubkey, NostrError::InvalidPublicKey)?;
     let rumor_json = decrypt_layer(
         &seal.content,
-        &recipient_priv,
+        recipient_priv,
         &seal_pub_bytes,
         inner_format,
     )?;
@@ -291,7 +312,9 @@ pub fn decrypt_private_message(
     if rumor.sig.is_some() {
         return Err(NostrError::InvalidEvent("rumor must be unsigned"));
     }
-    if !seal.pubkey.eq_ignore_ascii_case(&rumor.pubkey) {
+    // Exact lowercase equality (seal.pubkey is already verified lowercase hex) so rumor_id
+    // is always computed over the canonical lowercase pubkey and matches iOS dedup.
+    if seal.pubkey != rumor.pubkey {
         return Err(NostrError::InvalidEvent(
             "seal signer does not match rumor pubkey",
         ));
@@ -303,7 +326,7 @@ pub fn decrypt_private_message(
                 || (rumor.tags.len() == 1
                     && rumor.tags[0].len() == 2
                     && rumor.tags[0][0] == "p"
-                    && rumor.tags[0][1].eq_ignore_ascii_case(&recipient_pub))
+                    && rumor.tags[0][1] == recipient_pub)
         }
         EnvelopeFormat::Nip44V2 => {
             valid_nip17_inner_tags(&rumor.tags, &recipient_pub, &seal.pubkey)
@@ -342,8 +365,10 @@ fn decrypt_layer(
     match format {
         EnvelopeFormat::LegacyV2 => decrypt_legacy_v2(ciphertext, recipient_priv, sender_pub),
         EnvelopeFormat::Nip44V2 => {
-            let conv_key = nip44::conversation_key(recipient_priv, sender_pub)?;
-            nip44::decrypt(ciphertext, &conv_key)
+            let mut conv_key = nip44::conversation_key(recipient_priv, sender_pub)?;
+            let res = nip44::decrypt(ciphertext, &conv_key);
+            conv_key.zeroize();
+            res
         }
     }
 }

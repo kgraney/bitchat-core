@@ -7,6 +7,7 @@ pub mod crypto;
 pub mod favorites;
 pub mod groups;
 pub mod nostr;
+pub mod privacy;
 pub mod protocol;
 pub mod relay_admission;
 

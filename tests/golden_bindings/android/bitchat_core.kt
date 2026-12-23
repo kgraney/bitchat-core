@@ -2436,6 +2436,42 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -3014,6 +3050,26 @@ fun uniffi_bitchat_core_checksum_func_place_feed_validated_pow_difficulty(
 fun uniffi_bitchat_core_checksum_func_plan_outbound_fragments(
 ): Short
 fun uniffi_bitchat_core_checksum_func_prekey_bundle_signable_bytes(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_effective_policy(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_filter_passive_sampling_targets(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_filter_presence_targets(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_generate_opaque_subscription_id(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_is_passive_sampling_allowed(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_is_presence_precision_allowed(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_panic_wipe_next_mode(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_plan_live_subscription_revocation(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_should_warn_share_precision(
+): Short
+fun uniffi_bitchat_core_checksum_func_privacy_should_wipe_on_transition(
 ): Short
 fun uniffi_bitchat_core_checksum_func_private_media_stable_id(
 ): Short
@@ -3633,6 +3689,18 @@ fun uniffi_bitchat_core_checksum_method_linkauthstate_retire_links_owned_by(
 ): Short
 fun uniffi_bitchat_core_checksum_method_linkauthstate_retire_peer_proofs(
 ): Short
+fun uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_accepts_token(
+): Short
+fun uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_capture_token(
+): Short
+fun uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_current_generation(
+): Short
+fun uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_invalidate(
+): Short
+fun uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_is_enabled(
+): Short
+fun uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_set_enabled(
+): Short
 fun uniffi_bitchat_core_checksum_method_meshpeerregistry_active_peer_ids(
 ): Short
 fun uniffi_bitchat_core_checksum_method_meshpeerregistry_add_or_update_legacy_peer(
@@ -4036,6 +4104,8 @@ fun uniffi_bitchat_core_checksum_constructor_groupoutboxqueue_new(
 fun uniffi_bitchat_core_checksum_constructor_linkauthstate_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_linkauthstate_with_defaults(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_livelocationaccesspolicy_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_meshpeerregistry_new(
 ): Short
@@ -4756,6 +4826,24 @@ fun uniffi_bitchat_core_fn_method_linkauthstate_retire_links_owned_by(`ptr`: Poi
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_linkauthstate_retire_peer_proofs(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_bitchat_core_fn_clone_livelocationaccesspolicy(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_livelocationaccesspolicy(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_livelocationaccesspolicy_new(`initialEnabled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_livelocationaccesspolicy_accepts_token(`ptr`: Pointer,`token`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_livelocationaccesspolicy_capture_token(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_livelocationaccesspolicy_current_generation(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun uniffi_bitchat_core_fn_method_livelocationaccesspolicy_invalidate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun uniffi_bitchat_core_fn_method_livelocationaccesspolicy_is_enabled(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_livelocationaccesspolicy_set_enabled(`ptr`: Pointer,`enabled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_clone_meshpeerregistry(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_meshpeerregistry(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -5804,6 +5892,26 @@ fun uniffi_bitchat_core_fn_func_plan_outbound_fragments(`packet`: RustBuffer.ByV
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_prekey_bundle_signable_bytes(`bundle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_effective_policy(`mode`: RustBuffer.ByValue,`prefs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_filter_passive_sampling_targets(`availableGeohashes`: RustBuffer.ByValue,`bookmarkedGeohashes`: RustBuffer.ByValue,`activeGeohash`: RustBuffer.ByValue,`allowLiveLocation`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_filter_presence_targets(`availableGeohashes`: RustBuffer.ByValue,`allowLiveLocation`: Byte,`isForeground`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_generate_opaque_subscription_id(`prefix`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_is_passive_sampling_allowed(`geohash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_privacy_is_presence_precision_allowed(`geohash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_privacy_panic_wipe_next_mode(`current`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_plan_live_subscription_revocation(`relaysForLiveSubs`: RustBuffer.ByValue,`relaysUsedByNonLiveSubs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_privacy_should_warn_share_precision(`geohash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_privacy_should_wipe_on_transition(`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_private_media_stable_id(`senderPeerId`: RustBuffer.ByValue,`recipientPeerId`: RustBuffer.ByValue,`fileName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_adaptive_relay_probability(`decrementedTtl`: Byte,`networkSize`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -6920,6 +7028,36 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_prekey_bundle_signable_bytes() != 49512.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_effective_policy() != 6173.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_filter_passive_sampling_targets() != 4088.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_filter_presence_targets() != 64052.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_generate_opaque_subscription_id() != 16140.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_is_passive_sampling_allowed() != 11720.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_is_presence_precision_allowed() != 24568.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_panic_wipe_next_mode() != 8811.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_plan_live_subscription_revocation() != 39699.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_should_warn_share_precision() != 22284.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_privacy_should_wipe_on_transition() != 5234.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_private_media_stable_id() != 49545.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -7847,6 +7985,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_linkauthstate_retire_peer_proofs() != 49412.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_accepts_token() != 10792.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_capture_token() != 41431.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_current_generation() != 18714.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_invalidate() != 11114.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_is_enabled() != 29206.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_set_enabled() != 48977.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_meshpeerregistry_active_peer_ids() != 9921.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -8451,6 +8607,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_linkauthstate_with_defaults() != 54873.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_livelocationaccesspolicy_new() != 61486.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_meshpeerregistry_new() != 15345.toShort()) {
@@ -17061,6 +17220,319 @@ public object FfiConverterTypeLinkAuthState: FfiConverter<LinkAuthState, Pointer
 //
 
 
+public interface LiveLocationAccessPolicyInterface {
+    
+    fun `acceptsToken`(`token`: kotlin.Long?): kotlin.Boolean
+    
+    fun `captureToken`(): kotlin.Long?
+    
+    fun `currentGeneration`(): kotlin.Long
+    
+    fun `invalidate`(): kotlin.Long
+    
+    fun `isEnabled`(): kotlin.Boolean
+    
+    fun `setEnabled`(`enabled`: kotlin.Boolean): LiveLocationTransitionFfi
+    
+    companion object
+}
+
+open class LiveLocationAccessPolicy: Disposable, AutoCloseable, LiveLocationAccessPolicyInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`initialEnabled`: kotlin.Boolean) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_livelocationaccesspolicy_new(
+        FfiConverterBoolean.lower(`initialEnabled`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_livelocationaccesspolicy(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_livelocationaccesspolicy(pointer!!, status)
+        }
+    }
+
+    override fun `acceptsToken`(`token`: kotlin.Long?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_livelocationaccesspolicy_accepts_token(
+        it, FfiConverterOptionalLong.lower(`token`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `captureToken`(): kotlin.Long? {
+            return FfiConverterOptionalLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_livelocationaccesspolicy_capture_token(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `currentGeneration`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_livelocationaccesspolicy_current_generation(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `invalidate`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_livelocationaccesspolicy_invalidate(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isEnabled`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_livelocationaccesspolicy_is_enabled(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `setEnabled`(`enabled`: kotlin.Boolean): LiveLocationTransitionFfi {
+            return FfiConverterTypeLiveLocationTransitionFfi.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_livelocationaccesspolicy_set_enabled(
+        it, FfiConverterBoolean.lower(`enabled`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveLocationAccessPolicy: FfiConverter<LiveLocationAccessPolicy, Pointer> {
+
+    override fun lower(value: LiveLocationAccessPolicy): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): LiveLocationAccessPolicy {
+        return LiveLocationAccessPolicy(value)
+    }
+
+    override fun read(buf: ByteBuffer): LiveLocationAccessPolicy {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: LiveLocationAccessPolicy) = 8UL
+
+    override fun write(value: LiveLocationAccessPolicy, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 public interface MeshPeerRegistryInterface {
     
     fun `activePeerIds`(): List<kotlin.String>
@@ -25360,6 +25832,102 @@ public object FfiConverterTypeDownlinkDrainBatch: FfiConverterRustBuffer<Downlin
 
 
 
+data class EffectivePrivacyPolicyFfi (
+    var `mode`: PrivacyModeFfi, 
+    var `forceTor`: kotlin.Boolean, 
+    var `torEnabled`: kotlin.Boolean, 
+    var `persistPrivateHistory`: kotlin.Boolean, 
+    var `sendReadReceipts`: kotlin.Boolean, 
+    var `allowDmRelayListPublish`: kotlin.Boolean, 
+    var `allowNostrRouteExchange`: kotlin.Boolean, 
+    var `allowBridge`: kotlin.Boolean, 
+    var `allowClearnetGeocoding`: kotlin.Boolean, 
+    var `allowCrewLocationSharing`: kotlin.Boolean, 
+    var `allowWifiBulkOrTriband`: kotlin.Boolean, 
+    var `hideNotificationPreviews`: kotlin.Boolean, 
+    var `allowNearbyNotifications`: kotlin.Boolean, 
+    var `hideAppSwitcherScreen`: kotlin.Boolean, 
+    var `disableKeyboardLearning`: kotlin.Boolean, 
+    var `allowLiveVoiceAutoPlay`: kotlin.Boolean, 
+    var `allowRemoteMediaAutoFetch`: kotlin.Boolean, 
+    var `tripleTapPanicArmed`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEffectivePrivacyPolicyFfi: FfiConverterRustBuffer<EffectivePrivacyPolicyFfi> {
+    override fun read(buf: ByteBuffer): EffectivePrivacyPolicyFfi {
+        return EffectivePrivacyPolicyFfi(
+            FfiConverterTypePrivacyModeFfi.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: EffectivePrivacyPolicyFfi) = (
+            FfiConverterTypePrivacyModeFfi.allocationSize(value.`mode`) +
+            FfiConverterBoolean.allocationSize(value.`forceTor`) +
+            FfiConverterBoolean.allocationSize(value.`torEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`persistPrivateHistory`) +
+            FfiConverterBoolean.allocationSize(value.`sendReadReceipts`) +
+            FfiConverterBoolean.allocationSize(value.`allowDmRelayListPublish`) +
+            FfiConverterBoolean.allocationSize(value.`allowNostrRouteExchange`) +
+            FfiConverterBoolean.allocationSize(value.`allowBridge`) +
+            FfiConverterBoolean.allocationSize(value.`allowClearnetGeocoding`) +
+            FfiConverterBoolean.allocationSize(value.`allowCrewLocationSharing`) +
+            FfiConverterBoolean.allocationSize(value.`allowWifiBulkOrTriband`) +
+            FfiConverterBoolean.allocationSize(value.`hideNotificationPreviews`) +
+            FfiConverterBoolean.allocationSize(value.`allowNearbyNotifications`) +
+            FfiConverterBoolean.allocationSize(value.`hideAppSwitcherScreen`) +
+            FfiConverterBoolean.allocationSize(value.`disableKeyboardLearning`) +
+            FfiConverterBoolean.allocationSize(value.`allowLiveVoiceAutoPlay`) +
+            FfiConverterBoolean.allocationSize(value.`allowRemoteMediaAutoFetch`) +
+            FfiConverterBoolean.allocationSize(value.`tripleTapPanicArmed`)
+    )
+
+    override fun write(value: EffectivePrivacyPolicyFfi, buf: ByteBuffer) {
+            FfiConverterTypePrivacyModeFfi.write(value.`mode`, buf)
+            FfiConverterBoolean.write(value.`forceTor`, buf)
+            FfiConverterBoolean.write(value.`torEnabled`, buf)
+            FfiConverterBoolean.write(value.`persistPrivateHistory`, buf)
+            FfiConverterBoolean.write(value.`sendReadReceipts`, buf)
+            FfiConverterBoolean.write(value.`allowDmRelayListPublish`, buf)
+            FfiConverterBoolean.write(value.`allowNostrRouteExchange`, buf)
+            FfiConverterBoolean.write(value.`allowBridge`, buf)
+            FfiConverterBoolean.write(value.`allowClearnetGeocoding`, buf)
+            FfiConverterBoolean.write(value.`allowCrewLocationSharing`, buf)
+            FfiConverterBoolean.write(value.`allowWifiBulkOrTriband`, buf)
+            FfiConverterBoolean.write(value.`hideNotificationPreviews`, buf)
+            FfiConverterBoolean.write(value.`allowNearbyNotifications`, buf)
+            FfiConverterBoolean.write(value.`hideAppSwitcherScreen`, buf)
+            FfiConverterBoolean.write(value.`disableKeyboardLearning`, buf)
+            FfiConverterBoolean.write(value.`allowLiveVoiceAutoPlay`, buf)
+            FfiConverterBoolean.write(value.`allowRemoteMediaAutoFetch`, buf)
+            FfiConverterBoolean.write(value.`tripleTapPanicArmed`, buf)
+    }
+}
+
+
+
 data class FavoriteControlAdmissionInputFfi (
     var `content`: kotlin.String, 
     var `transport`: FavoriteControlTransportFfi, 
@@ -27076,6 +27644,74 @@ public object FfiConverterTypeLinkOwnerRef: FfiConverterRustBuffer<LinkOwnerRef>
 
 
 
+data class LiveLocationTransitionFfi (
+    var `changed`: kotlin.Boolean, 
+    var `revoked`: kotlin.Boolean, 
+    var `generation`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveLocationTransitionFfi: FfiConverterRustBuffer<LiveLocationTransitionFfi> {
+    override fun read(buf: ByteBuffer): LiveLocationTransitionFfi {
+        return LiveLocationTransitionFfi(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LiveLocationTransitionFfi) = (
+            FfiConverterBoolean.allocationSize(value.`changed`) +
+            FfiConverterBoolean.allocationSize(value.`revoked`) +
+            FfiConverterLong.allocationSize(value.`generation`)
+    )
+
+    override fun write(value: LiveLocationTransitionFfi, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`changed`, buf)
+            FfiConverterBoolean.write(value.`revoked`, buf)
+            FfiConverterLong.write(value.`generation`, buf)
+    }
+}
+
+
+
+data class LiveSubscriptionRevocationPlanFfi (
+    var `closeOnSharedRelays`: List<kotlin.String>, 
+    var `disconnectLiveOnlyRelays`: List<kotlin.String>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveSubscriptionRevocationPlanFfi: FfiConverterRustBuffer<LiveSubscriptionRevocationPlanFfi> {
+    override fun read(buf: ByteBuffer): LiveSubscriptionRevocationPlanFfi {
+        return LiveSubscriptionRevocationPlanFfi(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LiveSubscriptionRevocationPlanFfi) = (
+            FfiConverterSequenceString.allocationSize(value.`closeOnSharedRelays`) +
+            FfiConverterSequenceString.allocationSize(value.`disconnectLiveOnlyRelays`)
+    )
+
+    override fun write(value: LiveSubscriptionRevocationPlanFfi, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`closeOnSharedRelays`, buf)
+            FfiConverterSequenceString.write(value.`disconnectLiveOnlyRelays`, buf)
+    }
+}
+
+
+
 data class MeshPeerRecord (
     var `peerId`: kotlin.String, 
     var `nickname`: kotlin.String, 
@@ -28391,6 +29027,62 @@ public object FfiConverterTypePrekeyEntry: FfiConverterRustBuffer<PrekeyEntry> {
     override fun write(value: PrekeyEntry, buf: ByteBuffer) {
             FfiConverterUInt.write(value.`id`, buf)
             FfiConverterByteArray.write(value.`publicKey`, buf)
+    }
+}
+
+
+
+data class PrivacyUserPreferencesFfi (
+    var `torEnabled`: kotlin.Boolean, 
+    var `persistPrivateHistory`: kotlin.Boolean, 
+    var `sendReadReceipts`: kotlin.Boolean, 
+    var `hideAppSwitcherScreen`: kotlin.Boolean, 
+    var `bridgeEnabled`: kotlin.Boolean, 
+    var `crewLocationSharingEnabled`: kotlin.Boolean, 
+    var `wifiAwareEnabled`: kotlin.Boolean, 
+    var `liveVoiceAutoPlayEnabled`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivacyUserPreferencesFfi: FfiConverterRustBuffer<PrivacyUserPreferencesFfi> {
+    override fun read(buf: ByteBuffer): PrivacyUserPreferencesFfi {
+        return PrivacyUserPreferencesFfi(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PrivacyUserPreferencesFfi) = (
+            FfiConverterBoolean.allocationSize(value.`torEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`persistPrivateHistory`) +
+            FfiConverterBoolean.allocationSize(value.`sendReadReceipts`) +
+            FfiConverterBoolean.allocationSize(value.`hideAppSwitcherScreen`) +
+            FfiConverterBoolean.allocationSize(value.`bridgeEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`crewLocationSharingEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`wifiAwareEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`liveVoiceAutoPlayEnabled`)
+    )
+
+    override fun write(value: PrivacyUserPreferencesFfi, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`torEnabled`, buf)
+            FfiConverterBoolean.write(value.`persistPrivateHistory`, buf)
+            FfiConverterBoolean.write(value.`sendReadReceipts`, buf)
+            FfiConverterBoolean.write(value.`hideAppSwitcherScreen`, buf)
+            FfiConverterBoolean.write(value.`bridgeEnabled`, buf)
+            FfiConverterBoolean.write(value.`crewLocationSharingEnabled`, buf)
+            FfiConverterBoolean.write(value.`wifiAwareEnabled`, buf)
+            FfiConverterBoolean.write(value.`liveVoiceAutoPlayEnabled`, buf)
     }
 }
 
@@ -32742,6 +33434,36 @@ public object FfiConverterTypePlaceFeedSort: FfiConverterRustBuffer<PlaceFeedSor
     override fun allocationSize(value: PlaceFeedSort) = 4UL
 
     override fun write(value: PlaceFeedSort, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class PrivacyModeFfi {
+    
+    EVERYDAY,
+    STEALTH;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivacyModeFfi: FfiConverterRustBuffer<PrivacyModeFfi> {
+    override fun read(buf: ByteBuffer) = try {
+        PrivacyModeFfi.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PrivacyModeFfi) = 4UL
+
+    override fun write(value: PrivacyModeFfi, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -40706,6 +41428,97 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(WireException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_prekey_bundle_signable_bytes(
         FfiConverterTypePrekeyBundle.lower(`bundle`),_status)
+}
+    )
+    }
+    
+ fun `privacyEffectivePolicy`(`mode`: PrivacyModeFfi, `prefs`: PrivacyUserPreferencesFfi): EffectivePrivacyPolicyFfi {
+            return FfiConverterTypeEffectivePrivacyPolicyFfi.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_effective_policy(
+        FfiConverterTypePrivacyModeFfi.lower(`mode`),FfiConverterTypePrivacyUserPreferencesFfi.lower(`prefs`),_status)
+}
+    )
+    }
+    
+ fun `privacyFilterPassiveSamplingTargets`(`availableGeohashes`: List<kotlin.String>, `bookmarkedGeohashes`: List<kotlin.String>, `activeGeohash`: kotlin.String?, `allowLiveLocation`: kotlin.Boolean): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_filter_passive_sampling_targets(
+        FfiConverterSequenceString.lower(`availableGeohashes`),FfiConverterSequenceString.lower(`bookmarkedGeohashes`),FfiConverterOptionalString.lower(`activeGeohash`),FfiConverterBoolean.lower(`allowLiveLocation`),_status)
+}
+    )
+    }
+    
+ fun `privacyFilterPresenceTargets`(`availableGeohashes`: List<kotlin.String>, `allowLiveLocation`: kotlin.Boolean, `isForeground`: kotlin.Boolean): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_filter_presence_targets(
+        FfiConverterSequenceString.lower(`availableGeohashes`),FfiConverterBoolean.lower(`allowLiveLocation`),FfiConverterBoolean.lower(`isForeground`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `privacyGenerateOpaqueSubscriptionId`(`prefix`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_generate_opaque_subscription_id(
+        FfiConverterString.lower(`prefix`),_status)
+}
+    )
+    }
+    
+ fun `privacyIsPassiveSamplingAllowed`(`geohash`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_is_passive_sampling_allowed(
+        FfiConverterString.lower(`geohash`),_status)
+}
+    )
+    }
+    
+ fun `privacyIsPresencePrecisionAllowed`(`geohash`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_is_presence_precision_allowed(
+        FfiConverterString.lower(`geohash`),_status)
+}
+    )
+    }
+    
+ fun `privacyPanicWipeNextMode`(`current`: PrivacyModeFfi): PrivacyModeFfi {
+            return FfiConverterTypePrivacyModeFfi.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_panic_wipe_next_mode(
+        FfiConverterTypePrivacyModeFfi.lower(`current`),_status)
+}
+    )
+    }
+    
+ fun `privacyPlanLiveSubscriptionRevocation`(`relaysForLiveSubs`: List<kotlin.String>, `relaysUsedByNonLiveSubs`: List<kotlin.String>): LiveSubscriptionRevocationPlanFfi {
+            return FfiConverterTypeLiveSubscriptionRevocationPlanFfi.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_plan_live_subscription_revocation(
+        FfiConverterSequenceString.lower(`relaysForLiveSubs`),FfiConverterSequenceString.lower(`relaysUsedByNonLiveSubs`),_status)
+}
+    )
+    }
+    
+ fun `privacyShouldWarnSharePrecision`(`geohash`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_should_warn_share_precision(
+        FfiConverterString.lower(`geohash`),_status)
+}
+    )
+    }
+    
+ fun `privacyShouldWipeOnTransition`(`from`: PrivacyModeFfi, `to`: PrivacyModeFfi): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_privacy_should_wipe_on_transition(
+        FfiConverterTypePrivacyModeFfi.lower(`from`),FfiConverterTypePrivacyModeFfi.lower(`to`),_status)
 }
     )
     }

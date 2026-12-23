@@ -5534,6 +5534,183 @@ public func FfiConverterTypeLinkAuthState_lower(_ value: LinkAuthState) -> Unsaf
 
 
 
+public protocol LiveLocationAccessPolicyProtocol: AnyObject, Sendable {
+    
+    func acceptsToken(token: Int64?)  -> Bool
+    
+    func captureToken()  -> Int64?
+    
+    func currentGeneration()  -> Int64
+    
+    func invalidate()  -> Int64
+    
+    func isEnabled()  -> Bool
+    
+    func setEnabled(enabled: Bool)  -> LiveLocationTransitionFfi
+    
+}
+open class LiveLocationAccessPolicy: LiveLocationAccessPolicyProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_livelocationaccesspolicy(self.pointer, $0) }
+    }
+public convenience init(initialEnabled: Bool) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_livelocationaccesspolicy_new(
+        FfiConverterBool.lower(initialEnabled),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_livelocationaccesspolicy(pointer, $0) }
+    }
+
+    
+
+    
+open func acceptsToken(token: Int64?) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_livelocationaccesspolicy_accepts_token(self.uniffiClonePointer(),
+        FfiConverterOptionInt64.lower(token),$0
+    )
+})
+}
+    
+open func captureToken() -> Int64?  {
+    return try!  FfiConverterOptionInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_livelocationaccesspolicy_capture_token(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func currentGeneration() -> Int64  {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_livelocationaccesspolicy_current_generation(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func invalidate() -> Int64  {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_livelocationaccesspolicy_invalidate(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func isEnabled() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_livelocationaccesspolicy_is_enabled(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func setEnabled(enabled: Bool) -> LiveLocationTransitionFfi  {
+    return try!  FfiConverterTypeLiveLocationTransitionFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_livelocationaccesspolicy_set_enabled(self.uniffiClonePointer(),
+        FfiConverterBool.lower(enabled),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveLocationAccessPolicy: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = LiveLocationAccessPolicy
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> LiveLocationAccessPolicy {
+        return LiveLocationAccessPolicy(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: LiveLocationAccessPolicy) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveLocationAccessPolicy {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: LiveLocationAccessPolicy, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveLocationAccessPolicy_lift(_ pointer: UnsafeMutableRawPointer) throws -> LiveLocationAccessPolicy {
+    return try FfiConverterTypeLiveLocationAccessPolicy.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveLocationAccessPolicy_lower(_ value: LiveLocationAccessPolicy) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeLiveLocationAccessPolicy.lower(value)
+}
+
+
+
+
+
+
 public protocol MeshPeerRegistryProtocol: AnyObject, Sendable {
     
     func activePeerIds()  -> [String]
@@ -12856,6 +13033,204 @@ public func FfiConverterTypeDownlinkDrainBatch_lower(_ value: DownlinkDrainBatch
 }
 
 
+public struct EffectivePrivacyPolicyFfi {
+    public var mode: PrivacyModeFfi
+    public var forceTor: Bool
+    public var torEnabled: Bool
+    public var persistPrivateHistory: Bool
+    public var sendReadReceipts: Bool
+    public var allowDmRelayListPublish: Bool
+    public var allowNostrRouteExchange: Bool
+    public var allowBridge: Bool
+    public var allowClearnetGeocoding: Bool
+    public var allowCrewLocationSharing: Bool
+    public var allowWifiBulkOrTriband: Bool
+    public var hideNotificationPreviews: Bool
+    public var allowNearbyNotifications: Bool
+    public var hideAppSwitcherScreen: Bool
+    public var disableKeyboardLearning: Bool
+    public var allowLiveVoiceAutoPlay: Bool
+    public var allowRemoteMediaAutoFetch: Bool
+    public var tripleTapPanicArmed: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mode: PrivacyModeFfi, forceTor: Bool, torEnabled: Bool, persistPrivateHistory: Bool, sendReadReceipts: Bool, allowDmRelayListPublish: Bool, allowNostrRouteExchange: Bool, allowBridge: Bool, allowClearnetGeocoding: Bool, allowCrewLocationSharing: Bool, allowWifiBulkOrTriband: Bool, hideNotificationPreviews: Bool, allowNearbyNotifications: Bool, hideAppSwitcherScreen: Bool, disableKeyboardLearning: Bool, allowLiveVoiceAutoPlay: Bool, allowRemoteMediaAutoFetch: Bool, tripleTapPanicArmed: Bool) {
+        self.mode = mode
+        self.forceTor = forceTor
+        self.torEnabled = torEnabled
+        self.persistPrivateHistory = persistPrivateHistory
+        self.sendReadReceipts = sendReadReceipts
+        self.allowDmRelayListPublish = allowDmRelayListPublish
+        self.allowNostrRouteExchange = allowNostrRouteExchange
+        self.allowBridge = allowBridge
+        self.allowClearnetGeocoding = allowClearnetGeocoding
+        self.allowCrewLocationSharing = allowCrewLocationSharing
+        self.allowWifiBulkOrTriband = allowWifiBulkOrTriband
+        self.hideNotificationPreviews = hideNotificationPreviews
+        self.allowNearbyNotifications = allowNearbyNotifications
+        self.hideAppSwitcherScreen = hideAppSwitcherScreen
+        self.disableKeyboardLearning = disableKeyboardLearning
+        self.allowLiveVoiceAutoPlay = allowLiveVoiceAutoPlay
+        self.allowRemoteMediaAutoFetch = allowRemoteMediaAutoFetch
+        self.tripleTapPanicArmed = tripleTapPanicArmed
+    }
+}
+
+#if compiler(>=6)
+extension EffectivePrivacyPolicyFfi: Sendable {}
+#endif
+
+
+extension EffectivePrivacyPolicyFfi: Equatable, Hashable {
+    public static func ==(lhs: EffectivePrivacyPolicyFfi, rhs: EffectivePrivacyPolicyFfi) -> Bool {
+        if lhs.mode != rhs.mode {
+            return false
+        }
+        if lhs.forceTor != rhs.forceTor {
+            return false
+        }
+        if lhs.torEnabled != rhs.torEnabled {
+            return false
+        }
+        if lhs.persistPrivateHistory != rhs.persistPrivateHistory {
+            return false
+        }
+        if lhs.sendReadReceipts != rhs.sendReadReceipts {
+            return false
+        }
+        if lhs.allowDmRelayListPublish != rhs.allowDmRelayListPublish {
+            return false
+        }
+        if lhs.allowNostrRouteExchange != rhs.allowNostrRouteExchange {
+            return false
+        }
+        if lhs.allowBridge != rhs.allowBridge {
+            return false
+        }
+        if lhs.allowClearnetGeocoding != rhs.allowClearnetGeocoding {
+            return false
+        }
+        if lhs.allowCrewLocationSharing != rhs.allowCrewLocationSharing {
+            return false
+        }
+        if lhs.allowWifiBulkOrTriband != rhs.allowWifiBulkOrTriband {
+            return false
+        }
+        if lhs.hideNotificationPreviews != rhs.hideNotificationPreviews {
+            return false
+        }
+        if lhs.allowNearbyNotifications != rhs.allowNearbyNotifications {
+            return false
+        }
+        if lhs.hideAppSwitcherScreen != rhs.hideAppSwitcherScreen {
+            return false
+        }
+        if lhs.disableKeyboardLearning != rhs.disableKeyboardLearning {
+            return false
+        }
+        if lhs.allowLiveVoiceAutoPlay != rhs.allowLiveVoiceAutoPlay {
+            return false
+        }
+        if lhs.allowRemoteMediaAutoFetch != rhs.allowRemoteMediaAutoFetch {
+            return false
+        }
+        if lhs.tripleTapPanicArmed != rhs.tripleTapPanicArmed {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(mode)
+        hasher.combine(forceTor)
+        hasher.combine(torEnabled)
+        hasher.combine(persistPrivateHistory)
+        hasher.combine(sendReadReceipts)
+        hasher.combine(allowDmRelayListPublish)
+        hasher.combine(allowNostrRouteExchange)
+        hasher.combine(allowBridge)
+        hasher.combine(allowClearnetGeocoding)
+        hasher.combine(allowCrewLocationSharing)
+        hasher.combine(allowWifiBulkOrTriband)
+        hasher.combine(hideNotificationPreviews)
+        hasher.combine(allowNearbyNotifications)
+        hasher.combine(hideAppSwitcherScreen)
+        hasher.combine(disableKeyboardLearning)
+        hasher.combine(allowLiveVoiceAutoPlay)
+        hasher.combine(allowRemoteMediaAutoFetch)
+        hasher.combine(tripleTapPanicArmed)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeEffectivePrivacyPolicyFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> EffectivePrivacyPolicyFfi {
+        return
+            try EffectivePrivacyPolicyFfi(
+                mode: FfiConverterTypePrivacyModeFfi.read(from: &buf), 
+                forceTor: FfiConverterBool.read(from: &buf), 
+                torEnabled: FfiConverterBool.read(from: &buf), 
+                persistPrivateHistory: FfiConverterBool.read(from: &buf), 
+                sendReadReceipts: FfiConverterBool.read(from: &buf), 
+                allowDmRelayListPublish: FfiConverterBool.read(from: &buf), 
+                allowNostrRouteExchange: FfiConverterBool.read(from: &buf), 
+                allowBridge: FfiConverterBool.read(from: &buf), 
+                allowClearnetGeocoding: FfiConverterBool.read(from: &buf), 
+                allowCrewLocationSharing: FfiConverterBool.read(from: &buf), 
+                allowWifiBulkOrTriband: FfiConverterBool.read(from: &buf), 
+                hideNotificationPreviews: FfiConverterBool.read(from: &buf), 
+                allowNearbyNotifications: FfiConverterBool.read(from: &buf), 
+                hideAppSwitcherScreen: FfiConverterBool.read(from: &buf), 
+                disableKeyboardLearning: FfiConverterBool.read(from: &buf), 
+                allowLiveVoiceAutoPlay: FfiConverterBool.read(from: &buf), 
+                allowRemoteMediaAutoFetch: FfiConverterBool.read(from: &buf), 
+                tripleTapPanicArmed: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: EffectivePrivacyPolicyFfi, into buf: inout [UInt8]) {
+        FfiConverterTypePrivacyModeFfi.write(value.mode, into: &buf)
+        FfiConverterBool.write(value.forceTor, into: &buf)
+        FfiConverterBool.write(value.torEnabled, into: &buf)
+        FfiConverterBool.write(value.persistPrivateHistory, into: &buf)
+        FfiConverterBool.write(value.sendReadReceipts, into: &buf)
+        FfiConverterBool.write(value.allowDmRelayListPublish, into: &buf)
+        FfiConverterBool.write(value.allowNostrRouteExchange, into: &buf)
+        FfiConverterBool.write(value.allowBridge, into: &buf)
+        FfiConverterBool.write(value.allowClearnetGeocoding, into: &buf)
+        FfiConverterBool.write(value.allowCrewLocationSharing, into: &buf)
+        FfiConverterBool.write(value.allowWifiBulkOrTriband, into: &buf)
+        FfiConverterBool.write(value.hideNotificationPreviews, into: &buf)
+        FfiConverterBool.write(value.allowNearbyNotifications, into: &buf)
+        FfiConverterBool.write(value.hideAppSwitcherScreen, into: &buf)
+        FfiConverterBool.write(value.disableKeyboardLearning, into: &buf)
+        FfiConverterBool.write(value.allowLiveVoiceAutoPlay, into: &buf)
+        FfiConverterBool.write(value.allowRemoteMediaAutoFetch, into: &buf)
+        FfiConverterBool.write(value.tripleTapPanicArmed, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeEffectivePrivacyPolicyFfi_lift(_ buf: RustBuffer) throws -> EffectivePrivacyPolicyFfi {
+    return try FfiConverterTypeEffectivePrivacyPolicyFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeEffectivePrivacyPolicyFfi_lower(_ value: EffectivePrivacyPolicyFfi) -> RustBuffer {
+    return FfiConverterTypeEffectivePrivacyPolicyFfi.lower(value)
+}
+
+
 public struct FavoriteControlAdmissionInputFfi {
     public var content: String
     public var transport: FavoriteControlTransportFfi
@@ -16546,6 +16921,154 @@ public func FfiConverterTypeLinkOwnerRef_lower(_ value: LinkOwnerRef) -> RustBuf
 }
 
 
+public struct LiveLocationTransitionFfi {
+    public var changed: Bool
+    public var revoked: Bool
+    public var generation: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(changed: Bool, revoked: Bool, generation: Int64) {
+        self.changed = changed
+        self.revoked = revoked
+        self.generation = generation
+    }
+}
+
+#if compiler(>=6)
+extension LiveLocationTransitionFfi: Sendable {}
+#endif
+
+
+extension LiveLocationTransitionFfi: Equatable, Hashable {
+    public static func ==(lhs: LiveLocationTransitionFfi, rhs: LiveLocationTransitionFfi) -> Bool {
+        if lhs.changed != rhs.changed {
+            return false
+        }
+        if lhs.revoked != rhs.revoked {
+            return false
+        }
+        if lhs.generation != rhs.generation {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(changed)
+        hasher.combine(revoked)
+        hasher.combine(generation)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveLocationTransitionFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveLocationTransitionFfi {
+        return
+            try LiveLocationTransitionFfi(
+                changed: FfiConverterBool.read(from: &buf), 
+                revoked: FfiConverterBool.read(from: &buf), 
+                generation: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LiveLocationTransitionFfi, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.changed, into: &buf)
+        FfiConverterBool.write(value.revoked, into: &buf)
+        FfiConverterInt64.write(value.generation, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveLocationTransitionFfi_lift(_ buf: RustBuffer) throws -> LiveLocationTransitionFfi {
+    return try FfiConverterTypeLiveLocationTransitionFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveLocationTransitionFfi_lower(_ value: LiveLocationTransitionFfi) -> RustBuffer {
+    return FfiConverterTypeLiveLocationTransitionFfi.lower(value)
+}
+
+
+public struct LiveSubscriptionRevocationPlanFfi {
+    public var closeOnSharedRelays: [String]
+    public var disconnectLiveOnlyRelays: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(closeOnSharedRelays: [String], disconnectLiveOnlyRelays: [String]) {
+        self.closeOnSharedRelays = closeOnSharedRelays
+        self.disconnectLiveOnlyRelays = disconnectLiveOnlyRelays
+    }
+}
+
+#if compiler(>=6)
+extension LiveSubscriptionRevocationPlanFfi: Sendable {}
+#endif
+
+
+extension LiveSubscriptionRevocationPlanFfi: Equatable, Hashable {
+    public static func ==(lhs: LiveSubscriptionRevocationPlanFfi, rhs: LiveSubscriptionRevocationPlanFfi) -> Bool {
+        if lhs.closeOnSharedRelays != rhs.closeOnSharedRelays {
+            return false
+        }
+        if lhs.disconnectLiveOnlyRelays != rhs.disconnectLiveOnlyRelays {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(closeOnSharedRelays)
+        hasher.combine(disconnectLiveOnlyRelays)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveSubscriptionRevocationPlanFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveSubscriptionRevocationPlanFfi {
+        return
+            try LiveSubscriptionRevocationPlanFfi(
+                closeOnSharedRelays: FfiConverterSequenceString.read(from: &buf), 
+                disconnectLiveOnlyRelays: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LiveSubscriptionRevocationPlanFfi, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.closeOnSharedRelays, into: &buf)
+        FfiConverterSequenceString.write(value.disconnectLiveOnlyRelays, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveSubscriptionRevocationPlanFfi_lift(_ buf: RustBuffer) throws -> LiveSubscriptionRevocationPlanFfi {
+    return try FfiConverterTypeLiveSubscriptionRevocationPlanFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveSubscriptionRevocationPlanFfi_lower(_ value: LiveSubscriptionRevocationPlanFfi) -> RustBuffer {
+    return FfiConverterTypeLiveSubscriptionRevocationPlanFfi.lower(value)
+}
+
+
 public struct MeshPeerRecord {
     public var peerId: String
     public var nickname: String
@@ -19375,6 +19898,124 @@ public func FfiConverterTypePrekeyEntry_lift(_ buf: RustBuffer) throws -> Prekey
 #endif
 public func FfiConverterTypePrekeyEntry_lower(_ value: PrekeyEntry) -> RustBuffer {
     return FfiConverterTypePrekeyEntry.lower(value)
+}
+
+
+public struct PrivacyUserPreferencesFfi {
+    public var torEnabled: Bool
+    public var persistPrivateHistory: Bool
+    public var sendReadReceipts: Bool
+    public var hideAppSwitcherScreen: Bool
+    public var bridgeEnabled: Bool
+    public var crewLocationSharingEnabled: Bool
+    public var wifiAwareEnabled: Bool
+    public var liveVoiceAutoPlayEnabled: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(torEnabled: Bool, persistPrivateHistory: Bool, sendReadReceipts: Bool, hideAppSwitcherScreen: Bool, bridgeEnabled: Bool, crewLocationSharingEnabled: Bool, wifiAwareEnabled: Bool, liveVoiceAutoPlayEnabled: Bool) {
+        self.torEnabled = torEnabled
+        self.persistPrivateHistory = persistPrivateHistory
+        self.sendReadReceipts = sendReadReceipts
+        self.hideAppSwitcherScreen = hideAppSwitcherScreen
+        self.bridgeEnabled = bridgeEnabled
+        self.crewLocationSharingEnabled = crewLocationSharingEnabled
+        self.wifiAwareEnabled = wifiAwareEnabled
+        self.liveVoiceAutoPlayEnabled = liveVoiceAutoPlayEnabled
+    }
+}
+
+#if compiler(>=6)
+extension PrivacyUserPreferencesFfi: Sendable {}
+#endif
+
+
+extension PrivacyUserPreferencesFfi: Equatable, Hashable {
+    public static func ==(lhs: PrivacyUserPreferencesFfi, rhs: PrivacyUserPreferencesFfi) -> Bool {
+        if lhs.torEnabled != rhs.torEnabled {
+            return false
+        }
+        if lhs.persistPrivateHistory != rhs.persistPrivateHistory {
+            return false
+        }
+        if lhs.sendReadReceipts != rhs.sendReadReceipts {
+            return false
+        }
+        if lhs.hideAppSwitcherScreen != rhs.hideAppSwitcherScreen {
+            return false
+        }
+        if lhs.bridgeEnabled != rhs.bridgeEnabled {
+            return false
+        }
+        if lhs.crewLocationSharingEnabled != rhs.crewLocationSharingEnabled {
+            return false
+        }
+        if lhs.wifiAwareEnabled != rhs.wifiAwareEnabled {
+            return false
+        }
+        if lhs.liveVoiceAutoPlayEnabled != rhs.liveVoiceAutoPlayEnabled {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(torEnabled)
+        hasher.combine(persistPrivateHistory)
+        hasher.combine(sendReadReceipts)
+        hasher.combine(hideAppSwitcherScreen)
+        hasher.combine(bridgeEnabled)
+        hasher.combine(crewLocationSharingEnabled)
+        hasher.combine(wifiAwareEnabled)
+        hasher.combine(liveVoiceAutoPlayEnabled)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePrivacyUserPreferencesFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PrivacyUserPreferencesFfi {
+        return
+            try PrivacyUserPreferencesFfi(
+                torEnabled: FfiConverterBool.read(from: &buf), 
+                persistPrivateHistory: FfiConverterBool.read(from: &buf), 
+                sendReadReceipts: FfiConverterBool.read(from: &buf), 
+                hideAppSwitcherScreen: FfiConverterBool.read(from: &buf), 
+                bridgeEnabled: FfiConverterBool.read(from: &buf), 
+                crewLocationSharingEnabled: FfiConverterBool.read(from: &buf), 
+                wifiAwareEnabled: FfiConverterBool.read(from: &buf), 
+                liveVoiceAutoPlayEnabled: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PrivacyUserPreferencesFfi, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.torEnabled, into: &buf)
+        FfiConverterBool.write(value.persistPrivateHistory, into: &buf)
+        FfiConverterBool.write(value.sendReadReceipts, into: &buf)
+        FfiConverterBool.write(value.hideAppSwitcherScreen, into: &buf)
+        FfiConverterBool.write(value.bridgeEnabled, into: &buf)
+        FfiConverterBool.write(value.crewLocationSharingEnabled, into: &buf)
+        FfiConverterBool.write(value.wifiAwareEnabled, into: &buf)
+        FfiConverterBool.write(value.liveVoiceAutoPlayEnabled, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivacyUserPreferencesFfi_lift(_ buf: RustBuffer) throws -> PrivacyUserPreferencesFfi {
+    return try FfiConverterTypePrivacyUserPreferencesFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivacyUserPreferencesFfi_lower(_ value: PrivacyUserPreferencesFfi) -> RustBuffer {
+    return FfiConverterTypePrivacyUserPreferencesFfi.lower(value)
 }
 
 
@@ -25552,6 +26193,76 @@ public func FfiConverterTypePlaceFeedSort_lower(_ value: PlaceFeedSort) -> RustB
 
 
 extension PlaceFeedSort: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum PrivacyModeFfi {
+    
+    case everyday
+    case stealth
+}
+
+
+#if compiler(>=6)
+extension PrivacyModeFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePrivacyModeFfi: FfiConverterRustBuffer {
+    typealias SwiftType = PrivacyModeFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PrivacyModeFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .everyday
+        
+        case 2: return .stealth
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PrivacyModeFfi, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .everyday:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .stealth:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivacyModeFfi_lift(_ buf: RustBuffer) throws -> PrivacyModeFfi {
+    return try FfiConverterTypePrivacyModeFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrivacyModeFfi_lower(_ value: PrivacyModeFfi) -> RustBuffer {
+    return FfiConverterTypePrivacyModeFfi.lower(value)
+}
+
+
+extension PrivacyModeFfi: Equatable, Hashable {}
 
 
 
@@ -32430,6 +33141,84 @@ public func prekeyBundleSignableBytes(bundle: PrekeyBundle)throws  -> Data  {
     )
 })
 }
+public func privacyEffectivePolicy(mode: PrivacyModeFfi, prefs: PrivacyUserPreferencesFfi) -> EffectivePrivacyPolicyFfi  {
+    return try!  FfiConverterTypeEffectivePrivacyPolicyFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_effective_policy(
+        FfiConverterTypePrivacyModeFfi_lower(mode),
+        FfiConverterTypePrivacyUserPreferencesFfi_lower(prefs),$0
+    )
+})
+}
+public func privacyFilterPassiveSamplingTargets(availableGeohashes: [String], bookmarkedGeohashes: [String], activeGeohash: String?, allowLiveLocation: Bool) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_filter_passive_sampling_targets(
+        FfiConverterSequenceString.lower(availableGeohashes),
+        FfiConverterSequenceString.lower(bookmarkedGeohashes),
+        FfiConverterOptionString.lower(activeGeohash),
+        FfiConverterBool.lower(allowLiveLocation),$0
+    )
+})
+}
+public func privacyFilterPresenceTargets(availableGeohashes: [String], allowLiveLocation: Bool, isForeground: Bool) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_filter_presence_targets(
+        FfiConverterSequenceString.lower(availableGeohashes),
+        FfiConverterBool.lower(allowLiveLocation),
+        FfiConverterBool.lower(isForeground),$0
+    )
+})
+}
+public func privacyGenerateOpaqueSubscriptionId(prefix: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_privacy_generate_opaque_subscription_id(
+        FfiConverterString.lower(prefix),$0
+    )
+})
+}
+public func privacyIsPassiveSamplingAllowed(geohash: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_is_passive_sampling_allowed(
+        FfiConverterString.lower(geohash),$0
+    )
+})
+}
+public func privacyIsPresencePrecisionAllowed(geohash: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_is_presence_precision_allowed(
+        FfiConverterString.lower(geohash),$0
+    )
+})
+}
+public func privacyPanicWipeNextMode(current: PrivacyModeFfi) -> PrivacyModeFfi  {
+    return try!  FfiConverterTypePrivacyModeFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_panic_wipe_next_mode(
+        FfiConverterTypePrivacyModeFfi_lower(current),$0
+    )
+})
+}
+public func privacyPlanLiveSubscriptionRevocation(relaysForLiveSubs: [String], relaysUsedByNonLiveSubs: [String]) -> LiveSubscriptionRevocationPlanFfi  {
+    return try!  FfiConverterTypeLiveSubscriptionRevocationPlanFfi_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_plan_live_subscription_revocation(
+        FfiConverterSequenceString.lower(relaysForLiveSubs),
+        FfiConverterSequenceString.lower(relaysUsedByNonLiveSubs),$0
+    )
+})
+}
+public func privacyShouldWarnSharePrecision(geohash: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_should_warn_share_precision(
+        FfiConverterString.lower(geohash),$0
+    )
+})
+}
+public func privacyShouldWipeOnTransition(from: PrivacyModeFfi, to: PrivacyModeFfi) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_privacy_should_wipe_on_transition(
+        FfiConverterTypePrivacyModeFfi_lower(from),
+        FfiConverterTypePrivacyModeFfi_lower(to),$0
+    )
+})
+}
 public func privateMediaStableId(senderPeerId: String, recipientPeerId: String, fileName: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_private_media_stable_id(
@@ -33881,6 +34670,36 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_prekey_bundle_signable_bytes() != 49512) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_privacy_effective_policy() != 6173) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_filter_passive_sampling_targets() != 4088) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_filter_presence_targets() != 64052) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_generate_opaque_subscription_id() != 16140) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_is_passive_sampling_allowed() != 11720) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_is_presence_precision_allowed() != 24568) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_panic_wipe_next_mode() != 8811) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_plan_live_subscription_revocation() != 39699) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_should_warn_share_precision() != 22284) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_privacy_should_wipe_on_transition() != 5234) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_private_media_stable_id() != 49545) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34808,6 +35627,24 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_linkauthstate_retire_peer_proofs() != 49412) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_accepts_token() != 10792) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_capture_token() != 41431) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_current_generation() != 18714) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_invalidate() != 11114) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_is_enabled() != 29206) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_set_enabled() != 48977) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_meshpeerregistry_active_peer_ids() != 9921) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35412,6 +36249,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_linkauthstate_with_defaults() != 54873) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_livelocationaccesspolicy_new() != 61486) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_meshpeerregistry_new() != 15345) {

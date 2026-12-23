@@ -4,6 +4,7 @@ pub mod error;
 pub mod graph;
 pub mod groups_delivery;
 pub mod peer_registry;
+pub mod privacy;
 pub mod relay;
 pub mod router;
 pub mod security;
@@ -65,6 +66,16 @@ pub use peer_registry::{
     DYNAMIC_RUNTIME_CAPABILITY_MASK, HISTORICAL_PEER_MAX_AGE_MS,
     LEGACY_DUPLICATE_NICKNAME_STALE_MS, MAX_HISTORICAL_PEERS, MAX_UNREFERENCED_HISTORICAL_PEERS,
     UNREFERENCED_HISTORICAL_PEER_GRACE_MS,
+};
+pub use privacy::{
+    effective_privacy_policy, filter_passive_sampling_targets, filter_presence_targets,
+    format_opaque_subscription_id, is_passive_sampling_allowed, is_presence_precision_allowed,
+    panic_wipe_next_mode, plan_live_subscription_revocation, should_warn_share_precision,
+    should_wipe_persisted_state_on_transition, EffectivePrivacyPolicy, GeohashChannelLevel,
+    LiveLocationAccessPolicy, LiveLocationTransition, LiveSubscriptionRevocationPlan, PrivacyMode,
+    PrivacyUserPreferences, PASSIVE_SAMPLING_MAX_PRECISION, PRESENCE_ALLOWED_PRECISIONS,
+    PRESENCE_DECORRELATION_MAX_MS, PRESENCE_DECORRELATION_MIN_MS, PRESENCE_INTERVAL_MAX_MS,
+    PRESENCE_INTERVAL_MIN_MS, SHARE_PRECISION_WARNING_MIN_LEN,
 };
 pub use relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,

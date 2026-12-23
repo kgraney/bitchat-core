@@ -964,3 +964,81 @@ fn proof_carrier_uplink_forged_signature_never_charges_depositor_quota() {
         }
     }
 }
+
+/// Exhaustive symbolic proof over ALL 2^9 combinations of `(PrivacyMode, PrivacyUserPreferences)`
+/// proving that `PrivacyMode::Stealth` unconditionally forces Tor ON and disables all leakage
+/// surfaces regardless of user preferences, and `LiveLocationAccessPolicy` fences stale epochs.
+#[kani::proof]
+fn proof_stealth_mode_and_live_location_epoch_invariants() {
+    use crate::privacy::{
+        effective_privacy_policy, panic_wipe_next_mode, should_wipe_persisted_state_on_transition,
+        LiveLocationAccessPolicy, PrivacyMode, PrivacyUserPreferences,
+    };
+
+    let is_stealth: bool = kani::any();
+    let mode = if is_stealth {
+        PrivacyMode::Stealth
+    } else {
+        PrivacyMode::Everyday
+    };
+    let prefs = PrivacyUserPreferences {
+        tor_enabled: kani::any(),
+        persist_private_history: kani::any(),
+        send_read_receipts: kani::any(),
+        hide_app_switcher_screen: kani::any(),
+        bridge_enabled: kani::any(),
+        crew_location_sharing_enabled: kani::any(),
+        wifi_aware_enabled: kani::any(),
+        live_voice_auto_play_enabled: kani::any(),
+    };
+
+    let eff = effective_privacy_policy(mode, prefs);
+    if is_stealth {
+        assert!(eff.force_tor);
+        assert!(eff.tor_enabled);
+        assert!(!eff.persist_private_history);
+        assert!(!eff.send_read_receipts);
+        assert!(!eff.allow_dm_relay_list_publish);
+        assert!(!eff.allow_nostr_route_exchange);
+        assert!(!eff.allow_bridge);
+        assert!(!eff.allow_clearnet_geocoding);
+        assert!(!eff.allow_crew_location_sharing);
+        assert!(!eff.allow_wifi_bulk_or_triband);
+        assert!(eff.hide_notification_previews);
+        assert!(!eff.allow_nearby_notifications);
+        assert!(eff.hide_app_switcher_screen);
+        assert!(eff.disable_keyboard_learning);
+        assert!(!eff.allow_live_voice_auto_play);
+        assert!(!eff.allow_remote_media_auto_fetch);
+        assert!(eff.triple_tap_panic_armed);
+        assert_eq!(panic_wipe_next_mode(mode), PrivacyMode::Stealth);
+    } else {
+        assert!(!eff.force_tor);
+        assert_eq!(eff.tor_enabled, prefs.tor_enabled);
+        assert_eq!(eff.persist_private_history, prefs.persist_private_history);
+        if !prefs.persist_private_history {
+            assert!(eff.hide_notification_previews);
+            assert!(eff.hide_app_switcher_screen);
+            assert!(eff.disable_keyboard_learning);
+        }
+        assert!(should_wipe_persisted_state_on_transition(
+            PrivacyMode::Everyday,
+            PrivacyMode::Stealth
+        ));
+    }
+
+    let mut gate = LiveLocationAccessPolicy::default();
+    assert!(!gate.is_enabled());
+    assert_eq!(gate.capture_token(), None);
+    assert!(gate.accepts_token(None));
+    let t_en = gate.set_enabled(true);
+    assert!(t_en.changed && !t_en.revoked);
+    let tok = gate.capture_token().unwrap();
+    assert!(gate.accepts_token(Some(tok)));
+    let t_rev = gate.set_enabled(false);
+    assert!(t_rev.changed && t_rev.revoked);
+    assert!(!gate.accepts_token(Some(tok)));
+    let _ = gate.set_enabled(true);
+    // Re-enabling MUST NOT revive old revoked token.
+    assert!(!gate.accepts_token(Some(tok)));
+}

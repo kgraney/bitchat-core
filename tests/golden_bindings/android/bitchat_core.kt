@@ -1836,6 +1836,40 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2379,7 +2413,19 @@ fun uniffi_bitchat_core_checksum_func_protocol_outbox_retry_backoff_ms(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_packet_requires_signature(
 ): Short
+fun uniffi_bitchat_core_checksum_func_protocol_plan_private_media_transfer(
+): Short
 fun uniffi_bitchat_core_checksum_func_protocol_preflight_announcement_identity(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_private_media_fragments_within_limit(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_private_media_message_id_for_mode(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_private_media_packet_type(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_private_media_packet_version(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_private_media_payload_upper_bound(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_select_dm_route(
 ): Short
@@ -2390,6 +2436,8 @@ fun uniffi_bitchat_core_checksum_func_protocol_should_drop_bridged_local_noise_p
 fun uniffi_bitchat_core_checksum_func_protocol_transport_can_carry_content(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_validate_announcement_timestamp(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_validate_authenticated_peer_session(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_validate_packet_timestamp(
 ): Short
@@ -2797,6 +2845,22 @@ fun uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_mode(
 ): Short
 fun uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor(
 ): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear_all(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_commit_received(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_install_or_get_session(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_is_generation_awaiting(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_mark_timed_out(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_preflight_receive(
+): Short
+fun uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_status(
+): Short
 fun uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_clear(
 ): Short
 fun uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_consume_if_deleted(
@@ -2910,6 +2974,8 @@ fun uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_new(
 fun uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_with_defaults(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_peerstatecoordinatorstate_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_placefeeddeletiontracker_new(
 ): Short
@@ -3462,6 +3528,28 @@ fun uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_mode(`ptr`: Point
 ): Byte
 fun uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_own_outgoing_rumor(`ptr`: Pointer,`rumorId`: RustBuffer.ByValue,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_clone_peerstatecoordinatorstate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_peerstatecoordinatorstate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_peerstatecoordinatorstate_new(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear_all(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_commit_received(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`generationSeq`: Long,`state`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_install_or_get_session(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`remoteStatic`: RustBuffer.ByValue,`sessionToken`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_is_generation_awaiting(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`generationSeq`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_mark_timed_out(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`generationSeq`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_preflight_receive(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`remoteStatic`: RustBuffer.ByValue,`sessionToken`: RustBuffer.ByValue,`state`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_status(`ptr`: Pointer,`peerId`: RustBuffer.ByValue,`remoteStatic`: RustBuffer.ByValue,`sessionToken`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_clone_placefeeddeletiontracker(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_placefeeddeletiontracker(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -4084,8 +4172,20 @@ fun uniffi_bitchat_core_fn_func_protocol_outbox_retry_backoff_ms(`sendAttempts`:
 ): Long
 fun uniffi_bitchat_core_fn_func_protocol_packet_requires_signature(`packetType`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_protocol_plan_private_media_transfer(`contentLen`: Long,`maxFragments`: Int,`maxFragmentSize`: Int,`policy`: RustBuffer.ByValue,`allowLegacyFallback`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_preflight_announcement_identity(`packet`: RustBuffer.ByValue,`claimedPeerId`: RustBuffer.ByValue,`nowMs`: Long,`allowHistorical`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_protocol_private_media_fragments_within_limit(`fragmentCount`: Int,`maxFragments`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_protocol_private_media_message_id_for_mode(`mode`: RustBuffer.ByValue,`senderPeerId`: RustBuffer.ByValue,`recipientPeerId`: RustBuffer.ByValue,`fileName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_protocol_private_media_packet_type(`mode`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_protocol_private_media_packet_version(`mode`: RustBuffer.ByValue,`payloadLen`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_protocol_private_media_payload_upper_bound(`maxFragments`: Int,`maxFragmentSize`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 fun uniffi_bitchat_core_fn_func_protocol_select_dm_route(`meshReady`: Byte,`nostrReady`: Byte,`nostrRoute`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_select_receipt_transport(`reachability`: RustBuffer.ByValue,`nostrAllowed`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -4096,6 +4196,8 @@ fun uniffi_bitchat_core_fn_func_protocol_transport_can_carry_content(`transport`
 ): Byte
 fun uniffi_bitchat_core_fn_func_protocol_validate_announcement_timestamp(`packetTimestampMs`: Long,`nowMs`: Long,`allowHistorical`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_protocol_validate_authenticated_peer_session(`peerId`: RustBuffer.ByValue,`remoteStatic`: RustBuffer.ByValue,`sessionToken`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_validate_packet_timestamp(`packetType`: Byte,`packetTimestampMs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_public_key_fingerprint(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -5066,7 +5168,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_protocol_packet_requires_signature() != 45164.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_plan_private_media_transfer() != 39006.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_preflight_announcement_identity() != 2756.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_private_media_fragments_within_limit() != 23903.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_private_media_message_id_for_mode() != 5111.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_private_media_packet_type() != 47327.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_private_media_packet_version() != 35061.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_private_media_payload_upper_bound() != 16896.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_select_dm_route() != 60236.toShort()) {
@@ -5082,6 +5202,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_validate_announcement_timestamp() != 38198.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_validate_authenticated_peer_session() != 12347.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_validate_packet_timestamp() != 48231.toShort()) {
@@ -5693,6 +5816,30 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor() != 24818.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear() != 46307.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_clear_all() != 2944.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_commit_received() != 51203.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_install_or_get_session() != 22333.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_is_generation_awaiting() != 25147.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_mark_timed_out() != 60633.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_preflight_receive() != 60024.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_status() != 60643.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_clear() != 29594.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -5862,6 +6009,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new() != 4175.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_peerstatecoordinatorstate_new() != 27074.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_placefeeddeletiontracker_new() != 16719.toShort()) {
@@ -13044,6 +13194,352 @@ public object FfiConverterTypeNostrPeerInteropState: FfiConverter<NostrPeerInter
     override fun allocationSize(value: NostrPeerInteropState) = 8UL
 
     override fun write(value: NostrPeerInteropState, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Thread-safe generation-scoped state machine for Noise payload `0x21` peer-state proofs.
+ */
+public interface PeerStateCoordinatorStateInterface {
+    
+    fun `clear`(`peerId`: kotlin.String): kotlin.Boolean
+    
+    fun `clearAll`()
+    
+    fun `commitReceived`(`peerId`: kotlin.String, `generationSeq`: kotlin.ULong, `state`: AuthenticatedPeerStatePacket): PeerStateCommitOutcome
+    
+    fun `installOrGetSession`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray): PeerStateInstallOutcome
+    
+    fun `isGenerationAwaiting`(`peerId`: kotlin.String, `generationSeq`: kotlin.ULong): kotlin.Boolean
+    
+    fun `markTimedOut`(`peerId`: kotlin.String, `generationSeq`: kotlin.ULong): kotlin.Boolean
+    
+    fun `preflightReceive`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray, `state`: AuthenticatedPeerStatePacket): PeerStateReceivePreflight
+    
+    fun `status`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray): PeerStateCoordinatorStatus
+    
+    companion object
+}
+
+/**
+ * Thread-safe generation-scoped state machine for Noise payload `0x21` peer-state proofs.
+ */
+open class PeerStateCoordinatorState: Disposable, AutoCloseable, PeerStateCoordinatorStateInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor() :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_peerstatecoordinatorstate_new(
+        _status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_peerstatecoordinatorstate(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_peerstatecoordinatorstate(pointer!!, status)
+        }
+    }
+
+    override fun `clear`(`peerId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear(
+        it, FfiConverterString.lower(`peerId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clearAll`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear_all(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `commitReceived`(`peerId`: kotlin.String, `generationSeq`: kotlin.ULong, `state`: AuthenticatedPeerStatePacket): PeerStateCommitOutcome {
+            return FfiConverterTypePeerStateCommitOutcome.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_commit_received(
+        it, FfiConverterString.lower(`peerId`),FfiConverterULong.lower(`generationSeq`),FfiConverterTypeAuthenticatedPeerStatePacket.lower(`state`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `installOrGetSession`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray): PeerStateInstallOutcome {
+            return FfiConverterTypePeerStateInstallOutcome.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_install_or_get_session(
+        it, FfiConverterString.lower(`peerId`),FfiConverterByteArray.lower(`remoteStatic`),FfiConverterByteArray.lower(`sessionToken`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isGenerationAwaiting`(`peerId`: kotlin.String, `generationSeq`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_is_generation_awaiting(
+        it, FfiConverterString.lower(`peerId`),FfiConverterULong.lower(`generationSeq`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markTimedOut`(`peerId`: kotlin.String, `generationSeq`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_mark_timed_out(
+        it, FfiConverterString.lower(`peerId`),FfiConverterULong.lower(`generationSeq`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `preflightReceive`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray, `state`: AuthenticatedPeerStatePacket): PeerStateReceivePreflight {
+            return FfiConverterTypePeerStateReceivePreflight.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_preflight_receive(
+        it, FfiConverterString.lower(`peerId`),FfiConverterByteArray.lower(`remoteStatic`),FfiConverterByteArray.lower(`sessionToken`),FfiConverterTypeAuthenticatedPeerStatePacket.lower(`state`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `status`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray): PeerStateCoordinatorStatus {
+            return FfiConverterTypePeerStateCoordinatorStatus.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_status(
+        it, FfiConverterString.lower(`peerId`),FfiConverterByteArray.lower(`remoteStatic`),FfiConverterByteArray.lower(`sessionToken`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePeerStateCoordinatorState: FfiConverter<PeerStateCoordinatorState, Pointer> {
+
+    override fun lower(value: PeerStateCoordinatorState): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): PeerStateCoordinatorState {
+        return PeerStateCoordinatorState(value)
+    }
+
+    override fun read(buf: ByteBuffer): PeerStateCoordinatorState {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: PeerStateCoordinatorState) = 8UL
+
+    override fun write(value: PeerStateCoordinatorState, buf: ByteBuffer) {
         // The Rust code always expects pointers written as 8 bytes,
         // and will fail to compile if they don't fit.
         buf.putLong(Pointer.nativeValue(lower(value)))
@@ -20401,6 +20897,258 @@ public object FfiConverterTypeNostrRouteKind: FfiConverterRustBuffer<NostrRouteK
 
 
 
+sealed class PeerStateCommitOutcome {
+    
+    object Rejected : PeerStateCommitOutcome()
+    
+    
+    data class Committed(
+        val `shouldEcho`: kotlin.Boolean) : PeerStateCommitOutcome() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePeerStateCommitOutcome : FfiConverterRustBuffer<PeerStateCommitOutcome>{
+    override fun read(buf: ByteBuffer): PeerStateCommitOutcome {
+        return when(buf.getInt()) {
+            1 -> PeerStateCommitOutcome.Rejected
+            2 -> PeerStateCommitOutcome.Committed(
+                FfiConverterBoolean.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PeerStateCommitOutcome) = when(value) {
+        is PeerStateCommitOutcome.Rejected -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateCommitOutcome.Committed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`shouldEcho`)
+            )
+        }
+    }
+
+    override fun write(value: PeerStateCommitOutcome, buf: ByteBuffer) {
+        when(value) {
+            is PeerStateCommitOutcome.Rejected -> {
+                buf.putInt(1)
+                Unit
+            }
+            is PeerStateCommitOutcome.Committed -> {
+                buf.putInt(2)
+                FfiConverterBoolean.write(value.`shouldEcho`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+sealed class PeerStateCoordinatorStatus {
+    
+    object Missing : PeerStateCoordinatorStatus()
+    
+    
+    object Awaiting : PeerStateCoordinatorStatus()
+    
+    
+    object TimedOut : PeerStateCoordinatorStatus()
+    
+    
+    data class Proven(
+        val `state`: AuthenticatedPeerStatePacket) : PeerStateCoordinatorStatus() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePeerStateCoordinatorStatus : FfiConverterRustBuffer<PeerStateCoordinatorStatus>{
+    override fun read(buf: ByteBuffer): PeerStateCoordinatorStatus {
+        return when(buf.getInt()) {
+            1 -> PeerStateCoordinatorStatus.Missing
+            2 -> PeerStateCoordinatorStatus.Awaiting
+            3 -> PeerStateCoordinatorStatus.TimedOut
+            4 -> PeerStateCoordinatorStatus.Proven(
+                FfiConverterTypeAuthenticatedPeerStatePacket.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PeerStateCoordinatorStatus) = when(value) {
+        is PeerStateCoordinatorStatus.Missing -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateCoordinatorStatus.Awaiting -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateCoordinatorStatus.TimedOut -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateCoordinatorStatus.Proven -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeAuthenticatedPeerStatePacket.allocationSize(value.`state`)
+            )
+        }
+    }
+
+    override fun write(value: PeerStateCoordinatorStatus, buf: ByteBuffer) {
+        when(value) {
+            is PeerStateCoordinatorStatus.Missing -> {
+                buf.putInt(1)
+                Unit
+            }
+            is PeerStateCoordinatorStatus.Awaiting -> {
+                buf.putInt(2)
+                Unit
+            }
+            is PeerStateCoordinatorStatus.TimedOut -> {
+                buf.putInt(3)
+                Unit
+            }
+            is PeerStateCoordinatorStatus.Proven -> {
+                buf.putInt(4)
+                FfiConverterTypeAuthenticatedPeerStatePacket.write(value.`state`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+sealed class PeerStateInstallOutcome {
+    
+    object Invalid : PeerStateInstallOutcome()
+    
+    
+    data class AlreadyTracked(
+        val `generationSeq`: kotlin.ULong, 
+        val `fingerprint`: kotlin.String, 
+        val `status`: PeerStateCoordinatorStatus) : PeerStateInstallOutcome() {
+        companion object
+    }
+    
+    data class Installed(
+        val `generationSeq`: kotlin.ULong, 
+        val `fingerprint`: kotlin.String) : PeerStateInstallOutcome() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePeerStateInstallOutcome : FfiConverterRustBuffer<PeerStateInstallOutcome>{
+    override fun read(buf: ByteBuffer): PeerStateInstallOutcome {
+        return when(buf.getInt()) {
+            1 -> PeerStateInstallOutcome.Invalid
+            2 -> PeerStateInstallOutcome.AlreadyTracked(
+                FfiConverterULong.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterTypePeerStateCoordinatorStatus.read(buf),
+                )
+            3 -> PeerStateInstallOutcome.Installed(
+                FfiConverterULong.read(buf),
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PeerStateInstallOutcome) = when(value) {
+        is PeerStateInstallOutcome.Invalid -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateInstallOutcome.AlreadyTracked -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`generationSeq`)
+                + FfiConverterString.allocationSize(value.`fingerprint`)
+                + FfiConverterTypePeerStateCoordinatorStatus.allocationSize(value.`status`)
+            )
+        }
+        is PeerStateInstallOutcome.Installed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`generationSeq`)
+                + FfiConverterString.allocationSize(value.`fingerprint`)
+            )
+        }
+    }
+
+    override fun write(value: PeerStateInstallOutcome, buf: ByteBuffer) {
+        when(value) {
+            is PeerStateInstallOutcome.Invalid -> {
+                buf.putInt(1)
+                Unit
+            }
+            is PeerStateInstallOutcome.AlreadyTracked -> {
+                buf.putInt(2)
+                FfiConverterULong.write(value.`generationSeq`, buf)
+                FfiConverterString.write(value.`fingerprint`, buf)
+                FfiConverterTypePeerStateCoordinatorStatus.write(value.`status`, buf)
+                Unit
+            }
+            is PeerStateInstallOutcome.Installed -> {
+                buf.putInt(3)
+                FfiConverterULong.write(value.`generationSeq`, buf)
+                FfiConverterString.write(value.`fingerprint`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 sealed class PeerStateProofStatus {
     
     object Missing : PeerStateProofStatus()
@@ -20483,6 +21231,88 @@ public object FfiConverterTypePeerStateProofStatus : FfiConverterRustBuffer<Peer
             is PeerStateProofStatus.Proven -> {
                 buf.putInt(4)
                 FfiConverterBoolean.write(value.`supportsPrivateMedia`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+sealed class PeerStateReceivePreflight {
+    
+    object Reject : PeerStateReceivePreflight()
+    
+    
+    object AlreadyProvenIdempotent : PeerStateReceivePreflight()
+    
+    
+    data class NeedsPersist(
+        val `generationSeq`: kotlin.ULong, 
+        val `fingerprint`: kotlin.String) : PeerStateReceivePreflight() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePeerStateReceivePreflight : FfiConverterRustBuffer<PeerStateReceivePreflight>{
+    override fun read(buf: ByteBuffer): PeerStateReceivePreflight {
+        return when(buf.getInt()) {
+            1 -> PeerStateReceivePreflight.Reject
+            2 -> PeerStateReceivePreflight.AlreadyProvenIdempotent
+            3 -> PeerStateReceivePreflight.NeedsPersist(
+                FfiConverterULong.read(buf),
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PeerStateReceivePreflight) = when(value) {
+        is PeerStateReceivePreflight.Reject -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateReceivePreflight.AlreadyProvenIdempotent -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PeerStateReceivePreflight.NeedsPersist -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`generationSeq`)
+                + FfiConverterString.allocationSize(value.`fingerprint`)
+            )
+        }
+    }
+
+    override fun write(value: PeerStateReceivePreflight, buf: ByteBuffer) {
+        when(value) {
+            is PeerStateReceivePreflight.Reject -> {
+                buf.putInt(1)
+                Unit
+            }
+            is PeerStateReceivePreflight.AlreadyProvenIdempotent -> {
+                buf.putInt(2)
+                Unit
+            }
+            is PeerStateReceivePreflight.NeedsPersist -> {
+                buf.putInt(3)
+                FfiConverterULong.write(value.`generationSeq`, buf)
+                FfiConverterString.write(value.`fingerprint`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -20581,6 +21411,170 @@ public object FfiConverterTypePrivateMediaSendDecision: FfiConverterRustBuffer<P
     override fun allocationSize(value: PrivateMediaSendDecision) = 4UL
 
     override fun write(value: PrivateMediaSendDecision, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+sealed class PrivateMediaTransferPlan {
+    
+    data class UseWireMode(
+        val `mode`: PrivateMediaWireMode) : PrivateMediaTransferPlan() {
+        companion object
+    }
+    
+    object RequiresLegacyConsent : PrivateMediaTransferPlan()
+    
+    
+    object NeedsHandshake : PrivateMediaTransferPlan()
+    
+    
+    object AwaitingPeerState : PrivateMediaTransferPlan()
+    
+    
+    object RejectedPayloadTooLarge : PrivateMediaTransferPlan()
+    
+    
+    object RejectedBlockedPinnedUnsupported : PrivateMediaTransferPlan()
+    
+    
+    object RejectedBlockedPinnedTimedOut : PrivateMediaTransferPlan()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivateMediaTransferPlan : FfiConverterRustBuffer<PrivateMediaTransferPlan>{
+    override fun read(buf: ByteBuffer): PrivateMediaTransferPlan {
+        return when(buf.getInt()) {
+            1 -> PrivateMediaTransferPlan.UseWireMode(
+                FfiConverterTypePrivateMediaWireMode.read(buf),
+                )
+            2 -> PrivateMediaTransferPlan.RequiresLegacyConsent
+            3 -> PrivateMediaTransferPlan.NeedsHandshake
+            4 -> PrivateMediaTransferPlan.AwaitingPeerState
+            5 -> PrivateMediaTransferPlan.RejectedPayloadTooLarge
+            6 -> PrivateMediaTransferPlan.RejectedBlockedPinnedUnsupported
+            7 -> PrivateMediaTransferPlan.RejectedBlockedPinnedTimedOut
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PrivateMediaTransferPlan) = when(value) {
+        is PrivateMediaTransferPlan.UseWireMode -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypePrivateMediaWireMode.allocationSize(value.`mode`)
+            )
+        }
+        is PrivateMediaTransferPlan.RequiresLegacyConsent -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivateMediaTransferPlan.NeedsHandshake -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivateMediaTransferPlan.AwaitingPeerState -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivateMediaTransferPlan.RejectedPayloadTooLarge -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivateMediaTransferPlan.RejectedBlockedPinnedUnsupported -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PrivateMediaTransferPlan.RejectedBlockedPinnedTimedOut -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: PrivateMediaTransferPlan, buf: ByteBuffer) {
+        when(value) {
+            is PrivateMediaTransferPlan.UseWireMode -> {
+                buf.putInt(1)
+                FfiConverterTypePrivateMediaWireMode.write(value.`mode`, buf)
+                Unit
+            }
+            is PrivateMediaTransferPlan.RequiresLegacyConsent -> {
+                buf.putInt(2)
+                Unit
+            }
+            is PrivateMediaTransferPlan.NeedsHandshake -> {
+                buf.putInt(3)
+                Unit
+            }
+            is PrivateMediaTransferPlan.AwaitingPeerState -> {
+                buf.putInt(4)
+                Unit
+            }
+            is PrivateMediaTransferPlan.RejectedPayloadTooLarge -> {
+                buf.putInt(5)
+                Unit
+            }
+            is PrivateMediaTransferPlan.RejectedBlockedPinnedUnsupported -> {
+                buf.putInt(6)
+                Unit
+            }
+            is PrivateMediaTransferPlan.RejectedBlockedPinnedTimedOut -> {
+                buf.putInt(7)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class PrivateMediaWireMode {
+    
+    ENCRYPTED_NOISE0X20,
+    SIGNED_DIRECTED_RAW0X22;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePrivateMediaWireMode: FfiConverterRustBuffer<PrivateMediaWireMode> {
+    override fun read(buf: ByteBuffer) = try {
+        PrivateMediaWireMode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PrivateMediaWireMode) = 4UL
+
+    override fun write(value: PrivateMediaWireMode, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -26593,11 +27587,65 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `protocolPlanPrivateMediaTransfer`(`contentLen`: kotlin.ULong, `maxFragments`: kotlin.UInt, `maxFragmentSize`: kotlin.UInt, `policy`: PrivateMediaSendDecision, `allowLegacyFallback`: kotlin.Boolean): PrivateMediaTransferPlan {
+            return FfiConverterTypePrivateMediaTransferPlan.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_plan_private_media_transfer(
+        FfiConverterULong.lower(`contentLen`),FfiConverterUInt.lower(`maxFragments`),FfiConverterUInt.lower(`maxFragmentSize`),FfiConverterTypePrivateMediaSendDecision.lower(`policy`),FfiConverterBoolean.lower(`allowLegacyFallback`),_status)
+}
+    )
+    }
+    
  fun `protocolPreflightAnnouncementIdentity`(`packet`: BitchatPacket, `claimedPeerId`: kotlin.String, `nowMs`: kotlin.ULong, `allowHistorical`: kotlin.Boolean): AnnouncementPreflight? {
             return FfiConverterOptionalTypeAnnouncementPreflight.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_preflight_announcement_identity(
         FfiConverterTypeBitchatPacket.lower(`packet`),FfiConverterString.lower(`claimedPeerId`),FfiConverterULong.lower(`nowMs`),FfiConverterBoolean.lower(`allowHistorical`),_status)
+}
+    )
+    }
+    
+ fun `protocolPrivateMediaFragmentsWithinLimit`(`fragmentCount`: kotlin.UInt, `maxFragments`: kotlin.UInt): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_private_media_fragments_within_limit(
+        FfiConverterUInt.lower(`fragmentCount`),FfiConverterUInt.lower(`maxFragments`),_status)
+}
+    )
+    }
+    
+ fun `protocolPrivateMediaMessageIdForMode`(`mode`: PrivateMediaWireMode, `senderPeerId`: kotlin.String, `recipientPeerId`: kotlin.String, `fileName`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_private_media_message_id_for_mode(
+        FfiConverterTypePrivateMediaWireMode.lower(`mode`),FfiConverterString.lower(`senderPeerId`),FfiConverterString.lower(`recipientPeerId`),FfiConverterString.lower(`fileName`),_status)
+}
+    )
+    }
+    
+ fun `protocolPrivateMediaPacketType`(`mode`: PrivateMediaWireMode): kotlin.UByte {
+            return FfiConverterUByte.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_private_media_packet_type(
+        FfiConverterTypePrivateMediaWireMode.lower(`mode`),_status)
+}
+    )
+    }
+    
+ fun `protocolPrivateMediaPacketVersion`(`mode`: PrivateMediaWireMode, `payloadLen`: kotlin.ULong): kotlin.UByte {
+            return FfiConverterUByte.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_private_media_packet_version(
+        FfiConverterTypePrivateMediaWireMode.lower(`mode`),FfiConverterULong.lower(`payloadLen`),_status)
+}
+    )
+    }
+    
+ fun `protocolPrivateMediaPayloadUpperBound`(`maxFragments`: kotlin.UInt, `maxFragmentSize`: kotlin.UInt): kotlin.ULong {
+            return FfiConverterULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_private_media_payload_upper_bound(
+        FfiConverterUInt.lower(`maxFragments`),FfiConverterUInt.lower(`maxFragmentSize`),_status)
 }
     )
     }
@@ -26643,6 +27691,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_validate_announcement_timestamp(
         FfiConverterULong.lower(`packetTimestampMs`),FfiConverterULong.lower(`nowMs`),FfiConverterBoolean.lower(`allowHistorical`),_status)
+}
+    )
+    }
+    
+ fun `protocolValidateAuthenticatedPeerSession`(`peerId`: kotlin.String, `remoteStatic`: kotlin.ByteArray, `sessionToken`: kotlin.ByteArray): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_validate_authenticated_peer_session(
+        FfiConverterString.lower(`peerId`),FfiConverterByteArray.lower(`remoteStatic`),FfiConverterByteArray.lower(`sessionToken`),_status)
 }
     )
     }

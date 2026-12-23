@@ -27,8 +27,10 @@ use crate::router::{
     NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
 };
 use crate::security::{
-    evaluate_private_media_send_policy, validate_announcement_timestamp, validate_packet_timestamp,
-    PeerStateProofStatus, PrivateMediaSendDecision, LEAVE_CLOCK_SKEW_MS, PACKET_FUTURE_SKEW_MS,
+    evaluate_private_media_send_policy, plan_private_media_transfer, private_media_packet_version,
+    private_media_payload_upper_bound, validate_announcement_timestamp, validate_packet_timestamp,
+    PeerStateProofStatus, PrivateMediaSendDecision, PrivateMediaTransferPlan, PrivateMediaWireMode,
+    LEAVE_CLOCK_SKEW_MS, PACKET_FUTURE_SKEW_MS,
 };
 use crate::spam::{
     self_similarity, self_similarity_reaches, trigram_overlap, TokenBucketConfig,
@@ -680,5 +682,69 @@ fn proof_group_delivery_retry_backoff_bounds() {
     assert!(key_delay <= GROUP_KEY_DELIVERY_MAX_RETRY_MS);
     if failures < u32::MAX {
         assert!(group_key_delivery_retry_delay_ms(failures + 1) >= key_delay);
+    }
+}
+
+/// Exhaustive symbolic proof of private media transfer admission & framing invariants:
+/// - Any payload exceeding `max_fragments * max_fragment_size` is rejected immediately.
+/// - Pinned blocks NEVER downgrade to wire mode or legacy consent, even if fallback is requested.
+/// - `SignedDirectedRaw0x22` is NEVER chosen unless `allow_legacy_fallback` is true.
+/// - Wire packet version is always 1 or 2, and strictly 2 for payloads > 65535 bytes or raw 0x22.
+#[kani::proof]
+fn proof_private_media_transfer_plan_enforces_size_and_hsts_pin() {
+    let content_len: u64 = kani::any();
+    let max_fragments: u32 = kani::any();
+    let max_fragment_size: u32 = kani::any();
+    let allow_legacy_fallback: bool = kani::any();
+    let policy_tag: u8 = kani::any();
+    kani::assume(policy_tag < 6);
+
+    let policy = match policy_tag {
+        0 => PrivateMediaSendDecision::NeedsHandshake,
+        1 => PrivateMediaSendDecision::AwaitingPeerState,
+        2 => PrivateMediaSendDecision::Encrypted,
+        3 => PrivateMediaSendDecision::RequiresLegacyConsent,
+        4 => PrivateMediaSendDecision::BlockedPinnedUnsupported,
+        _ => PrivateMediaSendDecision::BlockedPinnedTimedOut,
+    };
+
+    let bound = private_media_payload_upper_bound(max_fragments, max_fragment_size);
+    let plan = plan_private_media_transfer(
+        content_len,
+        max_fragments,
+        max_fragment_size,
+        policy,
+        allow_legacy_fallback,
+    );
+
+    if content_len > bound {
+        assert_eq!(plan, PrivateMediaTransferPlan::RejectedPayloadTooLarge);
+    }
+    if matches!(
+        policy,
+        PrivateMediaSendDecision::BlockedPinnedUnsupported
+            | PrivateMediaSendDecision::BlockedPinnedTimedOut
+    ) {
+        assert!(!matches!(
+            plan,
+            PrivateMediaTransferPlan::UseWireMode(_)
+                | PrivateMediaTransferPlan::RequiresLegacyConsent
+        ));
+    }
+    if !allow_legacy_fallback {
+        assert_ne!(
+            plan,
+            PrivateMediaTransferPlan::UseWireMode(PrivateMediaWireMode::SignedDirectedRaw0x22)
+        );
+    }
+
+    let payload_len: u64 = kani::any();
+    let v_enc = private_media_packet_version(PrivateMediaWireMode::EncryptedNoise0x20, payload_len);
+    let v_raw =
+        private_media_packet_version(PrivateMediaWireMode::SignedDirectedRaw0x22, payload_len);
+    assert!(v_enc == 1 || v_enc == 2);
+    assert_eq!(v_raw, 2);
+    if payload_len > 0xFFFF {
+        assert_eq!(v_enc, 2);
     }
 }

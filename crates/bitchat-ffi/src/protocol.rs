@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use bitchat_protocol as protocol;
 use bitchat_wire as wire;
 
-use crate::{AnnouncementPacket, BitchatPacket, RequestSyncPacket};
+use crate::{AnnouncementPacket, AuthenticatedPeerStatePacket, BitchatPacket, RequestSyncPacket};
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum ProtocolError {
@@ -2039,4 +2039,351 @@ pub fn protocol_evaluate_private_media_send_policy(
         is_private_media_pinned,
     )
     .into()
+}
+
+// ---------------------------------------------------------------------------
+// Authenticated Peer-State (0x21) Generation Coordinator & Private Media Framing
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum PeerStateCoordinatorStatus {
+    Missing,
+    Awaiting,
+    TimedOut,
+    Proven { state: AuthenticatedPeerStatePacket },
+}
+
+impl From<protocol::PeerStateCoordinatorStatus> for PeerStateCoordinatorStatus {
+    fn from(s: protocol::PeerStateCoordinatorStatus) -> Self {
+        match s {
+            protocol::PeerStateCoordinatorStatus::Missing => Self::Missing,
+            protocol::PeerStateCoordinatorStatus::Awaiting => Self::Awaiting,
+            protocol::PeerStateCoordinatorStatus::TimedOut => Self::TimedOut,
+            protocol::PeerStateCoordinatorStatus::Proven(state) => Self::Proven {
+                state: state.into(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum PeerStateInstallOutcome {
+    Invalid,
+    AlreadyTracked {
+        generation_seq: u64,
+        fingerprint: String,
+        status: PeerStateCoordinatorStatus,
+    },
+    Installed {
+        generation_seq: u64,
+        fingerprint: String,
+    },
+}
+
+impl From<protocol::PeerStateInstallOutcome> for PeerStateInstallOutcome {
+    fn from(o: protocol::PeerStateInstallOutcome) -> Self {
+        match o {
+            protocol::PeerStateInstallOutcome::Invalid => Self::Invalid,
+            protocol::PeerStateInstallOutcome::AlreadyTracked {
+                generation_seq,
+                fingerprint,
+                status,
+            } => Self::AlreadyTracked {
+                generation_seq,
+                fingerprint,
+                status: status.into(),
+            },
+            protocol::PeerStateInstallOutcome::Installed {
+                generation_seq,
+                fingerprint,
+            } => Self::Installed {
+                generation_seq,
+                fingerprint,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum PeerStateReceivePreflight {
+    Reject,
+    AlreadyProvenIdempotent,
+    NeedsPersist {
+        generation_seq: u64,
+        fingerprint: String,
+    },
+}
+
+impl From<protocol::PeerStateReceivePreflight> for PeerStateReceivePreflight {
+    fn from(p: protocol::PeerStateReceivePreflight) -> Self {
+        match p {
+            protocol::PeerStateReceivePreflight::Reject => Self::Reject,
+            protocol::PeerStateReceivePreflight::AlreadyProvenIdempotent => {
+                Self::AlreadyProvenIdempotent
+            }
+            protocol::PeerStateReceivePreflight::NeedsPersist {
+                generation_seq,
+                fingerprint,
+            } => Self::NeedsPersist {
+                generation_seq,
+                fingerprint,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PeerStateCommitOutcome {
+    Rejected,
+    Committed { should_echo: bool },
+}
+
+impl From<protocol::PeerStateCommitOutcome> for PeerStateCommitOutcome {
+    fn from(c: protocol::PeerStateCommitOutcome) -> Self {
+        match c {
+            protocol::PeerStateCommitOutcome::Rejected => Self::Rejected,
+            protocol::PeerStateCommitOutcome::Committed { should_echo } => {
+                Self::Committed { should_echo }
+            }
+        }
+    }
+}
+
+/// Thread-safe generation-scoped state machine for Noise payload `0x21` peer-state proofs.
+#[derive(uniffi::Object)]
+pub struct PeerStateCoordinatorState {
+    inner: Mutex<protocol::PeerStateCoordinatorState>,
+}
+
+#[uniffi::export]
+impl PeerStateCoordinatorState {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::PeerStateCoordinatorState::new()),
+        }
+    }
+
+    pub fn install_or_get_session(
+        &self,
+        peer_id: String,
+        remote_static: Vec<u8>,
+        session_token: Vec<u8>,
+    ) -> PeerStateInstallOutcome {
+        self.inner
+            .lock()
+            .unwrap()
+            .install_or_get_session(&peer_id, &remote_static, &session_token)
+            .into()
+    }
+
+    pub fn mark_timed_out(&self, peer_id: String, generation_seq: u64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .mark_timed_out(&peer_id, generation_seq)
+    }
+
+    pub fn is_generation_awaiting(&self, peer_id: String, generation_seq: u64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .is_generation_awaiting(&peer_id, generation_seq)
+    }
+
+    pub fn preflight_receive(
+        &self,
+        peer_id: String,
+        remote_static: Vec<u8>,
+        session_token: Vec<u8>,
+        state: AuthenticatedPeerStatePacket,
+    ) -> PeerStateReceivePreflight {
+        let inner_state: wire::AuthenticatedPeerStatePacket = state.into();
+        self.inner
+            .lock()
+            .unwrap()
+            .preflight_receive(&peer_id, &remote_static, &session_token, &inner_state)
+            .into()
+    }
+
+    pub fn commit_received(
+        &self,
+        peer_id: String,
+        generation_seq: u64,
+        state: AuthenticatedPeerStatePacket,
+    ) -> PeerStateCommitOutcome {
+        let inner_state: wire::AuthenticatedPeerStatePacket = state.into();
+        self.inner
+            .lock()
+            .unwrap()
+            .commit_received(&peer_id, generation_seq, inner_state)
+            .into()
+    }
+
+    pub fn status(
+        &self,
+        peer_id: String,
+        remote_static: Vec<u8>,
+        session_token: Vec<u8>,
+    ) -> PeerStateCoordinatorStatus {
+        self.inner
+            .lock()
+            .unwrap()
+            .status(&peer_id, &remote_static, &session_token)
+            .into()
+    }
+
+    pub fn clear(&self, peer_id: String) -> bool {
+        self.inner.lock().unwrap().clear(&peer_id)
+    }
+
+    pub fn clear_all(&self) {
+        self.inner.lock().unwrap().clear_all();
+    }
+}
+
+impl Default for PeerStateCoordinatorState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PrivateMediaWireMode {
+    EncryptedNoise0x20,
+    SignedDirectedRaw0x22,
+}
+
+impl From<protocol::PrivateMediaWireMode> for PrivateMediaWireMode {
+    fn from(m: protocol::PrivateMediaWireMode) -> Self {
+        match m {
+            protocol::PrivateMediaWireMode::EncryptedNoise0x20 => Self::EncryptedNoise0x20,
+            protocol::PrivateMediaWireMode::SignedDirectedRaw0x22 => Self::SignedDirectedRaw0x22,
+        }
+    }
+}
+
+impl From<PrivateMediaWireMode> for protocol::PrivateMediaWireMode {
+    fn from(m: PrivateMediaWireMode) -> Self {
+        match m {
+            PrivateMediaWireMode::EncryptedNoise0x20 => Self::EncryptedNoise0x20,
+            PrivateMediaWireMode::SignedDirectedRaw0x22 => Self::SignedDirectedRaw0x22,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PrivateMediaTransferPlan {
+    UseWireMode { mode: PrivateMediaWireMode },
+    RequiresLegacyConsent,
+    NeedsHandshake,
+    AwaitingPeerState,
+    RejectedPayloadTooLarge,
+    RejectedBlockedPinnedUnsupported,
+    RejectedBlockedPinnedTimedOut,
+}
+
+impl From<protocol::PrivateMediaTransferPlan> for PrivateMediaTransferPlan {
+    fn from(p: protocol::PrivateMediaTransferPlan) -> Self {
+        match p {
+            protocol::PrivateMediaTransferPlan::UseWireMode(mode) => {
+                Self::UseWireMode { mode: mode.into() }
+            }
+            protocol::PrivateMediaTransferPlan::RequiresLegacyConsent => {
+                Self::RequiresLegacyConsent
+            }
+            protocol::PrivateMediaTransferPlan::NeedsHandshake => Self::NeedsHandshake,
+            protocol::PrivateMediaTransferPlan::AwaitingPeerState => Self::AwaitingPeerState,
+            protocol::PrivateMediaTransferPlan::RejectedPayloadTooLarge => {
+                Self::RejectedPayloadTooLarge
+            }
+            protocol::PrivateMediaTransferPlan::RejectedBlockedPinnedUnsupported => {
+                Self::RejectedBlockedPinnedUnsupported
+            }
+            protocol::PrivateMediaTransferPlan::RejectedBlockedPinnedTimedOut => {
+                Self::RejectedBlockedPinnedTimedOut
+            }
+        }
+    }
+}
+
+impl From<PrivateMediaSendDecision> for protocol::PrivateMediaSendDecision {
+    fn from(d: PrivateMediaSendDecision) -> Self {
+        match d {
+            PrivateMediaSendDecision::NeedsHandshake => Self::NeedsHandshake,
+            PrivateMediaSendDecision::AwaitingPeerState => Self::AwaitingPeerState,
+            PrivateMediaSendDecision::Encrypted => Self::Encrypted,
+            PrivateMediaSendDecision::RequiresLegacyConsent => Self::RequiresLegacyConsent,
+            PrivateMediaSendDecision::BlockedPinnedUnsupported => Self::BlockedPinnedUnsupported,
+            PrivateMediaSendDecision::BlockedPinnedTimedOut => Self::BlockedPinnedTimedOut,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn protocol_validate_authenticated_peer_session(
+    peer_id: String,
+    remote_static: Vec<u8>,
+    session_token: Vec<u8>,
+) -> Option<String> {
+    protocol::validate_authenticated_peer_session(&peer_id, &remote_static, &session_token)
+}
+
+#[uniffi::export]
+pub fn protocol_private_media_payload_upper_bound(
+    max_fragments: u32,
+    max_fragment_size: u32,
+) -> u64 {
+    protocol::private_media_payload_upper_bound(max_fragments, max_fragment_size)
+}
+
+#[uniffi::export]
+pub fn protocol_plan_private_media_transfer(
+    content_len: u64,
+    max_fragments: u32,
+    max_fragment_size: u32,
+    policy: PrivateMediaSendDecision,
+    allow_legacy_fallback: bool,
+) -> PrivateMediaTransferPlan {
+    protocol::plan_private_media_transfer(
+        content_len,
+        max_fragments,
+        max_fragment_size,
+        policy.into(),
+        allow_legacy_fallback,
+    )
+    .into()
+}
+
+#[uniffi::export]
+pub fn protocol_private_media_packet_version(mode: PrivateMediaWireMode, payload_len: u64) -> u8 {
+    protocol::private_media_packet_version(mode.into(), payload_len)
+}
+
+#[uniffi::export]
+pub fn protocol_private_media_packet_type(mode: PrivateMediaWireMode) -> u8 {
+    protocol::private_media_packet_type(mode.into())
+}
+
+#[uniffi::export]
+pub fn protocol_private_media_message_id_for_mode(
+    mode: PrivateMediaWireMode,
+    sender_peer_id: String,
+    recipient_peer_id: String,
+    file_name: String,
+) -> Option<String> {
+    protocol::private_media_message_id_for_mode(
+        mode.into(),
+        &sender_peer_id,
+        &recipient_peer_id,
+        &file_name,
+    )
+}
+
+#[uniffi::export]
+pub fn protocol_private_media_fragments_within_limit(
+    fragment_count: u32,
+    max_fragments: u32,
+) -> bool {
+    protocol::private_media_fragments_within_limit(fragment_count, max_fragments)
 }

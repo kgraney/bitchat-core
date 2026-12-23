@@ -60,14 +60,20 @@ pub use router::{
 };
 pub use security::{
     evaluate_private_media_send_policy, is_fresh_direct_announce_duplicate_allowed,
-    packet_requires_signature, preflight_announcement_identity,
+    packet_requires_signature, plan_private_media_transfer, preflight_announcement_identity,
+    private_media_fragments_within_limit, private_media_message_id_for_mode,
+    private_media_packet_type, private_media_packet_version, private_media_payload_upper_bound,
     should_drop_bridged_local_noise_packet, validate_announcement_timestamp,
-    validate_packet_timestamp, AnnouncementPreflight, LinkAuthState, LinkOwnerRef,
-    NoiseRateLimitConfig, NoiseRateLimiter, PeerStateProofStatus, PrivateMediaSendDecision,
-    RevalidationReservation, DEFAULT_HANDSHAKE_RATE_WINDOW_MS, DEFAULT_LINK_REVALIDATION_RETRY_MS,
+    validate_authenticated_peer_session, validate_packet_timestamp, AnnouncementPreflight,
+    LinkAuthState, LinkOwnerRef, NoiseRateLimitConfig, NoiseRateLimiter, PeerStateCommitOutcome,
+    PeerStateCoordinatorState, PeerStateCoordinatorStatus, PeerStateInstallOutcome,
+    PeerStateProofStatus, PeerStateReceivePreflight, PrivateMediaSendDecision,
+    PrivateMediaTransferPlan, PrivateMediaWireMode, RevalidationReservation,
+    DEFAULT_HANDSHAKE_RATE_WINDOW_MS, DEFAULT_LINK_REVALIDATION_RETRY_MS,
     DEFAULT_MAX_GLOBAL_HANDSHAKES_PER_WINDOW, DEFAULT_MAX_GLOBAL_MESSAGES_PER_WINDOW,
     DEFAULT_MAX_PEER_HANDSHAKES_PER_WINDOW, DEFAULT_MAX_PEER_MESSAGES_PER_WINDOW,
-    DEFAULT_MESSAGE_RATE_WINDOW_MS, LEAVE_CLOCK_SKEW_MS, PACKET_FUTURE_SKEW_MS,
+    DEFAULT_MESSAGE_RATE_WINDOW_MS, DEFAULT_PEER_STATE_PROOF_TIMEOUT_MS, LEAVE_CLOCK_SKEW_MS,
+    PACKET_FUTURE_SKEW_MS,
 };
 pub use spam::{
     align_texts, alignment_upper_bound, char_positions, count_links, cross_similarity,

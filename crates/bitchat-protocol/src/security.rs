@@ -9,7 +9,9 @@
 use std::collections::{HashMap, VecDeque};
 
 use bitchat_wire::{
-    short_peer_id_bytes, AnnouncementPacket, BitchatPacket, MessageType, BROADCAST_RECIPIENT_ID,
+    private_media_stable_id, public_key_fingerprint_hex, short_peer_id_bytes, AnnouncementPacket,
+    AuthenticatedPeerStatePacket, BitchatPacket, MessageType, PeerCapabilities,
+    BROADCAST_RECIPIENT_ID,
 };
 
 use crate::sync_engine::{ANNOUNCE_MAX_CLOCK_SKEW_MS, HISTORICAL_ANNOUNCE_MAX_AGE_MS};
@@ -630,6 +632,396 @@ pub fn evaluate_private_media_send_policy(
     }
 }
 
+// ---------------------------------------------------------------------------
+// Authenticated Peer-State (0x21) Generation Coordinator
+// ---------------------------------------------------------------------------
+
+/// Default proof watchdog timeout for authenticated peer-state exchange (5 s).
+pub const DEFAULT_PEER_STATE_PROOF_TIMEOUT_MS: u64 = 5_000;
+
+/// Validated peer-state proof status for a tracked Noise session generation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PeerStateCoordinatorStatus {
+    Missing,
+    Awaiting,
+    TimedOut,
+    Proven(AuthenticatedPeerStatePacket),
+}
+
+impl PeerStateCoordinatorStatus {
+    /// Converts this coordinator status into the compact [`PeerStateProofStatus`] consumed by
+    /// [`evaluate_private_media_send_policy`].
+    pub fn to_proof_status(&self) -> PeerStateProofStatus {
+        match self {
+            Self::Missing => PeerStateProofStatus::Missing,
+            Self::Awaiting => PeerStateProofStatus::Awaiting,
+            Self::TimedOut => PeerStateProofStatus::TimedOut,
+            Self::Proven(state) => PeerStateProofStatus::Proven {
+                supports_private_media: state.capabilities.contains(PeerCapabilities::PRIVATE_MEDIA),
+            },
+        }
+    }
+}
+
+/// Outcome of installing or looking up a peer-state watchdog entry for a live Noise generation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PeerStateInstallOutcome {
+    Invalid,
+    AlreadyTracked {
+        generation_seq: u64,
+        fingerprint: String,
+        status: PeerStateCoordinatorStatus,
+    },
+    Installed {
+        generation_seq: u64,
+        fingerprint: String,
+    },
+}
+
+/// Side-effect-free preflight result for an incoming Noise payload `0x21` peer-state packet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PeerStateReceivePreflight {
+    Reject,
+    AlreadyProvenIdempotent,
+    NeedsPersist {
+        generation_seq: u64,
+        fingerprint: String,
+    },
+}
+
+/// Result of committing a durably persisted peer-state proof into the coordinator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PeerStateCommitOutcome {
+    Rejected,
+    Committed { should_echo: bool },
+}
+
+#[derive(Debug, Clone)]
+struct PeerStateSessionEntry {
+    remote_static: [u8; 32],
+    session_token: [u8; 32],
+    fingerprint: String,
+    generation_seq: u64,
+    status: PeerStateCoordinatorStatus,
+    echo_sent: bool,
+}
+
+/// Validates that `(peer_id, remote_static, session_token)` represents a bound Noise session:
+/// - `remote_static` is 32 bytes and its derived short peer ID matches `peer_id` (case-insensitive).
+/// - `session_token` is 32 bytes and not all zeros.
+///
+/// Returns the lowercase 64-hex SHA-256 fingerprint of `remote_static` when valid.
+pub fn validate_authenticated_peer_session(
+    peer_id: &str,
+    remote_static: &[u8],
+    session_token: &[u8],
+) -> Option<String> {
+    if remote_static.len() != 32 || session_token.len() != 32 {
+        return None;
+    }
+    if session_token.iter().all(|&b| b == 0) {
+        return None;
+    }
+    let derived = short_peer_id_bytes(remote_static);
+    if !peer_id_matches_hex(&derived, peer_id) {
+        return None;
+    }
+    Some(public_key_fingerprint_hex(remote_static))
+}
+
+/// Sans-I/O generation-scoped state machine for Noise payload `0x21` authenticated peer-state
+/// exchange (`AuthenticatedPeerStateCoordinator.kt`).
+///
+/// Native callers wrap [`Self::install_or_get_session`], [`Self::preflight_receive`], durable
+/// persistence (`store.persist`), and [`Self::commit_received`] under their Noise session lease
+/// so a generation replacement can never interleave with durable persistence or memory publication.
+#[derive(Debug, Default, Clone)]
+pub struct PeerStateCoordinatorState {
+    next_generation_seq: u64,
+    sessions: HashMap<String, PeerStateSessionEntry>,
+}
+
+impl PeerStateCoordinatorState {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Install a fresh `Awaiting` entry for this exact `(remote_static, session_token)` generation,
+    /// or return `AlreadyTracked` without resetting the watchdog if already installed.
+    pub fn install_or_get_session(
+        &mut self,
+        peer_id: &str,
+        remote_static: &[u8],
+        session_token: &[u8],
+    ) -> PeerStateInstallOutcome {
+        let Some(fingerprint) =
+            validate_authenticated_peer_session(peer_id, remote_static, session_token)
+        else {
+            return PeerStateInstallOutcome::Invalid;
+        };
+        let remote_arr: [u8; 32] = remote_static.try_into().unwrap();
+        let token_arr: [u8; 32] = session_token.try_into().unwrap();
+
+        if let Some(existing) = self.sessions.get(peer_id) {
+            if existing.remote_static == remote_arr && existing.session_token == token_arr {
+                return PeerStateInstallOutcome::AlreadyTracked {
+                    generation_seq: existing.generation_seq,
+                    fingerprint: existing.fingerprint.clone(),
+                    status: existing.status.clone(),
+                };
+            }
+        }
+
+        self.next_generation_seq = self.next_generation_seq.wrapping_add(1).max(1);
+        let generation_seq = self.next_generation_seq;
+        self.sessions.insert(
+            peer_id.to_owned(),
+            PeerStateSessionEntry {
+                remote_static: remote_arr,
+                session_token: token_arr,
+                fingerprint: fingerprint.clone(),
+                generation_seq,
+                status: PeerStateCoordinatorStatus::Awaiting,
+                echo_sent: false,
+            },
+        );
+        PeerStateInstallOutcome::Installed {
+            generation_seq,
+            fingerprint,
+        }
+    }
+
+    /// Transition an `Awaiting` generation to `TimedOut` when its watchdog expires.
+    /// Returns `true` only if this exact `generation_seq` was still active and `Awaiting`.
+    pub fn mark_timed_out(&mut self, peer_id: &str, generation_seq: u64) -> bool {
+        let Some(current) = self.sessions.get_mut(peer_id) else {
+            return false;
+        };
+        if current.generation_seq != generation_seq
+            || !matches!(current.status, PeerStateCoordinatorStatus::Awaiting)
+        {
+            return false;
+        }
+        current.status = PeerStateCoordinatorStatus::TimedOut;
+        true
+    }
+
+    /// Returns `true` if `peer_id`'s active generation is `generation_seq` and still `Awaiting`.
+    pub fn is_generation_awaiting(&self, peer_id: &str, generation_seq: u64) -> bool {
+        self.sessions.get(peer_id).is_some_and(|entry| {
+            entry.generation_seq == generation_seq
+                && matches!(entry.status, PeerStateCoordinatorStatus::Awaiting)
+        })
+    }
+
+    /// Side-effect-free preflight before durably persisting an incoming `0x21` peer-state proof.
+    ///
+    /// - Rejects invalid/unbound sessions, unknown peers, or stale session generations.
+    /// - Returns `AlreadyProvenIdempotent` for an exact replay of the already-proven state.
+    /// - Rejects conflicting proofs within the same generation.
+    /// - Returns `NeedsPersist` when the caller should durably persist and then call
+    ///   [`Self::commit_received`].
+    pub fn preflight_receive(
+        &self,
+        peer_id: &str,
+        remote_static: &[u8],
+        session_token: &[u8],
+        state: &AuthenticatedPeerStatePacket,
+    ) -> PeerStateReceivePreflight {
+        let Some(fingerprint) =
+            validate_authenticated_peer_session(peer_id, remote_static, session_token)
+        else {
+            return PeerStateReceivePreflight::Reject;
+        };
+        let Some(current) = self.sessions.get(peer_id) else {
+            return PeerStateReceivePreflight::Reject;
+        };
+        if current.fingerprint != fingerprint
+            || current.remote_static.as_slice() != remote_static
+            || current.session_token.as_slice() != session_token
+        {
+            return PeerStateReceivePreflight::Reject;
+        }
+        if let PeerStateCoordinatorStatus::Proven(ref existing_state) = current.status {
+            return if existing_state == state {
+                PeerStateReceivePreflight::AlreadyProvenIdempotent
+            } else {
+                PeerStateReceivePreflight::Reject
+            };
+        }
+        PeerStateReceivePreflight::NeedsPersist {
+            generation_seq: current.generation_seq,
+            fingerprint: current.fingerprint.clone(),
+        }
+    }
+
+    /// Commit a proof after durable persistence succeeded under the Noise session lease.
+    pub fn commit_received(
+        &mut self,
+        peer_id: &str,
+        generation_seq: u64,
+        state: AuthenticatedPeerStatePacket,
+    ) -> PeerStateCommitOutcome {
+        let Some(current) = self.sessions.get_mut(peer_id) else {
+            return PeerStateCommitOutcome::Rejected;
+        };
+        if current.generation_seq != generation_seq {
+            return PeerStateCommitOutcome::Rejected;
+        }
+        if let PeerStateCoordinatorStatus::Proven(ref existing_state) = current.status {
+            return if existing_state == &state {
+                PeerStateCommitOutcome::Committed { should_echo: false }
+            } else {
+                PeerStateCommitOutcome::Rejected
+            };
+        }
+        current.status = PeerStateCoordinatorStatus::Proven(state);
+        let should_echo = !current.echo_sent;
+        current.echo_sent = true;
+        PeerStateCommitOutcome::Committed { should_echo }
+    }
+
+    /// Look up the proof status for an exact `(remote_static, session_token)` generation.
+    pub fn status(
+        &self,
+        peer_id: &str,
+        remote_static: &[u8],
+        session_token: &[u8],
+    ) -> PeerStateCoordinatorStatus {
+        let Some(fingerprint) =
+            validate_authenticated_peer_session(peer_id, remote_static, session_token)
+        else {
+            return PeerStateCoordinatorStatus::Missing;
+        };
+        self.sessions
+            .get(peer_id)
+            .filter(|entry| {
+                entry.fingerprint == fingerprint
+                    && entry.remote_static.as_slice() == remote_static
+                    && entry.session_token.as_slice() == session_token
+            })
+            .map(|entry| entry.status.clone())
+            .unwrap_or(PeerStateCoordinatorStatus::Missing)
+    }
+
+    /// Remove tracking state for `peer_id`. Returns `true` if an entry existed.
+    pub fn clear(&mut self, peer_id: &str) -> bool {
+        self.sessions.remove(peer_id).is_some()
+    }
+
+    /// Remove all tracked peer-state sessions.
+    pub fn clear_all(&mut self) {
+        self.sessions.clear();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Private Media Transfer Admission & Wire Framing Helpers
+// ---------------------------------------------------------------------------
+
+/// Wire transport mode chosen for a private media transfer (`PrivateMediaTransfer.kt`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrivateMediaWireMode {
+    EncryptedNoise0x20,
+    SignedDirectedRaw0x22,
+}
+
+/// Deterministic admission plan for preparing a private media transfer before encoding/encryption.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrivateMediaTransferPlan {
+    UseWireMode(PrivateMediaWireMode),
+    RequiresLegacyConsent,
+    NeedsHandshake,
+    AwaitingPeerState,
+    RejectedPayloadTooLarge,
+    RejectedBlockedPinnedUnsupported,
+    RejectedBlockedPinnedTimedOut,
+}
+
+/// Maximum raw content byte upper bound carried across `max_fragments * max_fragment_size`.
+pub fn private_media_payload_upper_bound(max_fragments: u32, max_fragment_size: u32) -> u64 {
+    u64::from(max_fragments).saturating_mul(u64::from(max_fragment_size))
+}
+
+/// Evaluates fail-fast size limits and HSTS/legacy-consent wire mode selection for private media.
+///
+/// Size rejection runs BEFORE policy evaluation so oversized payloads are rejected without
+/// allocating TLV, encryption, or signing copies.
+pub fn plan_private_media_transfer(
+    content_len: u64,
+    max_fragments: u32,
+    max_fragment_size: u32,
+    policy: PrivateMediaSendDecision,
+    allow_legacy_fallback: bool,
+) -> PrivateMediaTransferPlan {
+    if content_len > private_media_payload_upper_bound(max_fragments, max_fragment_size) {
+        return PrivateMediaTransferPlan::RejectedPayloadTooLarge;
+    }
+    match policy {
+        PrivateMediaSendDecision::Encrypted => {
+            PrivateMediaTransferPlan::UseWireMode(PrivateMediaWireMode::EncryptedNoise0x20)
+        }
+        PrivateMediaSendDecision::RequiresLegacyConsent => {
+            if allow_legacy_fallback {
+                PrivateMediaTransferPlan::UseWireMode(PrivateMediaWireMode::SignedDirectedRaw0x22)
+            } else {
+                PrivateMediaTransferPlan::RequiresLegacyConsent
+            }
+        }
+        PrivateMediaSendDecision::NeedsHandshake => PrivateMediaTransferPlan::NeedsHandshake,
+        PrivateMediaSendDecision::AwaitingPeerState => PrivateMediaTransferPlan::AwaitingPeerState,
+        PrivateMediaSendDecision::BlockedPinnedUnsupported => {
+            PrivateMediaTransferPlan::RejectedBlockedPinnedUnsupported
+        }
+        PrivateMediaSendDecision::BlockedPinnedTimedOut => {
+            PrivateMediaTransferPlan::RejectedBlockedPinnedTimedOut
+        }
+    }
+}
+
+/// Wire packet version for a private media outer packet (`1` for small `0x20`, `2` for `> 65535B` or `0x22`).
+pub fn private_media_packet_version(mode: PrivateMediaWireMode, payload_len: u64) -> u8 {
+    match mode {
+        PrivateMediaWireMode::EncryptedNoise0x20 => {
+            if payload_len > 0xFFFF {
+                2
+            } else {
+                1
+            }
+        }
+        PrivateMediaWireMode::SignedDirectedRaw0x22 => 2,
+    }
+}
+
+/// Outer `BitchatPacket` message type byte for the chosen private media wire mode.
+pub fn private_media_packet_type(mode: PrivateMediaWireMode) -> u8 {
+    match mode {
+        PrivateMediaWireMode::EncryptedNoise0x20 => MessageType::NoiseEncrypted as u8,
+        PrivateMediaWireMode::SignedDirectedRaw0x22 => MessageType::FileTransfer as u8,
+    }
+}
+
+/// Stable shared message ID for private media: defined ONLY for Noise-encrypted `0x20` transfers;
+/// raw directed `0x22` transfers return `None` so each device uses a local ID.
+pub fn private_media_message_id_for_mode(
+    mode: PrivateMediaWireMode,
+    sender_peer_id: &str,
+    recipient_peer_id: &str,
+    file_name: &str,
+) -> Option<String> {
+    match mode {
+        PrivateMediaWireMode::EncryptedNoise0x20 => {
+            private_media_stable_id(sender_peer_id, recipient_peer_id, file_name)
+        }
+        PrivateMediaWireMode::SignedDirectedRaw0x22 => None,
+    }
+}
+
+/// Checks that the final mesh fragment count is non-empty and within `max_fragments`.
+pub fn private_media_fragments_within_limit(fragment_count: u32, max_fragments: u32) -> bool {
+    fragment_count >= 1 && fragment_count <= max_fragments
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -746,5 +1138,199 @@ mod tests {
             evaluate_private_media_send_policy(true, PeerStateProofStatus::TimedOut, false),
             PrivateMediaSendDecision::RequiresLegacyConsent
         );
+    }
+
+    #[test]
+    fn peer_state_coordinator_generation_lifecycle_idempotence_and_conflict() {
+        let remote_static = [0x42u8; 32];
+        let peer_id = bitchat_wire::short_peer_id_hex(&remote_static);
+        let token1 = [0x11u8; 32];
+        let token2 = [0x22u8; 32];
+        let zero_token = [0u8; 32];
+
+        let state_v1 = AuthenticatedPeerStatePacket {
+            capabilities: bitchat_wire::PeerCapabilities(1),
+            signing_public_key: vec![0xAA; 32],
+        };
+        let state_v2 = AuthenticatedPeerStatePacket {
+            capabilities: bitchat_wire::PeerCapabilities(1),
+            signing_public_key: vec![0xBB; 32],
+        };
+
+        let mut coord = PeerStateCoordinatorState::new();
+
+        // Reject unbound peer ID and all-zero session token
+        assert_eq!(
+            coord.install_or_get_session("0000000000000000", &remote_static, &token1),
+            PeerStateInstallOutcome::Invalid
+        );
+        assert_eq!(
+            coord.install_or_get_session(&peer_id, &remote_static, &zero_token),
+            PeerStateInstallOutcome::Invalid
+        );
+
+        // Install gen 1
+        let gen1 = match coord.install_or_get_session(&peer_id, &remote_static, &token1) {
+            PeerStateInstallOutcome::Installed { generation_seq, .. } => generation_seq,
+            other => panic!("expected Installed, got {other:?}"),
+        };
+        assert!(coord.is_generation_awaiting(&peer_id, gen1));
+
+        // Re-ensuring same generation does not reset or allocate a new sequence
+        assert!(matches!(
+            coord.install_or_get_session(&peer_id, &remote_static, &token1),
+            PeerStateInstallOutcome::AlreadyTracked { generation_seq, status: PeerStateCoordinatorStatus::Awaiting, .. }
+                if generation_seq == gen1
+        ));
+
+        // Timeout gen 1, then late proof still accepted and echoes once
+        assert!(coord.mark_timed_out(&peer_id, gen1));
+        assert!(!coord.mark_timed_out(&peer_id, gen1));
+        assert_eq!(
+            coord.status(&peer_id, &remote_static, &token1),
+            PeerStateCoordinatorStatus::TimedOut
+        );
+
+        assert!(matches!(
+            coord.preflight_receive(&peer_id, &remote_static, &token1, &state_v1),
+            PeerStateReceivePreflight::NeedsPersist { generation_seq, .. } if generation_seq == gen1
+        ));
+        assert_eq!(
+            coord.commit_received(&peer_id, gen1, state_v1.clone()),
+            PeerStateCommitOutcome::Committed { should_echo: true }
+        );
+        assert_eq!(
+            coord.status(&peer_id, &remote_static, &token1),
+            PeerStateCoordinatorStatus::Proven(state_v1.clone())
+        );
+
+        // Equal replay is idempotent; conflicting state in same generation is rejected
+        assert_eq!(
+            coord.preflight_receive(&peer_id, &remote_static, &token1, &state_v1),
+            PeerStateReceivePreflight::AlreadyProvenIdempotent
+        );
+        assert_eq!(
+            coord.preflight_receive(&peer_id, &remote_static, &token1, &state_v2),
+            PeerStateReceivePreflight::Reject
+        );
+
+        // New generation resets status to Awaiting; stale gen1 commit/timeout/preflight are rejected
+        let gen2 = match coord.install_or_get_session(&peer_id, &remote_static, &token2) {
+            PeerStateInstallOutcome::Installed { generation_seq, .. } => generation_seq,
+            other => panic!("expected Installed for gen2, got {other:?}"),
+        };
+        assert_ne!(gen1, gen2);
+        assert!(!coord.mark_timed_out(&peer_id, gen1));
+        assert_eq!(
+            coord.preflight_receive(&peer_id, &remote_static, &token1, &state_v1),
+            PeerStateReceivePreflight::Reject
+        );
+        assert_eq!(
+            coord.commit_received(&peer_id, gen1, state_v1),
+            PeerStateCommitOutcome::Rejected
+        );
+        assert_eq!(
+            coord.status(&peer_id, &remote_static, &token1),
+            PeerStateCoordinatorStatus::Missing
+        );
+        assert_eq!(
+            coord.status(&peer_id, &remote_static, &token2),
+            PeerStateCoordinatorStatus::Awaiting
+        );
+    }
+
+    #[test]
+    fn private_media_transfer_planning_and_framing_helpers() {
+        assert_eq!(private_media_payload_upper_bound(256, 469), 120_064);
+        assert_eq!(
+            plan_private_media_transfer(
+                120_065,
+                256,
+                469,
+                PrivateMediaSendDecision::Encrypted,
+                true
+            ),
+            PrivateMediaTransferPlan::RejectedPayloadTooLarge
+        );
+        assert_eq!(
+            plan_private_media_transfer(
+                1024,
+                256,
+                469,
+                PrivateMediaSendDecision::RequiresLegacyConsent,
+                false
+            ),
+            PrivateMediaTransferPlan::RequiresLegacyConsent
+        );
+        assert_eq!(
+            plan_private_media_transfer(
+                1024,
+                256,
+                469,
+                PrivateMediaSendDecision::RequiresLegacyConsent,
+                true
+            ),
+            PrivateMediaTransferPlan::UseWireMode(PrivateMediaWireMode::SignedDirectedRaw0x22)
+        );
+        assert_eq!(
+            plan_private_media_transfer(
+                1024,
+                256,
+                469,
+                PrivateMediaSendDecision::BlockedPinnedTimedOut,
+                true
+            ),
+            PrivateMediaTransferPlan::RejectedBlockedPinnedTimedOut
+        );
+
+        assert_eq!(
+            private_media_packet_version(PrivateMediaWireMode::EncryptedNoise0x20, 65_535),
+            1
+        );
+        assert_eq!(
+            private_media_packet_version(PrivateMediaWireMode::EncryptedNoise0x20, 65_536),
+            2
+        );
+        assert_eq!(
+            private_media_packet_version(PrivateMediaWireMode::SignedDirectedRaw0x22, 100),
+            2
+        );
+        assert_eq!(
+            private_media_packet_type(PrivateMediaWireMode::EncryptedNoise0x20),
+            MessageType::NoiseEncrypted as u8
+        );
+        assert_eq!(
+            private_media_packet_type(PrivateMediaWireMode::SignedDirectedRaw0x22),
+            MessageType::FileTransfer as u8
+        );
+        let media_name = "img_550e8400-e29b-41d4-a716-446655440000.jpg";
+        assert!(private_media_message_id_for_mode(
+            PrivateMediaWireMode::EncryptedNoise0x20,
+            "0102030405060708",
+            "1112131415161718",
+            media_name
+        )
+        .is_some());
+        assert_eq!(
+            private_media_message_id_for_mode(
+                PrivateMediaWireMode::EncryptedNoise0x20,
+                "0102030405060708",
+                "1112131415161718",
+                "photo.jpg"
+            ),
+            None
+        );
+        assert_eq!(
+            private_media_message_id_for_mode(
+                PrivateMediaWireMode::SignedDirectedRaw0x22,
+                "0102030405060708",
+                "1112131415161718",
+                media_name
+            ),
+            None
+        );
+        assert!(!private_media_fragments_within_limit(0, 256));
+        assert!(private_media_fragments_within_limit(256, 256));
+        assert!(!private_media_fragments_within_limit(257, 256));
     }
 }

@@ -19542,6 +19542,108 @@ public func FfiConverterTypeQueuedUplinkItem_lower(_ value: QueuedUplinkItem) ->
 }
 
 
+public struct RelayDirectoryValidationPolicyRecord {
+    public var maxBytes: UInt32
+    public var maxRows: UInt32
+    public var maxEntries: UInt32
+    public var minEntries: UInt32
+    public var minRetainedFraction: Double
+    public var allowOnion: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(maxBytes: UInt32, maxRows: UInt32, maxEntries: UInt32, minEntries: UInt32, minRetainedFraction: Double, allowOnion: Bool) {
+        self.maxBytes = maxBytes
+        self.maxRows = maxRows
+        self.maxEntries = maxEntries
+        self.minEntries = minEntries
+        self.minRetainedFraction = minRetainedFraction
+        self.allowOnion = allowOnion
+    }
+}
+
+#if compiler(>=6)
+extension RelayDirectoryValidationPolicyRecord: Sendable {}
+#endif
+
+
+extension RelayDirectoryValidationPolicyRecord: Equatable, Hashable {
+    public static func ==(lhs: RelayDirectoryValidationPolicyRecord, rhs: RelayDirectoryValidationPolicyRecord) -> Bool {
+        if lhs.maxBytes != rhs.maxBytes {
+            return false
+        }
+        if lhs.maxRows != rhs.maxRows {
+            return false
+        }
+        if lhs.maxEntries != rhs.maxEntries {
+            return false
+        }
+        if lhs.minEntries != rhs.minEntries {
+            return false
+        }
+        if lhs.minRetainedFraction != rhs.minRetainedFraction {
+            return false
+        }
+        if lhs.allowOnion != rhs.allowOnion {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(maxBytes)
+        hasher.combine(maxRows)
+        hasher.combine(maxEntries)
+        hasher.combine(minEntries)
+        hasher.combine(minRetainedFraction)
+        hasher.combine(allowOnion)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRelayDirectoryValidationPolicyRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RelayDirectoryValidationPolicyRecord {
+        return
+            try RelayDirectoryValidationPolicyRecord(
+                maxBytes: FfiConverterUInt32.read(from: &buf), 
+                maxRows: FfiConverterUInt32.read(from: &buf), 
+                maxEntries: FfiConverterUInt32.read(from: &buf), 
+                minEntries: FfiConverterUInt32.read(from: &buf), 
+                minRetainedFraction: FfiConverterDouble.read(from: &buf), 
+                allowOnion: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RelayDirectoryValidationPolicyRecord, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.maxBytes, into: &buf)
+        FfiConverterUInt32.write(value.maxRows, into: &buf)
+        FfiConverterUInt32.write(value.maxEntries, into: &buf)
+        FfiConverterUInt32.write(value.minEntries, into: &buf)
+        FfiConverterDouble.write(value.minRetainedFraction, into: &buf)
+        FfiConverterBool.write(value.allowOnion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayDirectoryValidationPolicyRecord_lift(_ buf: RustBuffer) throws -> RelayDirectoryValidationPolicyRecord {
+    return try FfiConverterTypeRelayDirectoryValidationPolicyRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayDirectoryValidationPolicyRecord_lower(_ value: RelayDirectoryValidationPolicyRecord) -> RustBuffer {
+    return FfiConverterTypeRelayDirectoryValidationPolicyRecord.lower(value)
+}
+
+
 public struct RelayQuarantineConfigRecord {
     public var strikeThreshold: UInt32
     public var strikeWindowMs: UInt64
@@ -26155,6 +26257,156 @@ extension RelayDecision: Equatable, Hashable {}
 
 
 
+
+public enum RelayDirectoryErrorFfi: Swift.Error {
+
+    
+    
+    case Empty
+    case ExceedsMaxBytes
+    case InvalidUtf8
+    case ContainsUtf8Bom
+    case TooManyRows
+    case InvalidHeader
+    case MalformedRow
+    case InvalidRelayAddress
+    case InvalidCoordinates
+    case ConflictingCoordinates
+    case TooManyEntries
+    case TooFewEntries
+    case InvalidRetentionPolicy
+    case RetentionBelowThreshold
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRelayDirectoryErrorFfi: FfiConverterRustBuffer {
+    typealias SwiftType = RelayDirectoryErrorFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RelayDirectoryErrorFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .Empty
+        case 2: return .ExceedsMaxBytes
+        case 3: return .InvalidUtf8
+        case 4: return .ContainsUtf8Bom
+        case 5: return .TooManyRows
+        case 6: return .InvalidHeader
+        case 7: return .MalformedRow
+        case 8: return .InvalidRelayAddress
+        case 9: return .InvalidCoordinates
+        case 10: return .ConflictingCoordinates
+        case 11: return .TooManyEntries
+        case 12: return .TooFewEntries
+        case 13: return .InvalidRetentionPolicy
+        case 14: return .RetentionBelowThreshold
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: RelayDirectoryErrorFfi, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .Empty:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .ExceedsMaxBytes:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .InvalidUtf8:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .ContainsUtf8Bom:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .TooManyRows:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .InvalidHeader:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .MalformedRow:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .InvalidRelayAddress:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .InvalidCoordinates:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .ConflictingCoordinates:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .TooManyEntries:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .TooFewEntries:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .InvalidRetentionPolicy:
+            writeInt(&buf, Int32(13))
+        
+        
+        case .RetentionBelowThreshold:
+            writeInt(&buf, Int32(14))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayDirectoryErrorFfi_lift(_ buf: RustBuffer) throws -> RelayDirectoryErrorFfi {
+    return try FfiConverterTypeRelayDirectoryErrorFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayDirectoryErrorFfi_lower(_ value: RelayDirectoryErrorFfi) -> RustBuffer {
+    return FfiConverterTypeRelayDirectoryErrorFfi.lower(value)
+}
+
+
+extension RelayDirectoryErrorFfi: Equatable, Hashable {}
+
+
+
+
+extension RelayDirectoryErrorFfi: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+
+
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
@@ -28727,6 +28979,30 @@ fileprivate struct FfiConverterOptionSequenceData: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterSequenceData.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeGeoRelayEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [GeoRelayEntry]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeGeoRelayEntry.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeGeoRelayEntry.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -31909,6 +32185,18 @@ public func nostrPowValidateDifficulty(event: NostrEvent, minimumDifficulty: UIn
     )
 })
 }
+public func nostrRelayDirectoryLivePolicy() -> RelayDirectoryValidationPolicyRecord  {
+    return try!  FfiConverterTypeRelayDirectoryValidationPolicyRecord_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_relay_directory_live_policy($0
+    )
+})
+}
+public func nostrRelayDirectoryLocalPolicy() -> RelayDirectoryValidationPolicyRecord  {
+    return try!  FfiConverterTypeRelayDirectoryValidationPolicyRecord_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_relay_directory_local_policy($0
+    )
+})
+}
 public func nostrRelayReconnectBackoffMs(attempt: Int32) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_nostr_relay_reconnect_backoff_ms(
@@ -31947,6 +32235,23 @@ public func nostrSignEvent(event: NostrEvent, privateKeyHex: String)throws  -> N
     uniffi_bitchat_core_fn_func_nostr_sign_event(
         FfiConverterTypeNostrEvent_lower(event),
         FfiConverterString.lower(privateKeyHex),$0
+    )
+})
+}
+public func nostrValidateDirectoryRelayAddress(raw: String, allowOnion: Bool) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_nostr_validate_directory_relay_address(
+        FfiConverterString.lower(raw),
+        FfiConverterBool.lower(allowOnion),$0
+    )
+})
+}
+public func nostrValidateRelayDirectoryCsv(csvBytes: Data, policy: RelayDirectoryValidationPolicyRecord, baseline: [GeoRelayEntry]?)throws  -> [GeoRelayEntry]  {
+    return try  FfiConverterSequenceTypeGeoRelayEntry.lift(try rustCallWithError(FfiConverterTypeRelayDirectoryErrorFfi_lift) {
+    uniffi_bitchat_core_fn_func_nostr_validate_relay_directory_csv(
+        FfiConverterData.lower(csvBytes),
+        FfiConverterTypeRelayDirectoryValidationPolicyRecord_lower(policy),
+        FfiConverterOptionSequenceTypeGeoRelayEntry.lower(baseline),$0
     )
 })
 }
@@ -33480,6 +33785,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_pow_validate_difficulty() != 65419) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_relay_directory_live_policy() != 19806) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_relay_directory_local_policy() != 9205) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_backoff_ms() != 54849) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33493,6 +33804,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_sign_event() != 61682) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_validate_directory_relay_address() != 8216) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_validate_relay_directory_csv() != 22875) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url() != 48392) {

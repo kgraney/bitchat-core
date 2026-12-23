@@ -184,6 +184,11 @@ pub(crate) fn is_disallowed_remote_host(host: &str) -> bool {
         };
     }
 
+    // Block legacy octal/hex/shortened/integer IPv4 forms (e.g., `0x7f.0.0.1`, `0177.0.0.1`, `2130706433`).
+    if let Some(v4) = parse_legacy_ipv4(bare) {
+        return is_disallowed_ipv4(v4);
+    }
+
     // Reject single-label hostnames (e.g., `localhost`, `intranet`, `metadata`, `local`, `onion`),
     // leading/trailing/empty labels, and reserved internal/local DNS suffixes.
     if !bare.contains('.')
@@ -256,4 +261,65 @@ pub(crate) fn is_disallowed_ipv6(ip: Ipv6Addr) -> bool {
         || (seg0 == 0x2001 && (seg1 & 0xfff0) == 0x0020) // ORCHIDv2 (2001:20::/28)
         || (seg0 == 0x2001 && seg1 == 0x0db8) // Documentation (2001:db8::/32)
         || (seg0 == 0x3fff && (seg1 & 0xf000) == 0) // Documentation (3fff::/20)
+}
+
+/// Parses legacy `inet_aton`-style IPv4 literals (octal `0177.0.0.1`, hex `0x7f.0.0.1`,
+/// shortened `127.1`, or single 32-bit integer `2130706433`) so SSRF guards block them.
+pub(crate) fn parse_legacy_ipv4(host: &str) -> Option<Ipv4Addr> {
+    if host.is_empty() || !host.is_ascii() {
+        return None;
+    }
+    let parts: Vec<&str> = host.split('.').collect();
+    if parts.is_empty() || parts.len() > 4 {
+        return None;
+    }
+    let mut values = Vec::with_capacity(parts.len());
+    for part in &parts {
+        values.push(parse_legacy_ipv4_component(part)?);
+    }
+    let ip_u32 = match values.as_slice() {
+        [a] => *a,
+        [a, b] => {
+            if *a > 0xFF || *b > 0x00FF_FFFF {
+                return None;
+            }
+            (*a << 24) | *b
+        }
+        [a, b, c] => {
+            if *a > 0xFF || *b > 0xFF || *c > 0xFFFF {
+                return None;
+            }
+            (*a << 24) | (*b << 16) | *c
+        }
+        [a, b, c, d] => {
+            if *a > 0xFF || *b > 0xFF || *c > 0xFF || *d > 0xFF {
+                return None;
+            }
+            (*a << 24) | (*b << 16) | (*c << 8) | *d
+        }
+        _ => return None,
+    };
+    Some(Ipv4Addr::from(ip_u32))
+}
+
+fn parse_legacy_ipv4_component(part: &str) -> Option<u32> {
+    if part.is_empty() {
+        return None;
+    }
+    if let Some(hex_part) = part.strip_prefix("0x").or_else(|| part.strip_prefix("0X")) {
+        if hex_part.is_empty() || !hex_part.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        return u32::from_str_radix(hex_part, 16).ok();
+    }
+    if part.starts_with('0') && part.len() > 1 {
+        if !part.bytes().all(|b| (b'0'..=b'7').contains(&b)) {
+            return None;
+        }
+        return u32::from_str_radix(part, 8).ok();
+    }
+    if !part.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    part.parse::<u32>().ok()
 }

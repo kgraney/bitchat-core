@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use bitchat_nostr as nostr;
 
-use crate::nostr::{NostrDeduplicationStats, NostrError, NostrEvent};
+use crate::nostr::{GeoRelayEntry, NostrDeduplicationStats, NostrError, NostrEvent};
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct NostrFilterTagEntry {
@@ -313,4 +313,142 @@ impl RelayInboundAdmissionGate {
     pub fn clear_all(&self) {
         self.inner.lock().unwrap().clear_all();
     }
+}
+
+// --- Strict Anti-Eclipse Geo-Relay Directory CSV Validation ---
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct RelayDirectoryValidationPolicyRecord {
+    pub max_bytes: u32,
+    pub max_rows: u32,
+    pub max_entries: u32,
+    pub min_entries: u32,
+    pub min_retained_fraction: f64,
+    pub allow_onion: bool,
+}
+
+impl From<RelayDirectoryValidationPolicyRecord> for nostr::RelayDirectoryValidationPolicy {
+    fn from(p: RelayDirectoryValidationPolicyRecord) -> Self {
+        Self {
+            max_bytes: p.max_bytes as usize,
+            max_rows: p.max_rows as usize,
+            max_entries: p.max_entries as usize,
+            min_entries: p.min_entries as usize,
+            min_retained_fraction: p.min_retained_fraction,
+            allow_onion: p.allow_onion,
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum RelayDirectoryErrorFfi {
+    #[error("relay directory CSV is empty")]
+    Empty,
+    #[error("relay directory CSV exceeds maximum byte limit")]
+    ExceedsMaxBytes,
+    #[error("relay directory CSV is not valid UTF-8")]
+    InvalidUtf8,
+    #[error("relay directory CSV must not begin with a UTF-8 BOM")]
+    ContainsUtf8Bom,
+    #[error("relay directory CSV exceeds maximum row count")]
+    TooManyRows,
+    #[error("relay directory CSV header is invalid")]
+    InvalidHeader,
+    #[error("relay directory CSV row is malformed")]
+    MalformedRow,
+    #[error("relay directory CSV contains an invalid or disallowed relay address")]
+    InvalidRelayAddress,
+    #[error("relay directory CSV contains invalid or out-of-range coordinates")]
+    InvalidCoordinates,
+    #[error("relay directory CSV contains conflicting coordinates for the same relay host")]
+    ConflictingCoordinates,
+    #[error("relay directory CSV exceeds maximum unique entry count")]
+    TooManyEntries,
+    #[error("relay directory CSV has fewer entries than required minimum")]
+    TooFewEntries,
+    #[error("relay directory retention fraction must be finite and within [0.0, 1.0]")]
+    InvalidRetentionPolicy,
+    #[error("relay directory CSV fails anti-eclipse baseline retention threshold")]
+    RetentionBelowThreshold,
+}
+
+impl From<nostr::RelayDirectoryError> for RelayDirectoryErrorFfi {
+    fn from(e: nostr::RelayDirectoryError) -> Self {
+        match e {
+            nostr::RelayDirectoryError::Empty => Self::Empty,
+            nostr::RelayDirectoryError::ExceedsMaxBytes => Self::ExceedsMaxBytes,
+            nostr::RelayDirectoryError::InvalidUtf8 => Self::InvalidUtf8,
+            nostr::RelayDirectoryError::ContainsUtf8Bom => Self::ContainsUtf8Bom,
+            nostr::RelayDirectoryError::TooManyRows => Self::TooManyRows,
+            nostr::RelayDirectoryError::InvalidHeader => Self::InvalidHeader,
+            nostr::RelayDirectoryError::MalformedRow => Self::MalformedRow,
+            nostr::RelayDirectoryError::InvalidRelayAddress => Self::InvalidRelayAddress,
+            nostr::RelayDirectoryError::InvalidCoordinates => Self::InvalidCoordinates,
+            nostr::RelayDirectoryError::ConflictingCoordinates => Self::ConflictingCoordinates,
+            nostr::RelayDirectoryError::TooManyEntries => Self::TooManyEntries,
+            nostr::RelayDirectoryError::TooFewEntries => Self::TooFewEntries,
+            nostr::RelayDirectoryError::InvalidRetentionPolicy => Self::InvalidRetentionPolicy,
+            nostr::RelayDirectoryError::RetentionBelowThreshold => Self::RetentionBelowThreshold,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn nostr_relay_directory_live_policy() -> RelayDirectoryValidationPolicyRecord {
+    let p = nostr::RelayDirectoryValidationPolicy::live_remote();
+    RelayDirectoryValidationPolicyRecord {
+        max_bytes: p.max_bytes as u32,
+        max_rows: p.max_rows as u32,
+        max_entries: p.max_entries as u32,
+        min_entries: p.min_entries as u32,
+        min_retained_fraction: p.min_retained_fraction,
+        allow_onion: p.allow_onion,
+    }
+}
+
+#[uniffi::export]
+pub fn nostr_relay_directory_local_policy() -> RelayDirectoryValidationPolicyRecord {
+    let p = nostr::RelayDirectoryValidationPolicy::local_cache();
+    RelayDirectoryValidationPolicyRecord {
+        max_bytes: p.max_bytes as u32,
+        max_rows: p.max_rows as u32,
+        max_entries: p.max_entries as u32,
+        min_entries: p.min_entries as u32,
+        min_retained_fraction: p.min_retained_fraction,
+        allow_onion: p.allow_onion,
+    }
+}
+
+#[uniffi::export]
+pub fn nostr_validate_directory_relay_address(raw: String, allow_onion: bool) -> Option<String> {
+    nostr::validate_directory_relay_address(&raw, allow_onion)
+}
+
+#[uniffi::export]
+pub fn nostr_validate_relay_directory_csv(
+    csv_bytes: Vec<u8>,
+    policy: RelayDirectoryValidationPolicyRecord,
+    baseline: Option<Vec<GeoRelayEntry>>,
+) -> Result<Vec<GeoRelayEntry>, RelayDirectoryErrorFfi> {
+    let core_policy: nostr::RelayDirectoryValidationPolicy = policy.into();
+    let core_baseline: Option<Vec<nostr::GeoRelayEntry>> = baseline.map(|entries| {
+        entries
+            .into_iter()
+            .map(|e| nostr::GeoRelayEntry {
+                url: e.url,
+                latitude: e.latitude,
+                longitude: e.longitude,
+            })
+            .collect()
+    });
+    let validated =
+        nostr::validate_relay_directory_csv(&csv_bytes, &core_policy, core_baseline.as_deref())?;
+    Ok(validated
+        .into_iter()
+        .map(|e| GeoRelayEntry {
+            url: e.url,
+            latitude: e.latitude,
+            longitude: e.longitude,
+        })
+        .collect())
 }

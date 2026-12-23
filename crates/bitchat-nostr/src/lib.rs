@@ -15,6 +15,7 @@ pub mod policy;
 pub mod pow;
 pub mod protocol;
 pub mod relay_admission;
+pub mod relay_directory;
 pub mod relays;
 
 #[cfg(kani)]
@@ -131,6 +132,12 @@ pub use relay_admission::{
     DEFAULT_INVALID_SIG_COOLDOWN_LADDER_MS, DEFAULT_INVALID_SIG_HEALTHY_RESET_MS,
     DEFAULT_INVALID_SIG_STRIKE_THRESHOLD, DEFAULT_INVALID_SIG_STRIKE_WINDOW_MS,
     DEFAULT_MAX_INBOUND_RELAY_MESSAGE_BYTES,
+};
+pub use relay_directory::{
+    validate_directory_relay_address, validate_relay_directory_csv, RelayDirectoryError,
+    RelayDirectoryValidationPolicy, RELAY_DIRECTORY_MAX_BYTES, RELAY_DIRECTORY_MAX_ENTRIES,
+    RELAY_DIRECTORY_MAX_ROWS, RELAY_DIRECTORY_MIN_LOCAL_ENTRIES,
+    RELAY_DIRECTORY_MIN_REMOTE_ENTRIES, RELAY_DIRECTORY_MIN_RETAINED_FRACTION,
 };
 pub use relays::{
     default_dm_relays, normalize_relay_url, validate_remote_https_url, BUILT_IN_DM_RELAYS,

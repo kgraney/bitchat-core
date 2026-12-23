@@ -2428,6 +2428,14 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2943,6 +2951,10 @@ fun uniffi_bitchat_core_checksum_func_nostr_pow_mine_event(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_pow_validate_difficulty(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_relay_directory_live_policy(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_relay_directory_local_policy(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_backoff_ms(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_next_attempt(
@@ -2952,6 +2964,10 @@ fun uniffi_bitchat_core_checksum_func_nostr_select_closest_relays(
 fun uniffi_bitchat_core_checksum_func_nostr_select_closest_relays_for_geohash(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_sign_event(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_validate_directory_relay_address(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_validate_relay_directory_csv(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url(
 ): Short
@@ -5724,6 +5740,10 @@ fun uniffi_bitchat_core_fn_func_nostr_pow_mine_event(`event`: RustBuffer.ByValue
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_pow_validate_difficulty(`event`: RustBuffer.ByValue,`minimumDifficulty`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_nostr_relay_directory_live_policy(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_relay_directory_local_policy(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_relay_reconnect_backoff_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_bitchat_core_fn_func_nostr_relay_reconnect_next_attempt(`previousAttempts`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -5733,6 +5753,10 @@ fun uniffi_bitchat_core_fn_func_nostr_select_closest_relays(`entries`: RustBuffe
 fun uniffi_bitchat_core_fn_func_nostr_select_closest_relays_for_geohash(`entries`: RustBuffer.ByValue,`geohash`: RustBuffer.ByValue,`count`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_sign_event(`event`: RustBuffer.ByValue,`privateKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_validate_directory_relay_address(`raw`: RustBuffer.ByValue,`allowOnion`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_validate_relay_directory_csv(`csvBytes`: RustBuffer.ByValue,`policy`: RustBuffer.ByValue,`baseline`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url(`rawUrl`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -6800,6 +6824,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_pow_validate_difficulty() != 65419.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_relay_directory_live_policy() != 19806.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_relay_directory_local_policy() != 9205.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_backoff_ms() != 54849.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -6813,6 +6843,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_sign_event() != 61682.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_validate_directory_relay_address() != 8216.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_validate_relay_directory_csv() != 22875.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url() != 48392.toShort()) {
@@ -28436,6 +28472,54 @@ public object FfiConverterTypeQueuedUplinkItem: FfiConverterRustBuffer<QueuedUpl
 
 
 
+data class RelayDirectoryValidationPolicyRecord (
+    var `maxBytes`: kotlin.UInt, 
+    var `maxRows`: kotlin.UInt, 
+    var `maxEntries`: kotlin.UInt, 
+    var `minEntries`: kotlin.UInt, 
+    var `minRetainedFraction`: kotlin.Double, 
+    var `allowOnion`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRelayDirectoryValidationPolicyRecord: FfiConverterRustBuffer<RelayDirectoryValidationPolicyRecord> {
+    override fun read(buf: ByteBuffer): RelayDirectoryValidationPolicyRecord {
+        return RelayDirectoryValidationPolicyRecord(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RelayDirectoryValidationPolicyRecord) = (
+            FfiConverterUInt.allocationSize(value.`maxBytes`) +
+            FfiConverterUInt.allocationSize(value.`maxRows`) +
+            FfiConverterUInt.allocationSize(value.`maxEntries`) +
+            FfiConverterUInt.allocationSize(value.`minEntries`) +
+            FfiConverterDouble.allocationSize(value.`minRetainedFraction`) +
+            FfiConverterBoolean.allocationSize(value.`allowOnion`)
+    )
+
+    override fun write(value: RelayDirectoryValidationPolicyRecord, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`maxBytes`, buf)
+            FfiConverterUInt.write(value.`maxRows`, buf)
+            FfiConverterUInt.write(value.`maxEntries`, buf)
+            FfiConverterUInt.write(value.`minEntries`, buf)
+            FfiConverterDouble.write(value.`minRetainedFraction`, buf)
+            FfiConverterBoolean.write(value.`allowOnion`, buf)
+    }
+}
+
+
+
 data class RelayQuarantineConfigRecord (
     var `strikeThreshold`: kotlin.UInt, 
     var `strikeWindowMs`: kotlin.ULong, 
@@ -33315,6 +33399,254 @@ public object FfiConverterTypeRelayDecision : FfiConverterRustBuffer<RelayDecisi
 
 
 
+
+
+sealed class RelayDirectoryErrorFfi: kotlin.Exception() {
+    
+    class Empty(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class ExceedsMaxBytes(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidUtf8(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class ContainsUtf8Bom(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class TooManyRows(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidHeader(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class MalformedRow(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidRelayAddress(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidCoordinates(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class ConflictingCoordinates(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class TooManyEntries(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class TooFewEntries(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class InvalidRetentionPolicy(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+    class RetentionBelowThreshold(
+        ) : RelayDirectoryErrorFfi() {
+        override val message
+            get() = ""
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<RelayDirectoryErrorFfi> {
+        override fun lift(error_buf: RustBuffer.ByValue): RelayDirectoryErrorFfi = FfiConverterTypeRelayDirectoryErrorFfi.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRelayDirectoryErrorFfi : FfiConverterRustBuffer<RelayDirectoryErrorFfi> {
+    override fun read(buf: ByteBuffer): RelayDirectoryErrorFfi {
+        
+
+        return when(buf.getInt()) {
+            1 -> RelayDirectoryErrorFfi.Empty()
+            2 -> RelayDirectoryErrorFfi.ExceedsMaxBytes()
+            3 -> RelayDirectoryErrorFfi.InvalidUtf8()
+            4 -> RelayDirectoryErrorFfi.ContainsUtf8Bom()
+            5 -> RelayDirectoryErrorFfi.TooManyRows()
+            6 -> RelayDirectoryErrorFfi.InvalidHeader()
+            7 -> RelayDirectoryErrorFfi.MalformedRow()
+            8 -> RelayDirectoryErrorFfi.InvalidRelayAddress()
+            9 -> RelayDirectoryErrorFfi.InvalidCoordinates()
+            10 -> RelayDirectoryErrorFfi.ConflictingCoordinates()
+            11 -> RelayDirectoryErrorFfi.TooManyEntries()
+            12 -> RelayDirectoryErrorFfi.TooFewEntries()
+            13 -> RelayDirectoryErrorFfi.InvalidRetentionPolicy()
+            14 -> RelayDirectoryErrorFfi.RetentionBelowThreshold()
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: RelayDirectoryErrorFfi): ULong {
+        return when(value) {
+            is RelayDirectoryErrorFfi.Empty -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.ExceedsMaxBytes -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.InvalidUtf8 -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.ContainsUtf8Bom -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.TooManyRows -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.InvalidHeader -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.MalformedRow -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.InvalidRelayAddress -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.InvalidCoordinates -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.ConflictingCoordinates -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.TooManyEntries -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.TooFewEntries -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.InvalidRetentionPolicy -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is RelayDirectoryErrorFfi.RetentionBelowThreshold -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: RelayDirectoryErrorFfi, buf: ByteBuffer) {
+        when(value) {
+            is RelayDirectoryErrorFfi.Empty -> {
+                buf.putInt(1)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.ExceedsMaxBytes -> {
+                buf.putInt(2)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.InvalidUtf8 -> {
+                buf.putInt(3)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.ContainsUtf8Bom -> {
+                buf.putInt(4)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.TooManyRows -> {
+                buf.putInt(5)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.InvalidHeader -> {
+                buf.putInt(6)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.MalformedRow -> {
+                buf.putInt(7)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.InvalidRelayAddress -> {
+                buf.putInt(8)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.InvalidCoordinates -> {
+                buf.putInt(9)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.ConflictingCoordinates -> {
+                buf.putInt(10)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.TooManyEntries -> {
+                buf.putInt(11)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.TooFewEntries -> {
+                buf.putInt(12)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.InvalidRetentionPolicy -> {
+                buf.putInt(13)
+                Unit
+            }
+            is RelayDirectoryErrorFfi.RetentionBelowThreshold -> {
+                buf.putInt(14)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
 sealed class RelayEventAdmissionFfi {
     
     object Admit : RelayEventAdmissionFfi()
@@ -36379,6 +36711,38 @@ public object FfiConverterOptionalSequenceByteArray: FfiConverterRustBuffer<List
         } else {
             buf.put(1)
             FfiConverterSequenceByteArray.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceTypeGeoRelayEntry: FfiConverterRustBuffer<List<GeoRelayEntry>?> {
+    override fun read(buf: ByteBuffer): List<GeoRelayEntry>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeGeoRelayEntry.read(buf)
+    }
+
+    override fun allocationSize(value: List<GeoRelayEntry>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeGeoRelayEntry.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<GeoRelayEntry>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeGeoRelayEntry.write(value, buf)
         }
     }
 }
@@ -40054,6 +40418,24 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `nostrRelayDirectoryLivePolicy`(): RelayDirectoryValidationPolicyRecord {
+            return FfiConverterTypeRelayDirectoryValidationPolicyRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_relay_directory_live_policy(
+        _status)
+}
+    )
+    }
+    
+ fun `nostrRelayDirectoryLocalPolicy`(): RelayDirectoryValidationPolicyRecord {
+            return FfiConverterTypeRelayDirectoryValidationPolicyRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_relay_directory_local_policy(
+        _status)
+}
+    )
+    }
+    
  fun `nostrRelayReconnectBackoffMs`(`attempt`: kotlin.Int): kotlin.ULong {
             return FfiConverterULong.lift(
     uniffiRustCall() { _status ->
@@ -40096,6 +40478,25 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_sign_event(
         FfiConverterTypeNostrEvent.lower(`event`),FfiConverterString.lower(`privateKeyHex`),_status)
+}
+    )
+    }
+    
+ fun `nostrValidateDirectoryRelayAddress`(`raw`: kotlin.String, `allowOnion`: kotlin.Boolean): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_validate_directory_relay_address(
+        FfiConverterString.lower(`raw`),FfiConverterBoolean.lower(`allowOnion`),_status)
+}
+    )
+    }
+    
+
+    @Throws(RelayDirectoryErrorFfi::class) fun `nostrValidateRelayDirectoryCsv`(`csvBytes`: kotlin.ByteArray, `policy`: RelayDirectoryValidationPolicyRecord, `baseline`: List<GeoRelayEntry>?): List<GeoRelayEntry> {
+            return FfiConverterSequenceTypeGeoRelayEntry.lift(
+    uniffiRustCallWithError(RelayDirectoryErrorFfi) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_validate_relay_directory_csv(
+        FfiConverterByteArray.lower(`csvBytes`),FfiConverterTypeRelayDirectoryValidationPolicyRecord.lower(`policy`),FfiConverterOptionalSequenceTypeGeoRelayEntry.lower(`baseline`),_status)
 }
     )
     }

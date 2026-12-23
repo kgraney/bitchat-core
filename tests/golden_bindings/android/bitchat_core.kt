@@ -1944,6 +1944,20 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2457,15 +2471,23 @@ fun uniffi_bitchat_core_checksum_func_protocol_adaptive_relay_probability(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_allows_extended_encoding_over_nostr(
 ): Short
+fun uniffi_bitchat_core_checksum_func_protocol_apply_mention_suggestion(
+): Short
 fun uniffi_bitchat_core_checksum_func_protocol_broadcast_max_age_ms(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_broadcast_packet_expires_at_ms(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_command_suggestions(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_compute_relay_ttl(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_default_sync_config(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_evaluate_private_media_send_policy(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_extract_mention_query(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_filter_mention_candidates(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_fits_standard_nip17_plaintext(
 ): Short
@@ -2483,9 +2505,13 @@ fun uniffi_bitchat_core_checksum_func_protocol_is_fresh_broadcast_packet(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_is_fresh_direct_announce_duplicate_allowed(
 ): Short
+fun uniffi_bitchat_core_checksum_func_protocol_is_geohash_command_context(
+): Short
 fun uniffi_bitchat_core_checksum_func_protocol_is_gossip_syncable_type(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_is_timestamp_within_standard_skew(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_is_unannounced_nickname(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_outbox_entry_is_due(
 ): Short
@@ -2494,6 +2520,8 @@ fun uniffi_bitchat_core_checksum_func_protocol_outbox_entry_is_expired(
 fun uniffi_bitchat_core_checksum_func_protocol_outbox_retry_backoff_ms(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_packet_requires_signature(
+): Short
+fun uniffi_bitchat_core_checksum_func_protocol_parse_slash_command(
 ): Short
 fun uniffi_bitchat_core_checksum_func_protocol_plan_private_media_transfer(
 ): Short
@@ -4356,15 +4384,23 @@ fun uniffi_bitchat_core_fn_func_protocol_adaptive_relay_probability(`decremented
 ): Double
 fun uniffi_bitchat_core_fn_func_protocol_allows_extended_encoding_over_nostr(`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_protocol_apply_mention_suggestion(`currentText`: RustBuffer.ByValue,`nickname`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_broadcast_max_age_ms(`packetType`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_broadcast_packet_expires_at_ms(`packet`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_protocol_command_suggestions(`input`: RustBuffer.ByValue,`inNamedChannel`: Byte,`isLocationChannel`: Byte,`selectedPrivatePeer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_compute_relay_ttl(`packetType`: Byte,`incomingTtl`: Byte,`hasDirectedRecipient`: Byte,`networkSize`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_default_sync_config(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_evaluate_private_media_send_policy(`hasValidAuthenticatedSession`: Byte,`peerStateStatus`: RustBuffer.ByValue,`isPrivateMediaPinned`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_protocol_extract_mention_query(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_protocol_filter_mention_candidates(`candidates`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_fits_standard_nip17_plaintext(`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -4382,9 +4418,13 @@ fun uniffi_bitchat_core_fn_func_protocol_is_fresh_broadcast_packet(`packet`: Rus
 ): Byte
 fun uniffi_bitchat_core_fn_func_protocol_is_fresh_direct_announce_duplicate_allowed(`packetType`: Byte,`ttl`: Byte,`maxTtl`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_protocol_is_geohash_command_context(`isLocationChannel`: Byte,`selectedPrivatePeer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_protocol_is_gossip_syncable_type(`packetType`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_protocol_is_timestamp_within_standard_skew(`packetTimestampMs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_protocol_is_unannounced_nickname(`displayName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_protocol_outbox_entry_is_due(`sendAttempts`: Int,`lastAttemptAtMs`: Long,`lastSentViaNostr`: Byte,`nowMs`: Long,`viaNostr`: Byte,`maxSendAttempts`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -4394,6 +4434,8 @@ fun uniffi_bitchat_core_fn_func_protocol_outbox_retry_backoff_ms(`sendAttempts`:
 ): Long
 fun uniffi_bitchat_core_fn_func_protocol_packet_requires_signature(`packetType`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_protocol_parse_slash_command(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_plan_private_media_transfer(`contentLen`: Long,`maxFragments`: Int,`maxFragmentSize`: Int,`policy`: RustBuffer.ByValue,`allowLegacyFallback`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_protocol_preflight_announcement_identity(`packet`: RustBuffer.ByValue,`claimedPeerId`: RustBuffer.ByValue,`nowMs`: Long,`allowHistorical`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -5345,10 +5387,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_protocol_allows_extended_encoding_over_nostr() != 34474.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_apply_mention_suggestion() != 18913.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_broadcast_max_age_ms() != 48138.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_broadcast_packet_expires_at_ms() != 21939.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_command_suggestions() != 47363.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_compute_relay_ttl() != 62210.toShort()) {
@@ -5358,6 +5406,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_evaluate_private_media_send_policy() != 42261.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_extract_mention_query() != 13610.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_filter_mention_candidates() != 3990.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_fits_standard_nip17_plaintext() != 30367.toShort()) {
@@ -5384,10 +5438,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_protocol_is_fresh_direct_announce_duplicate_allowed() != 33288.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_is_geohash_command_context() != 11866.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_is_gossip_syncable_type() != 5295.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_is_timestamp_within_standard_skew() != 44485.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_is_unannounced_nickname() != 35541.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_outbox_entry_is_due() != 45652.toShort()) {
@@ -5400,6 +5460,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_packet_requires_signature() != 45164.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_protocol_parse_slash_command() != 18013.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_protocol_plan_private_media_transfer() != 39006.toShort()) {
@@ -17345,6 +17408,46 @@ public object FfiConverterTypeChatMessagePayload: FfiConverterRustBuffer<ChatMes
 
 
 
+data class CommandSuggestion (
+    var `command`: kotlin.String, 
+    var `aliases`: List<kotlin.String>, 
+    var `syntax`: kotlin.String?, 
+    var `description`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommandSuggestion: FfiConverterRustBuffer<CommandSuggestion> {
+    override fun read(buf: ByteBuffer): CommandSuggestion {
+        return CommandSuggestion(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommandSuggestion) = (
+            FfiConverterString.allocationSize(value.`command`) +
+            FfiConverterSequenceString.allocationSize(value.`aliases`) +
+            FfiConverterOptionalString.allocationSize(value.`syntax`) +
+            FfiConverterString.allocationSize(value.`description`)
+    )
+
+    override fun write(value: CommandSuggestion, buf: ByteBuffer) {
+            FfiConverterString.write(value.`command`, buf)
+            FfiConverterSequenceString.write(value.`aliases`, buf)
+            FfiConverterOptionalString.write(value.`syntax`, buf)
+            FfiConverterString.write(value.`description`, buf)
+    }
+}
+
+
+
 data class CourierEnvelope (
     var `recipientTag`: kotlin.ByteArray, 
     var `expiryMs`: kotlin.ULong, 
@@ -22792,6 +22895,290 @@ public object FfiConverterTypeNostrRouteKind: FfiConverterRustBuffer<NostrRouteK
 
 
 
+sealed class ParsedSlashCommand {
+    
+    data class Join(
+        val `channel`: kotlin.String?, 
+        val `password`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Message(
+        val `target`: kotlin.String?, 
+        val `message`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Pay(
+        val `rawToken`: kotlin.String?, 
+        val `publicConfirmed`: kotlin.Boolean) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    object Who : ParsedSlashCommand()
+    
+    
+    object Clear : ParsedSlashCommand()
+    
+    
+    data class Pass(
+        val `password`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Block(
+        val `target`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Unblock(
+        val `target`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Hug(
+        val `target`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Slap(
+        val `target`: kotlin.String?) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    object Channels : ParsedSlashCommand()
+    
+    
+    data class Group(
+        val `arguments`: List<kotlin.String>) : ParsedSlashCommand() {
+        companion object
+    }
+    
+    data class Unknown(
+        val `command`: kotlin.String) : ParsedSlashCommand() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeParsedSlashCommand : FfiConverterRustBuffer<ParsedSlashCommand>{
+    override fun read(buf: ByteBuffer): ParsedSlashCommand {
+        return when(buf.getInt()) {
+            1 -> ParsedSlashCommand.Join(
+                FfiConverterOptionalString.read(buf),
+                FfiConverterOptionalString.read(buf),
+                )
+            2 -> ParsedSlashCommand.Message(
+                FfiConverterOptionalString.read(buf),
+                FfiConverterOptionalString.read(buf),
+                )
+            3 -> ParsedSlashCommand.Pay(
+                FfiConverterOptionalString.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            4 -> ParsedSlashCommand.Who
+            5 -> ParsedSlashCommand.Clear
+            6 -> ParsedSlashCommand.Pass(
+                FfiConverterOptionalString.read(buf),
+                )
+            7 -> ParsedSlashCommand.Block(
+                FfiConverterOptionalString.read(buf),
+                )
+            8 -> ParsedSlashCommand.Unblock(
+                FfiConverterOptionalString.read(buf),
+                )
+            9 -> ParsedSlashCommand.Hug(
+                FfiConverterOptionalString.read(buf),
+                )
+            10 -> ParsedSlashCommand.Slap(
+                FfiConverterOptionalString.read(buf),
+                )
+            11 -> ParsedSlashCommand.Channels
+            12 -> ParsedSlashCommand.Group(
+                FfiConverterSequenceString.read(buf),
+                )
+            13 -> ParsedSlashCommand.Unknown(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ParsedSlashCommand) = when(value) {
+        is ParsedSlashCommand.Join -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`channel`)
+                + FfiConverterOptionalString.allocationSize(value.`password`)
+            )
+        }
+        is ParsedSlashCommand.Message -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`target`)
+                + FfiConverterOptionalString.allocationSize(value.`message`)
+            )
+        }
+        is ParsedSlashCommand.Pay -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`rawToken`)
+                + FfiConverterBoolean.allocationSize(value.`publicConfirmed`)
+            )
+        }
+        is ParsedSlashCommand.Who -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ParsedSlashCommand.Clear -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ParsedSlashCommand.Pass -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`password`)
+            )
+        }
+        is ParsedSlashCommand.Block -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`target`)
+            )
+        }
+        is ParsedSlashCommand.Unblock -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`target`)
+            )
+        }
+        is ParsedSlashCommand.Hug -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`target`)
+            )
+        }
+        is ParsedSlashCommand.Slap -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterOptionalString.allocationSize(value.`target`)
+            )
+        }
+        is ParsedSlashCommand.Channels -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ParsedSlashCommand.Group -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceString.allocationSize(value.`arguments`)
+            )
+        }
+        is ParsedSlashCommand.Unknown -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`command`)
+            )
+        }
+    }
+
+    override fun write(value: ParsedSlashCommand, buf: ByteBuffer) {
+        when(value) {
+            is ParsedSlashCommand.Join -> {
+                buf.putInt(1)
+                FfiConverterOptionalString.write(value.`channel`, buf)
+                FfiConverterOptionalString.write(value.`password`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Message -> {
+                buf.putInt(2)
+                FfiConverterOptionalString.write(value.`target`, buf)
+                FfiConverterOptionalString.write(value.`message`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Pay -> {
+                buf.putInt(3)
+                FfiConverterOptionalString.write(value.`rawToken`, buf)
+                FfiConverterBoolean.write(value.`publicConfirmed`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Who -> {
+                buf.putInt(4)
+                Unit
+            }
+            is ParsedSlashCommand.Clear -> {
+                buf.putInt(5)
+                Unit
+            }
+            is ParsedSlashCommand.Pass -> {
+                buf.putInt(6)
+                FfiConverterOptionalString.write(value.`password`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Block -> {
+                buf.putInt(7)
+                FfiConverterOptionalString.write(value.`target`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Unblock -> {
+                buf.putInt(8)
+                FfiConverterOptionalString.write(value.`target`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Hug -> {
+                buf.putInt(9)
+                FfiConverterOptionalString.write(value.`target`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Slap -> {
+                buf.putInt(10)
+                FfiConverterOptionalString.write(value.`target`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Channels -> {
+                buf.putInt(11)
+                Unit
+            }
+            is ParsedSlashCommand.Group -> {
+                buf.putInt(12)
+                FfiConverterSequenceString.write(value.`arguments`, buf)
+                Unit
+            }
+            is ParsedSlashCommand.Unknown -> {
+                buf.putInt(13)
+                FfiConverterString.write(value.`command`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 sealed class PeerStateCommitOutcome {
     
     object Rejected : PeerStateCommitOutcome()
@@ -26061,6 +26448,38 @@ public object FfiConverterOptionalTypeNostrPeerWireMode: FfiConverterRustBuffer<
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeParsedSlashCommand: FfiConverterRustBuffer<ParsedSlashCommand?> {
+    override fun read(buf: ByteBuffer): ParsedSlashCommand? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeParsedSlashCommand.read(buf)
+    }
+
+    override fun allocationSize(value: ParsedSlashCommand?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeParsedSlashCommand.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ParsedSlashCommand?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeParsedSlashCommand.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeTransportKind: FfiConverterRustBuffer<TransportKind?> {
     override fun read(buf: ByteBuffer): TransportKind? {
         if (buf.get().toInt() == 0) {
@@ -26467,6 +26886,34 @@ public object FfiConverterSequenceTypeBridgedParticipant: FfiConverterRustBuffer
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeBridgedParticipant.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCommandSuggestion: FfiConverterRustBuffer<List<CommandSuggestion>> {
+    override fun read(buf: ByteBuffer): List<CommandSuggestion> {
+        val len = buf.getInt()
+        return List<CommandSuggestion>(len) {
+            FfiConverterTypeCommandSuggestion.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CommandSuggestion>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCommandSuggestion.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CommandSuggestion>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCommandSuggestion.write(it, buf)
         }
     }
 }
@@ -29555,6 +30002,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `protocolApplyMentionSuggestion`(`currentText`: kotlin.String, `nickname`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_apply_mention_suggestion(
+        FfiConverterString.lower(`currentText`),FfiConverterString.lower(`nickname`),_status)
+}
+    )
+    }
+    
  fun `protocolBroadcastMaxAgeMs`(`packetType`: kotlin.UByte): kotlin.ULong? {
             return FfiConverterOptionalULong.lift(
     uniffiRustCall() { _status ->
@@ -29569,6 +30025,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_broadcast_packet_expires_at_ms(
         FfiConverterTypeBitchatPacket.lower(`packet`),_status)
+}
+    )
+    }
+    
+ fun `protocolCommandSuggestions`(`input`: kotlin.String, `inNamedChannel`: kotlin.Boolean, `isLocationChannel`: kotlin.Boolean, `selectedPrivatePeer`: kotlin.String?): List<CommandSuggestion> {
+            return FfiConverterSequenceTypeCommandSuggestion.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_command_suggestions(
+        FfiConverterString.lower(`input`),FfiConverterBoolean.lower(`inNamedChannel`),FfiConverterBoolean.lower(`isLocationChannel`),FfiConverterOptionalString.lower(`selectedPrivatePeer`),_status)
 }
     )
     }
@@ -29596,6 +30061,24 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_evaluate_private_media_send_policy(
         FfiConverterBoolean.lower(`hasValidAuthenticatedSession`),FfiConverterTypePeerStateProofStatus.lower(`peerStateStatus`),FfiConverterBoolean.lower(`isPrivateMediaPinned`),_status)
+}
+    )
+    }
+    
+ fun `protocolExtractMentionQuery`(`input`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_extract_mention_query(
+        FfiConverterString.lower(`input`),_status)
+}
+    )
+    }
+    
+ fun `protocolFilterMentionCandidates`(`candidates`: List<kotlin.String>, `query`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_filter_mention_candidates(
+        FfiConverterSequenceString.lower(`candidates`),FfiConverterString.lower(`query`),_status)
 }
     )
     }
@@ -29672,6 +30155,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `protocolIsGeohashCommandContext`(`isLocationChannel`: kotlin.Boolean, `selectedPrivatePeer`: kotlin.String?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_is_geohash_command_context(
+        FfiConverterBoolean.lower(`isLocationChannel`),FfiConverterOptionalString.lower(`selectedPrivatePeer`),_status)
+}
+    )
+    }
+    
  fun `protocolIsGossipSyncableType`(`packetType`: kotlin.UByte): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCall() { _status ->
@@ -29686,6 +30178,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_is_timestamp_within_standard_skew(
         FfiConverterULong.lower(`packetTimestampMs`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+ fun `protocolIsUnannouncedNickname`(`displayName`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_is_unannounced_nickname(
+        FfiConverterString.lower(`displayName`),_status)
 }
     )
     }
@@ -29722,6 +30223,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_packet_requires_signature(
         FfiConverterUByte.lower(`packetType`),_status)
+}
+    )
+    }
+    
+ fun `protocolParseSlashCommand`(`raw`: kotlin.String): ParsedSlashCommand? {
+            return FfiConverterOptionalTypeParsedSlashCommand.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_protocol_parse_slash_command(
+        FfiConverterString.lower(`raw`),_status)
 }
     )
     }

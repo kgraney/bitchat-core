@@ -2387,3 +2387,147 @@ pub fn protocol_private_media_fragments_within_limit(
 ) -> bool {
     protocol::private_media_fragments_within_limit(fragment_count, max_fragments)
 }
+
+// ---------------------------------------------------------------------------
+// IRC Slash-Command Parser, Suggestions & Mention Autocomplete
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum ParsedSlashCommand {
+    Join {
+        channel: Option<String>,
+        password: Option<String>,
+    },
+    Message {
+        target: Option<String>,
+        message: Option<String>,
+    },
+    Pay {
+        raw_token: Option<String>,
+        public_confirmed: bool,
+    },
+    Who,
+    Clear,
+    Pass {
+        password: Option<String>,
+    },
+    Block {
+        target: Option<String>,
+    },
+    Unblock {
+        target: Option<String>,
+    },
+    Hug {
+        target: Option<String>,
+    },
+    Slap {
+        target: Option<String>,
+    },
+    Channels,
+    Group {
+        arguments: Vec<String>,
+    },
+    Unknown {
+        command: String,
+    },
+}
+
+impl From<protocol::ParsedSlashCommand> for ParsedSlashCommand {
+    fn from(cmd: protocol::ParsedSlashCommand) -> Self {
+        match cmd {
+            protocol::ParsedSlashCommand::Join { channel, password } => {
+                Self::Join { channel, password }
+            }
+            protocol::ParsedSlashCommand::Message { target, message } => {
+                Self::Message { target, message }
+            }
+            protocol::ParsedSlashCommand::Pay {
+                raw_token,
+                public_confirmed,
+            } => Self::Pay {
+                raw_token,
+                public_confirmed,
+            },
+            protocol::ParsedSlashCommand::Who => Self::Who,
+            protocol::ParsedSlashCommand::Clear => Self::Clear,
+            protocol::ParsedSlashCommand::Pass { password } => Self::Pass { password },
+            protocol::ParsedSlashCommand::Block { target } => Self::Block { target },
+            protocol::ParsedSlashCommand::Unblock { target } => Self::Unblock { target },
+            protocol::ParsedSlashCommand::Hug { target } => Self::Hug { target },
+            protocol::ParsedSlashCommand::Slap { target } => Self::Slap { target },
+            protocol::ParsedSlashCommand::Channels => Self::Channels,
+            protocol::ParsedSlashCommand::Group { arguments } => Self::Group { arguments },
+            protocol::ParsedSlashCommand::Unknown { command } => Self::Unknown { command },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CommandSuggestion {
+    pub command: String,
+    pub aliases: Vec<String>,
+    pub syntax: Option<String>,
+    pub description: String,
+}
+
+impl From<protocol::CommandSuggestion> for CommandSuggestion {
+    fn from(s: protocol::CommandSuggestion) -> Self {
+        Self {
+            command: s.command,
+            aliases: s.aliases,
+            syntax: s.syntax,
+            description: s.description,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn protocol_parse_slash_command(raw: String) -> Option<ParsedSlashCommand> {
+    protocol::parse_slash_command(&raw).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn protocol_is_geohash_command_context(
+    is_location_channel: bool,
+    selected_private_peer: Option<String>,
+) -> bool {
+    protocol::is_geohash_command_context(is_location_channel, selected_private_peer.as_deref())
+}
+
+#[uniffi::export]
+pub fn protocol_command_suggestions(
+    input: String,
+    in_named_channel: bool,
+    is_location_channel: bool,
+    selected_private_peer: Option<String>,
+) -> Vec<CommandSuggestion> {
+    protocol::command_suggestions(
+        &input,
+        in_named_channel,
+        is_location_channel,
+        selected_private_peer.as_deref(),
+    )
+    .into_iter()
+    .map(Into::into)
+    .collect()
+}
+
+#[uniffi::export]
+pub fn protocol_is_unannounced_nickname(display_name: String) -> bool {
+    protocol::is_unannounced_nickname(&display_name)
+}
+
+#[uniffi::export]
+pub fn protocol_extract_mention_query(input: String) -> Option<String> {
+    protocol::extract_mention_query(&input)
+}
+
+#[uniffi::export]
+pub fn protocol_apply_mention_suggestion(current_text: String, nickname: String) -> String {
+    protocol::apply_mention_suggestion(&current_text, &nickname)
+}
+
+#[uniffi::export]
+pub fn protocol_filter_mention_candidates(candidates: Vec<String>, query: String) -> Vec<String> {
+    protocol::filter_mention_candidates(&candidates, &query)
+}

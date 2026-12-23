@@ -1,4 +1,5 @@
 pub mod bridge;
+pub mod commands;
 pub mod error;
 pub mod graph;
 pub mod groups_delivery;
@@ -23,6 +24,11 @@ pub use bridge::{
     BRIDGE_MAX_PARTICIPANTS, BRIDGE_MAX_RADIO_ALIASES, BRIDGE_MAX_TRACKED_IDS,
     BRIDGE_PARTICIPANT_FRESHNESS_MS, CARRIER_MAX_EVENT_AGE_MS, CARRIER_MAX_GEOHASH_LEN,
     GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS, GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
+};
+pub use commands::{
+    apply_mention_suggestion, command_suggestions, extract_mention_query,
+    filter_mention_candidates, is_geohash_command_context, is_unannounced_nickname,
+    parse_slash_command, split_nickname_suffix, CommandSuggestion, ParsedSlashCommand,
 };
 pub use error::ProtocolError;
 pub use graph::{

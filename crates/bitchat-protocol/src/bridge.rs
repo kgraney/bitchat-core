@@ -1221,6 +1221,7 @@ pub enum GatewayCarrierOutcome {
     DeliverDownlink {
         geohash: String,
         is_place_feed: bool,
+        should_inject: bool,
     },
 }
 
@@ -1318,6 +1319,9 @@ impl GatewaySessionState {
         let Some(canonical) = canonicalize_geohash(carrier_geohash, CARRIER_MAX_GEOHASH_LEN) else {
             return GatewayCarrierOutcome::Rejected;
         };
+        if canonical != carrier_geohash {
+            return GatewayCarrierOutcome::Rejected;
+        }
         match direction {
             bitchat_wire::NostrCarrierDirection::ToGateway => {
                 if !self.enabled || !directed_to_us {
@@ -1396,18 +1400,19 @@ impl GatewaySessionState {
                 if !valid_struct {
                     return GatewayCarrierOutcome::Rejected;
                 }
-                if self.relay.has_mesh_broadcast(event_id) {
-                    return GatewayCarrierOutcome::Rejected;
-                }
                 if !self.relay.allow_signature_attempt(now_ms) || !verify_sig() {
                     return GatewayCarrierOutcome::Rejected;
                 }
-                self.relay.mark_mesh_broadcast(event_id.to_owned());
-                self.counters.downlinks_received =
-                    self.counters.downlinks_received.saturating_add(1);
+                let newly_seen = self.relay.mark_mesh_broadcast(event_id.to_owned());
+                if newly_seen {
+                    self.counters.downlinks_received =
+                        self.counters.downlinks_received.saturating_add(1);
+                }
+                let is_place_feed = is_place_feed_carried_kind(kind);
                 GatewayCarrierOutcome::DeliverDownlink {
                     geohash: canonical,
-                    is_place_feed: is_place_feed_carried_kind(kind),
+                    is_place_feed,
+                    should_inject: newly_seen || is_place_feed,
                 }
             }
             bitchat_wire::NostrCarrierDirection::ToBridge
@@ -1463,6 +1468,9 @@ impl GatewaySessionState {
         let Some(canonical) = canonicalize_geohash(carrier_geohash, CARRIER_MAX_GEOHASH_LEN) else {
             return false;
         };
+        if canonical != carrier_geohash {
+            return false;
+        }
         if !validate_gateway_event_structure(
             kind,
             content,
@@ -1531,16 +1539,24 @@ impl GatewaySessionState {
     }
 
     pub fn drain_due_downlinks(&mut self, now_ms: u64) -> DownlinkDrainBatch {
-        let batch = self.relay.drain_due_downlinks(now_ms);
-        self.counters.downlinks_sent = self
-            .counters
-            .downlinks_sent
-            .saturating_add(batch.ready.len() as u64);
-        batch
+        self.relay.drain_due_downlinks(now_ms)
+    }
+
+    pub fn pop_next_downlink(&mut self, now_ms: u64) -> Option<PendingDownlinkItem> {
+        self.relay.pop_next_downlink(now_ms)
+    }
+
+    pub fn next_downlink_drain_delay_ms(&mut self, now_ms: u64) -> Option<u64> {
+        self.relay.next_downlink_drain_delay_ms(now_ms)
     }
 
     pub fn mark_downlink_emitted(&mut self, event_id: String, now_ms: u64) {
         self.relay.record_downlink_emitted(event_id, now_ms);
+        self.counters.downlinks_sent = self.counters.downlinks_sent.saturating_add(1);
+    }
+
+    pub fn mark_published(&mut self, event_id: String) -> bool {
+        self.relay.mark_published(event_id)
     }
 
     pub fn drain_queued_uplinks(&mut self, _now_ms: u64) -> Vec<QueuedUplinkItem> {
@@ -1691,6 +1707,9 @@ impl BridgeSessionState {
         let Some(canonical_cell) = canonicalize_bridge_cell(carrier_cell) else {
             return BridgeCarrierOutcome::Rejected;
         };
+        if canonical_cell != carrier_cell {
+            return BridgeCarrierOutcome::Rejected;
+        }
         let classified = classify_bridge_event(
             event_id,
             pubkey,
@@ -1746,16 +1765,26 @@ impl BridgeSessionState {
                 if directed_to_us {
                     return BridgeCarrierOutcome::Rejected;
                 }
-                if self.relay.has_mesh_broadcast(event_id) {
-                    return BridgeCarrierOutcome::Rejected;
-                }
                 if !self.relay.allow_signature_attempt(now_ms) || !verify_sig() {
                     return BridgeCarrierOutcome::Rejected;
                 }
-                self.relay.mark_mesh_broadcast(event_id.to_owned());
-                self.counters.downlinks_received =
-                    self.counters.downlinks_received.saturating_add(1);
-
+                // Check publishedEventIds AFTER Schnorr verification so an attacker reusing a
+                // known published event ID with bogus content/signature cannot be relayed.
+                if self.relay.has_published(event_id) {
+                    return BridgeCarrierOutcome::DeliverDownlink {
+                        cell: canonical_cell,
+                        classified,
+                        should_inject_message: false,
+                    };
+                }
+                let first_mesh_arrival = self.relay.mark_mesh_broadcast(event_id.to_owned());
+                if !first_mesh_arrival {
+                    return BridgeCarrierOutcome::DeliverDownlink {
+                        cell: canonical_cell,
+                        classified,
+                        should_inject_message: false,
+                    };
+                }
                 let should_inject_message = self.apply_verified_inbound_to_timeline(
                     event_id,
                     pubkey,
@@ -1764,6 +1793,10 @@ impl BridgeSessionState {
                     sender_is_blocked,
                     now_ms,
                 );
+                if should_inject_message {
+                    self.counters.downlinks_received =
+                        self.counters.downlinks_received.saturating_add(1);
+                }
                 BridgeCarrierOutcome::DeliverDownlink {
                     cell: canonical_cell,
                     classified,
@@ -1858,6 +1891,9 @@ impl BridgeSessionState {
         let Some(canonical_cell) = canonicalize_bridge_cell(carrier_cell) else {
             return false;
         };
+        if canonical_cell != carrier_cell {
+            return false;
+        }
         let classified = classify_bridge_event(
             event_id,
             pubkey,
@@ -1876,6 +1912,8 @@ impl BridgeSessionState {
     }
 
     pub fn on_authenticated_radio_message(&mut self, stable_message_id: String) -> Vec<String> {
+        self.relay
+            .remove_pending_downlinks_by_radio_hint(&stable_message_id);
         self.timeline
             .on_authenticated_radio_message(stable_message_id)
     }
@@ -1902,17 +1940,92 @@ impl BridgeSessionState {
         }
     }
 
+    pub fn clear_pending_downlinks(&mut self) {
+        self.relay.clear_pending_downlinks();
+    }
+
+    pub fn mark_published(&mut self, event_id: String) -> bool {
+        self.relay.mark_published(event_id)
+    }
+
+    pub fn has_published(&self, event_id: &str) -> bool {
+        self.relay.has_published(event_id)
+    }
+
+    pub fn mark_uplink_sent(&mut self, event_id: String) {
+        self.relay.mark_published(event_id.clone());
+        self.timeline.mark_injected_event(event_id);
+        self.counters.uplinks_sent = self.counters.uplinks_sent.saturating_add(1);
+    }
+
+    pub fn mark_injected_event(&mut self, event_id: String) -> bool {
+        self.timeline.mark_injected_event(event_id)
+    }
+
+    pub fn mark_received_event(&mut self, event_id: String) -> bool {
+        self.timeline.mark_received_event(event_id)
+    }
+
+    pub fn allow_inbound(&mut self, signer_pubkey: &str, now_ms: u64) -> bool {
+        self.timeline.allow_inbound(signer_pubkey, now_ms)
+    }
+
+    pub fn allow_signature_attempt(&mut self, now_ms: u64) -> bool {
+        self.relay.allow_signature_attempt(now_ms)
+    }
+
+    pub fn has_observed_radio_message(&self, stable_message_id: &str) -> bool {
+        self.timeline.has_observed_radio_message(stable_message_id)
+    }
+
+    pub fn record_radio_alias(
+        &mut self,
+        event_id: String,
+        radio_message_id: String,
+    ) -> Vec<String> {
+        self.timeline.record_radio_alias(event_id, radio_message_id)
+    }
+
+    pub fn evict_radio_aliases(&mut self, dead_event_ids: &[String]) {
+        self.timeline.evict_radio_aliases(dead_event_ids);
+    }
+
+    pub fn record_participant(&mut self, pubkey: String, nickname: Option<String>, now_ms: u64) {
+        self.timeline.record_participant(pubkey, nickname, now_ms);
+    }
+
+    pub fn next_participant_prune_delay_ms(&self, now_ms: u64) -> Option<u64> {
+        self.timeline.next_participant_prune_delay_ms(now_ms)
+    }
+
+    pub fn increment_rendezvous_injected(&mut self) {
+        self.counters.rendezvous_injected = self.counters.rendezvous_injected.saturating_add(1);
+    }
+
+    pub fn enqueue_downlink(&mut self, item: PendingDownlinkItem) -> bool {
+        self.relay.enqueue_downlink(item)
+    }
+
+    pub fn pop_next_downlink(&mut self, now_ms: u64) -> Option<PendingDownlinkItem> {
+        self.relay.pop_next_downlink(now_ms)
+    }
+
+    pub fn next_downlink_drain_delay_ms(&mut self, now_ms: u64) -> Option<u64> {
+        self.relay.next_downlink_drain_delay_ms(now_ms)
+    }
+
+    pub fn remove_pending_downlinks_by_radio_hint(&mut self, stable_message_id: &str) {
+        self.relay
+            .remove_pending_downlinks_by_radio_hint(stable_message_id);
+    }
+
     pub fn drain_due_downlinks(&mut self, now_ms: u64) -> DownlinkDrainBatch {
-        let batch = self.relay.drain_due_downlinks(now_ms);
-        self.counters.downlinks_sent = self
-            .counters
-            .downlinks_sent
-            .saturating_add(batch.ready.len() as u64);
-        batch
+        self.relay.drain_due_downlinks(now_ms)
     }
 
     pub fn mark_downlink_emitted(&mut self, event_id: String, now_ms: u64) {
         self.relay.record_downlink_emitted(event_id, now_ms);
+        self.counters.downlinks_sent = self.counters.downlinks_sent.saturating_add(1);
     }
 
     pub fn drain_queued_uplinks(&mut self, _now_ms: u64) -> Vec<QueuedUplinkItem> {

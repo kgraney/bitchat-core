@@ -47,8 +47,10 @@ impl AnnounceTrustDecision {
 /// Evaluates announce identity pinning and signature trust in strict precedence order:
 ///
 /// 1. Existing Noise key mismatch -> `RejectNoiseKeyMismatch`
-/// 2. Noise `0x21` authenticated Ed25519 key mismatch -> `RejectAuthenticatedSigningKeyMismatch`
-/// 3. TOFU pinned Ed25519 signing key mismatch -> `RejectSigningKeyMismatch`
+/// 2. Noise `0x21` authenticated Ed25519 key present:
+///    - mismatch -> `RejectAuthenticatedSigningKeyMismatch`
+///    - match -> authoritative (supersedes any stale/poisoned TOFU `existing_signing_key`)
+/// 3. Otherwise (no Noise `0x21` authenticated key), TOFU pinned Ed25519 key mismatch -> `RejectSigningKeyMismatch`
 /// 4. Missing packet signature -> `RejectMissingSignature`
 /// 5. Invalid Ed25519 signature -> `RejectInvalidSignature`
 /// 6. Otherwise -> `Verified`
@@ -71,9 +73,7 @@ pub fn evaluate_announce_trust(
         if auth_signing != announced_signing_key {
             return AnnounceTrustDecision::RejectAuthenticatedSigningKeyMismatch;
         }
-    }
-
-    if let Some(existing_signing) = existing_signing_key {
+    } else if let Some(existing_signing) = existing_signing_key {
         if existing_signing != announced_signing_key {
             return AnnounceTrustDecision::RejectSigningKeyMismatch;
         }
@@ -1103,5 +1103,32 @@ mod tests {
         assert!(reg
             .get_historical_peer("deadbeef0000004f", 250_100, 250_100)
             .is_some());
+
+        // 4. Noise 0x21 authenticated signing key supersedes a conflicting stale TOFU key.
+        let sign_spoof = vec![0xBB; 32];
+        assert_eq!(
+            evaluate_announce_trust(
+                true,
+                true,
+                Some(&noise),
+                &noise,
+                Some(&sign_spoof),
+                Some(&sign_real),
+                &sign_real,
+            ),
+            AnnounceTrustDecision::Verified
+        );
+        assert_eq!(
+            evaluate_announce_trust(
+                true,
+                true,
+                Some(&noise),
+                &noise,
+                Some(&sign_spoof),
+                None,
+                &sign_real,
+            ),
+            AnnounceTrustDecision::RejectSigningKeyMismatch
+        );
     }
 }

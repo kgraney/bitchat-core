@@ -913,11 +913,27 @@ public protocol BridgeSessionProtocol: AnyObject, Sendable {
      */
     func admitMeshCarrierBytes(carrierBytes: Data, fromPeerId: String, directedToUs: Bool, relaysConnected: Bool, senderIsBlocked: Bool, nowMs: UInt64)  -> BridgeCarrierOutcome
     
+    func allowInbound(signerPubkey: String, nowMs: UInt64)  -> Bool
+    
+    func allowSignatureAttempt(nowMs: UInt64)  -> Bool
+    
+    func clearPendingDownlinks() 
+    
     func counters()  -> BridgeCounters
     
     func drainDueDownlinks(nowMs: UInt64)  -> DownlinkDrainBatch
     
     func drainQueuedUplinks(nowMs: UInt64)  -> [QueuedUplinkItem]
+    
+    func enqueueDownlink(item: PendingDownlinkItem)  -> Bool
+    
+    func evictRadioAliases(deadEventIds: [String]) 
+    
+    func hasObservedRadioMessage(stableMessageId: String)  -> Bool
+    
+    func hasPublished(eventId: String)  -> Bool
+    
+    func incrementRendezvousInjected() 
     
     func isEnabled()  -> Bool
     
@@ -925,17 +941,37 @@ public protocol BridgeSessionProtocol: AnyObject, Sendable {
     
     func markDownlinkEmitted(eventId: String, nowMs: UInt64) 
     
+    func markInjectedEvent(eventId: String)  -> Bool
+    
+    func markPublished(eventId: String)  -> Bool
+    
+    func markReceivedEvent(eventId: String)  -> Bool
+    
+    func markUplinkSent(eventId: String) 
+    
+    func nextDownlinkDrainDelayMs(nowMs: UInt64)  -> UInt64?
+    
+    func nextParticipantPruneDelayMs(nowMs: UInt64)  -> UInt64?
+    
     func onAuthenticatedRadioMessage(stableMessageId: String)  -> [String]
     
     func pendingDownlinkCount()  -> UInt32
+    
+    func popNextDownlink(nowMs: UInt64)  -> PendingDownlinkItem?
     
     func pruneParticipants(nowMs: UInt64)  -> Bool
     
     func queuedUplinkCount()  -> UInt32
     
+    func recordParticipant(pubkey: String, nickname: String?, nowMs: UInt64) 
+    
+    func recordRadioAlias(eventId: String, radioMessageId: String)  -> [String]
+    
     func recordUplinkPublishResult(depositor: String, scope: String, eventId: String, createdAtSecs: Int64, eventJson: String, published: Bool) 
     
     func removeParticipant(pubkeyHex: String)  -> Bool
+    
+    func removePendingDownlinksByRadioHint(stableMessageId: String) 
     
     func setEnabled(enabled: Bool) 
     
@@ -1025,6 +1061,29 @@ open func admitMeshCarrierBytes(carrierBytes: Data, fromPeerId: String, directed
 })
 }
     
+open func allowInbound(signerPubkey: String, nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_allow_inbound(self.uniffiClonePointer(),
+        FfiConverterString.lower(signerPubkey),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func allowSignatureAttempt(nowMs: UInt64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_allow_signature_attempt(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func clearPendingDownlinks()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_clear_pending_downlinks(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
 open func counters() -> BridgeCounters  {
     return try!  FfiConverterTypeBridgeCounters_lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_bridgesession_counters(self.uniffiClonePointer(),$0
@@ -1046,6 +1105,43 @@ open func drainQueuedUplinks(nowMs: UInt64) -> [QueuedUplinkItem]  {
         FfiConverterUInt64.lower(nowMs),$0
     )
 })
+}
+    
+open func enqueueDownlink(item: PendingDownlinkItem) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_enqueue_downlink(self.uniffiClonePointer(),
+        FfiConverterTypePendingDownlinkItem_lower(item),$0
+    )
+})
+}
+    
+open func evictRadioAliases(deadEventIds: [String])  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_evict_radio_aliases(self.uniffiClonePointer(),
+        FfiConverterSequenceString.lower(deadEventIds),$0
+    )
+}
+}
+    
+open func hasObservedRadioMessage(stableMessageId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_has_observed_radio_message(self.uniffiClonePointer(),
+        FfiConverterString.lower(stableMessageId),$0
+    )
+})
+}
+    
+open func hasPublished(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_has_published(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+})
+}
+    
+open func incrementRendezvousInjected()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_increment_rendezvous_injected(self.uniffiClonePointer(),$0
+    )
+}
 }
     
 open func isEnabled() -> Bool  {
@@ -1070,6 +1166,53 @@ open func markDownlinkEmitted(eventId: String, nowMs: UInt64)  {try! rustCall() 
 }
 }
     
+open func markInjectedEvent(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_mark_injected_event(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+})
+}
+    
+open func markPublished(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_mark_published(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+})
+}
+    
+open func markReceivedEvent(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_mark_received_event(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+})
+}
+    
+open func markUplinkSent(eventId: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_mark_uplink_sent(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+}
+}
+    
+open func nextDownlinkDrainDelayMs(nowMs: UInt64) -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_next_downlink_drain_delay_ms(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func nextParticipantPruneDelayMs(nowMs: UInt64) -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_next_participant_prune_delay_ms(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
 open func onAuthenticatedRadioMessage(stableMessageId: String) -> [String]  {
     return try!  FfiConverterSequenceString.lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_bridgesession_on_authenticated_radio_message(self.uniffiClonePointer(),
@@ -1085,6 +1228,14 @@ open func pendingDownlinkCount() -> UInt32  {
 })
 }
     
+open func popNextDownlink(nowMs: UInt64) -> PendingDownlinkItem?  {
+    return try!  FfiConverterOptionTypePendingDownlinkItem.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_pop_next_downlink(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
 open func pruneParticipants(nowMs: UInt64) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_bridgesession_prune_participants(self.uniffiClonePointer(),
@@ -1096,6 +1247,24 @@ open func pruneParticipants(nowMs: UInt64) -> Bool  {
 open func queuedUplinkCount() -> UInt32  {
     return try!  FfiConverterUInt32.lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_bridgesession_queued_uplink_count(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func recordParticipant(pubkey: String, nickname: String?, nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_record_participant(self.uniffiClonePointer(),
+        FfiConverterString.lower(pubkey),
+        FfiConverterOptionString.lower(nickname),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+open func recordRadioAlias(eventId: String, radioMessageId: String) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_record_radio_alias(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),
+        FfiConverterString.lower(radioMessageId),$0
     )
 })
 }
@@ -1118,6 +1287,13 @@ open func removeParticipant(pubkeyHex: String) -> Bool  {
         FfiConverterString.lower(pubkeyHex),$0
     )
 })
+}
+    
+open func removePendingDownlinksByRadioHint(stableMessageId: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_remove_pending_downlinks_by_radio_hint(self.uniffiClonePointer(),
+        FfiConverterString.lower(stableMessageId),$0
+    )
+}
 }
     
 open func setEnabled(enabled: Bool)  {try! rustCall() {
@@ -3124,9 +3300,15 @@ public protocol GatewaySessionProtocol: AnyObject, Sendable {
     
     func markDownlinkEmitted(eventId: String, nowMs: UInt64) 
     
+    func markPublished(eventId: String)  -> Bool
+    
     func markUplinkSent(eventId: String) 
     
+    func nextDownlinkDrainDelayMs(nowMs: UInt64)  -> UInt64?
+    
     func pendingDownlinkCount()  -> UInt32
+    
+    func popNextDownlink(nowMs: UInt64)  -> PendingDownlinkItem?
     
     func queuedUplinkCount()  -> UInt32
     
@@ -3276,6 +3458,14 @@ open func markDownlinkEmitted(eventId: String, nowMs: UInt64)  {try! rustCall() 
 }
 }
     
+open func markPublished(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_gatewaysession_mark_published(self.uniffiClonePointer(),
+        FfiConverterString.lower(eventId),$0
+    )
+})
+}
+    
 open func markUplinkSent(eventId: String)  {try! rustCall() {
     uniffi_bitchat_core_fn_method_gatewaysession_mark_uplink_sent(self.uniffiClonePointer(),
         FfiConverterString.lower(eventId),$0
@@ -3283,9 +3473,25 @@ open func markUplinkSent(eventId: String)  {try! rustCall() {
 }
 }
     
+open func nextDownlinkDrainDelayMs(nowMs: UInt64) -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_gatewaysession_next_downlink_drain_delay_ms(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
 open func pendingDownlinkCount() -> UInt32  {
     return try!  FfiConverterUInt32.lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_gatewaysession_pending_downlink_count(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func popNextDownlink(nowMs: UInt64) -> PendingDownlinkItem?  {
+    return try!  FfiConverterOptionTypePendingDownlinkItem.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_gatewaysession_pop_next_downlink(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
     )
 })
 }
@@ -20613,7 +20819,7 @@ public enum GatewayCarrierOutcome {
     case rejected
     case acceptedUplink(geohash: String, eventId: String, eventJson: String, isPlaceFeed: Bool, shouldPublishNow: Bool, queuedForLater: Bool, offlineIslandFanoutEnqueued: Bool
     )
-    case deliverDownlink(geohash: String, eventId: String, eventJson: String, isPlaceFeed: Bool
+    case deliverDownlink(geohash: String, eventId: String, eventJson: String, isPlaceFeed: Bool, shouldInject: Bool
     )
 }
 
@@ -20637,7 +20843,7 @@ public struct FfiConverterTypeGatewayCarrierOutcome: FfiConverterRustBuffer {
         case 2: return .acceptedUplink(geohash: try FfiConverterString.read(from: &buf), eventId: try FfiConverterString.read(from: &buf), eventJson: try FfiConverterString.read(from: &buf), isPlaceFeed: try FfiConverterBool.read(from: &buf), shouldPublishNow: try FfiConverterBool.read(from: &buf), queuedForLater: try FfiConverterBool.read(from: &buf), offlineIslandFanoutEnqueued: try FfiConverterBool.read(from: &buf)
         )
         
-        case 3: return .deliverDownlink(geohash: try FfiConverterString.read(from: &buf), eventId: try FfiConverterString.read(from: &buf), eventJson: try FfiConverterString.read(from: &buf), isPlaceFeed: try FfiConverterBool.read(from: &buf)
+        case 3: return .deliverDownlink(geohash: try FfiConverterString.read(from: &buf), eventId: try FfiConverterString.read(from: &buf), eventJson: try FfiConverterString.read(from: &buf), isPlaceFeed: try FfiConverterBool.read(from: &buf), shouldInject: try FfiConverterBool.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -20663,12 +20869,13 @@ public struct FfiConverterTypeGatewayCarrierOutcome: FfiConverterRustBuffer {
             FfiConverterBool.write(offlineIslandFanoutEnqueued, into: &buf)
             
         
-        case let .deliverDownlink(geohash,eventId,eventJson,isPlaceFeed):
+        case let .deliverDownlink(geohash,eventId,eventJson,isPlaceFeed,shouldInject):
             writeInt(&buf, Int32(3))
             FfiConverterString.write(geohash, into: &buf)
             FfiConverterString.write(eventId, into: &buf)
             FfiConverterString.write(eventJson, into: &buf)
             FfiConverterBool.write(isPlaceFeed, into: &buf)
+            FfiConverterBool.write(shouldInject, into: &buf)
             
         }
     }
@@ -30370,6 +30577,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes() != 25258) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_allow_inbound() != 61186) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_allow_signature_attempt() != 23492) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_clear_pending_downlinks() != 37811) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_bridgesession_counters() != 63541) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30377,6 +30593,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_drain_queued_uplinks() != 54290) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_enqueue_downlink() != 59714) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_evict_radio_aliases() != 21797) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_has_observed_radio_message() != 38619) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_has_published() != 10265) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_increment_rendezvous_injected() != 4670) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_is_enabled() != 32996) {
@@ -30388,10 +30619,31 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_bridgesession_mark_downlink_emitted() != 59495) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_mark_injected_event() != 35857) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_mark_published() != 19289) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_mark_received_event() != 14462) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_mark_uplink_sent() != 45596) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_next_downlink_drain_delay_ms() != 54946) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_next_participant_prune_delay_ms() != 62802) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_bridgesession_on_authenticated_radio_message() != 410) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_pending_downlink_count() != 21675) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_pop_next_downlink() != 34184) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_prune_participants() != 62098) {
@@ -30400,10 +30652,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_bridgesession_queued_uplink_count() != 22800) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_record_participant() != 14333) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_record_radio_alias() != 19401) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_bridgesession_record_uplink_publish_result() != 30145) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_remove_participant() != 31167) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_remove_pending_downlinks_by_radio_hint() != 30554) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_set_enabled() != 45373) {
@@ -30706,10 +30967,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_gatewaysession_mark_downlink_emitted() != 65048) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_gatewaysession_mark_published() != 39079) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_gatewaysession_mark_uplink_sent() != 51124) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_gatewaysession_next_downlink_drain_delay_ms() != 8114) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_gatewaysession_pending_downlink_count() != 24290) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_gatewaysession_pop_next_downlink() != 56766) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_gatewaysession_queued_uplink_count() != 23198) {

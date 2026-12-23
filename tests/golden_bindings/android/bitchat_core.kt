@@ -2204,6 +2204,48 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2899,11 +2941,27 @@ fun uniffi_bitchat_core_checksum_method_boundedratetracker_tracked_key_count(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes(
 ): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_allow_inbound(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_allow_signature_attempt(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_clear_pending_downlinks(
+): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_counters(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_drain_due_downlinks(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_drain_queued_uplinks(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_enqueue_downlink(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_evict_radio_aliases(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_has_observed_radio_message(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_has_published(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_increment_rendezvous_injected(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_is_enabled(
 ): Short
@@ -2911,17 +2969,37 @@ fun uniffi_bitchat_core_checksum_method_bridgesession_is_nearby_only(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_mark_downlink_emitted(
 ): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_mark_injected_event(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_mark_published(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_mark_received_event(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_mark_uplink_sent(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_next_downlink_drain_delay_ms(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_next_participant_prune_delay_ms(
+): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_on_authenticated_radio_message(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_pending_downlink_count(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_pop_next_downlink(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_prune_participants(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_queued_uplink_count(
 ): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_record_participant(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_record_radio_alias(
+): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_record_uplink_publish_result(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_remove_participant(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_remove_pending_downlinks_by_radio_hint(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_set_enabled(
 ): Short
@@ -3123,9 +3201,15 @@ fun uniffi_bitchat_core_checksum_method_gatewaysession_is_enabled(
 ): Short
 fun uniffi_bitchat_core_checksum_method_gatewaysession_mark_downlink_emitted(
 ): Short
+fun uniffi_bitchat_core_checksum_method_gatewaysession_mark_published(
+): Short
 fun uniffi_bitchat_core_checksum_method_gatewaysession_mark_uplink_sent(
 ): Short
+fun uniffi_bitchat_core_checksum_method_gatewaysession_next_downlink_drain_delay_ms(
+): Short
 fun uniffi_bitchat_core_checksum_method_gatewaysession_pending_downlink_count(
+): Short
+fun uniffi_bitchat_core_checksum_method_gatewaysession_pop_next_downlink(
 ): Short
 fun uniffi_bitchat_core_checksum_method_gatewaysession_queued_uplink_count(
 ): Short
@@ -3726,30 +3810,66 @@ fun uniffi_bitchat_core_fn_constructor_bridgesession_new(uniffi_out_err: UniffiR
 ): Pointer
 fun uniffi_bitchat_core_fn_method_bridgesession_admit_mesh_carrier_bytes(`ptr`: Pointer,`carrierBytes`: RustBuffer.ByValue,`fromPeerId`: RustBuffer.ByValue,`directedToUs`: Byte,`relaysConnected`: Byte,`senderIsBlocked`: Byte,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_bridgesession_allow_inbound(`ptr`: Pointer,`signerPubkey`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_allow_signature_attempt(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_clear_pending_downlinks(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_counters(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_bridgesession_drain_due_downlinks(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_bridgesession_drain_queued_uplinks(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_bridgesession_enqueue_downlink(`ptr`: Pointer,`item`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_evict_radio_aliases(`ptr`: Pointer,`deadEventIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgesession_has_observed_radio_message(`ptr`: Pointer,`stableMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_has_published(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_increment_rendezvous_injected(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_is_enabled(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_method_bridgesession_is_nearby_only(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_method_bridgesession_mark_downlink_emitted(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_bitchat_core_fn_method_bridgesession_mark_injected_event(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_mark_published(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_mark_received_event(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_mark_uplink_sent(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgesession_next_downlink_drain_delay_ms(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_bridgesession_next_participant_prune_delay_ms(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_bridgesession_on_authenticated_radio_message(`ptr`: Pointer,`stableMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_bridgesession_pending_downlink_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+fun uniffi_bitchat_core_fn_method_bridgesession_pop_next_downlink(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_bridgesession_prune_participants(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_method_bridgesession_queued_uplink_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+fun uniffi_bitchat_core_fn_method_bridgesession_record_participant(`ptr`: Pointer,`pubkey`: RustBuffer.ByValue,`nickname`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgesession_record_radio_alias(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,`radioMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_bridgesession_record_uplink_publish_result(`ptr`: Pointer,`depositor`: RustBuffer.ByValue,`scope`: RustBuffer.ByValue,`eventId`: RustBuffer.ByValue,`createdAtSecs`: Long,`eventJson`: RustBuffer.ByValue,`published`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_remove_participant(`ptr`: Pointer,`pubkeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_remove_pending_downlinks_by_radio_hint(`ptr`: Pointer,`stableMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_set_enabled(`ptr`: Pointer,`enabled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_set_nearby_only(`ptr`: Pointer,`nearbyOnly`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -4014,10 +4134,16 @@ fun uniffi_bitchat_core_fn_method_gatewaysession_is_enabled(`ptr`: Pointer,uniff
 ): Byte
 fun uniffi_bitchat_core_fn_method_gatewaysession_mark_downlink_emitted(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_bitchat_core_fn_method_gatewaysession_mark_published(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_method_gatewaysession_mark_uplink_sent(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_bitchat_core_fn_method_gatewaysession_next_downlink_drain_delay_ms(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_gatewaysession_pending_downlink_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+fun uniffi_bitchat_core_fn_method_gatewaysession_pop_next_downlink(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_gatewaysession_queued_uplink_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 fun uniffi_bitchat_core_fn_method_gatewaysession_record_uplink_publish_result(`ptr`: Pointer,`depositor`: RustBuffer.ByValue,`scope`: RustBuffer.ByValue,`eventId`: RustBuffer.ByValue,`createdAtSecs`: Long,`eventJson`: RustBuffer.ByValue,`published`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -6398,6 +6524,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes() != 25258.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_allow_inbound() != 61186.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_allow_signature_attempt() != 23492.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_clear_pending_downlinks() != 37811.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_counters() != 63541.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -6405,6 +6540,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_drain_queued_uplinks() != 54290.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_enqueue_downlink() != 59714.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_evict_radio_aliases() != 21797.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_has_observed_radio_message() != 38619.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_has_published() != 10265.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_increment_rendezvous_injected() != 4670.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_is_enabled() != 32996.toShort()) {
@@ -6416,10 +6566,31 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_mark_downlink_emitted() != 59495.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_mark_injected_event() != 35857.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_mark_published() != 19289.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_mark_received_event() != 14462.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_mark_uplink_sent() != 45596.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_next_downlink_drain_delay_ms() != 54946.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_next_participant_prune_delay_ms() != 62802.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_on_authenticated_radio_message() != 410.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_pending_downlink_count() != 21675.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_pop_next_downlink() != 34184.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_prune_participants() != 62098.toShort()) {
@@ -6428,10 +6599,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_queued_uplink_count() != 22800.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_record_participant() != 14333.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_record_radio_alias() != 19401.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_record_uplink_publish_result() != 30145.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_remove_participant() != 31167.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_remove_pending_downlinks_by_radio_hint() != 30554.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_set_enabled() != 45373.toShort()) {
@@ -6734,10 +6914,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_mark_downlink_emitted() != 65048.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_mark_published() != 39079.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_mark_uplink_sent() != 51124.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_next_downlink_drain_delay_ms() != 8114.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_pending_downlink_count() != 24290.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_pop_next_downlink() != 56766.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_gatewaysession_queued_uplink_count() != 23198.toShort()) {
@@ -8579,11 +8768,27 @@ public interface BridgeSessionInterface {
      */
     fun `admitMeshCarrierBytes`(`carrierBytes`: kotlin.ByteArray, `fromPeerId`: kotlin.String, `directedToUs`: kotlin.Boolean, `relaysConnected`: kotlin.Boolean, `senderIsBlocked`: kotlin.Boolean, `nowMs`: kotlin.ULong): BridgeCarrierOutcome
     
+    fun `allowInbound`(`signerPubkey`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `allowSignatureAttempt`(`nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `clearPendingDownlinks`()
+    
     fun `counters`(): BridgeCounters
     
     fun `drainDueDownlinks`(`nowMs`: kotlin.ULong): DownlinkDrainBatch
     
     fun `drainQueuedUplinks`(`nowMs`: kotlin.ULong): List<QueuedUplinkItem>
+    
+    fun `enqueueDownlink`(`item`: PendingDownlinkItem): kotlin.Boolean
+    
+    fun `evictRadioAliases`(`deadEventIds`: List<kotlin.String>)
+    
+    fun `hasObservedRadioMessage`(`stableMessageId`: kotlin.String): kotlin.Boolean
+    
+    fun `hasPublished`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `incrementRendezvousInjected`()
     
     fun `isEnabled`(): kotlin.Boolean
     
@@ -8591,17 +8796,37 @@ public interface BridgeSessionInterface {
     
     fun `markDownlinkEmitted`(`eventId`: kotlin.String, `nowMs`: kotlin.ULong)
     
+    fun `markInjectedEvent`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markPublished`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markReceivedEvent`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markUplinkSent`(`eventId`: kotlin.String)
+    
+    fun `nextDownlinkDrainDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong?
+    
+    fun `nextParticipantPruneDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong?
+    
     fun `onAuthenticatedRadioMessage`(`stableMessageId`: kotlin.String): List<kotlin.String>
     
     fun `pendingDownlinkCount`(): kotlin.UInt
+    
+    fun `popNextDownlink`(`nowMs`: kotlin.ULong): PendingDownlinkItem?
     
     fun `pruneParticipants`(`nowMs`: kotlin.ULong): kotlin.Boolean
     
     fun `queuedUplinkCount`(): kotlin.UInt
     
+    fun `recordParticipant`(`pubkey`: kotlin.String, `nickname`: kotlin.String?, `nowMs`: kotlin.ULong)
+    
+    fun `recordRadioAlias`(`eventId`: kotlin.String, `radioMessageId`: kotlin.String): List<kotlin.String>
+    
     fun `recordUplinkPublishResult`(`depositor`: kotlin.String, `scope`: kotlin.String, `eventId`: kotlin.String, `createdAtSecs`: kotlin.Long, `eventJson`: kotlin.String, `published`: kotlin.Boolean)
     
     fun `removeParticipant`(`pubkeyHex`: kotlin.String): kotlin.Boolean
+    
+    fun `removePendingDownlinksByRadioHint`(`stableMessageId`: kotlin.String)
     
     fun `setEnabled`(`enabled`: kotlin.Boolean)
     
@@ -8722,6 +8947,41 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     }
     
 
+    override fun `allowInbound`(`signerPubkey`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_allow_inbound(
+        it, FfiConverterString.lower(`signerPubkey`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `allowSignatureAttempt`(`nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_allow_signature_attempt(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clearPendingDownlinks`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_clear_pending_downlinks(
+        it, _status)
+}
+    }
+    
+    
+
     override fun `counters`(): BridgeCounters {
             return FfiConverterTypeBridgeCounters.lift(
     callWithPointer {
@@ -8756,6 +9016,64 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     }
     )
     }
+    
+
+    override fun `enqueueDownlink`(`item`: PendingDownlinkItem): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_enqueue_downlink(
+        it, FfiConverterTypePendingDownlinkItem.lower(`item`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `evictRadioAliases`(`deadEventIds`: List<kotlin.String>)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_evict_radio_aliases(
+        it, FfiConverterSequenceString.lower(`deadEventIds`),_status)
+}
+    }
+    
+    
+
+    override fun `hasObservedRadioMessage`(`stableMessageId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_has_observed_radio_message(
+        it, FfiConverterString.lower(`stableMessageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `hasPublished`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_has_published(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `incrementRendezvousInjected`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_increment_rendezvous_injected(
+        it, _status)
+}
+    }
+    
     
 
     override fun `isEnabled`(): kotlin.Boolean {
@@ -8793,6 +9111,77 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     
     
 
+    override fun `markInjectedEvent`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_mark_injected_event(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markPublished`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_mark_published(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markReceivedEvent`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_mark_received_event(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markUplinkSent`(`eventId`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_mark_uplink_sent(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    
+    
+
+    override fun `nextDownlinkDrainDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_next_downlink_drain_delay_ms(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `nextParticipantPruneDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_next_participant_prune_delay_ms(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `onAuthenticatedRadioMessage`(`stableMessageId`: kotlin.String): List<kotlin.String> {
             return FfiConverterSequenceString.lift(
     callWithPointer {
@@ -8811,6 +9200,18 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_pending_downlink_count(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `popNextDownlink`(`nowMs`: kotlin.ULong): PendingDownlinkItem? {
+            return FfiConverterOptionalTypePendingDownlinkItem.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_pop_next_downlink(
+        it, FfiConverterULong.lower(`nowMs`),_status)
 }
     }
     )
@@ -8841,6 +9242,29 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     }
     
 
+    override fun `recordParticipant`(`pubkey`: kotlin.String, `nickname`: kotlin.String?, `nowMs`: kotlin.ULong)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_record_participant(
+        it, FfiConverterString.lower(`pubkey`),FfiConverterOptionalString.lower(`nickname`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    
+    
+
+    override fun `recordRadioAlias`(`eventId`: kotlin.String, `radioMessageId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_record_radio_alias(
+        it, FfiConverterString.lower(`eventId`),FfiConverterString.lower(`radioMessageId`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `recordUplinkPublishResult`(`depositor`: kotlin.String, `scope`: kotlin.String, `eventId`: kotlin.String, `createdAtSecs`: kotlin.Long, `eventJson`: kotlin.String, `published`: kotlin.Boolean)
         = 
     callWithPointer {
@@ -8862,6 +9286,17 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     }
     )
     }
+    
+
+    override fun `removePendingDownlinksByRadioHint`(`stableMessageId`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_remove_pending_downlinks_by_radio_hint(
+        it, FfiConverterString.lower(`stableMessageId`),_status)
+}
+    }
+    
     
 
     override fun `setEnabled`(`enabled`: kotlin.Boolean)
@@ -12188,9 +12623,15 @@ public interface GatewaySessionInterface {
     
     fun `markDownlinkEmitted`(`eventId`: kotlin.String, `nowMs`: kotlin.ULong)
     
+    fun `markPublished`(`eventId`: kotlin.String): kotlin.Boolean
+    
     fun `markUplinkSent`(`eventId`: kotlin.String)
     
+    fun `nextDownlinkDrainDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong?
+    
     fun `pendingDownlinkCount`(): kotlin.UInt
+    
+    fun `popNextDownlink`(`nowMs`: kotlin.ULong): PendingDownlinkItem?
     
     fun `queuedUplinkCount`(): kotlin.UInt
     
@@ -12397,6 +12838,18 @@ open class GatewaySession: Disposable, AutoCloseable, GatewaySessionInterface
     
     
 
+    override fun `markPublished`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_gatewaysession_mark_published(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `markUplinkSent`(`eventId`: kotlin.String)
         = 
     callWithPointer {
@@ -12408,12 +12861,36 @@ open class GatewaySession: Disposable, AutoCloseable, GatewaySessionInterface
     
     
 
+    override fun `nextDownlinkDrainDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_gatewaysession_next_downlink_drain_delay_ms(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `pendingDownlinkCount`(): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithPointer {
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_gatewaysession_pending_downlink_count(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `popNextDownlink`(`nowMs`: kotlin.ULong): PendingDownlinkItem? {
+            return FfiConverterOptionalTypePendingDownlinkItem.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_gatewaysession_pop_next_downlink(
+        it, FfiConverterULong.lower(`nowMs`),_status)
 }
     }
     )
@@ -26821,7 +27298,8 @@ sealed class GatewayCarrierOutcome {
         val `geohash`: kotlin.String, 
         val `eventId`: kotlin.String, 
         val `eventJson`: kotlin.String, 
-        val `isPlaceFeed`: kotlin.Boolean) : GatewayCarrierOutcome() {
+        val `isPlaceFeed`: kotlin.Boolean, 
+        val `shouldInject`: kotlin.Boolean) : GatewayCarrierOutcome() {
         companion object
     }
     
@@ -26850,6 +27328,7 @@ public object FfiConverterTypeGatewayCarrierOutcome : FfiConverterRustBuffer<Gat
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
                 FfiConverterBoolean.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -26884,6 +27363,7 @@ public object FfiConverterTypeGatewayCarrierOutcome : FfiConverterRustBuffer<Gat
                 + FfiConverterString.allocationSize(value.`eventId`)
                 + FfiConverterString.allocationSize(value.`eventJson`)
                 + FfiConverterBoolean.allocationSize(value.`isPlaceFeed`)
+                + FfiConverterBoolean.allocationSize(value.`shouldInject`)
             )
         }
     }
@@ -26911,6 +27391,7 @@ public object FfiConverterTypeGatewayCarrierOutcome : FfiConverterRustBuffer<Gat
                 FfiConverterString.write(value.`eventId`, buf)
                 FfiConverterString.write(value.`eventJson`, buf)
                 FfiConverterBoolean.write(value.`isPlaceFeed`, buf)
+                FfiConverterBoolean.write(value.`shouldInject`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

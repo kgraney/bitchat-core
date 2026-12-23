@@ -904,7 +904,7 @@ fn proof_announce_trust_policy_tofu_and_auth_supremacy() {
             decision,
             AnnounceTrustDecision::RejectAuthenticatedSigningKeyMismatch
         );
-    } else if has_ex_sign && !sign_match {
+    } else if !has_auth_sign && has_ex_sign && !sign_match {
         assert_eq!(decision, AnnounceTrustDecision::RejectSigningKeyMismatch);
     } else if !has_sig {
         assert_eq!(decision, AnnounceTrustDecision::RejectMissingSignature);

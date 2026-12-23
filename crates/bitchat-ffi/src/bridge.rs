@@ -692,6 +692,7 @@ pub enum GatewayCarrierOutcome {
         event_id: String,
         event_json: String,
         is_place_feed: bool,
+        should_inject: bool,
     },
 }
 
@@ -794,6 +795,14 @@ impl GatewaySession {
         let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
             return GatewayCarrierOutcome::Rejected;
         };
+        let effective_content = if event.kind == 7 {
+            let Some(target) = bitchat_nostr::parse_reaction_target(&event) else {
+                return GatewayCarrierOutcome::Rejected;
+            };
+            target.emoji
+        } else {
+            event.content.clone()
+        };
         let event_id = event.id.clone();
         let outcome = self.inner.lock().unwrap().admit_mesh_carrier(
             carrier.direction,
@@ -801,7 +810,7 @@ impl GatewaySession {
             &event.id,
             event.kind,
             event.created_at,
-            &event.content,
+            &effective_content,
             &event.tags,
             &event_json,
             &from_peer_id,
@@ -830,11 +839,13 @@ impl GatewaySession {
             protocol::GatewayCarrierOutcome::DeliverDownlink {
                 geohash,
                 is_place_feed,
+                should_inject,
             } => GatewayCarrierOutcome::DeliverDownlink {
                 geohash,
                 event_id,
                 event_json,
                 is_place_feed,
+                should_inject,
             },
         }
     }
@@ -854,6 +865,14 @@ impl GatewaySession {
         let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
             return false;
         };
+        let effective_content = if event.kind == 7 {
+            let Some(target) = bitchat_nostr::parse_reaction_target(&event) else {
+                return false;
+            };
+            target.emoji
+        } else {
+            event.content.clone()
+        };
         self.inner
             .lock()
             .unwrap()
@@ -863,7 +882,7 @@ impl GatewaySession {
                 &event.id,
                 event.kind,
                 event.created_at,
-                &event.content,
+                &effective_content,
                 &event.tags,
                 now_ms,
                 || event.verify_signature(),
@@ -900,12 +919,20 @@ impl GatewaySession {
         let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
             return false;
         };
+        let effective_content = if event.kind == 7 {
+            let Some(target) = bitchat_nostr::parse_reaction_target(&event) else {
+                return false;
+            };
+            target.emoji
+        } else {
+            event.content.clone()
+        };
         self.inner.lock().unwrap().enqueue_relay_downlink(
             &geohash,
             &event.id,
             event.kind,
             event.created_at,
-            &event.content,
+            &effective_content,
             &event.tags,
             &event_json,
             live_location_token,
@@ -922,11 +949,30 @@ impl GatewaySession {
             .into()
     }
 
+    pub fn pop_next_downlink(&self, now_ms: u64) -> Option<PendingDownlinkItem> {
+        self.inner
+            .lock()
+            .unwrap()
+            .pop_next_downlink(now_ms)
+            .map(Into::into)
+    }
+
+    pub fn next_downlink_drain_delay_ms(&self, now_ms: u64) -> Option<u64> {
+        self.inner
+            .lock()
+            .unwrap()
+            .next_downlink_drain_delay_ms(now_ms)
+    }
+
     pub fn mark_downlink_emitted(&self, event_id: String, now_ms: u64) {
         self.inner
             .lock()
             .unwrap()
             .mark_downlink_emitted(event_id, now_ms);
+    }
+
+    pub fn mark_published(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().mark_published(event_id)
     }
 
     pub fn drain_queued_uplinks(&self, now_ms: u64) -> Vec<QueuedUplinkItem> {
@@ -1108,6 +1154,106 @@ impl BridgeSession {
             .lock()
             .unwrap()
             .on_authenticated_radio_message(stable_message_id)
+    }
+
+    pub fn clear_pending_downlinks(&self) {
+        self.inner.lock().unwrap().clear_pending_downlinks();
+    }
+
+    pub fn mark_published(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().mark_published(event_id)
+    }
+
+    pub fn has_published(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().has_published(&event_id)
+    }
+
+    pub fn mark_uplink_sent(&self, event_id: String) {
+        self.inner.lock().unwrap().mark_uplink_sent(event_id);
+    }
+
+    pub fn mark_injected_event(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().mark_injected_event(event_id)
+    }
+
+    pub fn mark_received_event(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().mark_received_event(event_id)
+    }
+
+    pub fn allow_inbound(&self, signer_pubkey: String, now_ms: u64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .allow_inbound(&signer_pubkey, now_ms)
+    }
+
+    pub fn allow_signature_attempt(&self, now_ms: u64) -> bool {
+        self.inner.lock().unwrap().allow_signature_attempt(now_ms)
+    }
+
+    pub fn has_observed_radio_message(&self, stable_message_id: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .has_observed_radio_message(&stable_message_id)
+    }
+
+    pub fn record_radio_alias(&self, event_id: String, radio_message_id: String) -> Vec<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_radio_alias(event_id, radio_message_id)
+    }
+
+    pub fn evict_radio_aliases(&self, dead_event_ids: Vec<String>) {
+        self.inner
+            .lock()
+            .unwrap()
+            .evict_radio_aliases(&dead_event_ids);
+    }
+
+    pub fn record_participant(&self, pubkey: String, nickname: Option<String>, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_participant(pubkey, nickname, now_ms);
+    }
+
+    pub fn next_participant_prune_delay_ms(&self, now_ms: u64) -> Option<u64> {
+        self.inner
+            .lock()
+            .unwrap()
+            .next_participant_prune_delay_ms(now_ms)
+    }
+
+    pub fn increment_rendezvous_injected(&self) {
+        self.inner.lock().unwrap().increment_rendezvous_injected();
+    }
+
+    pub fn enqueue_downlink(&self, item: PendingDownlinkItem) -> bool {
+        self.inner.lock().unwrap().enqueue_downlink(item.into())
+    }
+
+    pub fn pop_next_downlink(&self, now_ms: u64) -> Option<PendingDownlinkItem> {
+        self.inner
+            .lock()
+            .unwrap()
+            .pop_next_downlink(now_ms)
+            .map(Into::into)
+    }
+
+    pub fn next_downlink_drain_delay_ms(&self, now_ms: u64) -> Option<u64> {
+        self.inner
+            .lock()
+            .unwrap()
+            .next_downlink_drain_delay_ms(now_ms)
+    }
+
+    pub fn remove_pending_downlinks_by_radio_hint(&self, stable_message_id: String) {
+        self.inner
+            .lock()
+            .unwrap()
+            .remove_pending_downlinks_by_radio_hint(&stable_message_id);
     }
 
     pub fn record_uplink_publish_result(

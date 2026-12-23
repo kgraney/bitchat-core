@@ -1820,17 +1820,7 @@ impl BridgeSessionState {
         if sender_is_blocked {
             return false;
         }
-        match classified {
-            BridgeClassifiedEvent::Invalid | BridgeClassifiedEvent::Presence => false,
-            BridgeClassifiedEvent::Message(msg) => {
-                if let Some(ref hint) = msg.radio_message_id_hint {
-                    if self.timeline.has_observed_radio_message(hint) {
-                        return false;
-                    }
-                }
-                true
-            }
-        }
+        matches!(classified, BridgeClassifiedEvent::Message(_))
     }
 
     /// Directed carrier relay gate for `TO_BRIDGE` packets addressed to another peer (NOT gated

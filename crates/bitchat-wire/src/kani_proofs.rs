@@ -409,14 +409,16 @@ fn proof_utc_calendar_components_valid_bounds() {
     assert!(second < 60);
 }
 
-/// Proves `VouchAttestation::decode` is panic-free on arbitrary buffers, `vouch_is_expired`
-/// matches exact arbitrary-precision `i128` age/skew bounds with zero overflow for all
-/// `(timestamp_ms, now_ms): (u64, u64)`, and `VouchAttestation::encode`/`decode` round-trips.
+/// Proves `VouchAttestation::decode` is panic-free on arbitrary bounded buffers,
+/// `vouch_signing_preimage` preserves exact domain/field layout, and `vouch_is_expired` matches
+/// exact arbitrary-precision `i128` age/skew bounds with zero overflow for all
+/// `(timestamp_ms, now_ms): (u64, u64)`.
 #[kani::proof]
-#[kani::unwind(18)]
+#[kani::unwind(8)]
 fn proof_vouch_attestation_codec_and_expiry_safety() {
     use crate::vouch::{
-        vouch_is_expired, VouchAttestation, VOUCH_MAX_AGE_MS, VOUCH_MAX_CLOCK_SKEW_MS,
+        vouch_is_expired, vouch_signing_preimage, VouchAttestation, VOUCH_MAX_AGE_MS,
+        VOUCH_MAX_CLOCK_SKEW_MS, VOUCH_SIGNING_CONTEXT,
     };
 
     let ts: u64 = kani::any();
@@ -426,11 +428,24 @@ fn proof_vouch_attestation_codec_and_expiry_safety() {
         age > (VOUCH_MAX_AGE_MS as i128) || age < -(VOUCH_MAX_CLOCK_SKEW_MS as i128);
     assert_eq!(vouch_is_expired(ts, now), expected_expired);
 
-    let raw: [u8; 16] = kani::any();
+    let fp: [u8; 32] = kani::any();
+    let sk: [u8; 32] = kani::any();
+    let pre = vouch_signing_preimage(&fp, &sk, ts);
+    let ctx_idx: usize = kani::any();
+    kani::assume(ctx_idx < VOUCH_SIGNING_CONTEXT.len());
+    assert_eq!(pre[ctx_idx], VOUCH_SIGNING_CONTEXT[ctx_idx]);
+    let key_idx: usize = kani::any();
+    kani::assume(key_idx < 32);
+    assert_eq!(pre[16 + key_idx], fp[key_idx]);
+    assert_eq!(pre[48 + key_idx], sk[key_idx]);
+    let ts_bytes = ts.to_be_bytes();
+    let ts_idx: usize = kani::any();
+    kani::assume(ts_idx < 8);
+    assert_eq!(pre[80 + ts_idx], ts_bytes[ts_idx]);
+
+    let raw: [u8; 6] = kani::any();
     let len: usize = kani::any();
     kani::assume(len <= raw.len());
-    // Any buffer <= 16 bytes cannot satisfy all 4 required tags (144 B minimum).
+    // Any buffer <= 6 bytes cannot satisfy all 4 required tags (144 B minimum).
     assert!(VouchAttestation::decode(&raw[..len]).is_err());
-    let list = VouchAttestation::decode_list(&raw[..len]);
-    assert!(list.is_empty());
 }

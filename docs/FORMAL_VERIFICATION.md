@@ -65,7 +65,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_cashu_cbor_reader_panic_free_and_depth_bounded` | Arbitrary 0–10 B CBOR streams + 17-deep nested array | `CborReader` head/slice parsing never panics or overflows, and nesting depth `>= 16` is unconditionally rejected. |
 | `proof_media_magic_bytes_and_filename_safety` | Bounded arbitrary payloads across all allowlisted MIME types | Magic-byte inspection never panics or overflows; `is_safe_media_filename` rejects traversal and separators. |
 | `proof_utc_calendar_components_valid_bounds` | All `i64` Unix timestamps | Calendar decomposition stays within valid Gregorian bounds without overflow (negative clamps to 1970, beyond year 9999 clamps to 9999). |
-| `proof_vouch_attestation_codec_and_expiry_safety` | All `(timestamp_ms, now_ms): (u64, u64)` + arbitrary 0–16 B buffers | `vouch_is_expired` matches exact `i128` 30-day age / 1-hour future-skew bounds with zero overflow; `VouchAttestation::decode` and `decode_list` are panic-free on short/malformed inputs. |
+| `proof_vouch_attestation_codec_and_expiry_safety` | All `(timestamp_ms, now_ms): (u64, u64)`, symbolic 32 B keys + arbitrary 0–6 B buffers | `vouch_is_expired` matches exact `i128` 30-day age / 1-hour future-skew bounds with zero overflow; `vouch_signing_preimage` preserves exact 88-byte domain/field layout; `VouchAttestation::decode` is panic-free on short/malformed inputs. |
 
 ### `bitchat-crypto` — 10 Proofs ([`crates/bitchat-crypto/src/kani_proofs.rs`](../crates/bitchat-crypto/src/kani_proofs.rs))
 

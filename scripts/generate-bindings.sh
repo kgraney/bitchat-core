@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Generates Swift and Kotlin UniFFI bindings on the fly under bindings/ (gitignored).
+# Run `python3 tests/test_golden_bindings.py` to verify generated outputs match
+# the checked-in golden snapshots in tests/golden_bindings/.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -39,6 +42,7 @@ cargo run -p uniffi-bindgen -- generate \
     --out-dir "$KOTLIN_OUT"
 
 echo "==> Bindings generated:"
-echo "  Swift:  $SWIFT_OUT/BitChatCore.swift"
-echo "  C Hdr:  $SWIFT_HEADERS/BitChatCoreFFI.h"
-echo "  Kotlin: $KOTLIN_OUT/com/bitchat/core/bitchat_core.kt"
+echo "  Swift:     $SWIFT_OUT/BitChatCore.swift"
+echo "  C Hdr:     $SWIFT_HEADERS/BitChatCoreFFI.h"
+echo "  Modulemap: $SWIFT_HEADERS/module.modulemap"
+echo "  Kotlin:    $KOTLIN_OUT/com/bitchat/core/bitchat_core.kt"

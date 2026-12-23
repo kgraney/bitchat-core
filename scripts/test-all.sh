@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the complete isolated test suite for bitchat-core:
 # 1. Rust unit, golden-vector, exhaustive negative/fuzz, and multi-node E2E tests
-# 2. Swift + Kotlin UniFFI binding generation check
+# 2. Swift + Kotlin UniFFI binding generation & golden-snapshot diff test
 # 3. Real C-ABI FFI end-to-end test via UniFFI-generated Python bindings
 set -euo pipefail
 
@@ -11,8 +11,8 @@ cd "$ROOT_DIR"
 echo "==> [1/3] Running Rust workspace tests (unit + golden vectors + negative/fuzz + E2E)..."
 cargo test --workspace
 
-echo "==> [2/3] Regenerating Swift & Kotlin UniFFI bindings..."
-"$ROOT_DIR/scripts/generate-bindings.sh"
+echo "==> [2/3] Generating Swift & Kotlin UniFFI bindings & verifying golden snapshots..."
+python3 "$ROOT_DIR/tests/test_golden_bindings.py"
 
 echo "==> [3/3] Running standalone foreign-language FFI E2E test..."
 case "$(uname -s)" in

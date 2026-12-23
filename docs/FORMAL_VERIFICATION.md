@@ -142,7 +142,7 @@ Beyond the 3 formal layers, `bitchat-core` maintains four additional verificatio
 2. **Negative, Truncation & Security Tests:** Prefix-truncation sweeps, zip-bomb ratio enforcement, low-order X25519 key rejection, forged seal/rumor rejection, and protocol corner cases.
 3. **Multi-Node E2E Mesh Simulations:** Pure-Rust multi-peer routing, gossip sync, fragmentation, and Noise session simulations (`e2e_mesh_scenarios.rs`, `protocol_e2e_simulation.rs`, `noise_security_and_e2e.rs`, `nostr_security_and_e2e.rs`).
 4. **Automated GitHub Actions Workflows:**
-   - [`ci.yml`](../.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, dependency-tree invariants, Rust tests (Linux + macOS), binding freshness diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM line-coverage gate.
+   - [`ci.yml`](../.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, dependency-tree invariants, Rust tests (Linux + macOS), golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM line-coverage gate.
    - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC, Layer 2 TLA+/TLC, Layer 3 `proptest` refinement (`PROPTEST_CASES=1000`).
    - [`mutation-testing.yml`](../.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep across all four core crates enforcing per-crate mutation kill-rate floors.
    - [`security-audit.yml`](../.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
@@ -154,7 +154,7 @@ Beyond the 3 formal layers, `bitchat-core` maintains four additional verificatio
 
 ```sh
 ./scripts/check-invariants.sh   # Dependency-tree guardrails (zero async / zero C crypto)
-./scripts/test-all.sh           # Rust unit/golden/negative/E2E + bindings + Python FFI E2E
+./scripts/test-all.sh           # Rust unit/golden/negative/E2E + golden-bindings diff + Python FFI E2E
 ./scripts/coverage.sh           # LLVM source coverage report (enforces >= 85% line floor)
 ./scripts/mutants.sh            # Mutation testing via cargo-mutants across core crates
 ./scripts/verify-formal.sh      # All 3 formal verification layers (Proptest + TLC + Kani)

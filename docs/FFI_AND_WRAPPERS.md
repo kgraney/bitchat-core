@@ -33,6 +33,9 @@
 - **Binding Configuration ([`crates/bitchat-ffi/uniffi.toml`](../crates/bitchat-ffi/uniffi.toml)):**
   - **Swift:** Module `BitChatCore` wrapping C module `BitChatCoreFFI` (`BitChatCoreFFI.h` + `module.modulemap`).
   - **Kotlin:** Package `com.bitchat.core`, loading native library `"bitchat_core"` via JNA.
+- **On-the-Fly Generation & Golden Snapshots:**
+  - `./scripts/generate-bindings.sh` generates Swift and Kotlin bindings on the fly under `bindings/` (excluded by `.gitignore`; only the hand-written [`bindings/swift/Package.swift`](../bindings/swift/Package.swift) manifest is tracked under `bindings/`).
+  - Checked-in golden snapshots live under [`tests/golden_bindings/`](../tests/golden_bindings) and are diffed byte-for-byte against freshly generated outputs by [`tests/test_golden_bindings.py`](../tests/test_golden_bindings.py) so every FFI surface change is intentional and reviewable.
 
 ---
 
@@ -172,16 +175,20 @@ When exposing a new function, type, or stateful object across the FFI boundary:
 
 1. Implement and test the core logic inside `bitchat-{wire,nostr,crypto,protocol}` (pure, Sans-I/O, explicit clock).
 2. Add thin UniFFI conversion types and `#[uniffi::export]` wrappers in `crates/bitchat-ffi/src/`.
-3. Regenerate the checked-in Swift and Kotlin bindings using the workspace's pinned `tools/uniffi-bindgen`:
+3. Generate fresh Swift and Kotlin bindings into `bindings/` and review the diff against the golden snapshots:
    ```sh
-   ./scripts/generate-bindings.sh
+   python3 tests/test_golden_bindings.py
+   ```
+4. Once the FFI diff looks intentional, refresh the checked-in golden snapshots under `tests/golden_bindings/`:
+   ```sh
+   python3 tests/test_golden_bindings.py --update
    ```
    This updates:
-   - `bindings/swift/Sources/BitChatCore/BitChatCore.swift`
-   - `bindings/swift/Headers/BitChatCoreFFI.h` and `module.modulemap`
-   - `bindings/android/src/main/kotlin/com/bitchat/core/bitchat_core.kt`
-4. Add end-to-end coverage in [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) (and [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) / [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) when adding major surface area).
-5. Run `./scripts/test-all.sh` and verify `git diff --exit-code bindings/` passes cleanly in CI.
+   - `tests/golden_bindings/swift/BitChatCore.swift`
+   - `tests/golden_bindings/swift/BitChatCoreFFI.h` and `module.modulemap`
+   - `tests/golden_bindings/android/bitchat_core.kt`
+5. Add end-to-end coverage in [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) (and [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) / [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) when adding major surface area).
+6. Run `./scripts/test-all.sh`, which regenerates `bindings/` on the fly and verifies byte-for-byte parity with `tests/golden_bindings/`.
 
 ---
 
@@ -189,8 +196,9 @@ When exposing a new function, type, or stateful object across the FFI boundary:
 
 Every PR compiles and executes the real C-ABI across three host languages with zero mobile SDK or emulator dependencies:
 
-| Language | Test Driver | What CI Verifies |
+| Language / Check | Test Driver | What CI Verifies |
 |---|---|---|
+| **Golden Bindings Diff** | [`tests/test_golden_bindings.py`](../tests/test_golden_bindings.py) | Regenerates Swift & Kotlin bindings into gitignored `bindings/` and diffs all 4 outputs byte-for-byte against checked-in snapshots in [`tests/golden_bindings/`](../tests/golden_bindings). |
 | **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.{so,dylib}` on Linux & macOS and runs end-to-end protocol flows (framing, Noise XX + replay protection, NIP-44/NIP-17, source routing, relay, gossip sync, `MessageRouter`). |
-| **Swift 6** | [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) | Compiles `BitChatCore.swift` + smoke driver via `swiftc -strict-concurrency=complete` on macOS and executes live C-ABI calls. |
-| **Kotlin / JVM** | [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) | Compiles `bitchat_core.kt` + smoke driver via `kotlinc` + JNA on Linux and executes live C-ABI calls via `java -Djna.library.path=...`. |
+| **Swift 6** | [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) | Generates Swift bindings on the fly, compiles `BitChatCore.swift` + smoke driver via `swiftc -strict-concurrency=complete` on macOS, and executes live C-ABI calls. |
+| **Kotlin / JVM** | [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) | Generates Kotlin bindings on the fly, compiles `bitchat_core.kt` + smoke driver via `kotlinc` + JNA on Linux, and executes live C-ABI calls via `java -Djna.library.path=...`. |

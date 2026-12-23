@@ -35,7 +35,7 @@
 
 5. **Thin Vendored FFI Boundary**
    - `bitchat-ffi` exposes immutable value types (`Sendable` in Swift 6, `data class` in Kotlin) and `Mutex`-guarded stateful objects via **UniFFI 0.29**.
-   - Prebuilt binaries are generated reproducibly with pinned toolchains, checked-in bindings, `PROVENANCE.json`, and `SHA256SUMS` (see [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md)).
+   - Prebuilt binaries are generated reproducibly with pinned toolchains, golden-snapshot-verified bindings, `PROVENANCE.json`, and `SHA256SUMS` (see [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md)).
 
 ---
 

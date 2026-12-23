@@ -4,6 +4,8 @@ dist/
 .build/
 .swiftpm/
 .gradle/
+bindings/android/
+bindings/swift/Sources/
+bindings/swift/Headers/
 bindings/swift/Frameworks/*.xcframework
-bindings/android/jniLibs/
 *.DS_Store

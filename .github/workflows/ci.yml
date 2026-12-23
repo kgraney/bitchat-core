@@ -59,10 +59,8 @@ jobs:
       - name: Run Rust doc tests
         run: cargo test --workspace --doc
 
-      - name: Verify checked-in Swift & Kotlin UniFFI bindings are up to date
-        run: |
-          ./scripts/generate-bindings.sh
-          git diff --exit-code bindings/
+      - name: Generate Swift & Kotlin UniFFI bindings and verify golden snapshots
+        run: python3 tests/test_golden_bindings.py
 
       - name: Run standalone Python C-ABI FFI E2E suite
         run: |
@@ -169,8 +167,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Build bitchat-ffi cdylib
-        run: cargo build -p bitchat-ffi
+      - name: Generate Swift bindings & verify golden snapshots
+        run: python3 tests/test_golden_bindings.py
 
       - name: Compile BitChatCore.swift (-strict-concurrency=complete) & run Swift FFI E2E
         run: |
@@ -196,8 +194,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Build bitchat-ffi cdylib
-        run: cargo build -p bitchat-ffi
+      - name: Generate Kotlin bindings & verify golden snapshots
+        run: python3 tests/test_golden_bindings.py
 
       - name: Ensure Kotlin compiler and JNA are available
         run: |

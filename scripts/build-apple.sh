@@ -46,10 +46,11 @@ for target in "${TARGETS[@]}"; do
     cargo build --locked --release -p bitchat-ffi --target "$target"
 done
 
-echo "==> Verifying checked-in Swift bindings & headers match compiled library..."
+echo "==> Verifying generated Swift bindings & headers match golden snapshots..."
 CHECK_SWIFT_DIR="$ROOT_DIR/target/uniffi-swift-check"
+CHECK_SWIFT_HEADERS="$CHECK_SWIFT_DIR/Headers"
 rm -rf "$CHECK_SWIFT_DIR"
-mkdir -p "$CHECK_SWIFT_DIR"
+mkdir -p "$CHECK_SWIFT_HEADERS"
 cargo build --locked -p bitchat-ffi
 cargo run --locked -p uniffi-bindgen -- generate \
     --library "$ROOT_DIR/target/debug/libbitchat_core.dylib" \
@@ -57,9 +58,12 @@ cargo run --locked -p uniffi-bindgen -- generate \
     --language swift \
     --out-dir "$CHECK_SWIFT_DIR"
 
-diff -u "$ROOT_DIR/bindings/swift/Sources/BitChatCore/BitChatCore.swift" "$CHECK_SWIFT_DIR/BitChatCore.swift"
-diff -u "$ROOT_DIR/bindings/swift/Headers/BitChatCoreFFI.h" "$CHECK_SWIFT_DIR/BitChatCoreFFI.h"
-diff -u "$ROOT_DIR/bindings/swift/Headers/module.modulemap" "$CHECK_SWIFT_DIR/BitChatCoreFFI.modulemap"
+diff -u "$ROOT_DIR/tests/golden_bindings/swift/BitChatCore.swift" "$CHECK_SWIFT_DIR/BitChatCore.swift"
+diff -u "$ROOT_DIR/tests/golden_bindings/swift/BitChatCoreFFI.h" "$CHECK_SWIFT_DIR/BitChatCoreFFI.h"
+diff -u "$ROOT_DIR/tests/golden_bindings/swift/module.modulemap" "$CHECK_SWIFT_DIR/BitChatCoreFFI.modulemap"
+
+cp "$CHECK_SWIFT_DIR/BitChatCoreFFI.h" "$CHECK_SWIFT_HEADERS/BitChatCoreFFI.h"
+cp "$CHECK_SWIFT_DIR/BitChatCoreFFI.modulemap" "$CHECK_SWIFT_HEADERS/module.modulemap"
 
 WORK_DIR="$ROOT_DIR/target/xcframework-staging"
 rm -rf "$WORK_DIR"
@@ -100,15 +104,15 @@ mkdir -p "$PKG_DIR/Frameworks" "$PKG_DIR/Sources/BitChatCore"
 
 xcodebuild -create-xcframework \
     -library "$WORK_DIR/ios-device/libbitchat_core.a" \
-    -headers "$ROOT_DIR/bindings/swift/Headers" \
+    -headers "$CHECK_SWIFT_HEADERS" \
     -library "$WORK_DIR/ios-sim/libbitchat_core.a" \
-    -headers "$ROOT_DIR/bindings/swift/Headers" \
+    -headers "$CHECK_SWIFT_HEADERS" \
     -library "$WORK_DIR/macos/libbitchat_core.a" \
-    -headers "$ROOT_DIR/bindings/swift/Headers" \
+    -headers "$CHECK_SWIFT_HEADERS" \
     -output "$XCFRAMEWORK"
 
 cp "$ROOT_DIR/bindings/swift/Package.swift" "$PKG_DIR/Package.swift"
-cp "$ROOT_DIR/bindings/swift/Sources/BitChatCore/BitChatCore.swift" "$PKG_DIR/Sources/BitChatCore/BitChatCore.swift"
+cp "$CHECK_SWIFT_DIR/BitChatCore.swift" "$PKG_DIR/Sources/BitChatCore/BitChatCore.swift"
 
 GIT_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 GIT_DIRTY="$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"

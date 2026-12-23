@@ -61,7 +61,7 @@ cargo ndk \
     -o "$JNI_OUT" \
     build --locked --release -p bitchat-ffi
 
-echo "==> Verifying checked-in Kotlin bindings match compiled library..."
+echo "==> Verifying generated Kotlin bindings match golden snapshot..."
 CHECK_KT_DIR="$ROOT_DIR/target/uniffi-android-check"
 rm -rf "$CHECK_KT_DIR"
 mkdir -p "$CHECK_KT_DIR"
@@ -73,9 +73,9 @@ cargo run --locked -p uniffi-bindgen -- generate \
     --out-dir "$CHECK_KT_DIR"
 
 diff -u \
-    "$ROOT_DIR/bindings/android/src/main/kotlin/com/bitchat/core/bitchat_core.kt" \
+    "$ROOT_DIR/tests/golden_bindings/android/bitchat_core.kt" \
     "$CHECK_KT_DIR/com/bitchat/core/bitchat_core.kt"
-cp "$ROOT_DIR/bindings/android/src/main/kotlin/com/bitchat/core/bitchat_core.kt" \
+cp "$CHECK_KT_DIR/com/bitchat/core/bitchat_core.kt" \
     "$KT_OUT/bitchat_core.kt"
 
 GIT_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"

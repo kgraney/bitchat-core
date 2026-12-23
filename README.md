@@ -64,14 +64,14 @@ Run the standalone verification suite locally (zero dependency on `bitchat-ios` 
 
 ```sh
 ./scripts/check-invariants.sh   # Enforce zero async runtime & zero C crypto dependencies
-./scripts/test-all.sh           # Rust unit, golden, negative/fuzz, multi-node E2E & Python FFI E2E
+./scripts/test-all.sh           # Rust tests + golden-bindings diff + Python FFI E2E
 ./scripts/coverage.sh           # LLVM source-based coverage report (enforces >= 85% line floor)
 ./scripts/mutants.sh            # Mutation testing via cargo-mutants across core crates
 ./scripts/verify-formal.sh      # Layer 3 (proptest) + Layer 2 (TLA+/TLC) + Layer 1 (Kani CBMC)
 ```
 
 All gates run automatically in GitHub Actions:
-- [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux + macOS Rust tests, binding freshness diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM coverage gate.
+- [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux + macOS Rust tests, golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM coverage gate.
 - [formal-verification.yml](.github/workflows/formal-verification.yml) — 20 Kani CBMC proofs, 4 TLA+/TLC protocol models, and 18 `proptest` refinement suites (`PROPTEST_CASES=1000`).
 - [mutation-testing.yml](.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep enforcing per-crate mutation kill-rate floors.
 - [security-audit.yml](.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
@@ -82,8 +82,8 @@ All gates run automatically in GitHub Actions:
 ## Building Reproducible Native Artifacts
 
 ```sh
-# 1. Regenerate checked-in Swift & Kotlin UniFFI bindings
-./scripts/generate-bindings.sh
+# 1. Generate Swift & Kotlin UniFFI bindings into bindings/ and verify against tests/golden_bindings/
+python3 tests/test_golden_bindings.py
 
 # 2. Build & verify reproducible 4-ABI Android JNI bundle (pinned Rust 1.100.1 + NDK r27d container, 16 KiB aligned)
 ./scripts/rebuild-android-in-container.sh

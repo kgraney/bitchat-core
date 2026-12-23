@@ -9,6 +9,10 @@ use crate::groups::{evaluate_group_state_transition, GroupStateTransitionDecisio
 use crate::keys::{
     check_x25519_key_preconditions, is_qr_timestamp_fresh, BLACKLISTED_X25519_POINTS,
 };
+use crate::verification::{
+    decode_verify_challenge_raw, decode_verify_response_raw, encode_verify_challenge,
+    encode_verify_response_with_signature, qr_timestamp_skew_seconds,
+};
 
 /// Idealized mathematical RFC 6479 sliding-window specification over up to 3 seen nonces.
 fn spec_is_valid_after_seen(seen: &[u64], received: u64) -> bool {
@@ -199,4 +203,45 @@ fn proof_group_state_transition_epoch_and_tiebreak_safety() {
     } else {
         assert_eq!(decision, GroupStateTransitionDecision::Accept);
     }
+}
+
+/// Exhaustive symbolic proof over ALL `(now, qr) ∈ i64^2` verifying `qr_timestamp_skew_seconds`
+/// matches exact `i128` absolute difference saturated at `i64::MAX`, plus panic-free decoding
+/// of arbitrary verification challenge/response TLV bytes (including unsigned lengths >= 128).
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_verification_skew_and_tlv_panic_free() {
+    let now: i64 = kani::any();
+    let qr: i64 = kani::any();
+    let actual = qr_timestamp_skew_seconds(now, qr);
+    let exact = (now as i128 - qr as i128).unsigned_abs();
+    let expected = if exact > (i64::MAX as u128) {
+        i64::MAX
+    } else {
+        exact as i64
+    };
+    assert_eq!(actual, expected);
+    assert!(actual >= 0);
+
+    let raw: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let _ = decode_verify_challenge_raw(&raw[..len]);
+    let _ = decode_verify_response_raw(&raw[..len]);
+
+    // Roundtrip proof for bounded ASCII noise hex, nonce, and signature.
+    let noise = "ab";
+    let nonce: [u8; 3] = kani::any();
+    let sig: [u8; 4] = kani::any();
+
+    let ch_enc = encode_verify_challenge(noise, &nonce);
+    let (ch_noise, ch_nonce) = decode_verify_challenge_raw(&ch_enc).unwrap();
+    assert_eq!(ch_noise, noise.as_bytes());
+    assert_eq!(ch_nonce, &nonce);
+
+    let resp_enc = encode_verify_response_with_signature(noise, &nonce, &sig);
+    let (r_noise, r_nonce, r_sig) = decode_verify_response_raw(&resp_enc).unwrap();
+    assert_eq!(r_noise, noise.as_bytes());
+    assert_eq!(r_nonce, &nonce);
+    assert_eq!(r_sig, &sig);
 }

@@ -335,6 +335,183 @@ pub fn crypto_is_qr_timestamp_fresh(
 }
 
 #[uniffi::export]
+pub fn crypto_qr_timestamp_skew_seconds(now_secs: i64, qr_timestamp_secs: i64) -> i64 {
+    crypto::qr_timestamp_skew_seconds(now_secs, qr_timestamp_secs)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VerificationQr {
+    pub v: u32,
+    pub noise_key_hex: String,
+    pub sign_key_hex: String,
+    pub npub: Option<String>,
+    pub nickname: String,
+    pub ts: i64,
+    pub nonce_b64: String,
+    pub sig_hex: String,
+}
+
+impl From<crypto::VerificationQr> for VerificationQr {
+    fn from(q: crypto::VerificationQr) -> Self {
+        Self {
+            v: q.v,
+            noise_key_hex: q.noise_key_hex,
+            sign_key_hex: q.sign_key_hex,
+            npub: q.npub,
+            nickname: q.nickname,
+            ts: q.ts,
+            nonce_b64: q.nonce_b64,
+            sig_hex: q.sig_hex,
+        }
+    }
+}
+
+impl From<VerificationQr> for crypto::VerificationQr {
+    fn from(q: VerificationQr) -> Self {
+        Self {
+            v: q.v,
+            noise_key_hex: q.noise_key_hex,
+            sign_key_hex: q.sign_key_hex,
+            npub: q.npub,
+            nickname: q.nickname,
+            ts: q.ts,
+            nonce_b64: q.nonce_b64,
+            sig_hex: q.sig_hex,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VerifyChallenge {
+    pub noise_key_hex: String,
+    pub nonce_a: Vec<u8>,
+}
+
+impl From<crypto::VerifyChallenge> for VerifyChallenge {
+    fn from(c: crypto::VerifyChallenge) -> Self {
+        Self {
+            noise_key_hex: c.noise_key_hex,
+            nonce_a: c.nonce_a,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VerifyResponse {
+    pub noise_key_hex: String,
+    pub nonce_a: Vec<u8>,
+    pub signature: Vec<u8>,
+}
+
+impl From<crypto::VerifyResponse> for VerifyResponse {
+    fn from(r: crypto::VerifyResponse) -> Self {
+        Self {
+            noise_key_hex: r.noise_key_hex,
+            nonce_a: r.nonce_a,
+            signature: r.signature,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn crypto_verification_qr_canonical_bytes(qr: VerificationQr) -> Vec<u8> {
+    let inner: crypto::VerificationQr = qr.into();
+    inner.canonical_bytes()
+}
+
+#[uniffi::export]
+pub fn crypto_verification_qr_to_url(qr: VerificationQr) -> String {
+    let inner: crypto::VerificationQr = qr.into();
+    inner.to_url_string()
+}
+
+#[uniffi::export]
+pub fn crypto_verification_qr_from_url(url_string: String) -> Option<VerificationQr> {
+    crypto::VerificationQr::from_url_string(&url_string).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_generate_verification_nonce_b64() -> Result<String, CryptoError> {
+    crypto::generate_verification_nonce_b64().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_build_signed_verification_qr(
+    noise_public_key: Vec<u8>,
+    signing_seed: Vec<u8>,
+    nickname: String,
+    npub: Option<String>,
+    now_secs: i64,
+) -> Result<VerificationQr, CryptoError> {
+    crypto::build_signed_verification_qr(
+        &noise_public_key,
+        &signing_seed,
+        &nickname,
+        npub.as_deref(),
+        now_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_verify_scanned_qr(
+    url_string: String,
+    now_secs: i64,
+    max_skew_secs: i64,
+) -> Option<VerificationQr> {
+    crypto::verify_scanned_qr(&url_string, now_secs, max_skew_secs).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_encode_verify_challenge(noise_key_hex: String, nonce_a: Vec<u8>) -> Vec<u8> {
+    crypto::encode_verify_challenge(&noise_key_hex, &nonce_a)
+}
+
+#[uniffi::export]
+pub fn crypto_decode_verify_challenge(data: Vec<u8>) -> Option<VerifyChallenge> {
+    crypto::decode_verify_challenge(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_verify_response_signing_preimage(noise_key_hex: String, nonce_a: Vec<u8>) -> Vec<u8> {
+    crypto::verify_response_signing_preimage(&noise_key_hex, &nonce_a)
+}
+
+#[uniffi::export]
+pub fn crypto_encode_verify_response_with_signature(
+    noise_key_hex: String,
+    nonce_a: Vec<u8>,
+    signature: Vec<u8>,
+) -> Vec<u8> {
+    crypto::encode_verify_response_with_signature(&noise_key_hex, &nonce_a, &signature)
+}
+
+#[uniffi::export]
+pub fn crypto_build_verify_response(
+    noise_key_hex: String,
+    nonce_a: Vec<u8>,
+    signing_seed: Vec<u8>,
+) -> Result<Vec<u8>, CryptoError> {
+    crypto::build_verify_response(&noise_key_hex, &nonce_a, &signing_seed).map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_decode_verify_response(data: Vec<u8>) -> Option<VerifyResponse> {
+    crypto::decode_verify_response(&data).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_verify_response_signature(
+    noise_key_hex: String,
+    nonce_a: Vec<u8>,
+    signature: Vec<u8>,
+    signer_public_key_hex: String,
+) -> bool {
+    crypto::verify_response_signature(&noise_key_hex, &nonce_a, &signature, &signer_public_key_hex)
+}
+
+#[uniffi::export]
 pub fn crypto_noise_seal_one_way_x(
     sender_static_private_key: Vec<u8>,
     recipient_static_public_key: Vec<u8>,

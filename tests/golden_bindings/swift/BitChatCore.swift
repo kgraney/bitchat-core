@@ -8104,6 +8104,272 @@ public func FfiConverterTypeUnknownTlv_lower(_ value: UnknownTlv) -> RustBuffer 
 }
 
 
+public struct VerificationQr {
+    public var v: UInt32
+    public var noiseKeyHex: String
+    public var signKeyHex: String
+    public var npub: String?
+    public var nickname: String
+    public var ts: Int64
+    public var nonceB64: String
+    public var sigHex: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(v: UInt32, noiseKeyHex: String, signKeyHex: String, npub: String?, nickname: String, ts: Int64, nonceB64: String, sigHex: String) {
+        self.v = v
+        self.noiseKeyHex = noiseKeyHex
+        self.signKeyHex = signKeyHex
+        self.npub = npub
+        self.nickname = nickname
+        self.ts = ts
+        self.nonceB64 = nonceB64
+        self.sigHex = sigHex
+    }
+}
+
+#if compiler(>=6)
+extension VerificationQr: Sendable {}
+#endif
+
+
+extension VerificationQr: Equatable, Hashable {
+    public static func ==(lhs: VerificationQr, rhs: VerificationQr) -> Bool {
+        if lhs.v != rhs.v {
+            return false
+        }
+        if lhs.noiseKeyHex != rhs.noiseKeyHex {
+            return false
+        }
+        if lhs.signKeyHex != rhs.signKeyHex {
+            return false
+        }
+        if lhs.npub != rhs.npub {
+            return false
+        }
+        if lhs.nickname != rhs.nickname {
+            return false
+        }
+        if lhs.ts != rhs.ts {
+            return false
+        }
+        if lhs.nonceB64 != rhs.nonceB64 {
+            return false
+        }
+        if lhs.sigHex != rhs.sigHex {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(v)
+        hasher.combine(noiseKeyHex)
+        hasher.combine(signKeyHex)
+        hasher.combine(npub)
+        hasher.combine(nickname)
+        hasher.combine(ts)
+        hasher.combine(nonceB64)
+        hasher.combine(sigHex)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVerificationQr: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VerificationQr {
+        return
+            try VerificationQr(
+                v: FfiConverterUInt32.read(from: &buf), 
+                noiseKeyHex: FfiConverterString.read(from: &buf), 
+                signKeyHex: FfiConverterString.read(from: &buf), 
+                npub: FfiConverterOptionString.read(from: &buf), 
+                nickname: FfiConverterString.read(from: &buf), 
+                ts: FfiConverterInt64.read(from: &buf), 
+                nonceB64: FfiConverterString.read(from: &buf), 
+                sigHex: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VerificationQr, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.v, into: &buf)
+        FfiConverterString.write(value.noiseKeyHex, into: &buf)
+        FfiConverterString.write(value.signKeyHex, into: &buf)
+        FfiConverterOptionString.write(value.npub, into: &buf)
+        FfiConverterString.write(value.nickname, into: &buf)
+        FfiConverterInt64.write(value.ts, into: &buf)
+        FfiConverterString.write(value.nonceB64, into: &buf)
+        FfiConverterString.write(value.sigHex, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVerificationQr_lift(_ buf: RustBuffer) throws -> VerificationQr {
+    return try FfiConverterTypeVerificationQr.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVerificationQr_lower(_ value: VerificationQr) -> RustBuffer {
+    return FfiConverterTypeVerificationQr.lower(value)
+}
+
+
+public struct VerifyChallenge {
+    public var noiseKeyHex: String
+    public var nonceA: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(noiseKeyHex: String, nonceA: Data) {
+        self.noiseKeyHex = noiseKeyHex
+        self.nonceA = nonceA
+    }
+}
+
+#if compiler(>=6)
+extension VerifyChallenge: Sendable {}
+#endif
+
+
+extension VerifyChallenge: Equatable, Hashable {
+    public static func ==(lhs: VerifyChallenge, rhs: VerifyChallenge) -> Bool {
+        if lhs.noiseKeyHex != rhs.noiseKeyHex {
+            return false
+        }
+        if lhs.nonceA != rhs.nonceA {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(noiseKeyHex)
+        hasher.combine(nonceA)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVerifyChallenge: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VerifyChallenge {
+        return
+            try VerifyChallenge(
+                noiseKeyHex: FfiConverterString.read(from: &buf), 
+                nonceA: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VerifyChallenge, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.noiseKeyHex, into: &buf)
+        FfiConverterData.write(value.nonceA, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVerifyChallenge_lift(_ buf: RustBuffer) throws -> VerifyChallenge {
+    return try FfiConverterTypeVerifyChallenge.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVerifyChallenge_lower(_ value: VerifyChallenge) -> RustBuffer {
+    return FfiConverterTypeVerifyChallenge.lower(value)
+}
+
+
+public struct VerifyResponse {
+    public var noiseKeyHex: String
+    public var nonceA: Data
+    public var signature: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(noiseKeyHex: String, nonceA: Data, signature: Data) {
+        self.noiseKeyHex = noiseKeyHex
+        self.nonceA = nonceA
+        self.signature = signature
+    }
+}
+
+#if compiler(>=6)
+extension VerifyResponse: Sendable {}
+#endif
+
+
+extension VerifyResponse: Equatable, Hashable {
+    public static func ==(lhs: VerifyResponse, rhs: VerifyResponse) -> Bool {
+        if lhs.noiseKeyHex != rhs.noiseKeyHex {
+            return false
+        }
+        if lhs.nonceA != rhs.nonceA {
+            return false
+        }
+        if lhs.signature != rhs.signature {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(noiseKeyHex)
+        hasher.combine(nonceA)
+        hasher.combine(signature)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVerifyResponse: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VerifyResponse {
+        return
+            try VerifyResponse(
+                noiseKeyHex: FfiConverterString.read(from: &buf), 
+                nonceA: FfiConverterData.read(from: &buf), 
+                signature: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VerifyResponse, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.noiseKeyHex, into: &buf)
+        FfiConverterData.write(value.nonceA, into: &buf)
+        FfiConverterData.write(value.signature, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVerifyResponse_lift(_ buf: RustBuffer) throws -> VerifyResponse {
+    return try FfiConverterTypeVerifyResponse.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVerifyResponse_lower(_ value: VerifyResponse) -> RustBuffer {
+    return FfiConverterTypeVerifyResponse.lower(value)
+}
+
+
 public struct VoiceBurstPacket {
     public var burstId: Data
     public var sequence: UInt16
@@ -11754,6 +12020,78 @@ fileprivate struct FfiConverterOptionTypeSignedNostrBinding: FfiConverterRustBuf
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeVerificationQr: FfiConverterRustBuffer {
+    typealias SwiftType = VerificationQr?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeVerificationQr.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeVerificationQr.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeVerifyChallenge: FfiConverterRustBuffer {
+    typealias SwiftType = VerifyChallenge?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeVerifyChallenge.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeVerifyChallenge.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeVerifyResponse: FfiConverterRustBuffer {
+    typealias SwiftType = VerifyResponse?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeVerifyResponse.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeVerifyResponse.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeTransportKind: FfiConverterRustBuffer {
     typealias SwiftType = TransportKind?
 
@@ -12442,6 +12780,26 @@ public func crewRelativeVector(fromLat: Double, fromLon: Double, toLat: Double, 
     )
 })
 }
+public func cryptoBuildSignedVerificationQr(noisePublicKey: Data, signingSeed: Data, nickname: String, npub: String?, nowSecs: Int64)throws  -> VerificationQr  {
+    return try  FfiConverterTypeVerificationQr_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_build_signed_verification_qr(
+        FfiConverterData.lower(noisePublicKey),
+        FfiConverterData.lower(signingSeed),
+        FfiConverterString.lower(nickname),
+        FfiConverterOptionString.lower(npub),
+        FfiConverterInt64.lower(nowSecs),$0
+    )
+})
+}
+public func cryptoBuildVerifyResponse(noiseKeyHex: String, nonceA: Data, signingSeed: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_build_verify_response(
+        FfiConverterString.lower(noiseKeyHex),
+        FfiConverterData.lower(nonceA),
+        FfiConverterData.lower(signingSeed),$0
+    )
+})
+}
 public func cryptoCourierCandidateTags(noiseStaticKey: Data, unixSeconds: UInt64) -> [Data]  {
     return try!  FfiConverterSequenceData.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_crypto_courier_candidate_tags(
@@ -12462,6 +12820,20 @@ public func cryptoCourierRecipientTag(noiseStaticKey: Data, epochDay: UInt32) ->
     uniffi_bitchat_core_fn_func_crypto_courier_recipient_tag(
         FfiConverterData.lower(noiseStaticKey),
         FfiConverterUInt32.lower(epochDay),$0
+    )
+})
+}
+public func cryptoDecodeVerifyChallenge(data: Data) -> VerifyChallenge?  {
+    return try!  FfiConverterOptionTypeVerifyChallenge.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_decode_verify_challenge(
+        FfiConverterData.lower(data),$0
+    )
+})
+}
+public func cryptoDecodeVerifyResponse(data: Data) -> VerifyResponse?  {
+    return try!  FfiConverterOptionTypeVerifyResponse.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_decode_verify_response(
+        FfiConverterData.lower(data),$0
     )
 })
 }
@@ -12489,9 +12861,32 @@ public func cryptoEd25519Verify(publicKey: Data, message: Data, signature: Data)
     )
 })
 }
+public func cryptoEncodeVerifyChallenge(noiseKeyHex: String, nonceA: Data) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_encode_verify_challenge(
+        FfiConverterString.lower(noiseKeyHex),
+        FfiConverterData.lower(nonceA),$0
+    )
+})
+}
+public func cryptoEncodeVerifyResponseWithSignature(noiseKeyHex: String, nonceA: Data, signature: Data) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_encode_verify_response_with_signature(
+        FfiConverterString.lower(noiseKeyHex),
+        FfiConverterData.lower(nonceA),
+        FfiConverterData.lower(signature),$0
+    )
+})
+}
 public func cryptoGenerateEd25519Keypair()throws  -> KeypairBytes  {
     return try  FfiConverterTypeKeypairBytes_lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
     uniffi_bitchat_core_fn_func_crypto_generate_ed25519_keypair($0
+    )
+})
+}
+public func cryptoGenerateVerificationNonceB64()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+    uniffi_bitchat_core_fn_func_crypto_generate_verification_nonce_b64($0
     )
 })
 }
@@ -12600,6 +12995,14 @@ public func cryptoPeerRotationSecret(noiseStaticPrivateKey: Data) -> Data  {
     )
 })
 }
+public func cryptoQrTimestampSkewSeconds(nowSecs: Int64, qrTimestampSecs: Int64) -> Int64  {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_qr_timestamp_skew_seconds(
+        FfiConverterInt64.lower(nowSecs),
+        FfiConverterInt64.lower(qrTimestampSecs),$0
+    )
+})
+}
 public func cryptoRecognitionBlockMatches(block: Data, recognitionKey: Data, senderStaticPublicKey: Data, recipientStaticPublicKey: Data, peerId: Data, unixSeconds: UInt64) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_crypto_recognition_block_matches(
@@ -12634,6 +13037,27 @@ public func cryptoValidateX25519PublicKey(publicKey: Data) -> Bool  {
     )
 })
 }
+public func cryptoVerificationQrCanonicalBytes(qr: VerificationQr) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verification_qr_canonical_bytes(
+        FfiConverterTypeVerificationQr_lower(qr),$0
+    )
+})
+}
+public func cryptoVerificationQrFromUrl(urlString: String) -> VerificationQr?  {
+    return try!  FfiConverterOptionTypeVerificationQr.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verification_qr_from_url(
+        FfiConverterString.lower(urlString),$0
+    )
+})
+}
+public func cryptoVerificationQrToUrl(qr: VerificationQr) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verification_qr_to_url(
+        FfiConverterTypeVerificationQr_lower(qr),$0
+    )
+})
+}
 public func cryptoVerifyAnnouncementBinding(packet: BitchatPacket, announcement: AnnouncementPacket) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(
@@ -12655,6 +13079,33 @@ public func cryptoVerifyPrekeyBundle(bundle: PrekeyBundle, signingPublicKey: Dat
     uniffi_bitchat_core_fn_func_crypto_verify_prekey_bundle(
         FfiConverterTypePrekeyBundle_lower(bundle),
         FfiConverterData.lower(signingPublicKey),$0
+    )
+})
+}
+public func cryptoVerifyResponseSignature(noiseKeyHex: String, nonceA: Data, signature: Data, signerPublicKeyHex: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verify_response_signature(
+        FfiConverterString.lower(noiseKeyHex),
+        FfiConverterData.lower(nonceA),
+        FfiConverterData.lower(signature),
+        FfiConverterString.lower(signerPublicKeyHex),$0
+    )
+})
+}
+public func cryptoVerifyResponseSigningPreimage(noiseKeyHex: String, nonceA: Data) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verify_response_signing_preimage(
+        FfiConverterString.lower(noiseKeyHex),
+        FfiConverterData.lower(nonceA),$0
+    )
+})
+}
+public func cryptoVerifyScannedQr(urlString: String, nowSecs: Int64, maxSkewSecs: Int64) -> VerificationQr?  {
+    return try!  FfiConverterOptionTypeVerificationQr.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_verify_scanned_qr(
+        FfiConverterString.lower(urlString),
+        FfiConverterInt64.lower(nowSecs),
+        FfiConverterInt64.lower(maxSkewSecs),$0
     )
 })
 }
@@ -14217,6 +14668,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_crew_relative_vector() != 54341) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_build_signed_verification_qr() != 37164) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_build_verify_response() != 35540) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_crypto_courier_candidate_tags() != 56434) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14224,6 +14681,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_courier_recipient_tag() != 64548) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_decode_verify_challenge() != 40143) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_decode_verify_response() != 44688) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_ed25519_derive_public_key() != 39266) {
@@ -14235,7 +14698,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_crypto_ed25519_verify() != 26374) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_encode_verify_challenge() != 641) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_encode_verify_response_with_signature() != 38) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_crypto_generate_ed25519_keypair() != 18880) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_generate_verification_nonce_b64() != 1077) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_generate_x25519_keypair() != 3043) {
@@ -14277,6 +14749,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_crypto_peer_rotation_secret() != 33865) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_qr_timestamp_skew_seconds() != 31285) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_crypto_recognition_block_matches() != 34008) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14289,6 +14764,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_crypto_validate_x25519_public_key() != 36838) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_verification_qr_canonical_bytes() != 56151) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verification_qr_from_url() != 56107) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verification_qr_to_url() != 35521) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding() != 27837) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14296,6 +14780,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_verify_prekey_bundle() != 14332) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verify_response_signature() != 55956) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verify_response_signing_preimage() != 23758) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_crypto_verify_scanned_qr() != 46327) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key() != 37896) {

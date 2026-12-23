@@ -1382,6 +1382,34 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1423,11 +1451,19 @@ fun uniffi_bitchat_core_checksum_func_crew_location_from_degrees(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crew_relative_vector(
 ): Short
+fun uniffi_bitchat_core_checksum_func_crypto_build_signed_verification_qr(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_build_verify_response(
+): Short
 fun uniffi_bitchat_core_checksum_func_crypto_courier_candidate_tags(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_courier_epoch_day(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_courier_recipient_tag(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_decode_verify_challenge(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_decode_verify_response(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_ed25519_derive_public_key(
 ): Short
@@ -1435,7 +1471,13 @@ fun uniffi_bitchat_core_checksum_func_crypto_ed25519_sign(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_ed25519_verify(
 ): Short
+fun uniffi_bitchat_core_checksum_func_crypto_encode_verify_challenge(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_encode_verify_response_with_signature(
+): Short
 fun uniffi_bitchat_core_checksum_func_crypto_generate_ed25519_keypair(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_generate_verification_nonce_b64(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_generate_x25519_keypair(
 ): Short
@@ -1463,6 +1505,8 @@ fun uniffi_bitchat_core_checksum_func_crypto_peer_rotation_id(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_peer_rotation_secret(
 ): Short
+fun uniffi_bitchat_core_checksum_func_crypto_qr_timestamp_skew_seconds(
+): Short
 fun uniffi_bitchat_core_checksum_func_crypto_recognition_block_matches(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_seal_remote_media(
@@ -1471,11 +1515,23 @@ fun uniffi_bitchat_core_checksum_func_crypto_sign_packet(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_validate_x25519_public_key(
 ): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verification_qr_canonical_bytes(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verification_qr_from_url(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verification_qr_to_url(
+): Short
 fun uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_verify_packet_signature(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_verify_prekey_bundle(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verify_response_signature(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verify_response_signing_preimage(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_verify_scanned_qr(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key(
 ): Short
@@ -2352,11 +2408,19 @@ fun uniffi_bitchat_core_fn_func_crew_location_from_degrees(`latitude`: Double,`l
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crew_relative_vector(`fromLat`: Double,`fromLon`: Double,`toLat`: Double,`toLon`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_build_signed_verification_qr(`noisePublicKey`: RustBuffer.ByValue,`signingSeed`: RustBuffer.ByValue,`nickname`: RustBuffer.ByValue,`npub`: RustBuffer.ByValue,`nowSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_build_verify_response(`noiseKeyHex`: RustBuffer.ByValue,`nonceA`: RustBuffer.ByValue,`signingSeed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_courier_candidate_tags(`noiseStaticKey`: RustBuffer.ByValue,`unixSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_courier_epoch_day(`unixSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 fun uniffi_bitchat_core_fn_func_crypto_courier_recipient_tag(`noiseStaticKey`: RustBuffer.ByValue,`epochDay`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_decode_verify_challenge(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_decode_verify_response(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_ed25519_derive_public_key(`seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2364,7 +2428,13 @@ fun uniffi_bitchat_core_fn_func_crypto_ed25519_sign(`seed`: RustBuffer.ByValue,`
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_ed25519_verify(`publicKey`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_crypto_encode_verify_challenge(`noiseKeyHex`: RustBuffer.ByValue,`nonceA`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_encode_verify_response_with_signature(`noiseKeyHex`: RustBuffer.ByValue,`nonceA`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_generate_ed25519_keypair(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_generate_verification_nonce_b64(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_generate_x25519_keypair(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -2392,6 +2462,8 @@ fun uniffi_bitchat_core_fn_func_crypto_peer_rotation_id(`rotationSecret`: RustBu
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_peer_rotation_secret(`noiseStaticPrivateKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_qr_timestamp_skew_seconds(`nowSecs`: Long,`qrTimestampSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 fun uniffi_bitchat_core_fn_func_crypto_recognition_block_matches(`block`: RustBuffer.ByValue,`recognitionKey`: RustBuffer.ByValue,`senderStaticPublicKey`: RustBuffer.ByValue,`recipientStaticPublicKey`: RustBuffer.ByValue,`peerId`: RustBuffer.ByValue,`unixSeconds`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_crypto_seal_remote_media(`plaintext`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2400,12 +2472,24 @@ fun uniffi_bitchat_core_fn_func_crypto_sign_packet(`packet`: RustBuffer.ByValue,
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_validate_x25519_public_key(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_crypto_verification_qr_canonical_bytes(`qr`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_verification_qr_from_url(`urlString`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_verification_qr_to_url(`qr`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(`packet`: RustBuffer.ByValue,`announcement`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_crypto_verify_packet_signature(`packet`: RustBuffer.ByValue,`ed25519PublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_crypto_verify_prekey_bundle(`bundle`: RustBuffer.ByValue,`signingPublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_crypto_verify_response_signature(`noiseKeyHex`: RustBuffer.ByValue,`nonceA`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,`signerPublicKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_crypto_verify_response_signing_preimage(`noiseKeyHex`: RustBuffer.ByValue,`nonceA`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_verify_scanned_qr(`urlString`: RustBuffer.ByValue,`nowSecs`: Long,`maxSkewSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_x25519_derive_public_key(`privateKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_decode_announce_v2(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2951,6 +3035,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_crew_relative_vector() != 54341.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_build_signed_verification_qr() != 37164.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_build_verify_response() != 35540.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_courier_candidate_tags() != 56434.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2958,6 +3048,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_courier_recipient_tag() != 64548.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_decode_verify_challenge() != 40143.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_decode_verify_response() != 44688.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_ed25519_derive_public_key() != 39266.toShort()) {
@@ -2969,7 +3065,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_crypto_ed25519_verify() != 26374.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_encode_verify_challenge() != 641.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_encode_verify_response_with_signature() != 38.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_generate_ed25519_keypair() != 18880.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_generate_verification_nonce_b64() != 1077.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_generate_x25519_keypair() != 3043.toShort()) {
@@ -3011,6 +3116,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_crypto_peer_rotation_secret() != 33865.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_qr_timestamp_skew_seconds() != 31285.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_recognition_block_matches() != 34008.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3023,6 +3131,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_crypto_validate_x25519_public_key() != 36838.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verification_qr_canonical_bytes() != 56151.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verification_qr_from_url() != 56107.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verification_qr_to_url() != 35521.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding() != 27837.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3030,6 +3147,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_prekey_bundle() != 14332.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_response_signature() != 55956.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_response_signing_preimage() != 23758.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_scanned_qr() != 46327.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key() != 37896.toShort()) {
@@ -10010,6 +10136,130 @@ public object FfiConverterTypeUnknownTlv: FfiConverterRustBuffer<UnknownTlv> {
 
 
 
+data class VerificationQr (
+    var `v`: kotlin.UInt, 
+    var `noiseKeyHex`: kotlin.String, 
+    var `signKeyHex`: kotlin.String, 
+    var `npub`: kotlin.String?, 
+    var `nickname`: kotlin.String, 
+    var `ts`: kotlin.Long, 
+    var `nonceB64`: kotlin.String, 
+    var `sigHex`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVerificationQr: FfiConverterRustBuffer<VerificationQr> {
+    override fun read(buf: ByteBuffer): VerificationQr {
+        return VerificationQr(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VerificationQr) = (
+            FfiConverterUInt.allocationSize(value.`v`) +
+            FfiConverterString.allocationSize(value.`noiseKeyHex`) +
+            FfiConverterString.allocationSize(value.`signKeyHex`) +
+            FfiConverterOptionalString.allocationSize(value.`npub`) +
+            FfiConverterString.allocationSize(value.`nickname`) +
+            FfiConverterLong.allocationSize(value.`ts`) +
+            FfiConverterString.allocationSize(value.`nonceB64`) +
+            FfiConverterString.allocationSize(value.`sigHex`)
+    )
+
+    override fun write(value: VerificationQr, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`v`, buf)
+            FfiConverterString.write(value.`noiseKeyHex`, buf)
+            FfiConverterString.write(value.`signKeyHex`, buf)
+            FfiConverterOptionalString.write(value.`npub`, buf)
+            FfiConverterString.write(value.`nickname`, buf)
+            FfiConverterLong.write(value.`ts`, buf)
+            FfiConverterString.write(value.`nonceB64`, buf)
+            FfiConverterString.write(value.`sigHex`, buf)
+    }
+}
+
+
+
+data class VerifyChallenge (
+    var `noiseKeyHex`: kotlin.String, 
+    var `nonceA`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVerifyChallenge: FfiConverterRustBuffer<VerifyChallenge> {
+    override fun read(buf: ByteBuffer): VerifyChallenge {
+        return VerifyChallenge(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VerifyChallenge) = (
+            FfiConverterString.allocationSize(value.`noiseKeyHex`) +
+            FfiConverterByteArray.allocationSize(value.`nonceA`)
+    )
+
+    override fun write(value: VerifyChallenge, buf: ByteBuffer) {
+            FfiConverterString.write(value.`noiseKeyHex`, buf)
+            FfiConverterByteArray.write(value.`nonceA`, buf)
+    }
+}
+
+
+
+data class VerifyResponse (
+    var `noiseKeyHex`: kotlin.String, 
+    var `nonceA`: kotlin.ByteArray, 
+    var `signature`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVerifyResponse: FfiConverterRustBuffer<VerifyResponse> {
+    override fun read(buf: ByteBuffer): VerifyResponse {
+        return VerifyResponse(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VerifyResponse) = (
+            FfiConverterString.allocationSize(value.`noiseKeyHex`) +
+            FfiConverterByteArray.allocationSize(value.`nonceA`) +
+            FfiConverterByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: VerifyResponse, buf: ByteBuffer) {
+            FfiConverterString.write(value.`noiseKeyHex`, buf)
+            FfiConverterByteArray.write(value.`nonceA`, buf)
+            FfiConverterByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
 data class VoiceBurstPacket (
     var `burstId`: kotlin.ByteArray, 
     var `sequence`: kotlin.UShort, 
@@ -13259,6 +13509,102 @@ public object FfiConverterOptionalTypeSignedNostrBinding: FfiConverterRustBuffer
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeVerificationQr: FfiConverterRustBuffer<VerificationQr?> {
+    override fun read(buf: ByteBuffer): VerificationQr? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeVerificationQr.read(buf)
+    }
+
+    override fun allocationSize(value: VerificationQr?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeVerificationQr.allocationSize(value)
+        }
+    }
+
+    override fun write(value: VerificationQr?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeVerificationQr.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeVerifyChallenge: FfiConverterRustBuffer<VerifyChallenge?> {
+    override fun read(buf: ByteBuffer): VerifyChallenge? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeVerifyChallenge.read(buf)
+    }
+
+    override fun allocationSize(value: VerifyChallenge?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeVerifyChallenge.allocationSize(value)
+        }
+    }
+
+    override fun write(value: VerifyChallenge?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeVerifyChallenge.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeVerifyResponse: FfiConverterRustBuffer<VerifyResponse?> {
+    override fun read(buf: ByteBuffer): VerifyResponse? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeVerifyResponse.read(buf)
+    }
+
+    override fun allocationSize(value: VerifyResponse?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeVerifyResponse.allocationSize(value)
+        }
+    }
+
+    override fun write(value: VerifyResponse?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeVerifyResponse.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeTransportKind: FfiConverterRustBuffer<TransportKind?> {
     override fun read(buf: ByteBuffer): TransportKind? {
         if (buf.get().toInt() == 0) {
@@ -14065,6 +14411,26 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+
+    @Throws(CryptoException::class) fun `cryptoBuildSignedVerificationQr`(`noisePublicKey`: kotlin.ByteArray, `signingSeed`: kotlin.ByteArray, `nickname`: kotlin.String, `npub`: kotlin.String?, `nowSecs`: kotlin.Long): VerificationQr {
+            return FfiConverterTypeVerificationQr.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_build_signed_verification_qr(
+        FfiConverterByteArray.lower(`noisePublicKey`),FfiConverterByteArray.lower(`signingSeed`),FfiConverterString.lower(`nickname`),FfiConverterOptionalString.lower(`npub`),FfiConverterLong.lower(`nowSecs`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoBuildVerifyResponse`(`noiseKeyHex`: kotlin.String, `nonceA`: kotlin.ByteArray, `signingSeed`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_build_verify_response(
+        FfiConverterString.lower(`noiseKeyHex`),FfiConverterByteArray.lower(`nonceA`),FfiConverterByteArray.lower(`signingSeed`),_status)
+}
+    )
+    }
+    
  fun `cryptoCourierCandidateTags`(`noiseStaticKey`: kotlin.ByteArray, `unixSeconds`: kotlin.ULong): List<kotlin.ByteArray> {
             return FfiConverterSequenceByteArray.lift(
     uniffiRustCall() { _status ->
@@ -14088,6 +14454,24 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_courier_recipient_tag(
         FfiConverterByteArray.lower(`noiseStaticKey`),FfiConverterUInt.lower(`epochDay`),_status)
+}
+    )
+    }
+    
+ fun `cryptoDecodeVerifyChallenge`(`data`: kotlin.ByteArray): VerifyChallenge? {
+            return FfiConverterOptionalTypeVerifyChallenge.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_decode_verify_challenge(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `cryptoDecodeVerifyResponse`(`data`: kotlin.ByteArray): VerifyResponse? {
+            return FfiConverterOptionalTypeVerifyResponse.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_decode_verify_response(
+        FfiConverterByteArray.lower(`data`),_status)
 }
     )
     }
@@ -14121,11 +14505,39 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `cryptoEncodeVerifyChallenge`(`noiseKeyHex`: kotlin.String, `nonceA`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_encode_verify_challenge(
+        FfiConverterString.lower(`noiseKeyHex`),FfiConverterByteArray.lower(`nonceA`),_status)
+}
+    )
+    }
+    
+ fun `cryptoEncodeVerifyResponseWithSignature`(`noiseKeyHex`: kotlin.String, `nonceA`: kotlin.ByteArray, `signature`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_encode_verify_response_with_signature(
+        FfiConverterString.lower(`noiseKeyHex`),FfiConverterByteArray.lower(`nonceA`),FfiConverterByteArray.lower(`signature`),_status)
+}
+    )
+    }
+    
 
     @Throws(CryptoException::class) fun `cryptoGenerateEd25519Keypair`(): KeypairBytes {
             return FfiConverterTypeKeypairBytes.lift(
     uniffiRustCallWithError(CryptoException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_generate_ed25519_keypair(
+        _status)
+}
+    )
+    }
+    
+
+    @Throws(CryptoException::class) fun `cryptoGenerateVerificationNonceB64`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CryptoException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_generate_verification_nonce_b64(
         _status)
 }
     )
@@ -14253,6 +14665,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `cryptoQrTimestampSkewSeconds`(`nowSecs`: kotlin.Long, `qrTimestampSecs`: kotlin.Long): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_qr_timestamp_skew_seconds(
+        FfiConverterLong.lower(`nowSecs`),FfiConverterLong.lower(`qrTimestampSecs`),_status)
+}
+    )
+    }
+    
  fun `cryptoRecognitionBlockMatches`(`block`: kotlin.ByteArray, `recognitionKey`: kotlin.ByteArray, `senderStaticPublicKey`: kotlin.ByteArray, `recipientStaticPublicKey`: kotlin.ByteArray, `peerId`: kotlin.ByteArray, `unixSeconds`: kotlin.ULong): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCall() { _status ->
@@ -14291,6 +14712,33 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `cryptoVerificationQrCanonicalBytes`(`qr`: VerificationQr): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verification_qr_canonical_bytes(
+        FfiConverterTypeVerificationQr.lower(`qr`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerificationQrFromUrl`(`urlString`: kotlin.String): VerificationQr? {
+            return FfiConverterOptionalTypeVerificationQr.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verification_qr_from_url(
+        FfiConverterString.lower(`urlString`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerificationQrToUrl`(`qr`: VerificationQr): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verification_qr_to_url(
+        FfiConverterTypeVerificationQr.lower(`qr`),_status)
+}
+    )
+    }
+    
  fun `cryptoVerifyAnnouncementBinding`(`packet`: BitchatPacket, `announcement`: AnnouncementPacket): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCall() { _status ->
@@ -14314,6 +14762,33 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verify_prekey_bundle(
         FfiConverterTypePrekeyBundle.lower(`bundle`),FfiConverterByteArray.lower(`signingPublicKey`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerifyResponseSignature`(`noiseKeyHex`: kotlin.String, `nonceA`: kotlin.ByteArray, `signature`: kotlin.ByteArray, `signerPublicKeyHex`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verify_response_signature(
+        FfiConverterString.lower(`noiseKeyHex`),FfiConverterByteArray.lower(`nonceA`),FfiConverterByteArray.lower(`signature`),FfiConverterString.lower(`signerPublicKeyHex`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerifyResponseSigningPreimage`(`noiseKeyHex`: kotlin.String, `nonceA`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verify_response_signing_preimage(
+        FfiConverterString.lower(`noiseKeyHex`),FfiConverterByteArray.lower(`nonceA`),_status)
+}
+    )
+    }
+    
+ fun `cryptoVerifyScannedQr`(`urlString`: kotlin.String, `nowSecs`: kotlin.Long, `maxSkewSecs`: kotlin.Long): VerificationQr? {
+            return FfiConverterOptionalTypeVerificationQr.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_verify_scanned_qr(
+        FfiConverterString.lower(`urlString`),FfiConverterLong.lower(`nowSecs`),FfiConverterLong.lower(`maxSkewSecs`),_status)
 }
     )
     }

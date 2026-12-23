@@ -51,6 +51,9 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
     if raw_authority.is_empty() || raw_authority.contains('@') || raw_authority.contains('%') {
         return None;
     }
+    if is_single_label_raw_authority(raw_authority) {
+        return None;
+    }
 
     let mut parsed = Url::parse(&candidate).ok()?;
     if !parsed.username().is_empty() || parsed.password().is_some() || parsed.query().is_some() {
@@ -127,6 +130,9 @@ pub fn validate_remote_https_url(raw: &str) -> Option<String> {
     if raw_authority.is_empty() || raw_authority.contains('@') || raw_authority.contains('%') {
         return None;
     }
+    if is_single_label_raw_authority(raw_authority) {
+        return None;
+    }
     let parsed = Url::parse(trimmed).ok()?;
     if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
         return None;
@@ -147,6 +153,14 @@ pub fn validate_remote_https_url(raw: &str) -> Option<String> {
         return None;
     }
     Some(parsed.to_string())
+}
+
+fn is_single_label_raw_authority(raw_authority: &str) -> bool {
+    if raw_authority.starts_with('[') {
+        return false;
+    }
+    let host_part = raw_authority.split(':').next().unwrap_or_default();
+    !host_part.trim_end_matches('.').contains('.')
 }
 
 fn is_valid_onion_host(host: &str) -> bool {

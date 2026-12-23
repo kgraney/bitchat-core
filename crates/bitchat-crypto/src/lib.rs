@@ -7,6 +7,7 @@ pub mod peer_rotation;
 pub mod remote_media;
 pub mod session;
 pub mod symmetric;
+pub mod verification;
 
 #[cfg(kani)]
 mod kani_proofs;
@@ -49,3 +50,11 @@ pub use session::{
     MAX_PRIVATE_FILE_PLAINTEXT_SIZE, SESSION_TIMEOUT_MS,
 };
 pub use symmetric::NoiseSymmetricState;
+pub use verification::{
+    build_signed_verification_qr, build_verify_response, decode_verify_challenge,
+    decode_verify_response, encode_verify_challenge, encode_verify_response_with_signature,
+    generate_verification_nonce_b64, qr_timestamp_skew_seconds, verify_response_signature,
+    verify_response_signing_preimage, verify_scanned_qr, VerificationQr, VerifyChallenge,
+    VerifyResponse, VERIFICATION_NONCE_BYTES, VERIFICATION_QR_CONTEXT, VERIFICATION_QR_VERSION,
+    VERIFICATION_RESPONSE_CONTEXT,
+};

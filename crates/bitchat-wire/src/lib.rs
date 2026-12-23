@@ -11,6 +11,7 @@ pub mod gcs;
 pub mod groups;
 pub mod interactions;
 pub mod limits;
+pub mod media_validation;
 pub mod mesh_ping;
 pub mod message_type;
 pub mod noise_payload;
@@ -94,6 +95,12 @@ pub use limits::{
     BROADCAST_RECIPIENT_ID, FLAGS_OFFSET, MAX_DEFLATE_RATIO, MAX_FRAME_OVERHEAD_BYTES,
     MAX_MEDIA_DEFLATE_RATIO, RECIPIENT_ID_SIZE, SENDER_ID_SIZE, SIGNATURE_SIZE, V1_HEADER_SIZE,
     V2_HEADER_SIZE,
+};
+pub use media_validation::{
+    format_utc_media_timestamp, is_safe_media_filename, matches_adts_aac, matches_isobmff,
+    outgoing_image_filename, outgoing_voice_filename, sanitize_incoming_filename,
+    utc_datetime_components, validate_incoming_file_packet, AllowedMimeType, IncomingFileRejection,
+    MediaCategory, MAX_MEDIA_FILENAME_BYTES,
 };
 pub use mesh_ping::{MeshPingPayload, MESH_PING_ENCODED_SIZE, MESH_PING_NONCE_SIZE};
 pub use message_type::MessageType;

@@ -1025,6 +1025,53 @@ pub fn private_media_fragments_within_limit(fragment_count: u32, max_fragments: 
     fragment_count >= 1 && fragment_count <= max_fragments
 }
 
+/// Inbound file transfer delivery plan (matching iOS `BLEFileTransferPolicy`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IncomingFileDeliveryPlan {
+    pub is_private_message: bool,
+    pub should_track_for_sync: bool,
+}
+
+/// Returns `true` iff an inbound `FILE_TRANSFER` packet from `sender_id` is a self-echo that
+/// must be dropped (exempting RSR responses with `ttl == 0` so gossip restore replays work).
+pub fn is_file_transfer_self_echo(
+    sender_id: &[u8; 8],
+    local_peer_id: &[u8; 8],
+    is_rsr: bool,
+    ttl: u8,
+) -> bool {
+    sender_id == local_peer_id && !(is_rsr && ttl == 0)
+}
+
+/// Evaluates whether an inbound `FILE_TRANSFER` packet should be delivered publicly (tracked for
+/// gossip sync), privately (never tracked for sync, never accepted via RSR), or dropped.
+pub fn plan_incoming_file_delivery(
+    recipient_id: Option<&[u8; 8]>,
+    local_peer_id: &[u8; 8],
+    is_rsr: bool,
+) -> Option<IncomingFileDeliveryPlan> {
+    let Some(recipient) = recipient_id else {
+        return Some(IncomingFileDeliveryPlan {
+            is_private_message: false,
+            should_track_for_sync: true,
+        });
+    };
+    if *recipient == BROADCAST_RECIPIENT_ID {
+        return Some(IncomingFileDeliveryPlan {
+            is_private_message: false,
+            should_track_for_sync: true,
+        });
+    }
+    // Gossip sync never archives or serves directed file transfers.
+    if is_rsr || recipient != local_peer_id {
+        return None;
+    }
+    Some(IncomingFileDeliveryPlan {
+        is_private_message: true,
+        should_track_for_sync: false,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1351,5 +1398,42 @@ mod tests {
         assert!(!private_media_fragments_within_limit(0, 256));
         assert!(private_media_fragments_within_limit(256, 256));
         assert!(!private_media_fragments_within_limit(257, 256));
+    }
+
+    #[test]
+    fn incoming_file_delivery_policy_enforces_self_echo_and_directed_rsr_rejection() {
+        let me = [0x11u8; 8];
+        let other = [0x22u8; 8];
+        assert!(is_file_transfer_self_echo(&me, &me, false, 3));
+        assert!(is_file_transfer_self_echo(&me, &me, true, 1));
+        assert!(!is_file_transfer_self_echo(&me, &me, true, 0));
+        assert!(!is_file_transfer_self_echo(&other, &me, false, 3));
+
+        // Broadcast / absent recipient -> public + sync-tracked
+        assert_eq!(
+            plan_incoming_file_delivery(None, &me, false),
+            Some(IncomingFileDeliveryPlan {
+                is_private_message: false,
+                should_track_for_sync: true
+            })
+        );
+        assert_eq!(
+            plan_incoming_file_delivery(Some(&BROADCAST_RECIPIENT_ID), &me, true),
+            Some(IncomingFileDeliveryPlan {
+                is_private_message: false,
+                should_track_for_sync: true
+            })
+        );
+        // Directed to us (non-RSR) -> private, never sync-tracked
+        assert_eq!(
+            plan_incoming_file_delivery(Some(&me), &me, false),
+            Some(IncomingFileDeliveryPlan {
+                is_private_message: true,
+                should_track_for_sync: false
+            })
+        );
+        // Directed RSR or directed to another peer -> dropped
+        assert_eq!(plan_incoming_file_delivery(Some(&me), &me, true), None);
+        assert_eq!(plan_incoming_file_delivery(Some(&other), &me, false), None);
     }
 }

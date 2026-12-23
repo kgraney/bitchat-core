@@ -2544,3 +2544,44 @@ pub fn protocol_apply_mention_suggestion(current_text: String, nickname: String)
 pub fn protocol_filter_mention_candidates(candidates: Vec<String>, query: String) -> Vec<String> {
     protocol::filter_mention_candidates(&candidates, &query)
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct IncomingFileDeliveryPlan {
+    pub is_private_message: bool,
+    pub should_track_for_sync: bool,
+}
+
+#[uniffi::export]
+pub fn protocol_is_file_transfer_self_echo(
+    sender_id: Vec<u8>,
+    local_peer_id: Vec<u8>,
+    is_rsr: bool,
+    ttl: u8,
+) -> bool {
+    let (Ok(s), Ok(l)) = (
+        <[u8; 8]>::try_from(sender_id.as_slice()),
+        <[u8; 8]>::try_from(local_peer_id.as_slice()),
+    ) else {
+        return false;
+    };
+    protocol::is_file_transfer_self_echo(&s, &l, is_rsr, ttl)
+}
+
+#[uniffi::export]
+pub fn protocol_plan_incoming_file_delivery(
+    recipient_id: Option<Vec<u8>>,
+    local_peer_id: Vec<u8>,
+    is_rsr: bool,
+) -> Option<IncomingFileDeliveryPlan> {
+    let local: [u8; 8] = local_peer_id.as_slice().try_into().ok()?;
+    let rec_arr = match recipient_id {
+        None => None,
+        Some(v) => Some(<[u8; 8]>::try_from(v.as_slice()).ok()?),
+    };
+    protocol::plan_incoming_file_delivery(rec_arr.as_ref(), &local, is_rsr).map(|p| {
+        IncomingFileDeliveryPlan {
+            is_private_message: p.is_private_message,
+            should_track_for_sync: p.should_track_for_sync,
+        }
+    })
+}

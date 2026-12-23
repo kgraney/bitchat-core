@@ -1879,6 +1879,173 @@ pub fn cashu_web_redeem_uri(token: String) -> Option<String> {
     wire::cashu_web_redeem_uri(&token)
 }
 
+// --- Media Validation, Safe Filenames & UTC Outgoing Filenames ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MediaCategory {
+    Audio,
+    Image,
+    File,
+}
+
+impl From<wire::MediaCategory> for MediaCategory {
+    fn from(c: wire::MediaCategory) -> Self {
+        match c {
+            wire::MediaCategory::Audio => Self::Audio,
+            wire::MediaCategory::Image => Self::Image,
+            wire::MediaCategory::File => Self::File,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AllowedMimeType {
+    ImageJpeg,
+    ImagePng,
+    ImageGif,
+    ImageWebp,
+    AudioMp4,
+    AudioM4a,
+    AudioAac,
+    AudioMpeg,
+    AudioWav,
+    AudioOgg,
+    ApplicationPdf,
+    ApplicationOctetStream,
+}
+
+impl From<wire::AllowedMimeType> for AllowedMimeType {
+    fn from(m: wire::AllowedMimeType) -> Self {
+        match m {
+            wire::AllowedMimeType::ImageJpeg => Self::ImageJpeg,
+            wire::AllowedMimeType::ImagePng => Self::ImagePng,
+            wire::AllowedMimeType::ImageGif => Self::ImageGif,
+            wire::AllowedMimeType::ImageWebp => Self::ImageWebp,
+            wire::AllowedMimeType::AudioMp4 => Self::AudioMp4,
+            wire::AllowedMimeType::AudioM4a => Self::AudioM4a,
+            wire::AllowedMimeType::AudioAac => Self::AudioAac,
+            wire::AllowedMimeType::AudioMpeg => Self::AudioMpeg,
+            wire::AllowedMimeType::AudioWav => Self::AudioWav,
+            wire::AllowedMimeType::AudioOgg => Self::AudioOgg,
+            wire::AllowedMimeType::ApplicationPdf => Self::ApplicationPdf,
+            wire::AllowedMimeType::ApplicationOctetStream => Self::ApplicationOctetStream,
+        }
+    }
+}
+
+impl From<AllowedMimeType> for wire::AllowedMimeType {
+    fn from(m: AllowedMimeType) -> Self {
+        match m {
+            AllowedMimeType::ImageJpeg => Self::ImageJpeg,
+            AllowedMimeType::ImagePng => Self::ImagePng,
+            AllowedMimeType::ImageGif => Self::ImageGif,
+            AllowedMimeType::ImageWebp => Self::ImageWebp,
+            AllowedMimeType::AudioMp4 => Self::AudioMp4,
+            AllowedMimeType::AudioM4a => Self::AudioM4a,
+            AllowedMimeType::AudioAac => Self::AudioAac,
+            AllowedMimeType::AudioMpeg => Self::AudioMpeg,
+            AllowedMimeType::AudioWav => Self::AudioWav,
+            AllowedMimeType::AudioOgg => Self::AudioOgg,
+            AllowedMimeType::ApplicationPdf => Self::ApplicationPdf,
+            AllowedMimeType::ApplicationOctetStream => Self::ApplicationOctetStream,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum IncomingFileValidationResult {
+    Accepted {
+        mime: AllowedMimeType,
+        canonical_mime: String,
+        default_extension: String,
+        category: MediaCategory,
+    },
+    EmptyPayload,
+    PayloadTooLarge {
+        bytes: u64,
+    },
+    UnsupportedMime {
+        mime_type: Option<String>,
+    },
+    MagicMismatch {
+        mime: AllowedMimeType,
+    },
+}
+
+#[uniffi::export]
+pub fn media_parse_allowed_mime(raw: String) -> Option<AllowedMimeType> {
+    wire::AllowedMimeType::parse(&raw).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn media_mime_matches_magic_bytes(mime: AllowedMimeType, data: Vec<u8>) -> bool {
+    wire::AllowedMimeType::from(mime).matches_magic_bytes(&data)
+}
+
+#[uniffi::export]
+pub fn media_mime_default_extension(mime: AllowedMimeType) -> String {
+    wire::AllowedMimeType::from(mime)
+        .default_extension()
+        .to_owned()
+}
+
+#[uniffi::export]
+pub fn media_mime_category(mime: AllowedMimeType) -> MediaCategory {
+    wire::AllowedMimeType::from(mime).category().into()
+}
+
+#[uniffi::export]
+pub fn media_validate_incoming_file_packet(file: FilePacket) -> IncomingFileValidationResult {
+    let inner: wire::FilePacket = file.into();
+    match wire::validate_incoming_file_packet(&inner) {
+        Ok(mime) => IncomingFileValidationResult::Accepted {
+            mime: mime.into(),
+            canonical_mime: mime.mime_string().to_owned(),
+            default_extension: mime.default_extension().to_owned(),
+            category: mime.category().into(),
+        },
+        Err(wire::IncomingFileRejection::EmptyPayload) => {
+            IncomingFileValidationResult::EmptyPayload
+        }
+        Err(wire::IncomingFileRejection::PayloadTooLarge { bytes }) => {
+            IncomingFileValidationResult::PayloadTooLarge {
+                bytes: bytes as u64,
+            }
+        }
+        Err(wire::IncomingFileRejection::UnsupportedMime { mime_type }) => {
+            IncomingFileValidationResult::UnsupportedMime { mime_type }
+        }
+        Err(wire::IncomingFileRejection::MagicMismatch { mime }) => {
+            IncomingFileValidationResult::MagicMismatch { mime: mime.into() }
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn media_is_safe_filename(name: String) -> bool {
+    wire::is_safe_media_filename(&name)
+}
+
+#[uniffi::export]
+pub fn media_sanitize_incoming_filename(raw: Option<String>, mime: AllowedMimeType) -> String {
+    wire::sanitize_incoming_filename(raw.as_deref(), mime.into())
+}
+
+#[uniffi::export]
+pub fn media_format_utc_timestamp(unix_secs: i64) -> String {
+    wire::format_utc_media_timestamp(unix_secs)
+}
+
+#[uniffi::export]
+pub fn media_outgoing_image_filename(unix_secs: i64, uuid: Option<String>) -> String {
+    wire::outgoing_image_filename(unix_secs, uuid.as_deref())
+}
+
+#[uniffi::export]
+pub fn media_outgoing_voice_filename(unix_secs: i64, uuid: Option<String>) -> String {
+    wire::outgoing_voice_filename(unix_secs, uuid.as_deref())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

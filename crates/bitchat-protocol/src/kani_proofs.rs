@@ -28,8 +28,9 @@ use crate::router::{
     NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
 };
 use crate::security::{
-    evaluate_private_media_send_policy, plan_private_media_transfer, private_media_packet_version,
-    private_media_payload_upper_bound, validate_announcement_timestamp, validate_packet_timestamp,
+    evaluate_private_media_send_policy, is_file_transfer_self_echo, plan_incoming_file_delivery,
+    plan_private_media_transfer, private_media_packet_version, private_media_payload_upper_bound,
+    validate_announcement_timestamp, validate_packet_timestamp, IncomingFileDeliveryPlan,
     PeerStateProofStatus, PrivateMediaSendDecision, PrivateMediaTransferPlan, PrivateMediaWireMode,
     LEAVE_CLOCK_SKEW_MS, PACKET_FUTURE_SKEW_MS,
 };
@@ -801,5 +802,50 @@ fn proof_crew_radar_expiry_and_out_of_order_merge() {
         assert_eq!(status, GroupInitialDeliveryStatus::Sending);
     } else {
         assert_eq!(status, GroupInitialDeliveryStatus::Failed);
+    }
+}
+
+/// Exhaustive symbolic proof of inbound file transfer self-echo and delivery policy:
+/// directed RSR file transfers are NEVER delivered, broadcast transfers NEVER mark private,
+/// and private transfers are NEVER tracked for gossip sync.
+#[kani::proof]
+fn proof_incoming_file_delivery_policy_and_self_echo_exact() {
+    let sender: [u8; 8] = kani::any();
+    let local: [u8; 8] = kani::any();
+    let recipient: [u8; 8] = kani::any();
+    let has_recipient: bool = kani::any();
+    let is_rsr: bool = kani::any();
+    let ttl: u8 = kani::any();
+
+    let self_echo = is_file_transfer_self_echo(&sender, &local, is_rsr, ttl);
+    if sender != local {
+        assert!(!self_echo);
+    } else if is_rsr && ttl == 0 {
+        assert!(!self_echo);
+    } else {
+        assert!(self_echo);
+    }
+
+    let rec_opt = if has_recipient { Some(&recipient) } else { None };
+    let plan = plan_incoming_file_delivery(rec_opt, &local, is_rsr);
+    let is_broadcast = !has_recipient || recipient == BROADCAST_RECIPIENT_ID;
+    if is_broadcast {
+        assert_eq!(
+            plan,
+            Some(IncomingFileDeliveryPlan {
+                is_private_message: false,
+                should_track_for_sync: true,
+            })
+        );
+    } else if is_rsr || recipient != local {
+        assert_eq!(plan, None);
+    } else {
+        assert_eq!(
+            plan,
+            Some(IncomingFileDeliveryPlan {
+                is_private_message: true,
+                should_track_for_sync: false,
+            })
+        );
     }
 }

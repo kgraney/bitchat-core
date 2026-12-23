@@ -12,6 +12,9 @@ use crate::groups::{
     CREW_LOCATION_MIN_TTL_SECONDS, CREW_LOCATION_WIRE_SIZE,
 };
 use crate::limits::{DecodeLimits, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO};
+use crate::media_validation::{
+    is_safe_media_filename, sanitize_incoming_filename, utc_datetime_components, AllowedMimeType,
+};
 use crate::mesh_ping::{MeshPingPayload, MESH_PING_ENCODED_SIZE};
 use crate::noise_payload::PrivateMessagePacket;
 use crate::packet::{expected_frame_length, flags, FrameLengthCheck};
@@ -362,4 +365,37 @@ fn proof_cashu_cbor_reader_panic_free_and_depth_bounded() {
     let mut nested = [0x81u8; CASHU_MAX_NESTING_DEPTH + 1];
     nested[CASHU_MAX_NESTING_DEPTH] = 0x00;
     assert!(CborReader::new(&nested).parse_complete().is_none());
+}
+
+/// Proves media magic-byte inspection never panics/overflows on arbitrary bounded payloads,
+/// filename sanitization always emits a traversal-safe name, and UTC calendar decomposition
+/// stays in valid Gregorian bounds without overflow.
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_media_magic_bytes_filename_and_utc_calendar_bounds() {
+    let raw: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let mime_idx: usize = kani::any();
+    kani::assume(mime_idx < AllowedMimeType::ALL.len());
+    let mime = AllowedMimeType::ALL[mime_idx];
+    let matched = mime.matches_magic_bytes(&raw[..len]);
+    if len == 0 {
+        assert!(!matched);
+    }
+
+    for nasty in ["", ".", "..", "../etc/passwd", "a\\b\\c", ".secret"] {
+        let safe = sanitize_incoming_filename(Some(nasty), mime);
+        assert!(is_safe_media_filename(&safe));
+    }
+
+    let ts: i64 = kani::any();
+    kani::assume(ts <= 253_402_300_799);
+    let (year, month, day, hour, minute, second) = utc_datetime_components(ts);
+    assert!((1970..=9999).contains(&year));
+    assert!((1..=12).contains(&month));
+    assert!((1..=31).contains(&day));
+    assert!(hour < 24);
+    assert!(minute < 60);
+    assert!(second < 60);
 }

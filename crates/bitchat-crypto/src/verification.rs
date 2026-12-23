@@ -3,8 +3,11 @@
 //! Wire-compatible with both iOS (`VerificationService.swift`) and Android
 //! (`VerificationService.kt`).
 
+use std::collections::HashMap;
+
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
+use sha2::{Digest, Sha256};
 
 use crate::error::CryptoError;
 use crate::keys::{
@@ -19,6 +22,16 @@ pub const VERIFICATION_RESPONSE_CONTEXT: &str = "bitchat-verify-resp-v1";
 pub const VERIFICATION_QR_VERSION: u32 = 1;
 /// Length of random QR nonce in bytes (16 bytes -> 22 base64url chars).
 pub const VERIFICATION_NONCE_BYTES: usize = 16;
+/// Default timeout for a pending QR verification challenge/response (20 seconds).
+pub const DEFAULT_PENDING_VERIFICATION_TIMEOUT_MS: u64 = 20_000;
+/// Minimum allowed pending QR verification timeout (1 second).
+pub const MIN_PENDING_VERIFICATION_TIMEOUT_MS: u64 = 1_000;
+/// Window during which reciprocal QR verifications trigger a mutual-verification notice (10 min).
+pub const MUTUAL_VERIFICATION_WINDOW_MS: u64 = 600_000;
+/// Cooldown between mutual-verification toasts for the same peer fingerprint (60 seconds).
+pub const MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS: u64 = 60_000;
+/// Upper bound on tracked peers/fingerprints inside `QrVerificationSessionState`.
+pub const MAX_TRACKED_VERIFICATION_ENTRIES: usize = 512;
 
 const TLV_NOISE_KEY: u8 = 0x01;
 const TLV_NONCE: u8 = 0x02;
@@ -431,6 +444,419 @@ pub fn verify_response_signature(
     ed25519_verify(&signer_pub, &preimage, signature)
 }
 
+/// Checks whether a pending QR verification created at `created_at_ms` has timed out at `now_ms`.
+pub fn is_pending_verification_expired(created_at_ms: u64, now_ms: u64, timeout_ms: u64) -> bool {
+    now_ms.saturating_sub(created_at_ms) >= timeout_ms.max(MIN_PENDING_VERIFICATION_TIMEOUT_MS)
+}
+
+/// Checks whether a mutual-verification notification is outside the 60 s per-fingerprint cooldown.
+pub fn should_emit_mutual_toast(last_toast_at_ms: Option<u64>, now_ms: u64) -> bool {
+    match last_toast_at_ms {
+        None => true,
+        Some(prev) => now_ms.saturating_sub(prev) > MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS,
+    }
+}
+
+/// Checks whether an out-of-band / live Noise public key matches an expected SHA-256 fingerprint
+/// hex string (case-insensitive), returning the canonical lowercase fingerprint on match.
+pub fn verify_authenticated_fingerprint(
+    expected_fingerprint: &str,
+    live_noise_public_key: &[u8],
+) -> Option<String> {
+    if expected_fingerprint.is_empty() || live_noise_public_key.len() != 32 {
+        return None;
+    }
+    let live_fp = hex::encode(Sha256::digest(live_noise_public_key));
+    if live_fp.eq_ignore_ascii_case(expected_fingerprint) {
+        Some(live_fp)
+    } else {
+        None
+    }
+}
+
+/// Computes the expected SHA-256 fingerprint for a QR's hex Noise key and verifies it matches
+/// the live Noise session fingerprint.
+pub fn match_qr_noise_key_to_session_fingerprint(
+    qr_noise_key_hex: &str,
+    active_session_fingerprint: Option<&str>,
+) -> Option<String> {
+    let active_fp = active_session_fingerprint?;
+    let noise_bytes = hex::decode(qr_noise_key_hex).ok()?;
+    verify_authenticated_fingerprint(active_fp, &noise_bytes)
+}
+
+/// Action returned by [`QrVerificationSessionState::begin_verification`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BeginVerificationAction {
+    /// An identical unsent pre-handshake verification is already queued while Noise handshakes.
+    AlreadyPendingHandshake,
+    /// Noise session is already established: transmit this verification challenge immediately.
+    SendChallenge {
+        noise_key_hex: String,
+        nonce_a: Vec<u8>,
+    },
+    /// No established Noise session yet: initiate a Noise handshake; call `on_peer_authenticated`
+    /// once established to retrieve the deferred challenge.
+    InitiateHandshake,
+}
+
+/// Outcome returned by [`QrVerificationSessionState::on_receive_challenge`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReceiveChallengeOutcome {
+    /// Malformed payload, addressed to another Noise key, or duplicate nonce replay.
+    Ignored,
+    /// Valid fresh challenge: transmit a signed verification response for `(noise_key_hex, nonce_a)`.
+    Respond {
+        noise_key_hex: String,
+        nonce_a: Vec<u8>,
+        notify_mutual: bool,
+    },
+}
+
+/// Outcome returned by [`QrVerificationSessionState::on_receive_response`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReceiveResponseOutcome {
+    /// Malformed payload, no active non-expired pending verification, nonce/key mismatch, or bad sig.
+    Ignored,
+    /// Valid signature, but the active Noise session fingerprint does not match the scanned QR's
+    /// Noise static public key (fail-closed anti-short-ID-confusion protection).
+    RejectedSessionFingerprintMismatch,
+    /// Verification succeeded: persist `fingerprint` as verified and notify the user.
+    Verified {
+        fingerprint: String,
+        noise_key_hex: String,
+        notify_mutual: bool,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PendingVerification {
+    noise_key_hex: String,
+    sign_key_hex: String,
+    nonce_a: Vec<u8>,
+    created_at_ms: u64,
+    sent: bool,
+}
+
+/// Sans-I/O QR verification session state machine shared across iOS and Android.
+///
+/// Enforces:
+/// - 20-second pending challenge/response expiration (`prune_expired`), preventing wedged re-scans
+/// - Disconnect cleanup (`on_peer_disconnected`) and rehandshake resend (`on_handshake_required`)
+/// - Nonce replay deduplication on inbound challenges (`last_verify_nonce_by_peer`)
+/// - Strict binding check verifying `SHA-256(pending.noise_key_hex) == active_session_fingerprint`
+/// - Mutual verification detection (10-minute window) with 60-second toast cooldown
+/// - Bounded in-memory maps (`MAX_TRACKED_VERIFICATION_ENTRIES = 512`)
+#[derive(Debug, Clone)]
+pub struct QrVerificationSessionState {
+    pending_timeout_ms: u64,
+    pending: HashMap<String, PendingVerification>,
+    last_verify_nonce_by_peer: HashMap<String, (Vec<u8>, u64)>,
+    last_inbound_challenge_at_ms: HashMap<String, u64>,
+    last_mutual_toast_at_ms: HashMap<String, u64>,
+}
+
+impl Default for QrVerificationSessionState {
+    fn default() -> Self {
+        Self::new(DEFAULT_PENDING_VERIFICATION_TIMEOUT_MS)
+    }
+}
+
+impl QrVerificationSessionState {
+    pub fn new(pending_timeout_ms: u64) -> Self {
+        Self {
+            pending_timeout_ms: pending_timeout_ms.max(MIN_PENDING_VERIFICATION_TIMEOUT_MS),
+            pending: HashMap::new(),
+            last_verify_nonce_by_peer: HashMap::new(),
+            last_inbound_challenge_at_ms: HashMap::new(),
+            last_mutual_toast_at_ms: HashMap::new(),
+        }
+    }
+
+    pub fn pending_timeout_ms(&self) -> u64 {
+        self.pending_timeout_ms
+    }
+
+    /// Removes expired pending verifications and returns their peer IDs.
+    pub fn prune_expired(&mut self, now_ms: u64) -> Vec<String> {
+        let timeout = self.pending_timeout_ms;
+        let expired: Vec<String> = self
+            .pending
+            .iter()
+            .filter(|(_, p)| is_pending_verification_expired(p.created_at_ms, now_ms, timeout))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for peer_id in &expired {
+            self.pending.remove(peer_id);
+        }
+        expired
+    }
+
+    /// Returns `true` if any non-expired pending verification is still waiting to send its challenge.
+    pub fn has_unsent_pending(&self, now_ms: u64) -> bool {
+        let timeout = self.pending_timeout_ms;
+        self.pending.values().any(|p| {
+            !p.sent && !is_pending_verification_expired(p.created_at_ms, now_ms, timeout)
+        })
+    }
+
+    /// Returns the number of active (non-expired) pending verifications.
+    pub fn pending_count(&self, now_ms: u64) -> usize {
+        let timeout = self.pending_timeout_ms;
+        self.pending
+            .values()
+            .filter(|p| !is_pending_verification_expired(p.created_at_ms, now_ms, timeout))
+            .count()
+    }
+
+    /// Clears pending QR verification state for a disconnected peer so dropped BLE packets
+    /// cannot wedge future scans.
+    pub fn on_peer_disconnected(&mut self, peer_id: &str) {
+        let normalized = peer_id.to_ascii_lowercase();
+        self.pending
+            .retain(|k, _| !k.eq_ignore_ascii_case(&normalized));
+    }
+
+    /// Marks an already-sent pending verification as unsent when the Noise session must rehandshake,
+    /// so the challenge is automatically re-transmitted after authentication completes.
+    pub fn on_handshake_required(&mut self, peer_id: &str, now_ms: u64) {
+        self.prune_expired(now_ms);
+        if let Some(pending) = self.pending.get_mut(&peer_id.to_ascii_lowercase()) {
+            if pending.sent {
+                pending.sent = false;
+            }
+        }
+    }
+
+    /// Starts (or refreshes) QR verification for `peer_id` with a fresh 16-byte CSPRNG nonce.
+    pub fn begin_verification(
+        &mut self,
+        peer_id: &str,
+        qr_noise_key_hex: &str,
+        qr_sign_key_hex: &str,
+        has_established_session: bool,
+        now_ms: u64,
+    ) -> Result<BeginVerificationAction, CryptoError> {
+        let mut nonce = vec![0u8; VERIFICATION_NONCE_BYTES];
+        random_bytes(&mut nonce)?;
+        Ok(self.begin_verification_with_nonce(
+            peer_id,
+            qr_noise_key_hex,
+            qr_sign_key_hex,
+            nonce,
+            has_established_session,
+            now_ms,
+        ))
+    }
+
+    /// Deterministic version of [`Self::begin_verification`] accepting an explicit challenge nonce.
+    pub fn begin_verification_with_nonce(
+        &mut self,
+        peer_id: &str,
+        qr_noise_key_hex: &str,
+        qr_sign_key_hex: &str,
+        nonce_a: Vec<u8>,
+        has_established_session: bool,
+        now_ms: u64,
+    ) -> BeginVerificationAction {
+        self.prune_expired(now_ms);
+        let key = peer_id.to_ascii_lowercase();
+
+        if let Some(existing) = self.pending.get(&key) {
+            if !existing.sent
+                && !has_established_session
+                && existing.noise_key_hex.eq_ignore_ascii_case(qr_noise_key_hex)
+                && existing.sign_key_hex.eq_ignore_ascii_case(qr_sign_key_hex)
+            {
+                return BeginVerificationAction::AlreadyPendingHandshake;
+            }
+        }
+
+        evict_oldest_if_full(&mut self.pending, &key, |p| p.created_at_ms);
+
+        let pending = PendingVerification {
+            noise_key_hex: qr_noise_key_hex.to_owned(),
+            sign_key_hex: qr_sign_key_hex.to_owned(),
+            nonce_a: nonce_a.clone(),
+            created_at_ms: now_ms,
+            sent: has_established_session,
+        };
+        self.pending.insert(key, pending);
+
+        if has_established_session {
+            BeginVerificationAction::SendChallenge {
+                noise_key_hex: qr_noise_key_hex.to_owned(),
+                nonce_a,
+            }
+        } else {
+            BeginVerificationAction::InitiateHandshake
+        }
+    }
+
+    /// Called once a Noise session authenticates with `peer_id`. Returns the deferred challenge
+    /// to transmit if a non-expired, unsent pending verification exists.
+    pub fn on_peer_authenticated(&mut self, peer_id: &str, now_ms: u64) -> Option<VerifyChallenge> {
+        self.prune_expired(now_ms);
+        let key = peer_id.to_ascii_lowercase();
+        let pending = self.pending.get_mut(&key)?;
+        if pending.sent {
+            return None;
+        }
+        pending.sent = true;
+        Some(VerifyChallenge {
+            noise_key_hex: pending.noise_key_hex.clone(),
+            nonce_a: pending.nonce_a.clone(),
+        })
+    }
+
+    /// Processes an inbound `NoisePayloadType::VerifyChallenge` payload.
+    pub fn on_receive_challenge(
+        &mut self,
+        peer_id: &str,
+        payload: &[u8],
+        my_noise_key_hex: &str,
+        peer_fingerprint: Option<&str>,
+        peer_is_already_verified: bool,
+        now_ms: u64,
+    ) -> ReceiveChallengeOutcome {
+        let Some(challenge) = decode_verify_challenge(payload) else {
+            return ReceiveChallengeOutcome::Ignored;
+        };
+        if !challenge
+            .noise_key_hex
+            .eq_ignore_ascii_case(my_noise_key_hex)
+        {
+            return ReceiveChallengeOutcome::Ignored;
+        }
+        let peer_key = peer_id.to_ascii_lowercase();
+        if let Some((last_nonce, _)) = self.last_verify_nonce_by_peer.get(&peer_key) {
+            if *last_nonce == challenge.nonce_a {
+                return ReceiveChallengeOutcome::Ignored;
+            }
+        }
+        evict_oldest_if_full(&mut self.last_verify_nonce_by_peer, &peer_key, |(_, ts)| {
+            *ts
+        });
+        self.last_verify_nonce_by_peer
+            .insert(peer_key, (challenge.nonce_a.clone(), now_ms));
+
+        let mut notify_mutual = false;
+        if let Some(fp) = peer_fingerprint.filter(|f| !f.is_empty()) {
+            let fp_key = fp.to_ascii_lowercase();
+            evict_oldest_if_full(&mut self.last_inbound_challenge_at_ms, &fp_key, |ts| *ts);
+            self.last_inbound_challenge_at_ms
+                .insert(fp_key.clone(), now_ms);
+
+            if peer_is_already_verified
+                && should_emit_mutual_toast(
+                    self.last_mutual_toast_at_ms.get(&fp_key).copied(),
+                    now_ms,
+                )
+            {
+                evict_oldest_if_full(&mut self.last_mutual_toast_at_ms, &fp_key, |ts| *ts);
+                self.last_mutual_toast_at_ms.insert(fp_key, now_ms);
+                notify_mutual = true;
+            }
+        }
+
+        ReceiveChallengeOutcome::Respond {
+            noise_key_hex: challenge.noise_key_hex,
+            nonce_a: challenge.nonce_a,
+            notify_mutual,
+        }
+    }
+
+    /// Processes an inbound `NoisePayloadType::VerifyResponse` payload, enforcing pending
+    /// expiration, nonce/key match, Ed25519 signature validity, AND live Noise session
+    /// fingerprint binding (`SHA-256(pending.noise_key_hex) == active_session_fingerprint`).
+    pub fn on_receive_response(
+        &mut self,
+        peer_id: &str,
+        payload: &[u8],
+        active_session_fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> ReceiveResponseOutcome {
+        self.prune_expired(now_ms);
+        let Some(resp) = decode_verify_response(payload) else {
+            return ReceiveResponseOutcome::Ignored;
+        };
+        let peer_key = peer_id.to_ascii_lowercase();
+        let Some(pending) = self.pending.get(&peer_key) else {
+            return ReceiveResponseOutcome::Ignored;
+        };
+        if !resp
+            .noise_key_hex
+            .eq_ignore_ascii_case(&pending.noise_key_hex)
+            || resp.nonce_a != pending.nonce_a
+        {
+            return ReceiveResponseOutcome::Ignored;
+        }
+        if !verify_response_signature(
+            &resp.noise_key_hex,
+            &resp.nonce_a,
+            &resp.signature,
+            &pending.sign_key_hex,
+        ) {
+            return ReceiveResponseOutcome::Ignored;
+        }
+
+        // Signature verified; consume pending state regardless of session binding outcome.
+        let pending = self.pending.remove(&peer_key).expect("checked above");
+
+        let Some(verified_fp) = match_qr_noise_key_to_session_fingerprint(
+            &pending.noise_key_hex,
+            active_session_fingerprint,
+        ) else {
+            return ReceiveResponseOutcome::RejectedSessionFingerprintMismatch;
+        };
+
+        let mut notify_mutual = false;
+        if let Some(last_ch) = self.last_inbound_challenge_at_ms.get(&verified_fp).copied() {
+            if now_ms.saturating_sub(last_ch) < MUTUAL_VERIFICATION_WINDOW_MS
+                && should_emit_mutual_toast(
+                    self.last_mutual_toast_at_ms.get(&verified_fp).copied(),
+                    now_ms,
+                )
+            {
+                evict_oldest_if_full(&mut self.last_mutual_toast_at_ms, &verified_fp, |ts| *ts);
+                self.last_mutual_toast_at_ms
+                    .insert(verified_fp.clone(), now_ms);
+                notify_mutual = true;
+            }
+        }
+
+        ReceiveResponseOutcome::Verified {
+            fingerprint: verified_fp,
+            noise_key_hex: pending.noise_key_hex,
+            notify_mutual,
+        }
+    }
+
+    /// Clears all in-memory verification session state (e.g., on panic wipe).
+    pub fn clear(&mut self) {
+        self.pending.clear();
+        self.last_verify_nonce_by_peer.clear();
+        self.last_inbound_challenge_at_ms.clear();
+        self.last_mutual_toast_at_ms.clear();
+    }
+}
+
+fn evict_oldest_if_full<V, F>(map: &mut HashMap<String, V>, incoming_key: &str, ts_of: F)
+where
+    F: Fn(&V) -> u64,
+{
+    if map.len() < MAX_TRACKED_VERIFICATION_ENTRIES || map.contains_key(incoming_key) {
+        return;
+    }
+    if let Some(oldest_key) = map
+        .iter()
+        .min_by_key(|(k, v)| (ts_of(v), k.as_str()))
+        .map(|(k, _)| k.clone())
+    {
+        map.remove(&oldest_key);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -544,5 +970,187 @@ mod tests {
         let ch_long = encode_verify_challenge(&noise_hex, &long_nonce);
         let dec_long = decode_verify_challenge(&ch_long).unwrap();
         assert_eq!(dec_long.nonce_a.len(), 200);
+    }
+
+    #[test]
+    fn session_state_enforces_fingerprint_binding_timeout_disconnect_and_mutual_toast() {
+        let bob_noise = X25519Keypair::generate().unwrap();
+        let bob_sign = Ed25519Keypair::generate().unwrap();
+        let mallory_noise = X25519Keypair::generate().unwrap();
+
+        let bob_noise_hex = hex::encode(bob_noise.public_key_bytes());
+        let bob_sign_hex = hex::encode(bob_sign.public_key_bytes());
+        let bob_fp = hex::encode(Sha256::digest(bob_noise.public_key_bytes()));
+        let mallory_fp = hex::encode(Sha256::digest(mallory_noise.public_key_bytes()));
+
+        let mut state = QrVerificationSessionState::default();
+        let nonce = vec![0x55u8; 16];
+
+        // 1. Pre-handshake defer + idempotent rescan while handshake in progress
+        assert_eq!(
+            state.begin_verification_with_nonce(
+                "peer1",
+                &bob_noise_hex,
+                &bob_sign_hex,
+                nonce.clone(),
+                false,
+                1_000,
+            ),
+            BeginVerificationAction::InitiateHandshake
+        );
+        assert!(state.has_unsent_pending(1_000));
+        assert_eq!(
+            state.begin_verification_with_nonce(
+                "peer1",
+                &bob_noise_hex,
+                &bob_sign_hex,
+                vec![0x66u8; 16],
+                false,
+                2_000,
+            ),
+            BeginVerificationAction::AlreadyPendingHandshake
+        );
+
+        // 2. Peer authenticates -> emits deferred challenge
+        let ch = state.on_peer_authenticated("peer1", 3_000).unwrap();
+        assert_eq!(ch.noise_key_hex, bob_noise_hex);
+        assert_eq!(ch.nonce_a, nonce);
+        assert!(!state.has_unsent_pending(3_000));
+        assert!(state.on_peer_authenticated("peer1", 3_100).is_none());
+
+        // 3. Rehandshake resets sent flag so challenge resends on next auth
+        state.on_handshake_required("peer1", 3_500);
+        assert!(state.has_unsent_pending(3_500));
+        assert!(state.on_peer_authenticated("peer1", 4_000).is_some());
+
+        // 4. Valid signature with MISMATCHED active session fingerprint MUST be rejected
+        let resp_tlv =
+            build_verify_response(&bob_noise_hex, &nonce, bob_sign.seed_bytes()).unwrap();
+        assert_eq!(
+            state.on_receive_response("peer1", &resp_tlv, Some(&mallory_fp), 4_500),
+            ReceiveResponseOutcome::RejectedSessionFingerprintMismatch
+        );
+        // Pending entry was consumed
+        assert_eq!(state.pending_count(4_500), 0);
+
+        // 5. Timeout expiry clears stale pending verification so re-scans never wedge
+        let nonce2 = vec![0x77u8; 16];
+        let _ = state.begin_verification_with_nonce(
+            "peer1",
+            &bob_noise_hex,
+            &bob_sign_hex,
+            nonce2.clone(),
+            true,
+            10_000,
+        );
+        let resp2 = build_verify_response(&bob_noise_hex, &nonce2, bob_sign.seed_bytes()).unwrap();
+        assert_eq!(
+            state.on_receive_response("peer1", &resp2, Some(&bob_fp), 30_000),
+            ReceiveResponseOutcome::Ignored
+        );
+
+        // 6. Disconnect cleanup clears pending state
+        let _ = state.begin_verification_with_nonce(
+            "peer1",
+            &bob_noise_hex,
+            &bob_sign_hex,
+            vec![0x88u8; 16],
+            true,
+            40_000,
+        );
+        state.on_peer_disconnected("PEER1");
+        assert_eq!(state.pending_count(40_100), 0);
+
+        // 7. Inbound challenge replay dedup + mutual verification notice + 60s toast cooldown
+        let my_noise_hex = hex::encode(mallory_noise.public_key_bytes());
+        let inbound_ch = encode_verify_challenge(&my_noise_hex, &[0xaa; 16]);
+        assert_eq!(
+            state.on_receive_challenge(
+                "peer1",
+                &inbound_ch,
+                &my_noise_hex,
+                Some(&bob_fp),
+                false,
+                50_000,
+            ),
+            ReceiveChallengeOutcome::Respond {
+                noise_key_hex: my_noise_hex.clone(),
+                nonce_a: vec![0xaa; 16],
+                notify_mutual: false,
+            }
+        );
+        // Same nonce replayed -> Ignored
+        assert_eq!(
+            state.on_receive_challenge(
+                "peer1",
+                &inbound_ch,
+                &my_noise_hex,
+                Some(&bob_fp),
+                false,
+                51_000,
+            ),
+            ReceiveChallengeOutcome::Ignored
+        );
+
+        // Now complete outbound verification within 10 min -> Verified + notify_mutual = true
+        let nonce3 = vec![0x99u8; 16];
+        assert_eq!(
+            state.begin_verification_with_nonce(
+                "peer1",
+                &bob_noise_hex,
+                &bob_sign_hex,
+                nonce3.clone(),
+                true,
+                55_000,
+            ),
+            BeginVerificationAction::SendChallenge {
+                noise_key_hex: bob_noise_hex.clone(),
+                nonce_a: nonce3.clone(),
+            }
+        );
+        let resp3 = build_verify_response(&bob_noise_hex, &nonce3, bob_sign.seed_bytes()).unwrap();
+        assert_eq!(
+            state.on_receive_response("peer1", &resp3, Some(&bob_fp), 56_000),
+            ReceiveResponseOutcome::Verified {
+                fingerprint: bob_fp.clone(),
+                noise_key_hex: bob_noise_hex.clone(),
+                notify_mutual: true,
+            }
+        );
+
+        // Another inbound challenge within 60s cooldown suppresses duplicate mutual toast
+        let inbound_ch2 = encode_verify_challenge(&my_noise_hex, &[0xbb; 16]);
+        assert_eq!(
+            state.on_receive_challenge(
+                "peer1",
+                &inbound_ch2,
+                &my_noise_hex,
+                Some(&bob_fp),
+                true,
+                80_000,
+            ),
+            ReceiveChallengeOutcome::Respond {
+                noise_key_hex: my_noise_hex.clone(),
+                nonce_a: vec![0xbb; 16],
+                notify_mutual: false,
+            }
+        );
+        // After 60s cooldown -> mutual toast fires again
+        let inbound_ch3 = encode_verify_challenge(&my_noise_hex, &[0xcc; 16]);
+        assert_eq!(
+            state.on_receive_challenge(
+                "peer1",
+                &inbound_ch3,
+                &my_noise_hex,
+                Some(&bob_fp),
+                true,
+                117_000,
+            ),
+            ReceiveChallengeOutcome::Respond {
+                noise_key_hex: my_noise_hex,
+                nonce_a: vec![0xcc; 16],
+                notify_mutual: true,
+            }
+        );
     }
 }

@@ -512,6 +512,211 @@ pub fn crypto_verify_response_signature(
 }
 
 #[uniffi::export]
+pub fn crypto_verify_authenticated_fingerprint(
+    expected_fingerprint: String,
+    live_noise_public_key: Vec<u8>,
+) -> Option<String> {
+    crypto::verify_authenticated_fingerprint(&expected_fingerprint, &live_noise_public_key)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BeginVerificationAction {
+    AlreadyPendingHandshake,
+    SendChallenge {
+        noise_key_hex: String,
+        nonce_a: Vec<u8>,
+    },
+    InitiateHandshake,
+}
+
+impl From<crypto::BeginVerificationAction> for BeginVerificationAction {
+    fn from(a: crypto::BeginVerificationAction) -> Self {
+        match a {
+            crypto::BeginVerificationAction::AlreadyPendingHandshake => {
+                Self::AlreadyPendingHandshake
+            }
+            crypto::BeginVerificationAction::SendChallenge {
+                noise_key_hex,
+                nonce_a,
+            } => Self::SendChallenge {
+                noise_key_hex,
+                nonce_a,
+            },
+            crypto::BeginVerificationAction::InitiateHandshake => Self::InitiateHandshake,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum ReceiveChallengeOutcome {
+    Ignored,
+    Respond {
+        noise_key_hex: String,
+        nonce_a: Vec<u8>,
+        notify_mutual: bool,
+    },
+}
+
+impl From<crypto::ReceiveChallengeOutcome> for ReceiveChallengeOutcome {
+    fn from(o: crypto::ReceiveChallengeOutcome) -> Self {
+        match o {
+            crypto::ReceiveChallengeOutcome::Ignored => Self::Ignored,
+            crypto::ReceiveChallengeOutcome::Respond {
+                noise_key_hex,
+                nonce_a,
+                notify_mutual,
+            } => Self::Respond {
+                noise_key_hex,
+                nonce_a,
+                notify_mutual,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum ReceiveResponseOutcome {
+    Ignored,
+    RejectedSessionFingerprintMismatch,
+    Verified {
+        fingerprint: String,
+        noise_key_hex: String,
+        notify_mutual: bool,
+    },
+}
+
+impl From<crypto::ReceiveResponseOutcome> for ReceiveResponseOutcome {
+    fn from(o: crypto::ReceiveResponseOutcome) -> Self {
+        match o {
+            crypto::ReceiveResponseOutcome::Ignored => Self::Ignored,
+            crypto::ReceiveResponseOutcome::RejectedSessionFingerprintMismatch => {
+                Self::RejectedSessionFingerprintMismatch
+            }
+            crypto::ReceiveResponseOutcome::Verified {
+                fingerprint,
+                noise_key_hex,
+                notify_mutual,
+            } => Self::Verified {
+                fingerprint,
+                noise_key_hex,
+                notify_mutual,
+            },
+        }
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct QrVerificationSession {
+    inner: Mutex<crypto::QrVerificationSessionState>,
+}
+
+#[uniffi::export]
+impl QrVerificationSession {
+    #[uniffi::constructor]
+    pub fn new(pending_timeout_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(crypto::QrVerificationSessionState::new(pending_timeout_ms)),
+        }
+    }
+
+    pub fn prune_expired(&self, now_ms: u64) -> Vec<String> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.prune_expired(now_ms)
+    }
+
+    pub fn has_unsent_pending(&self, now_ms: u64) -> bool {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.has_unsent_pending(now_ms)
+    }
+
+    pub fn pending_count(&self, now_ms: u64) -> u64 {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.pending_count(now_ms) as u64
+    }
+
+    pub fn on_peer_disconnected(&self, peer_id: String) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.on_peer_disconnected(&peer_id);
+    }
+
+    pub fn on_handshake_required(&self, peer_id: String, now_ms: u64) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.on_handshake_required(&peer_id, now_ms);
+    }
+
+    pub fn begin_verification(
+        &self,
+        peer_id: String,
+        qr_noise_key_hex: String,
+        qr_sign_key_hex: String,
+        has_established_session: bool,
+        now_ms: u64,
+    ) -> Result<BeginVerificationAction, CryptoError> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .begin_verification(
+                &peer_id,
+                &qr_noise_key_hex,
+                &qr_sign_key_hex,
+                has_established_session,
+                now_ms,
+            )
+            .map(Into::into)
+            .map_err(Into::into)
+    }
+
+    pub fn on_peer_authenticated(&self, peer_id: String, now_ms: u64) -> Option<VerifyChallenge> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.on_peer_authenticated(&peer_id, now_ms).map(Into::into)
+    }
+
+    pub fn on_receive_challenge(
+        &self,
+        peer_id: String,
+        payload: Vec<u8>,
+        my_noise_key_hex: String,
+        peer_fingerprint: Option<String>,
+        peer_is_already_verified: bool,
+        now_ms: u64,
+    ) -> ReceiveChallengeOutcome {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .on_receive_challenge(
+                &peer_id,
+                &payload,
+                &my_noise_key_hex,
+                peer_fingerprint.as_deref(),
+                peer_is_already_verified,
+                now_ms,
+            )
+            .into()
+    }
+
+    pub fn on_receive_response(
+        &self,
+        peer_id: String,
+        payload: Vec<u8>,
+        active_session_fingerprint: Option<String>,
+        now_ms: u64,
+    ) -> ReceiveResponseOutcome {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .on_receive_response(
+                &peer_id,
+                &payload,
+                active_session_fingerprint.as_deref(),
+                now_ms,
+            )
+            .into()
+    }
+
+    pub fn clear(&self) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clear();
+    }
+}
+
+#[uniffi::export]
 pub fn crypto_noise_seal_one_way_x(
     sender_static_private_key: Vec<u8>,
     recipient_static_public_key: Vec<u8>,

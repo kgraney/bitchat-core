@@ -62,8 +62,13 @@ pub use symmetric::NoiseSymmetricState;
 pub use verification::{
     build_signed_verification_qr, build_verify_response, decode_verify_challenge,
     decode_verify_response, encode_verify_challenge, encode_verify_response_with_signature,
-    generate_verification_nonce_b64, qr_timestamp_skew_seconds, verify_response_signature,
-    verify_response_signing_preimage, verify_scanned_qr, VerificationQr, VerifyChallenge,
-    VerifyResponse, VERIFICATION_NONCE_BYTES, VERIFICATION_QR_CONTEXT, VERIFICATION_QR_VERSION,
-    VERIFICATION_RESPONSE_CONTEXT,
+    generate_verification_nonce_b64, is_pending_verification_expired,
+    match_qr_noise_key_to_session_fingerprint, qr_timestamp_skew_seconds, should_emit_mutual_toast,
+    verify_authenticated_fingerprint, verify_response_signature, verify_response_signing_preimage,
+    verify_scanned_qr, BeginVerificationAction, QrVerificationSessionState,
+    ReceiveChallengeOutcome, ReceiveResponseOutcome, VerificationQr, VerifyChallenge,
+    VerifyResponse, DEFAULT_PENDING_VERIFICATION_TIMEOUT_MS, MAX_TRACKED_VERIFICATION_ENTRIES,
+    MIN_PENDING_VERIFICATION_TIMEOUT_MS, MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS,
+    MUTUAL_VERIFICATION_WINDOW_MS, VERIFICATION_NONCE_BYTES, VERIFICATION_QR_CONTEXT,
+    VERIFICATION_QR_VERSION, VERIFICATION_RESPONSE_CONTEXT,
 };

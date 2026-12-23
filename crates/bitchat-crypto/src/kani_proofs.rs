@@ -15,7 +15,9 @@ use crate::keys::{
 };
 use crate::verification::{
     decode_verify_challenge_raw, decode_verify_response_raw, encode_verify_challenge,
-    encode_verify_response_with_signature, qr_timestamp_skew_seconds,
+    encode_verify_response_with_signature, is_pending_verification_expired,
+    qr_timestamp_skew_seconds, should_emit_mutual_toast, MIN_PENDING_VERIFICATION_TIMEOUT_MS,
+    MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS,
 };
 
 /// Idealized mathematical RFC 6479 sliding-window specification over up to 3 seen nonces.
@@ -255,6 +257,36 @@ fn proof_verification_skew_and_tlv_panic_free() {
     assert_eq!(r_noise, noise.as_bytes());
     assert_eq!(r_nonce, &nonce);
     assert_eq!(r_sig, &sig);
+}
+
+/// Exhaustive symbolic proof over ALL `(created_at_ms, now_ms, timeout_ms) ∈ u64^3` verifying
+/// overflow-free pending QR verification timeout expiration and mutual-toast cooldown boundaries.
+#[kani::proof]
+fn proof_verification_session_timeout_and_cooldown_bounds() {
+    let created: u64 = kani::any();
+    let now: u64 = kani::any();
+    let timeout: u64 = kani::any();
+
+    let effective_timeout = if timeout < MIN_PENDING_VERIFICATION_TIMEOUT_MS {
+        MIN_PENDING_VERIFICATION_TIMEOUT_MS
+    } else {
+        timeout
+    };
+    let expired = is_pending_verification_expired(created, now, timeout);
+    if now <= created {
+        assert!(!expired);
+    } else {
+        assert_eq!(expired, (now - created) >= effective_timeout);
+    }
+
+    assert!(should_emit_mutual_toast(None, now));
+    let last_toast: u64 = kani::any();
+    let emit = should_emit_mutual_toast(Some(last_toast), now);
+    if now <= last_toast {
+        assert!(!emit);
+    } else {
+        assert_eq!(emit, (now - last_toast) > MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS);
+    }
 }
 
 /// Exhaustive symbolic proof of channel ciphertext length bounds and constant-time ASCII

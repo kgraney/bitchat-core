@@ -1,0 +1,138 @@
+name: Mutation Testing
+
+on:
+  schedule:
+    # Weekly Sunday 07:00 UTC mutation testing sweep across all core crates
+    - cron: "0 7 * * 0"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Optional single crate to test (default: all four core crates)"
+        required: false
+        type: choice
+        options:
+          - all
+          - bitchat-crypto
+          - bitchat-nostr
+          - bitchat-protocol
+          - bitchat-wire
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mutants:
+    name: Mutants (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.package == 'all' ||
+      inputs.package == matrix.package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: bitchat-crypto
+            min_kill_rate: 85
+          - package: bitchat-nostr
+            min_kill_rate: 85
+          - package: bitchat-protocol
+            min_kill_rate: 78
+          - package: bitchat-wire
+            min_kill_rate: 73
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@cargo-mutants
+
+      - name: Run cargo-mutants on ${{ matrix.package }}
+        id: run_mutants
+        run: |
+          set +e
+          cargo mutants \
+            -p "${{ matrix.package }}" \
+            --exclude '**/kani_proofs.rs' \
+            -j 2 \
+            --timeout 30 \
+            --no-shuffle \
+            --output target/mutants
+          EXIT_CODE=$?
+          set -e
+          # Exit codes: 0 = all caught, 2 = missed mutants, 3 = timeouts. Fail immediately on build/config errors.
+          if [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 2 ] && [ "$EXIT_CODE" -ne 3 ]; then
+            echo "ERROR: cargo-mutants failed with unexpected exit code $EXIT_CODE" >&2
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Summarize mutation score & enforce floor (${{ matrix.min_kill_rate }}%)
+        run: |
+          python3 - "${{ matrix.package }}" "${{ matrix.min_kill_rate }}" <<'PY'
+          import json, os, sys
+
+          pkg = sys.argv[1]
+          min_rate = float(sys.argv[2])
+          with open("target/mutants/mutants.out/outcomes.json", encoding="utf-8") as f:
+              data = json.load(f)
+
+          caught = missed = timeout = unviable = 0
+          fn_survivors = []
+          for o in data["outcomes"]:
+              sc = o["scenario"]
+              if not isinstance(sc, dict) or "Mutant" not in sc:
+                  continue
+              m = sc["Mutant"]
+              if m["file"].endswith("kani_proofs.rs"):
+                  continue
+              s = o["summary"]
+              if s == "CaughtMutant":
+                  caught += 1
+              elif s == "MissedMutant":
+                  missed += 1
+                  if m["genre"] in ("FnValue", "MatchArmGuard"):
+                      fn = m["function"]["function_name"] if m.get("function") else "<const>"
+                      if "Drop" not in fn:
+                          fn_survivors.append(f"`{m['file']}:{m['span']['start']['line']}` `{fn}` -> `{m['replacement']}`")
+              elif s == "Timeout":
+                  timeout += 1
+              elif s == "Unviable":
+                  unviable += 1
+
+          tested = caught + missed + timeout
+          rate = (100.0 * (caught + timeout) / tested) if tested else 100.0
+          print(f"{pkg}: caught={caught}, timeout={timeout}, missed={missed}, unviable={unviable}, kill_rate={rate:.1f}% (floor {min_rate:.1f}%)")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as out:
+                  out.write(f"### Mutation Testing: `{pkg}`\n")
+                  out.write(f"- **Kill rate:** **{rate:.1f}%** (floor: {min_rate:.1f}%)\n")
+                  out.write(f"- **Caught:** {caught} | **Timeout:** {timeout} | **Missed:** {missed} | **Unviable:** {unviable}\n")
+                  if fn_survivors:
+                      out.write("- **Non-Drop FnValue/Guard survivors:**\n")
+                      for item in fn_survivors[:20]:
+                          out.write(f"  - {item}\n")
+
+          if rate < min_rate:
+              print(f"ERROR: {pkg} kill rate {rate:.1f}% is below floor {min_rate:.1f}%", file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Upload mutation report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutants-${{ matrix.package }}
+          path: target/mutants/mutants.out/
+          retention-days: 14

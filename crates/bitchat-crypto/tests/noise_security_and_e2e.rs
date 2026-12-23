@@ -420,3 +420,293 @@ fn announcement_binding_and_full_mesh_e2e_noise_xx_dm_and_fragmented_file() {
     let rx_file = FilePacket::decode(&rx_noise.data).unwrap();
     assert_eq!(rx_file, file_pkt);
 }
+
+#[test]
+fn ed25519_x25519_and_qr_negative_and_vector_checks() {
+    use bitchat_crypto::{
+        ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh,
+        x25519_derive_public_key,
+    };
+
+    // RFC 7748 §6.1 X25519 test vector (Alice scalar -> Alice pubkey)
+    let alice_priv =
+        hex::decode("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a").unwrap();
+    let alice_pub_expected =
+        hex::decode("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a").unwrap();
+    assert_eq!(
+        x25519_derive_public_key(&alice_priv).unwrap().as_slice(),
+        alice_pub_expected.as_slice()
+    );
+    assert_eq!(
+        x25519_derive_public_key(&[0u8; 31]),
+        Err(CryptoError::InvalidKeyLength)
+    );
+
+    // X25519Keypair::dh commutativity + rejects all-zero
+    let ka = X25519Keypair::from_private_key(&alice_priv).unwrap();
+    let kb = X25519Keypair::generate().unwrap();
+    let shared_ab = ka.dh(kb.public_key_bytes()).unwrap();
+    let shared_ba = kb.dh(ka.public_key_bytes()).unwrap();
+    assert_eq!(shared_ab, shared_ba);
+    assert_ne!(shared_ab, [0u8; 32]);
+    assert_ne!(shared_ab, [1u8; 32]);
+    assert_eq!(ka.dh(&[0u8; 32]), Err(CryptoError::WeakPublicKey));
+
+    // RFC 8032 §7.1 TEST 1 (empty message) Ed25519 vector
+    let ed_seed =
+        hex::decode("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60").unwrap();
+    let ed_pub_expected =
+        hex::decode("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a").unwrap();
+    let ed_sig_expected = hex::decode(
+        "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155\
+         5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+    )
+    .unwrap();
+    let ed_pub = ed25519_derive_public_key(&ed_seed).unwrap();
+    assert_eq!(ed_pub.as_slice(), ed_pub_expected.as_slice());
+    assert_eq!(
+        ed25519_derive_public_key(&[0u8; 16]),
+        Err(CryptoError::InvalidKeyLength)
+    );
+    let sig = ed25519_sign(&ed_seed, b"").unwrap();
+    assert_eq!(sig.as_slice(), ed_sig_expected.as_slice());
+    assert!(ed25519_verify(&ed_pub, b"", &sig));
+
+    // Negative ed25519_verify checks
+    assert!(!ed25519_verify(&ed_pub, b"tampered", &sig));
+    let mut bad_sig = sig;
+    bad_sig[0] ^= 0x01;
+    assert!(!ed25519_verify(&ed_pub, b"", &bad_sig));
+    let other_ed = Ed25519Keypair::generate().unwrap();
+    assert!(!ed25519_verify(other_ed.public_key_bytes(), b"", &sig));
+    assert!(!ed25519_verify(&ed_pub[..31], b"", &sig));
+    assert!(!ed25519_verify(&ed_pub, b"", &sig[..63]));
+
+    // Negative verify_packet_signature and verify_announcement_binding checks
+    let base_pkt = BitchatPacket {
+        version: 1,
+        packet_type: MessageType::Announce.as_u8(),
+        sender_id: short_peer_id_bytes(ka.public_key_bytes()).to_vec(),
+        recipient_id: None,
+        timestamp: 1_700_000_000_000,
+        payload: b"announce-body".to_vec(),
+        signature: None,
+        ttl: 5,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    assert!(!verify_packet_signature(&base_pkt, &ed_pub)); // missing signature
+    let signed_pkt = sign_packet(base_pkt, &ed_seed).unwrap();
+    assert!(verify_packet_signature(&signed_pkt, &ed_pub));
+    assert!(!verify_packet_signature(
+        &signed_pkt,
+        other_ed.public_key_bytes()
+    ));
+    let mut tampered_pkt = signed_pkt.clone();
+    tampered_pkt.payload[0] ^= 0xff;
+    assert!(!verify_packet_signature(&tampered_pkt, &ed_pub));
+    let mut bad_sig_pkt = signed_pkt.clone();
+    bad_sig_pkt.signature.as_mut().unwrap()[0] ^= 0x80;
+    assert!(!verify_packet_signature(&bad_sig_pkt, &ed_pub));
+
+    // verify_announcement_binding rejects wrong noise key len OR wrong signing key len independently
+    let bad_noise_len = AnnouncementPacket {
+        nickname: "a".into(),
+        noise_public_key: vec![0x11; 31],
+        signing_public_key: ed_pub.to_vec(),
+        direct_neighbors: None,
+        capabilities: None,
+        bridge_geohash: None,
+        unknown_tlvs: Vec::new(),
+    };
+    assert!(!verify_announcement_binding(&signed_pkt, &bad_noise_len));
+    let bad_sign_len = AnnouncementPacket {
+        nickname: "a".into(),
+        noise_public_key: ka.public_key_bytes().to_vec(),
+        signing_public_key: vec![0x22; 31],
+        direct_neighbors: None,
+        capabilities: None,
+        bridge_geohash: None,
+        unknown_tlvs: Vec::new(),
+    };
+    assert!(!verify_announcement_binding(&signed_pkt, &bad_sign_len));
+
+    // Exact zero max_skew boundary for QR freshness
+    assert!(is_qr_timestamp_fresh(1_700_000_000, 1_700_000_000, 0));
+    assert!(!is_qr_timestamp_fresh(1_700_000_001, 1_700_000_000, 0));
+}
+
+#[test]
+fn noise_ik_and_x_match_independent_rev34_spec_and_session_boundaries() {
+    use bitchat_crypto::{
+        NoiseHandshakeState, NoisePattern, NoiseSymmetricState, MAX_HANDSHAKE_MESSAGE_SIZE,
+        MAX_PRIVATE_FILE_CIPHERTEXT_SIZE, MAX_PRIVATE_FILE_PLAINTEXT_SIZE,
+    };
+
+    let alice = X25519Keypair::from_private_key(&[0x11; 32]).unwrap();
+    let bob = X25519Keypair::from_private_key(&[0x22; 32]).unwrap();
+    let eph = X25519Keypair::from_private_key(&[0x33; 32]).unwrap();
+    let prologue = b"rev34-spec-check";
+    let payload = b"independent-check";
+
+    // Independent Noise Rev 34 computation for Noise_X_25519_ChaChaPoly_SHA256:
+    // <- s; -> e, es, s, ss
+    let mut ref_ss = NoiseSymmetricState::new(NoisePattern::X.protocol_name());
+    ref_ss.mix_hash(prologue);
+    ref_ss.mix_hash(bob.public_key_bytes()); // pre-message <- s
+    ref_ss.mix_hash(eph.public_key_bytes()); // e
+    let mut expected_msg = eph.public_key_bytes().to_vec();
+    ref_ss.mix_key(&eph.dh(bob.public_key_bytes()).unwrap()); // es
+    expected_msg.extend_from_slice(&ref_ss.encrypt_and_hash(alice.public_key_bytes()).unwrap()); // s
+    ref_ss.mix_key(&alice.dh(bob.public_key_bytes()).unwrap()); // ss
+    expected_msg.extend_from_slice(&ref_ss.encrypt_and_hash(payload).unwrap()); // payload
+
+    let mut hs_x = NoiseHandshakeState::new_with_fixed_ephemeral(
+        NoisePattern::X,
+        NoiseRole::Initiator,
+        prologue,
+        Some(alice.clone()),
+        Some(*bob.public_key_bytes()),
+        Some(eph.clone()),
+    )
+    .unwrap();
+    let actual_msg = hs_x.write_message(payload).unwrap();
+    assert_eq!(actual_msg, expected_msg);
+    assert_eq!(hs_x.handshake_hash(), ref_ss.handshake_hash());
+    // Writing or reading after handshake completion MUST fail
+    assert_eq!(hs_x.write_message(b""), Err(CryptoError::InvalidState));
+    assert_eq!(
+        hs_x.read_message(&actual_msg),
+        Err(CryptoError::InvalidState)
+    );
+
+    // Out-of-turn & truncated handshake reads MUST fail cleanly
+    let mut hs_resp = NoiseHandshakeState::new(
+        NoisePattern::XX,
+        NoiseRole::Responder,
+        b"",
+        Some(bob.clone()),
+        None,
+    )
+    .unwrap();
+    assert_eq!(hs_resp.write_message(b""), Err(CryptoError::InvalidState));
+    assert_eq!(
+        hs_resp.read_message(&[0u8; 31]),
+        Err(CryptoError::HandshakeFailed("truncated ephemeral key"))
+    );
+
+    // CipherState accessors (has_key, current_nonce)
+    let mut empty_cipher = NoiseCipherState::empty();
+    assert!(!empty_cipher.has_key());
+    assert_eq!(empty_cipher.current_nonce(), 0);
+    empty_cipher.initialize_key([0x55; 32]);
+    assert!(empty_cipher.has_key());
+    let _ = empty_cipher.encrypt_with_ad(&[], b"a").unwrap();
+    assert_eq!(empty_cipher.current_nonce(), 1);
+    let _ = empty_cipher.encrypt_with_ad(&[], b"b").unwrap();
+    assert_eq!(empty_cipher.current_nonce(), 2);
+
+    // NoiseSession::new_ik end-to-end + peer-ID mismatch + exact accessor/boundary checks
+    let alice_id = short_peer_id_bytes(alice.public_key_bytes());
+    let bob_id = short_peer_id_bytes(bob.public_key_bytes());
+    let t0 = 5_000_000u64;
+
+    let mut ik_init = NoiseSession::new_ik(
+        NoiseRole::Initiator,
+        alice.clone(),
+        Some(*bob.public_key_bytes()),
+        Some(bob_id),
+        t0,
+    );
+    let mut ik_resp =
+        NoiseSession::new_ik(NoiseRole::Responder, bob.clone(), None, Some(alice_id), t0);
+
+    // Before establishment: remote_static_public_key and handshake_hash are None
+    assert_eq!(ik_init.remote_static_public_key(), None);
+    assert_eq!(ik_init.handshake_hash(), None);
+    assert_eq!(ik_resp.remote_static_public_key(), None);
+    assert_eq!(ik_resp.handshake_hash(), None);
+
+    // Oversized handshake message (> MAX_HANDSHAKE_MESSAGE_SIZE) rejected
+    assert_eq!(
+        ik_resp.process_handshake_message(&vec![0u8; MAX_HANDSHAKE_MESSAGE_SIZE + 1], t0),
+        Err(CryptoError::MessageTooLarge)
+    );
+
+    let ik_m1 = ik_init.start_handshake(t0).unwrap();
+    let ik_m2 = ik_resp
+        .process_handshake_message(&ik_m1, t0 + 1)
+        .unwrap()
+        .unwrap();
+    assert!(ik_init
+        .process_handshake_message(&ik_m2, t0 + 2)
+        .unwrap()
+        .is_none());
+    assert!(ik_init.is_established() && ik_resp.is_established());
+    assert_eq!(
+        ik_init.remote_static_public_key(),
+        Some(*bob.public_key_bytes())
+    );
+    assert_eq!(
+        ik_resp.remote_static_public_key(),
+        Some(*alice.public_key_bytes())
+    );
+    let hh = ik_init.handshake_hash().expect("handshake hash set");
+    assert_eq!(Some(hh), ik_resp.handshake_hash());
+    assert_ne!(hh, [0u8; 32]);
+    assert_ne!(hh, [1u8; 32]);
+
+    // IK responder rejects wrong expected_remote_peer_id
+    let mut ik_bad_init = NoiseSession::new_ik(
+        NoiseRole::Initiator,
+        alice.clone(),
+        Some(*bob.public_key_bytes()),
+        None,
+        t0,
+    );
+    let mut ik_strict_resp =
+        NoiseSession::new_ik(NoiseRole::Responder, bob.clone(), None, Some([0xde; 8]), t0);
+    let m1_bad = ik_bad_init.start_handshake(t0).unwrap();
+    assert_eq!(
+        ik_strict_resp.process_handshake_message(&m1_bad, t0 + 1),
+        Err(CryptoError::PeerIdentityMismatch)
+    );
+
+    // Exact MAX_MESSAGE_SIZE (65,535) succeeds; +1 fails; prerelease 0x09 private file succeeds
+    let exact_max = vec![NoisePayloadType::PrivateMessage.as_u8(); MAX_MESSAGE_SIZE];
+    let ct_exact = ik_init.encrypt(&exact_max, t0 + 10).unwrap();
+    assert_eq!(ik_resp.decrypt(&ct_exact, t0 + 11).unwrap(), exact_max);
+
+    let mut legacy_file = vec![NoisePayloadType::PRERELEASE_PRIVATE_FILE_RAW];
+    legacy_file.resize(MAX_MESSAGE_SIZE + 1024, 0x7c);
+    let ct_legacy = ik_init.encrypt(&legacy_file, t0 + 12).unwrap();
+    assert_eq!(ik_resp.decrypt(&ct_legacy, t0 + 13).unwrap(), legacy_file);
+
+    // Oversized ciphertext (> MAX_PRIVATE_FILE_CIPHERTEXT_SIZE) rejected immediately on decrypt
+    assert_eq!(
+        ik_resp.decrypt(&vec![0u8; MAX_PRIVATE_FILE_CIPHERTEXT_SIZE + 1], t0 + 14),
+        Err(CryptoError::MessageTooLarge)
+    );
+    // Exact MAX_PRIVATE_FILE_PLAINTEXT_SIZE + 1 rejected on encrypt
+    let mut over_file = vec![NoisePayloadType::PrivateFile.as_u8()];
+    over_file.resize(MAX_PRIVATE_FILE_PLAINTEXT_SIZE + 1, 0xaa);
+    assert_eq!(
+        ik_init.encrypt(&over_file, t0 + 15),
+        Err(CryptoError::MessageTooLarge)
+    );
+
+    // Exact timeout & 90% renegotiation boundaries
+    let age_90 = (SESSION_TIMEOUT_MS * 9) / 10;
+    assert!(!ik_init.needs_renegotiation(t0 + age_90));
+    assert!(ik_init.needs_renegotiation(t0 + age_90 + 1));
+    let ct_at_limit = ik_init
+        .encrypt(b"at-exact-timeout", t0 + SESSION_TIMEOUT_MS)
+        .unwrap();
+    assert_eq!(
+        ik_resp
+            .decrypt(&ct_at_limit, t0 + SESSION_TIMEOUT_MS)
+            .unwrap(),
+        b"at-exact-timeout"
+    );
+}

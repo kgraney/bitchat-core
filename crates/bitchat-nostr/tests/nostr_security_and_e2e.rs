@@ -411,3 +411,292 @@ fn e2e_nostr_relay_dm_acks_self_copy_relay_list_and_geohash_pow() {
     );
     assert!(presence.verify_signature());
 }
+
+#[test]
+fn nostr_keys_schnorr_bech32_tag_limits_nip17_ssrf_and_geohash_gaps() {
+    use bitchat_nostr::{
+        bech32_decode, bech32_encode, decode_npub, decode_nsec, encode_npub, encode_nsec,
+        geohash_decode_center, geohash_neighbors, is_gift_wrap_addressed_to,
+        is_likely_nip44_v2_payload, is_valid_private_key, is_valid_private_key_hex,
+        normalize_relay_url, sign_schnorr, verify_schnorr, MAX_EVENT_TAGS, MAX_EVENT_TAG_VALUES,
+        MAX_EVENT_TAG_VALUE_BYTES,
+    };
+
+    // 1. Key validation & BIP-340 Schnorr negative verification
+    let alice = generate_keypair().unwrap();
+    let bob = generate_keypair().unwrap();
+    let alice_priv = hex::decode(&alice.private_key_hex).unwrap();
+    let alice_pub = hex::decode(&alice.public_key_hex).unwrap();
+    let bob_pub = hex::decode(&bob.public_key_hex).unwrap();
+
+    assert!(is_valid_private_key(&alice_priv));
+    assert!(is_valid_private_key_hex(&alice.private_key_hex));
+    assert!(!is_valid_private_key(&[0u8; 32]));
+    assert!(!is_valid_private_key(&[0xff; 32]));
+    assert!(!is_valid_private_key(&[1u8; 31]));
+    assert!(!is_valid_private_key_hex(
+        "0000000000000000000000000000000000000000000000000000000000000000"
+    ));
+    assert!(!is_valid_private_key_hex("not-hex"));
+
+    let alice_pub_arr: [u8; 32] = alice_pub.as_slice().try_into().unwrap();
+    let bob_pub_arr: [u8; 32] = bob_pub.as_slice().try_into().unwrap();
+    let digest = [0x42u8; 32];
+    let sig = sign_schnorr(&alice_priv, &digest).unwrap();
+    assert!(verify_schnorr(&alice_pub_arr, &digest, &sig));
+    assert!(!verify_schnorr(&bob_pub_arr, &digest, &sig));
+    let mut bad_digest = digest;
+    bad_digest[0] ^= 1;
+    assert!(!verify_schnorr(&alice_pub_arr, &bad_digest, &sig));
+    let mut bad_sig = sig;
+    bad_sig[0] ^= 0x80;
+    assert!(!verify_schnorr(&alice_pub_arr, &digest, &bad_sig));
+    assert!(!verify_schnorr(&[0xff; 32], &digest, &sig));
+
+    // 2. Bech32 checksum tampering & HRP mismatch rejection
+    let npub = encode_npub(&alice_pub).unwrap();
+    let nsec = encode_nsec(&alice_priv).unwrap();
+    assert_eq!(decode_npub(&npub).unwrap().as_slice(), alice_pub.as_slice());
+    assert_eq!(
+        decode_nsec(&nsec).unwrap().as_slice(),
+        alice_priv.as_slice()
+    );
+    assert!(decode_npub(&nsec).is_err());
+    assert!(decode_nsec(&npub).is_err());
+    // Flip final checksum character -> must fail verify_checksum
+    let mut bad_npub = npub.into_bytes();
+    let last = bad_npub.len() - 1;
+    bad_npub[last] = if bad_npub[last] == b'q' { b'p' } else { b'q' };
+    assert!(decode_npub(&String::from_utf8(bad_npub).unwrap()).is_err());
+    assert!(bech32_encode("", &[1, 2, 3]).is_err());
+    assert!(bech32_decode("1abc").is_err());
+
+    // 3. NostrEvent inbound tag DoS bounds (exact limits + +1 rejection) & verify_signature negative paths
+    let ok_tags: Vec<Vec<String>> = (0..MAX_EVENT_TAGS)
+        .map(|i| vec!["t".into(), format!("{i}")])
+        .collect();
+    assert!(NostrEvent::is_within_inbound_tag_limits(&ok_tags));
+    let mut too_many_tags = ok_tags;
+    too_many_tags.push(vec!["t".into(), "overflow".into()]);
+    assert!(!NostrEvent::is_within_inbound_tag_limits(&too_many_tags));
+
+    let ok_vals = vec![vec!["x".to_string(); MAX_EVENT_TAG_VALUES]];
+    assert!(NostrEvent::is_within_inbound_tag_limits(&ok_vals));
+    let too_many_vals = vec![vec!["x".to_string(); MAX_EVENT_TAG_VALUES + 1]];
+    assert!(!NostrEvent::is_within_inbound_tag_limits(&too_many_vals));
+
+    let ok_bytes = vec![vec!["p".into(), "a".repeat(MAX_EVENT_TAG_VALUE_BYTES)]];
+    assert!(NostrEvent::is_within_inbound_tag_limits(&ok_bytes));
+    let too_big_val = vec![vec!["p".into(), "a".repeat(MAX_EVENT_TAG_VALUE_BYTES + 1)]];
+    assert!(!NostrEvent::is_within_inbound_tag_limits(&too_big_val));
+
+    // from_json enforces inbound tag limits
+    let bad_evt = NostrEvent::new(&alice.public_key_hex, 1_764_460_800, 1, too_many_tags, "hi");
+    assert!(matches!(
+        NostrEvent::from_json(&bad_evt.to_json().unwrap()),
+        Err(NostrError::InvalidEvent(_))
+    ));
+
+    // Deterministic sign_with_aux + verify_signature negative cases
+    let base_evt = NostrEvent::new(&alice.public_key_hex, 1_764_460_800, 1, vec![], "det");
+    let s1 = base_evt.sign_with_aux(&alice_priv, &[0x77; 32]).unwrap();
+    let s2 = base_evt.sign_with_aux(&alice_priv, &[0x77; 32]).unwrap();
+    assert_eq!(s1, s2);
+    assert!(s1.verify_signature());
+    assert!(!base_evt.verify_signature()); // missing sig
+    let mut bad = s1.clone();
+    bad.pubkey = bad.pubkey.to_uppercase();
+    assert!(!bad.verify_signature());
+    let mut bad = s1.clone();
+    bad.sig = Some(bad.sig.unwrap().to_uppercase());
+    assert!(!bad.verify_signature());
+    let mut bad = s1.clone();
+    bad.id.pop();
+    assert!(!bad.verify_signature());
+    let mut bad = s1.clone();
+    bad.pubkey.pop();
+    assert!(!bad.verify_signature());
+    let mut bad = s1.clone();
+    bad.sig = Some("aa".repeat(63));
+    assert!(!bad.verify_signature());
+    let mut bad = s1.clone();
+    bad.content = "mutated".into();
+    assert!(!bad.verify_signature());
+    let mut bad = s1.clone();
+    let mut raw_sig = hex::decode(bad.sig.unwrap()).unwrap();
+    raw_sig[0] ^= 0x01;
+    bad.sig = Some(hex::encode(raw_sig));
+    assert!(!bad.verify_signature());
+
+    // 4. NIP-44 payload detector & NIP-17 gift-wrap addressing / inner rumor p-tag checks
+    let conv = nip44_conversation_key(&alice_priv, &bob_pub).unwrap();
+    let nip44_ct = nip44_encrypt("hello nip44", &conv).unwrap();
+    assert!(is_likely_nip44_v2_payload(&nip44_ct));
+    assert!(!is_likely_nip44_v2_payload("v2:abc"));
+    assert!(!is_likely_nip44_v2_payload(""));
+    assert!(!is_likely_nip44_v2_payload("short"));
+
+    let now = 1_764_460_800i64;
+    let wrap_to_bob = create_private_message(
+        "for bob",
+        &bob.public_key_hex,
+        &alice.private_key_hex,
+        EnvelopeFormat::Nip44V2,
+        now,
+    )
+    .unwrap();
+    assert!(is_gift_wrap_addressed_to(&wrap_to_bob, &bob.public_key_hex));
+    assert!(!is_gift_wrap_addressed_to(
+        &wrap_to_bob,
+        &alice.public_key_hex
+    ));
+
+    // Craft a NIP-17 gift-wrap whose inner rumor has a `p`-tag addressing someone else -> MUST fail!
+    let carol = generate_keypair().unwrap();
+    let wrap_ephemeral = generate_keypair().unwrap();
+    let wrap_priv = hex::decode(&wrap_ephemeral.private_key_hex).unwrap();
+    let conv_wrap = nip44_conversation_key(&wrap_priv, &bob_pub).unwrap();
+    for bad_tags in [
+        vec![vec!["t".into(), "no-p-tag".into()]],
+        vec![vec!["p".into(), carol.public_key_hex.clone()]],
+    ] {
+        let bad_rumor = NostrEvent::new(
+            &alice.public_key_hex,
+            now,
+            EventKind::DirectMessage.as_u32(),
+            bad_tags,
+            "invalid nip17 tags",
+        )
+        .with_computed_event_id()
+        .unwrap();
+        let bad_seal = NostrEvent::new(
+            &alice.public_key_hex,
+            now,
+            EventKind::Seal.as_u32(),
+            vec![],
+            nip44_encrypt(&bad_rumor.to_json().unwrap(), &conv).unwrap(),
+        )
+        .sign(&alice_priv)
+        .unwrap();
+        let bad_nip17_wrap = NostrEvent::new(
+            &wrap_ephemeral.public_key_hex,
+            now,
+            EventKind::GiftWrap.as_u32(),
+            vec![vec!["p".into(), bob.public_key_hex.clone()]],
+            nip44_encrypt(&bad_seal.to_json().unwrap(), &conv_wrap).unwrap(),
+        )
+        .sign(&wrap_priv)
+        .unwrap();
+        assert!(matches!(
+            decrypt_private_message(&bad_nip17_wrap, &bob.private_key_hex),
+            Err(NostrError::InvalidEvent(_))
+        ));
+    }
+
+    // 5. Relay URL normalization & SSRF hardening (IPv4, IPv6, CGNAT, onion, schemes, ports)
+    assert_eq!(
+        normalize_relay_url("  relay.damus.io  ", Some("wss")).as_deref(),
+        Some("wss://relay.damus.io")
+    );
+    assert_eq!(
+        normalize_relay_url("https://RELAY.DAMUS.IO:443/#frag", None).as_deref(),
+        Some("wss://relay.damus.io")
+    );
+    assert_eq!(
+        normalize_relay_url("http://exampleabcdefg.onion:80/", None).as_deref(),
+        Some("ws://exampleabcdefg.onion")
+    );
+    assert_eq!(
+        normalize_relay_url("wss://8.8.8.8", None).as_deref(),
+        Some("wss://8.8.8.8")
+    );
+    assert_eq!(
+        normalize_relay_url("wss://100.63.0.1", None).as_deref(),
+        Some("wss://100.63.0.1")
+    );
+    assert_eq!(
+        normalize_relay_url("wss://100.128.0.1", None).as_deref(),
+        Some("wss://100.128.0.1")
+    );
+    assert_eq!(
+        normalize_relay_url("wss://[2606:4700:4700::1111]", None).as_deref(),
+        Some("wss://[2606:4700:4700::1111]")
+    );
+    assert_eq!(
+        normalize_relay_url("wss://[::ffff:8.8.8.8]", None).as_deref(),
+        Some("wss://[::ffff:808:808]")
+    );
+
+    let rejected_relays = [
+        "",
+        "   ",
+        &format!("wss://{}.com", "a".repeat(1025)),
+        "relay.damus.io", // no scheme & default_scheme = None
+        "wss://user:pass@relay.damus.io",
+        "wss://relay.damus.io?token=1",
+        "ws://relay.damus.io", // cleartext non-onion
+        "ftp://relay.damus.io",
+        "wss://localhost",
+        "wss://sub.localhost",
+        "wss://printer.local",
+        "wss://127.0.0.1",
+        "wss://10.0.0.1",
+        "wss://172.16.0.1",
+        "wss://192.168.1.1",
+        "wss://169.254.1.1",
+        "wss://0.0.0.0",
+        "wss://224.0.0.1",
+        "wss://100.64.0.1",      // CGNAT low bound
+        "wss://100.127.255.254", // CGNAT high bound
+        "wss://[::1]",           // IPv6 loopback
+        "wss://[::]",            // IPv6 unspecified
+        "wss://[ff02::1]",       // IPv6 multicast
+        "wss://[fc00::1]",       // IPv6 ULA
+        "wss://[fd12::1]",       // IPv6 ULA
+        "wss://[fe80::1]",       // IPv6 link-local
+        "wss://[::ffff:127.0.0.1]",
+        "wss://[::ffff:10.0.0.1]",
+    ];
+    for bad_url in rejected_relays {
+        assert_eq!(
+            normalize_relay_url(bad_url, None),
+            None,
+            "expected relay URL to be rejected: {bad_url}"
+        );
+    }
+
+    // 6. Geohash neighbors cover all 8 compass quadrants around center
+    let center = geohash_decode_center("u4pru");
+    let nbrs = geohash_neighbors("u4pru");
+    assert_eq!(nbrs.len(), 8);
+    let mut dirs = std::collections::HashSet::new();
+    for n in &nbrs {
+        assert_eq!(n.len(), 5);
+        assert_ne!(n, "u4pru");
+        let nc = geohash_decode_center(n);
+        let dlat = (nc.lat - center.lat).round() as i32;
+        let _ = dlat;
+        let sy = if (nc.lat - center.lat).abs() < 1e-6 {
+            0
+        } else if nc.lat > center.lat {
+            1
+        } else {
+            -1
+        };
+        let sx = if (nc.lon - center.lon).abs() < 1e-6 {
+            0
+        } else if nc.lon > center.lon {
+            1
+        } else {
+            -1
+        };
+        dirs.insert((sy, sx));
+    }
+    assert_eq!(
+        dirs.len(),
+        8,
+        "neighbors must span all 8 compass directions: {dirs:?}"
+    );
+    assert!(geohash_neighbors("").is_empty());
+    assert!(geohash_neighbors("invalid!").is_empty());
+}

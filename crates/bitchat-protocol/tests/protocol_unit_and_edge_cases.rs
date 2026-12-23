@@ -516,3 +516,307 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
     );
     assert_eq!(router.pending_count(), 0);
 }
+
+#[test]
+fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
+    use bitchat_protocol::{
+        select_receipt_transport, DEFAULT_MESSAGE_TTL_MS, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
+        DEFAULT_TOPOLOGY_ENTRY_TTL_MS,
+    };
+
+    let t0 = 5_000_000u64;
+    let mk_pkt =
+        |sender: [u8; 8], recipient: Option<[u8; 8]>, ptype: u8, ttl: u8, ts: u64| BitchatPacket {
+            version: 1,
+            packet_type: ptype,
+            sender_id: sender.to_vec(),
+            recipient_id: recipient.map(|r| r.to_vec()),
+            timestamp: ts,
+            payload: vec![1, 2, 3, 4],
+            signature: None,
+            ttl,
+            route: None,
+            is_rsr: false,
+            wire_payload: None,
+        };
+
+    // 1. MeshTopologyGraph: remove_peer, prune_expired, nickname updates
+    let mut graph = MeshTopologyGraph::default();
+    assert!(graph.update_from_announcement(A, Some("alice"), Some(&[B]), true, 100, t0));
+    assert!(!graph.update_from_announcement(A, Some("alice"), Some(&[B]), true, 100, t0)); // stale/unchanged
+    assert!(graph.update_from_announcement(A, Some("alice2"), Some(&[B]), true, 100, t0)); // nickname changed
+    assert!(graph.update_from_announcement(B, Some("bob"), Some(&[A, C]), true, 100, t0));
+    assert!(graph.update_from_announcement(C, Some("carol"), Some(&[B]), true, 100, t0));
+    assert!(graph.has_confirmed_edge(A, B, t0));
+    assert_eq!(graph.find_source_route(A, C, 4, true, t0), Some(vec![B]));
+
+    // remove_peer(B) tears down B's edges and removes B from snapshot
+    graph.remove_peer(B);
+    assert!(!graph.has_confirmed_edge(A, B, t0));
+    assert_eq!(graph.find_source_route(A, C, 4, true, t0), None);
+    assert!(graph.snapshot(t0).nodes.iter().all(|n| n.peer_id != B));
+
+    // prune_expired physically evicts expired claims, v2 flags, and route failure cooldowns
+    graph.record_route_failure(A, C, t0);
+    assert!(graph.has_recent_route_failure(A, C, t0 + DEFAULT_ROUTE_FAILURE_COOLDOWN_MS - 1));
+    graph.prune_expired(t0 + DEFAULT_TOPOLOGY_ENTRY_TTL_MS + 1);
+    assert!(graph
+        .snapshot(t0 + DEFAULT_TOPOLOGY_ENTRY_TTL_MS + 1)
+        .edges
+        .is_empty());
+    // Querying back at t0 confirms internal maps were physically evicted (not merely filtered lazily)
+    assert!(!graph.is_v2_capable(A, t0));
+    assert!(!graph.has_recent_route_failure(A, C, t0));
+    assert!(graph.update_from_announcement(A, None, Some(&[C]), false, 50, t0));
+
+    // 2. RelayEngine: set_relay_enabled, deduplicator_mut, PacketDeduplicator::{contains, is_empty, prune_expired},
+    //    VoiceFrame TTL cap boundary (net == 6 vs 7, non-VoiceFrame at net == 10), all adaptive flood tiers
+    let mut dedup = PacketDeduplicator::new(4, 1_000);
+    assert!(dedup.is_empty());
+    assert!(!dedup.contains(&[9; 16], 100));
+    assert!(dedup.check_and_insert([9; 16], 100));
+    assert!(!dedup.is_empty());
+    assert!(dedup.contains(&[9; 16], 1_099));
+    assert!(!dedup.contains(&[9; 16], 1_100));
+    dedup.prune_expired(1_100);
+    assert!(dedup.is_empty());
+
+    let mut relay = RelayEngine::new(B);
+    assert!(relay.is_relay_enabled());
+    relay.set_relay_enabled(false);
+    assert!(!relay.is_relay_enabled());
+    let p_disabled = mk_pkt(A, None, MessageType::Message.as_u8(), 5, t0);
+    assert_eq!(
+        relay.evaluate_relay(&p_disabled, 5, t0, 0.0),
+        RelayDecision::Drop(DropReason::RelayDisabled)
+    );
+    assert!(!relay.deduplicator_mut().is_empty());
+    relay.set_relay_enabled(true);
+
+    // VoiceFrame NOT capped when network_size == 6, capped to 5 when network_size == 7
+    let v_small = mk_pkt(A, None, MessageType::VoiceFrame.as_u8(), 9, t0 + 1);
+    match relay.evaluate_relay(&v_small, 6, t0 + 1, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 8),
+        other => panic!("expected Flood TTL 8 at net=6, got {other:?}"),
+    }
+    let v_large = mk_pkt(A, None, MessageType::VoiceFrame.as_u8(), 9, t0 + 2);
+    match relay.evaluate_relay(&v_large, 7, t0 + 2, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 5),
+        other => panic!("expected Flood TTL 5 at net=7, got {other:?}"),
+    }
+    // Non-VoiceFrame at net=10 is NOT capped to 5
+    let m_large = mk_pkt(A, None, MessageType::Message.as_u8(), 9, t0 + 3);
+    match relay.evaluate_relay(&m_large, 10, t0 + 3, 0.0) {
+        RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 8),
+        other => panic!("expected non-VoiceFrame Flood TTL 8, got {other:?}"),
+    }
+
+    // All adaptive_relay_probability tiers & exact random_unit == prob drop boundary
+    assert!((adaptive_relay_probability(4, 200) - 1.0).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 10) - 1.0).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 11) - 0.85).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 30) - 0.85).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 31) - 0.70).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 50) - 0.70).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 51) - 0.55).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 100) - 0.55).abs() < 1e-9);
+    assert!((adaptive_relay_probability(2, 101) - 0.40).abs() < 1e-9);
+    let exact_prob_pkt = mk_pkt(A, None, MessageType::Message.as_u8(), 3, t0 + 4);
+    assert_eq!(
+        relay.evaluate_relay(&exact_prob_pkt, 120, t0 + 4, 0.40),
+        RelayDecision::Drop(DropReason::ProbabilisticThrottle)
+    );
+
+    // 3. select_receipt_transport priority order & nostr_allowed enforcement + MessageRouter::set_nostr_allowed
+    let only_nostr = [PeerReachability {
+        transport: TransportKind::Nostr,
+        connected: true,
+        reachable: true,
+        prompt: true,
+        secure: true,
+    }];
+    assert_eq!(
+        select_receipt_transport(&only_nostr, true),
+        Some(TransportKind::Nostr)
+    );
+    assert_eq!(select_receipt_transport(&only_nostr, false), None);
+
+    let priority_mix = [
+        PeerReachability {
+            transport: TransportKind::Courier,
+            connected: false,
+            reachable: true,
+            prompt: true,
+            secure: false,
+        },
+        PeerReachability {
+            transport: TransportKind::WifiAware,
+            connected: true,
+            reachable: false,
+            prompt: false,
+            secure: false,
+        },
+        PeerReachability {
+            transport: TransportKind::BleMesh,
+            connected: false,
+            reachable: true,
+            prompt: false,
+            secure: true,
+        },
+    ];
+    // reachable && secure wins over connected and prompt
+    assert_eq!(
+        select_receipt_transport(&priority_mix, false),
+        Some(TransportKind::BleMesh)
+    );
+    // Without secure reachable, connected wins over prompt
+    assert_eq!(
+        select_receipt_transport(&priority_mix[..2], false),
+        Some(TransportKind::WifiAware)
+    );
+    // Without secure or connected, prompt reachable is selected
+    assert_eq!(
+        select_receipt_transport(&priority_mix[..1], false),
+        Some(TransportKind::Courier)
+    );
+
+    let mut router = MessageRouter::default();
+    router.set_nostr_allowed(false);
+    router.update_peer_reachability("bob", only_nostr.to_vec(), t0);
+    let cmds = router
+        .send_private("bob", "no-nostr-1", "hello", t0)
+        .unwrap();
+    assert_eq!(router.pending_count(), 1);
+    // Because nostr_allowed == false, MUST deposit to courier rather than sending via Nostr!
+    assert_eq!(
+        cmds,
+        vec![RouterCommand::DepositToCourier {
+            peer_key: "bob".into(),
+            message_id: "no-nostr-1".into(),
+            content: "hello".into(),
+            via_bridge: false,
+        }]
+    );
+    // Courier acceptance sets Carried (not Sent)
+    assert_eq!(
+        router.on_transport_sent("bob", "no-nostr-1", TransportKind::Courier, None),
+        vec![RouterCommand::UpdateStatus {
+            peer_key: "bob".into(),
+            message_id: "no-nostr-1".into(),
+            state: DeliveryState::Carried,
+        }]
+    );
+    // Exact TTL boundary still pending; +1 expires
+    assert!(router.tick(t0 + DEFAULT_MESSAGE_TTL_MS).is_empty());
+    assert_eq!(router.pending_count(), 1);
+    assert_eq!(router.tick(t0 + DEFAULT_MESSAGE_TTL_MS + 1).len(), 1);
+    assert_eq!(router.pending_count(), 0);
+
+    // 4. GossipSyncEngine: tracker(), capacity eviction (enforce_packet_capacity),
+    //    since_timestamp cutoff, and targeted fragment_id_filter excluding non-matching streams!
+    let mut sync = GossipSyncEngine::new(
+        A,
+        SyncConfig {
+            seen_capacity: 2,
+            gcs_max_bytes: 256,
+            gcs_target_fpr: 0.01,
+            max_announcement_age_ms: 180_000,
+        },
+    );
+    // Verify tracker() aliases tracker_mut() and registers unicast windows properly
+    let tracker_ptr: *const RequestSyncTracker = sync.tracker();
+    let tracker_mut_ptr: *const RequestSyncTracker = sync.tracker_mut();
+    assert_eq!(tracker_ptr, tracker_mut_ptr);
+    sync.tracker_mut().register_unicast_request(B, t0);
+    assert_eq!(
+        sync.tracker_mut().validate_rsr(
+            B,
+            &BitchatPacket {
+                version: 1,
+                packet_type: MessageType::Message.as_u8(),
+                sender_id: B.to_vec(),
+                recipient_id: None,
+                timestamp: t0,
+                payload: b"ok".to_vec(),
+                signature: None,
+                ttl: 0,
+                route: None,
+                is_rsr: true,
+                wire_payload: None,
+            },
+            None,
+            t0 + 100
+        ),
+        RsrValidation::Accepted
+    );
+
+    // Insert 4 public messages into seen_capacity=2 store -> oldest 2 evicted!
+    for i in 0..4u64 {
+        let mut p = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + i * 1_000);
+        p.payload = format!("msg-{i}").into_bytes();
+        assert!(sync.on_public_packet_seen(p));
+    }
+    let empty_req = bitchat_wire::RequestSyncPacket {
+        p: 8,
+        m: 1,
+        data: vec![],
+        types: Some(bitchat_wire::SyncTypeFlags::MESSAGE),
+        since_timestamp: None,
+        fragment_id_filter: None,
+    };
+    let served = sync.handle_sync_request(B, &empty_req, t0 + 5_000);
+    assert_eq!(
+        served.len(),
+        2,
+        "enforce_packet_capacity must cap store at 2"
+    );
+
+    // since_timestamp filters out packets strictly older than cutoff
+    let since_req = bitchat_wire::RequestSyncPacket {
+        since_timestamp: Some(t0 + 3_000),
+        ..empty_req.clone()
+    };
+    let served_since = sync.handle_sync_request(B, &since_req, t0 + 5_100);
+    assert_eq!(served_since.len(), 1);
+    assert_eq!(served_since[0].payload, b"msg-3");
+
+    // Targeted fragment_id_filter serves ONLY matching fragment stream, never other streams
+    let mut frag_sync = GossipSyncEngine::new(A, SyncConfig::default());
+    let fid_wanted = [0xaa; 8];
+    let fid_other = [0xbb; 8];
+    for (fid, ts) in [(fid_wanted, t0 + 10), (fid_other, t0 + 20)] {
+        let fp = bitchat_wire::FragmentPayload {
+            fragment_id: fid,
+            index: 0,
+            total: 2,
+            original_type: MessageType::FileTransfer.as_u8(),
+            data: vec![1, 2, 3],
+        };
+        let pkt = BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Fragment.as_u8(),
+            sender_id: C.to_vec(),
+            recipient_id: None,
+            timestamp: ts,
+            payload: fp.encode().unwrap(),
+            signature: None,
+            ttl: 5,
+            route: None,
+            is_rsr: false,
+            wire_payload: None,
+        };
+        assert!(frag_sync.on_public_packet_seen(pkt));
+    }
+    let frag_req = bitchat_wire::RequestSyncPacket {
+        p: 8,
+        m: 1,
+        data: vec![],
+        types: Some(bitchat_wire::SyncTypeFlags::FRAGMENT),
+        since_timestamp: None,
+        fragment_id_filter: Some("aaaaaaaaaaaaaaaa".into()),
+    };
+    let frag_served = frag_sync.handle_sync_request(B, &frag_req, t0 + 50);
+    assert_eq!(frag_served.len(), 1);
+    let dec_frag = bitchat_wire::FragmentPayload::decode(&frag_served[0].payload).unwrap();
+    assert_eq!(dec_frag.fragment_id, fid_wanted);
+}

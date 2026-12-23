@@ -66,12 +66,14 @@ Run the standalone verification suite locally (zero dependency on `bitchat-ios` 
 ./scripts/check-invariants.sh   # Enforce zero async runtime & zero C crypto dependencies
 ./scripts/test-all.sh           # Rust unit, golden, negative/fuzz, multi-node E2E & Python FFI E2E
 ./scripts/coverage.sh           # LLVM source-based coverage report (enforces >= 85% line floor)
+./scripts/mutants.sh            # Mutation testing via cargo-mutants across core crates
 ./scripts/verify-formal.sh      # Layer 3 (proptest) + Layer 2 (TLA+/TLC) + Layer 1 (Kani CBMC)
 ```
 
 All gates run automatically in GitHub Actions:
 - [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux + macOS Rust tests, binding freshness diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM coverage gate.
 - [formal-verification.yml](.github/workflows/formal-verification.yml) — 20 Kani CBMC proofs, 4 TLA+/TLC protocol models, and 18 `proptest` refinement suites (`PROPTEST_CASES=1000`).
+- [mutation-testing.yml](.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep enforcing per-crate mutation kill-rate floors.
 - [security-audit.yml](.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
 - [release-artifacts.yml](.github/workflows/release-artifacts.yml) — Reproducible Android + Apple artifact builds and release publishing.
 

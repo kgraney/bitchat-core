@@ -519,3 +519,193 @@ fn outer_packet_rejects_bad_version_route_and_trailing_garbage() {
     assert!(split_frame_into_fragments(&[], 0x02, [0; 8], 64).is_err());
     assert!(split_frame_into_fragments(&[1, 2, 3], 0x02, [0; 8], 0).is_err());
 }
+
+#[test]
+fn wire_descriptions_limits_sync_caps_compression_and_helpers_coverage() {
+    use bitchat_wire::{
+        compute_packet_id, file_transfer_limits, max_deflate_ratio, NoisePayloadType,
+        RequestSyncPacket, SyncTypeFlags, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO,
+    };
+
+    // 1. Exhaustive MessageType::description and NoisePayloadType::description checks
+    let all_msg_types = [
+        (MessageType::Announce, "announce"),
+        (MessageType::Message, "message"),
+        (MessageType::Leave, "leave"),
+        (MessageType::CourierEnvelope, "courierEnvelope"),
+        (MessageType::NoiseHandshake, "noiseHandshake"),
+        (MessageType::NoiseEncrypted, "noiseEncrypted"),
+        (MessageType::Fragment, "fragment"),
+        (MessageType::RequestSync, "requestSync"),
+        (MessageType::FileTransfer, "fileTransfer"),
+        (MessageType::BoardPost, "boardPost"),
+        (MessageType::PrekeyBundle, "prekeyBundle"),
+        (MessageType::GroupMessage, "groupMessage"),
+        (MessageType::Ping, "ping"),
+        (MessageType::Pong, "pong"),
+        (MessageType::NostrCarrier, "nostrCarrier"),
+        (MessageType::VoiceFrame, "voiceFrame"),
+        (MessageType::AnnounceV2, "announceV2"),
+    ];
+    for (mt, desc) in all_msg_types {
+        assert_eq!(MessageType::from_u8(mt.as_u8()), Some(mt));
+        assert_eq!(mt.description(), desc);
+    }
+
+    let all_noise_types = [
+        (NoisePayloadType::PrivateMessage, "privateMessage"),
+        (NoisePayloadType::ReadReceipt, "readReceipt"),
+        (NoisePayloadType::Delivered, "delivered"),
+        (NoisePayloadType::GroupInvite, "groupInvite"),
+        (NoisePayloadType::GroupKeyUpdate, "groupKeyUpdate"),
+        (NoisePayloadType::VoiceFrame, "voiceFrame"),
+        (NoisePayloadType::VerifyChallenge, "verifyChallenge"),
+        (NoisePayloadType::VerifyResponse, "verifyResponse"),
+        (NoisePayloadType::Vouch, "vouch"),
+        (NoisePayloadType::PrivateFile, "privateFile"),
+        (
+            NoisePayloadType::AuthenticatedPeerState,
+            "authenticatedPeerState",
+        ),
+        (NoisePayloadType::NostrRouteExchange, "nostrRouteExchange"),
+        (NoisePayloadType::UwbHandshake, "uwbHandshake"),
+        (NoisePayloadType::WifiBulkOffer, "wifiBulkOffer"),
+        (NoisePayloadType::WifiBulkAccept, "wifiBulkAccept"),
+    ];
+    for (nt, desc) in all_noise_types {
+        assert_eq!(NoisePayloadType::from_u8(nt.as_u8()), Some(nt));
+        assert_eq!(nt.description(), desc);
+    }
+
+    // 2. file_transfer_limits::is_valid_payload & max_deflate_ratio helpers
+    assert!(file_transfer_limits::is_valid_payload(
+        file_transfer_limits::MAX_PAYLOAD_BYTES
+    ));
+    assert!(!file_transfer_limits::is_valid_payload(
+        file_transfer_limits::MAX_PAYLOAD_BYTES + 1
+    ));
+    assert_eq!(
+        max_deflate_ratio(MessageType::FileTransfer.as_u8()),
+        MAX_MEDIA_DEFLATE_RATIO
+    );
+    assert_eq!(
+        max_deflate_ratio(MessageType::NoiseEncrypted.as_u8()),
+        MAX_MEDIA_DEFLATE_RATIO
+    );
+    assert_eq!(
+        max_deflate_ratio(MessageType::Message.as_u8()),
+        MAX_DEFLATE_RATIO
+    );
+
+    // 3. PeerCapabilities raw_value/contains/canonical + uppercase hex in PeerID
+    let caps = PeerCapabilities::PRIVATE_MEDIA.union(PeerCapabilities::PRIVATE_MEDIA_RECEIPTS);
+    assert_eq!(caps.raw_value(), 0x0300);
+    assert!(caps.contains(PeerCapabilities::PRIVATE_MEDIA));
+    assert!(caps.contains(PeerCapabilities::PRIVATE_MEDIA_RECEIPTS));
+    assert!(!PeerCapabilities::EMPTY.contains(PeerCapabilities::PRIVATE_MEDIA));
+    assert_eq!(PeerCapabilities::decode_canonical(&[0x01; 9]), None);
+
+    // 4. SyncTypeFlags raw_value/union/contains_type/decode & RequestSyncPacket::decode_with_cap
+    let flags = SyncTypeFlags::ANNOUNCE.union(SyncTypeFlags::MESSAGE);
+    assert_eq!(
+        flags.raw_value(),
+        SyncTypeFlags::ANNOUNCE.raw_value() | SyncTypeFlags::MESSAGE.raw_value()
+    );
+    assert!(flags.contains_type(MessageType::Announce));
+    assert!(flags.contains_type(MessageType::Message));
+    assert!(!flags.contains_type(MessageType::FileTransfer));
+    assert!(SyncTypeFlags::decode(&[]).is_none());
+    assert!(SyncTypeFlags::decode(&[0x01; 9]).is_none());
+    assert_eq!(SyncTypeFlags::decode(&flags.encode()), Some(flags));
+
+    // RequestSyncPacket::decode_with_cap enforces max_accept_bytes strictly & parses uppercase hex fragment_id_filter
+    let req = RequestSyncPacket {
+        p: 8,
+        m: 16,
+        data: vec![0xaa; 32],
+        types: Some(flags),
+        since_timestamp: Some(1_700_000_000_000),
+        fragment_id_filter: Some("0A1B2C3D4E5F6789".into()),
+    };
+    let req_bytes = req.encode().unwrap();
+    let dec_req = RequestSyncPacket::decode_with_cap(&req_bytes, 32).unwrap();
+    assert_eq!(dec_req.data, req.data);
+    assert_eq!(
+        dec_req.fragment_id_filter.as_deref(),
+        Some("0A1B2C3D4E5F6789")
+    );
+    assert_eq!(
+        RequestSyncPacket::decode_fragment_id_filter("0A1B2C3D4E5F6789,0a1b2c3d4e5f6789"),
+        vec![[0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x5f, 0x67, 0x89]]
+    );
+    assert!(RequestSyncPacket::decode_with_cap(&req_bytes, 31).is_err());
+
+    // 5. FragmentPayload::is_valid & FragmentReassembler::active_fragment_ids
+    let bad_zero = FragmentPayload {
+        fragment_id: [1; 8],
+        index: 0,
+        total: 0,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![1],
+    };
+    assert!(!bad_zero.is_valid());
+    let bad_idx = FragmentPayload {
+        index: 2,
+        total: 2,
+        ..bad_zero.clone()
+    };
+    assert!(!bad_idx.is_valid());
+    let good_frag = FragmentPayload {
+        fragment_id: [0x42; 8],
+        index: 0,
+        total: 2,
+        original_type: MessageType::Message.as_u8(),
+        data: vec![1, 2, 3],
+    };
+    assert!(good_frag.is_valid());
+
+    let mut reasm = FragmentReassembler::canonical();
+    assert!(reasm.active_fragment_ids().is_empty());
+    reasm.insert(good_frag, 1_000).unwrap();
+    assert_eq!(reasm.active_fragment_ids(), vec![[0x42; 8]]);
+
+    // 6. BitchatPacket methods: encode, compute_packet_id, retained_payload_bytes
+    let pkt = BitchatPacket {
+        version: 2,
+        packet_type: MessageType::Message.as_u8(),
+        sender_id: vec![0x11; 8],
+        recipient_id: None,
+        timestamp: 1_764_460_800_000,
+        payload: b"hello ".repeat(40),
+        signature: None,
+        ttl: 5,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    let wire_bytes = pkt.encode(false).unwrap();
+    assert_eq!(wire_bytes, encode(&pkt, false).unwrap());
+    assert_eq!(pkt.compute_packet_id(), compute_packet_id(&pkt));
+    assert_eq!(pkt.retained_payload_bytes(), pkt.payload.len());
+    let decoded = decode(&wire_bytes).unwrap();
+    assert!(decoded.retained_payload_bytes() > pkt.payload.len());
+
+    // 7. Compression edge paths: threshold 99/100/512, incompressible data, exact size mismatch
+    assert!(!bitchat_wire::compression::should_compress(&[b'a'; 99]));
+    assert!(bitchat_wire::compression::should_compress(&[b'a'; 100]));
+    assert!(bitchat_wire::compression::should_compress(&[b'a'; 512]));
+    let high_entropy: Vec<u8> = (0u8..=255).cycle().take(512).collect();
+    assert!(!bitchat_wire::compression::should_compress(&high_entropy));
+    assert!(bitchat_wire::compression::compress(&[b'a'; 99]).is_none());
+
+    let sample = b"compressible text repeated many times! ".repeat(10);
+    let comp = bitchat_wire::compression::compress(&sample).unwrap();
+    assert_eq!(
+        bitchat_wire::compression::decompress_exact(&comp, sample.len()).unwrap(),
+        sample
+    );
+    assert!(bitchat_wire::compression::decompress_exact(&comp, sample.len() - 1).is_err());
+    assert!(bitchat_wire::compression::decompress_exact(&comp, sample.len() + 1).is_err());
+    assert!(bitchat_wire::compression::decompress_exact(&[], 10).is_err());
+    assert!(bitchat_wire::compression::decompress_exact(&comp, 0).is_err());
+}

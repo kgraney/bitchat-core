@@ -38,7 +38,7 @@ fi
 echo "==> Running coverage via rustc -C instrument-coverage (minimum line coverage: ${MIN_LINES}%)..."
 rm -rf target/cov
 mkdir -p target/cov
-find target/cov-build/debug/deps -maxdepth 1 -type f -executable -delete 2>/dev/null || true
+find target/cov-build/debug -type f -executable -delete 2>/dev/null || true
 
 RUSTFLAGS="-C instrument-coverage" \
 LLVM_PROFILE_FILE="$ROOT_DIR/target/cov/cov-%p-%m.profraw" \
@@ -57,7 +57,7 @@ OBJECT_ARGS=()
 while IFS= read -r bin; do
     OBJECT_ARGS+=(-object "$bin")
 done < <(
-    find target/cov-build/debug/deps -maxdepth 1 -type f -executable \
+    find target/cov-build/debug -type f -executable \
         ! -name '*.so' ! -name '*.dylib' ! -name '*.d' ! -name 'build-script-*' \
         \( -name 'bitchat_*' -o -name 'golden_*' -o -name 'exhaustive_*' -o -name 'e2e_*' \
            -o -name 'nostr_*' -o -name 'noise_*' -o -name 'protocol_*' -o -name 'formal_*' \)

@@ -7,6 +7,18 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use bitchat_wire::{CrewCheckInPayload, CrewLocationBeacon};
+
+// --- Crew Radar & GroupMessageDelivery constants ---
+pub const CREW_CHECK_IN_TTL_MS: i64 = 30 * 60 * 1_000;
+pub const CREW_SHARE_ONE_HOUR_MS: i64 = 60 * 60 * 1_000;
+pub const CREW_SHARE_THREE_HOURS_MS: i64 = 3 * 60 * 60 * 1_000;
+pub const CREW_SHARE_EIGHT_HOURS_MS: i64 = 8 * 60 * 60 * 1_000;
+pub const GROUP_MAX_CONTENT_LENGTH: usize = 60_000;
+pub const GROUP_DELIVERY_RETRY_MS: u64 = 15_000;
+pub const GROUP_MESH_RESEND_WINDOW_MS: i64 = 10 * 60 * 1_000;
+pub const GROUP_MESH_RESEND_INTERVAL_MS: i64 = 10_000;
+
 // --- GroupInbox waiting queue & retry constants ---
 pub const GROUP_INBOX_MAX_WAITING: usize = 32;
 pub const GROUP_INBOX_MAX_WAITING_BYTES: usize = 64 * 1024;
@@ -748,6 +760,503 @@ impl GroupKeyDeliveryTracker {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Crew Radar State Reducer
+// ---------------------------------------------------------------------------
+
+/// Something a crew member sent at `sent_at_ms`, shown until `expires_at_ms`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CrewTimedLocation {
+    pub value: CrewLocationBeacon,
+    pub sent_at_ms: i64,
+    pub expires_at_ms: i64,
+}
+
+impl CrewTimedLocation {
+    pub const fn is_live_at(&self, now_ms: i64) -> bool {
+        self.expires_at_ms > now_ms
+    }
+}
+
+/// Check-in a crew member sent at `sent_at_ms`, shown until `expires_at_ms`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CrewTimedCheckIn {
+    pub value: CrewCheckInPayload,
+    pub sent_at_ms: i64,
+    pub expires_at_ms: i64,
+}
+
+impl CrewTimedCheckIn {
+    pub const fn is_live_at(&self, now_ms: i64) -> bool {
+        self.expires_at_ms > now_ms
+    }
+}
+
+/// Latest live Crew Mode pin and check-in of one member, merged independently until expiry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrewMemberPin {
+    pub fingerprint: String,
+    pub nickname: String,
+    pub location: Option<CrewTimedLocation>,
+    pub check_in: Option<CrewTimedCheckIn>,
+    pub updated_at_ms: i64,
+}
+
+impl CrewMemberPin {
+    pub fn battery_percent(&self) -> Option<u8> {
+        self.location
+            .and_then(|l| l.value.battery_percent)
+            .or_else(|| self.check_in.and_then(|c| c.value.battery_percent))
+    }
+
+    pub fn pruned(&self, now_ms: i64) -> Option<Self> {
+        let live_location = self.location.filter(|l| l.is_live_at(now_ms));
+        let live_check_in = self.check_in.filter(|c| c.is_live_at(now_ms));
+        if live_location.is_none() && live_check_in.is_none() {
+            return None;
+        }
+        Some(Self {
+            fingerprint: self.fingerprint.clone(),
+            nickname: self.nickname.clone(),
+            location: live_location,
+            check_in: live_check_in,
+            updated_at_ms: self.updated_at_ms,
+        })
+    }
+
+    pub fn next_expiry_ms(&self) -> Option<i64> {
+        match (self.location, self.check_in) {
+            (Some(l), Some(c)) => Some(l.expires_at_ms.min(c.expires_at_ms)),
+            (Some(l), None) => Some(l.expires_at_ms),
+            (None, Some(c)) => Some(c.expires_at_ms),
+            (None, None) => None,
+        }
+    }
+}
+
+/// Snapshot of live member pins for a single group conversation (sorted by recency descending).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrewGroupPinSnapshot {
+    pub conversation_id: String,
+    pub pins: Vec<CrewMemberPin>,
+}
+
+/// How long this device shares its live location with a group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrewShareDuration {
+    OneHour,
+    ThreeHours,
+    EightHours,
+    UntilStopped,
+}
+
+impl CrewShareDuration {
+    pub const fn duration_ms(self) -> Option<i64> {
+        match self {
+            Self::OneHour => Some(CREW_SHARE_ONE_HOUR_MS),
+            Self::ThreeHours => Some(CREW_SHARE_THREE_HOURS_MS),
+            Self::EightHours => Some(CREW_SHARE_EIGHT_HOURS_MS),
+            Self::UntilStopped => None,
+        }
+    }
+}
+
+/// Active live location share for one group (`until_ms == None` means until stopped).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CrewShare {
+    pub duration: CrewShareDuration,
+    pub until_ms: Option<i64>,
+}
+
+impl CrewShare {
+    pub const fn is_active_at(&self, now_ms: i64) -> bool {
+        match self.until_ms {
+            Some(until) => until > now_ms,
+            None => true,
+        }
+    }
+}
+
+/// Snapshot entry pairing a conversation ID with its active `CrewShare`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrewGroupShareEntry {
+    pub conversation_id: String,
+    pub share: CrewShare,
+}
+
+/// Computes the saturating expiry timestamp for a Crew location pin (`sent_at_ms + ttl_seconds * 1000`).
+pub const fn crew_location_expires_at_ms(sent_at_ms: i64, ttl_seconds: u16) -> i64 {
+    sent_at_ms.saturating_add((ttl_seconds as i64) * 1_000)
+}
+
+/// Computes the saturating expiry timestamp for a Crew check-in (`sent_at_ms + 30 min`).
+pub const fn crew_check_in_expires_at_ms(sent_at_ms: i64) -> i64 {
+    sent_at_ms.saturating_add(CREW_CHECK_IN_TTL_MS)
+}
+
+/// Pure out-of-order acceptance rule for a single Crew field (location OR check-in):
+/// accepted iff the incoming entry is still live (`expires_at_ms > now_ms`) AND either there is
+/// no existing live entry or `incoming_sent_at_ms >= existing_sent_at_ms`.
+pub const fn crew_field_should_accept(
+    existing_sent_at_ms: Option<i64>,
+    incoming_sent_at_ms: i64,
+    incoming_expires_at_ms: i64,
+    now_ms: i64,
+) -> bool {
+    if incoming_expires_at_ms <= now_ms {
+        return false;
+    }
+    match existing_sent_at_ms {
+        Some(existing) => incoming_sent_at_ms >= existing,
+        None => true,
+    }
+}
+
+/// Sans-I/O in-memory Crew Mode radar state reducer (`CrewRadarStore.kt`).
+///
+/// Tracks per-group member pins & check-ins (with independent out-of-order merging and expiry)
+/// and per-group outbound live location sharing windows.
+#[derive(Debug, Default, Clone)]
+pub struct CrewRadarState {
+    pins: HashMap<String, HashMap<String, CrewMemberPin>>,
+    sharing: HashMap<String, CrewShare>,
+}
+
+impl CrewRadarState {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Record a member's location beacon and/or check-in sent at `timestamp_ms`.
+    /// Returns `true` if radar state changed.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record(
+        &mut self,
+        conversation_id: String,
+        fingerprint: String,
+        nickname: String,
+        location: Option<CrewLocationBeacon>,
+        check_in: Option<CrewCheckInPayload>,
+        timestamp_ms: i64,
+        now_ms: i64,
+    ) -> bool {
+        let new_location = location
+            .map(|loc| CrewTimedLocation {
+                value: loc,
+                sent_at_ms: timestamp_ms,
+                expires_at_ms: crew_location_expires_at_ms(timestamp_ms, loc.ttl_seconds),
+            })
+            .filter(|t| t.is_live_at(now_ms));
+        let new_check_in = check_in
+            .map(|ci| CrewTimedCheckIn {
+                value: ci,
+                sent_at_ms: timestamp_ms,
+                expires_at_ms: crew_check_in_expires_at_ms(timestamp_ms),
+            })
+            .filter(|t| t.is_live_at(now_ms));
+        if new_location.is_none() && new_check_in.is_none() {
+            return false;
+        }
+
+        let existing = self
+            .pins
+            .get(&conversation_id)
+            .and_then(|g| g.get(&fingerprint))
+            .and_then(|p| p.pruned(now_ms));
+
+        let updated_location = new_location.filter(|l| {
+            crew_field_should_accept(
+                existing.as_ref().and_then(|e| e.location.map(|x| x.sent_at_ms)),
+                timestamp_ms,
+                l.expires_at_ms,
+                now_ms,
+            )
+        });
+        let updated_check_in = new_check_in.filter(|c| {
+            crew_field_should_accept(
+                existing.as_ref().and_then(|e| e.check_in.map(|x| x.sent_at_ms)),
+                timestamp_ms,
+                c.expires_at_ms,
+                now_ms,
+            )
+        });
+        if updated_location.is_none() && updated_check_in.is_none() {
+            return false;
+        }
+
+        let is_newest = existing
+            .as_ref()
+            .is_none_or(|e| timestamp_ms >= e.updated_at_ms);
+        let merged = CrewMemberPin {
+            fingerprint: fingerprint.clone(),
+            nickname: if is_newest {
+                nickname
+            } else {
+                existing.as_ref().unwrap().nickname.clone()
+            },
+            location: updated_location.or_else(|| existing.as_ref().and_then(|e| e.location)),
+            check_in: updated_check_in.or_else(|| existing.as_ref().and_then(|e| e.check_in)),
+            updated_at_ms: if is_newest {
+                timestamp_ms
+            } else {
+                existing.as_ref().unwrap().updated_at_ms
+            },
+        };
+        self.pins
+            .entry(conversation_id)
+            .or_default()
+            .insert(fingerprint, merged);
+        true
+    }
+
+    /// Prune all expired locations and check-ins as of `now_ms`. Returns `true` if state changed.
+    pub fn prune_expired(&mut self, now_ms: i64) -> bool {
+        let mut changed = false;
+        let mut next_all: HashMap<String, HashMap<String, CrewMemberPin>> =
+            HashMap::with_capacity(self.pins.len());
+        for (cid, group) in &self.pins {
+            let mut kept_group: HashMap<String, CrewMemberPin> =
+                HashMap::with_capacity(group.len());
+            for (fp, pin) in group {
+                match pin.pruned(now_ms) {
+                    Some(pruned) => {
+                        if &pruned != pin {
+                            changed = true;
+                        }
+                        kept_group.insert(fp.clone(), pruned);
+                    }
+                    None => {
+                        changed = true;
+                    }
+                }
+            }
+            if !kept_group.is_empty() {
+                next_all.insert(cid.clone(), kept_group);
+            } else {
+                changed = true;
+            }
+        }
+        if changed {
+            self.pins = next_all;
+        }
+        changed
+    }
+
+    /// Earliest expiry timestamp across all stored pins & check-ins (for scheduling the next wake).
+    pub fn next_expiry_ms(&self) -> Option<i64> {
+        self.pins
+            .values()
+            .flat_map(|g| g.values())
+            .filter_map(CrewMemberPin::next_expiry_ms)
+            .min()
+    }
+
+    /// Snapshot of all groups' live pins (each group's pins ordered by recency descending).
+    pub fn all_pins(&self) -> Vec<CrewGroupPinSnapshot> {
+        let mut out: Vec<CrewGroupPinSnapshot> = self
+            .pins
+            .iter()
+            .map(|(cid, group)| {
+                let mut pins: Vec<CrewMemberPin> = group.values().cloned().collect();
+                pins.sort_by(|a, b| {
+                    b.updated_at_ms
+                        .cmp(&a.updated_at_ms)
+                        .then_with(|| a.fingerprint.cmp(&b.fingerprint))
+                });
+                CrewGroupPinSnapshot {
+                    conversation_id: cid.clone(),
+                    pins,
+                }
+            })
+            .collect();
+        out.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        out
+    }
+
+    /// Snapshot of one group's pins ordered by recency descending.
+    pub fn pins_for_group(&self, conversation_id: &str) -> Vec<CrewMemberPin> {
+        let Some(group) = self.pins.get(conversation_id) else {
+            return Vec::new();
+        };
+        let mut pins: Vec<CrewMemberPin> = group.values().cloned().collect();
+        pins.sort_by(|a, b| {
+            b.updated_at_ms
+                .cmp(&a.updated_at_ms)
+                .then_with(|| a.fingerprint.cmp(&b.fingerprint))
+        });
+        pins
+    }
+
+    pub fn is_sharing(&self, conversation_id: &str, now_ms: i64) -> bool {
+        self.sharing
+            .get(conversation_id)
+            .is_some_and(|s| s.is_active_at(now_ms))
+    }
+
+    pub fn start_sharing(
+        &mut self,
+        conversation_id: String,
+        duration: CrewShareDuration,
+        now_ms: i64,
+    ) -> CrewShare {
+        let share = CrewShare {
+            duration,
+            until_ms: duration.duration_ms().map(|d| now_ms.saturating_add(d)),
+        };
+        self.sharing.insert(conversation_id, share);
+        share
+    }
+
+    pub fn stop_sharing(&mut self, conversation_id: &str) -> bool {
+        self.sharing.remove(conversation_id).is_some()
+    }
+
+    pub fn stop_all_sharing(&mut self) -> bool {
+        if self.sharing.is_empty() {
+            return false;
+        }
+        self.sharing.clear();
+        true
+    }
+
+    pub fn end_expired_shares(&mut self, now_ms: i64) -> bool {
+        let before = self.sharing.len();
+        self.sharing.retain(|_, share| share.is_active_at(now_ms));
+        self.sharing.len() != before
+    }
+
+    pub fn active_shares(&self) -> Vec<CrewGroupShareEntry> {
+        let mut out: Vec<CrewGroupShareEntry> = self
+            .sharing
+            .iter()
+            .map(|(cid, &share)| CrewGroupShareEntry {
+                conversation_id: cid.clone(),
+                share,
+            })
+            .collect();
+        out.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        out
+    }
+
+    /// Retain only members in `fingerprints` for `conversation_id`. Returns `true` if changed.
+    pub fn retain_members(&mut self, conversation_id: &str, fingerprints: &[String]) -> bool {
+        let Some(group) = self.pins.get_mut(conversation_id) else {
+            return false;
+        };
+        let keep: HashSet<&str> = fingerprints.iter().map(String::as_str).collect();
+        let before = group.len();
+        group.retain(|fp, _| keep.contains(fp.as_str()));
+        let changed = group.len() != before;
+        if group.is_empty() {
+            self.pins.remove(conversation_id);
+        }
+        changed
+    }
+
+    pub fn remove_group(&mut self, conversation_id: &str) -> bool {
+        let p = self.pins.remove(conversation_id).is_some();
+        let s = self.sharing.remove(conversation_id).is_some();
+        p || s
+    }
+
+    pub fn wipe(&mut self) {
+        self.pins.clear();
+        self.sharing.clear();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Group Message Delivery Validation, Initial Status & Mesh Reconnect Resend
+// ---------------------------------------------------------------------------
+
+/// Initial delivery status chosen when a group message is sealed (`GroupMessageDelivery.kt`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupInitialDeliveryStatus {
+    Sent,
+    Sending,
+    Failed,
+}
+
+/// Validates outgoing group chat text content: non-blank and at most 60,000 Unicode code points.
+pub fn group_is_valid_message_content(content: &str) -> bool {
+    content.chars().any(|c| !c.is_whitespace())
+        && content.chars().count() <= GROUP_MAX_CONTENT_LENGTH
+}
+
+/// Computes the initial delivery status of a newly sealed group message.
+pub const fn group_initial_delivery_status(
+    is_on_mesh: bool,
+    has_other_members: bool,
+    can_use_relays: bool,
+) -> GroupInitialDeliveryStatus {
+    if is_on_mesh || !has_other_members {
+        GroupInitialDeliveryStatus::Sent
+    } else if can_use_relays {
+        GroupInitialDeliveryStatus::Sending
+    } else {
+        GroupInitialDeliveryStatus::Failed
+    }
+}
+
+/// Candidate queued group message considered for mesh repeat when a peer reconnects.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupMeshResendCandidate {
+    pub conversation_id: String,
+    pub message_id: String,
+    pub created_at_ms: i64,
+}
+
+/// Sans-I/O reconnect mesh-resend throttler (`GroupMessageDelivery.onPeerConnected`):
+/// - Repeats only messages created within the last 10 minutes (`GROUP_MESH_RESEND_WINDOW_MS`).
+/// - Throttles each `(conversation_id, message_id)` to at most once per 10 seconds
+///   (`GROUP_MESH_RESEND_INTERVAL_MS`) regardless of how many peers reconnect or flap.
+#[derive(Debug, Default, Clone)]
+pub struct GroupMeshResendTracker {
+    last_resend_ms: HashMap<(String, String), i64>,
+}
+
+impl GroupMeshResendTracker {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Filter `candidates` to those eligible for mesh repeat at `now_ms`, updating internal
+    /// per-message timestamps and pruning stale window entries.
+    pub fn select_reconnect_resends(
+        &mut self,
+        candidates: &[GroupMeshResendCandidate],
+        now_ms: i64,
+    ) -> Vec<(String, String)> {
+        let since_ms = now_ms.saturating_sub(GROUP_MESH_RESEND_WINDOW_MS);
+        self.last_resend_ms.retain(|_, &mut ts| ts >= since_ms);
+
+        let mut selected = Vec::new();
+        for c in candidates {
+            if c.created_at_ms < since_ms {
+                continue;
+            }
+            let key = (c.conversation_id.clone(), c.message_id.clone());
+            if let Some(&last_ms) = self.last_resend_ms.get(&key) {
+                if now_ms < last_ms || (now_ms - last_ms) < GROUP_MESH_RESEND_INTERVAL_MS {
+                    continue;
+                }
+            }
+            self.last_resend_ms.insert(key.clone(), now_ms);
+            selected.push(key);
+        }
+        selected
+    }
+
+    pub fn remove_group(&mut self, conversation_id: &str) {
+        self.last_resend_ms
+            .retain(|(cid, _), _| cid != conversation_id);
+    }
+
+    pub fn clear(&mut self) {
+        self.last_resend_ms.clear();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -840,5 +1349,112 @@ mod tests {
         assert!(!tracker.may_answer_key_sync("g1".into(), "fp".into(), 600, 100_000));
         // Newer request after 60s window allowed
         assert!(tracker.may_answer_key_sync("g1".into(), "fp".into(), 800, 100_000));
+    }
+
+    #[test]
+    fn crew_radar_independent_merge_out_of_order_and_expiry() {
+        let mut radar = CrewRadarState::new();
+        let loc_old = CrewLocationBeacon::from_degrees(37.7, -122.4, 10, None, Some(80), 600).unwrap();
+        let loc_new = CrewLocationBeacon::from_degrees(37.8, -122.5, 5, Some(90), Some(75), 600).unwrap();
+        let check_in = CrewCheckInPayload {
+            status: bitchat_wire::CrewCheckInStatus::Safe,
+            battery_percent: Some(80),
+        };
+
+        // Newer location arrives first at t=2000
+        assert!(radar.record(
+            "grp1".into(),
+            "fp1".into(),
+            "AliceNew".into(),
+            Some(loc_new),
+            None,
+            2_000,
+            2_000,
+        ));
+        // Earlier check-in arrives out-of-order at t=1500: check-in is accepted without overwriting
+        // newer location or nickname/updated_at_ms!
+        assert!(radar.record(
+            "grp1".into(),
+            "fp1".into(),
+            "AliceOld".into(),
+            Some(loc_old),
+            Some(check_in),
+            1_500,
+            2_500,
+        ));
+        let pins = radar.pins_for_group("grp1");
+        assert_eq!(pins.len(), 1);
+        assert_eq!(pins[0].nickname, "AliceNew");
+        assert_eq!(pins[0].updated_at_ms, 2_000);
+        assert_eq!(pins[0].location.unwrap().value, loc_new);
+        assert_eq!(pins[0].check_in.unwrap().value, check_in);
+        assert_eq!(pins[0].next_expiry_ms(), Some(2_000 + 600_000));
+
+        // Location expires at 602_000, check-in stays live until 1_500 + 1_800_000
+        assert!(radar.prune_expired(602_000));
+        let pins = radar.pins_for_group("grp1");
+        assert_eq!(pins.len(), 1);
+        assert!(pins[0].location.is_none());
+        assert_eq!(pins[0].check_in.unwrap().value, check_in);
+
+        // Sharing lifecycle
+        let share = radar.start_sharing("grp1".into(), CrewShareDuration::OneHour, 10_000);
+        assert_eq!(share.until_ms, Some(10_000 + CREW_SHARE_ONE_HOUR_MS));
+        assert!(radar.is_sharing("grp1", 10_000 + CREW_SHARE_ONE_HOUR_MS - 1));
+        assert!(!radar.is_sharing("grp1", 10_000 + CREW_SHARE_ONE_HOUR_MS));
+        assert!(radar.end_expired_shares(10_000 + CREW_SHARE_ONE_HOUR_MS));
+        assert!(radar.active_shares().is_empty());
+    }
+
+    #[test]
+    fn group_message_delivery_validation_status_and_mesh_resend_throttle() {
+        assert!(!group_is_valid_message_content("   \n\t "));
+        assert!(group_is_valid_message_content("hello crew"));
+        let max_emoji: String = "😀".repeat(GROUP_MAX_CONTENT_LENGTH);
+        assert!(group_is_valid_message_content(&max_emoji));
+        let over_emoji: String = "😀".repeat(GROUP_MAX_CONTENT_LENGTH + 1);
+        assert!(!group_is_valid_message_content(&over_emoji));
+
+        assert_eq!(
+            group_initial_delivery_status(true, true, false),
+            GroupInitialDeliveryStatus::Sent
+        );
+        assert_eq!(
+            group_initial_delivery_status(false, false, false),
+            GroupInitialDeliveryStatus::Sent
+        );
+        assert_eq!(
+            group_initial_delivery_status(false, true, true),
+            GroupInitialDeliveryStatus::Sending
+        );
+        assert_eq!(
+            group_initial_delivery_status(false, true, false),
+            GroupInitialDeliveryStatus::Failed
+        );
+
+        let mut resend = GroupMeshResendTracker::new();
+        let fresh = GroupMeshResendCandidate {
+            conversation_id: "g1".into(),
+            message_id: "m1".into(),
+            created_at_ms: 1_000_000,
+        };
+        let old = GroupMeshResendCandidate {
+            conversation_id: "g1".into(),
+            message_id: "m-old".into(),
+            created_at_ms: 1_000_000 - GROUP_MESH_RESEND_WINDOW_MS - 1,
+        };
+        assert_eq!(
+            resend.select_reconnect_resends(&[fresh.clone(), old], 1_000_000),
+            vec![("g1".into(), "m1".into())]
+        );
+        // Within 10s interval: throttled
+        assert!(resend
+            .select_reconnect_resends(std::slice::from_ref(&fresh), 1_009_999)
+            .is_empty());
+        // At 10s interval: allowed again
+        assert_eq!(
+            resend.select_reconnect_resends(&[fresh], 1_010_000),
+            vec![("g1".into(), "m1".into())]
+        );
     }
 }

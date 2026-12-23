@@ -1549,6 +1549,276 @@ public func FfiConverterTypeCarrierRelayState_lower(_ value: CarrierRelayState) 
 
 
 
+/**
+ * Thread-safe in-memory Crew Radar state reducer exported via UniFFI.
+ */
+public protocol CrewRadarStateProtocol: AnyObject, Sendable {
+    
+    func activeShares()  -> [CrewGroupShareEntry]
+    
+    func allPins()  -> [CrewGroupPinSnapshot]
+    
+    func endExpiredShares(nowMs: Int64)  -> Bool
+    
+    func isSharing(conversationId: String, nowMs: Int64)  -> Bool
+    
+    func nextExpiryMs()  -> Int64?
+    
+    func pinsForGroup(conversationId: String)  -> [CrewMemberPin]
+    
+    func pruneExpired(nowMs: Int64)  -> Bool
+    
+    func record(conversationId: String, fingerprint: String, nickname: String, location: CrewLocationBeacon?, checkIn: CrewCheckInPayload?, timestampMs: Int64, nowMs: Int64)  -> Bool
+    
+    func removeGroup(conversationId: String)  -> Bool
+    
+    func retainMembers(conversationId: String, fingerprints: [String])  -> Bool
+    
+    func startSharing(conversationId: String, duration: CrewShareDuration, nowMs: Int64)  -> CrewShare
+    
+    func stopAllSharing()  -> Bool
+    
+    func stopSharing(conversationId: String)  -> Bool
+    
+    func wipe() 
+    
+}
+/**
+ * Thread-safe in-memory Crew Radar state reducer exported via UniFFI.
+ */
+open class CrewRadarState: CrewRadarStateProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_crewradarstate(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_crewradarstate_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_crewradarstate(pointer, $0) }
+    }
+
+    
+
+    
+open func activeShares() -> [CrewGroupShareEntry]  {
+    return try!  FfiConverterSequenceTypeCrewGroupShareEntry.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_active_shares(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func allPins() -> [CrewGroupPinSnapshot]  {
+    return try!  FfiConverterSequenceTypeCrewGroupPinSnapshot.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_all_pins(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func endExpiredShares(nowMs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_end_expired_shares(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func isSharing(conversationId: String, nowMs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_is_sharing(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func nextExpiryMs() -> Int64?  {
+    return try!  FfiConverterOptionInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_next_expiry_ms(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func pinsForGroup(conversationId: String) -> [CrewMemberPin]  {
+    return try!  FfiConverterSequenceTypeCrewMemberPin.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_pins_for_group(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+})
+}
+    
+open func pruneExpired(nowMs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_prune_expired(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func record(conversationId: String, fingerprint: String, nickname: String, location: CrewLocationBeacon?, checkIn: CrewCheckInPayload?, timestampMs: Int64, nowMs: Int64) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_record(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(fingerprint),
+        FfiConverterString.lower(nickname),
+        FfiConverterOptionTypeCrewLocationBeacon.lower(location),
+        FfiConverterOptionTypeCrewCheckInPayload.lower(checkIn),
+        FfiConverterInt64.lower(timestampMs),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func removeGroup(conversationId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_remove_group(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+})
+}
+    
+open func retainMembers(conversationId: String, fingerprints: [String]) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_retain_members(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterSequenceString.lower(fingerprints),$0
+    )
+})
+}
+    
+open func startSharing(conversationId: String, duration: CrewShareDuration, nowMs: Int64) -> CrewShare  {
+    return try!  FfiConverterTypeCrewShare_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_start_sharing(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterTypeCrewShareDuration_lower(duration),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func stopAllSharing() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_stop_all_sharing(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func stopSharing(conversationId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_stop_sharing(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+})
+}
+    
+open func wipe()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_crewradarstate_wipe(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewRadarState: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = CrewRadarState
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> CrewRadarState {
+        return CrewRadarState(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: CrewRadarState) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewRadarState {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: CrewRadarState, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewRadarState_lift(_ pointer: UnsafeMutableRawPointer) throws -> CrewRadarState {
+    return try FfiConverterTypeCrewRadarState.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewRadarState_lower(_ value: CrewRadarState) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeCrewRadarState.lower(value)
+}
+
+
+
+
+
+
 public protocol DmRelayListResolverStateProtocol: AnyObject, Sendable {
     
     func clear()  -> [String]
@@ -2887,6 +3157,160 @@ public func FfiConverterTypeGroupKeyDeliveryTracker_lift(_ pointer: UnsafeMutabl
 #endif
 public func FfiConverterTypeGroupKeyDeliveryTracker_lower(_ value: GroupKeyDeliveryTracker) -> UnsafeMutableRawPointer {
     return FfiConverterTypeGroupKeyDeliveryTracker.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Thread-safe reconnect mesh-resend throttler for `GroupMessageDelivery`.
+ */
+public protocol GroupMeshResendTrackerProtocol: AnyObject, Sendable {
+    
+    func clear() 
+    
+    func removeGroup(conversationId: String) 
+    
+    func selectReconnectResends(candidates: [GroupMeshResendCandidate], nowMs: Int64)  -> [GroupOutboxMessageKey]
+    
+}
+/**
+ * Thread-safe reconnect mesh-resend throttler for `GroupMessageDelivery`.
+ */
+open class GroupMeshResendTracker: GroupMeshResendTrackerProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_groupmeshresendtracker(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_groupmeshresendtracker_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_groupmeshresendtracker(pointer, $0) }
+    }
+
+    
+
+    
+open func clear()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupmeshresendtracker_clear(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func removeGroup(conversationId: String)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupmeshresendtracker_remove_group(self.uniffiClonePointer(),
+        FfiConverterString.lower(conversationId),$0
+    )
+}
+}
+    
+open func selectReconnectResends(candidates: [GroupMeshResendCandidate], nowMs: Int64) -> [GroupOutboxMessageKey]  {
+    return try!  FfiConverterSequenceTypeGroupOutboxMessageKey.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_groupmeshresendtracker_select_reconnect_resends(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeGroupMeshResendCandidate.lower(candidates),
+        FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupMeshResendTracker: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = GroupMeshResendTracker
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupMeshResendTracker {
+        return GroupMeshResendTracker(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: GroupMeshResendTracker) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupMeshResendTracker {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: GroupMeshResendTracker, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupMeshResendTracker_lift(_ pointer: UnsafeMutableRawPointer) throws -> GroupMeshResendTracker {
+    return try FfiConverterTypeGroupMeshResendTracker.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupMeshResendTracker_lower(_ value: GroupMeshResendTracker) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeGroupMeshResendTracker.lower(value)
 }
 
 
@@ -7338,6 +7762,146 @@ public func FfiConverterTypeCrewCheckInPayload_lower(_ value: CrewCheckInPayload
 }
 
 
+public struct CrewGroupPinSnapshot {
+    public var conversationId: String
+    public var pins: [CrewMemberPin]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, pins: [CrewMemberPin]) {
+        self.conversationId = conversationId
+        self.pins = pins
+    }
+}
+
+#if compiler(>=6)
+extension CrewGroupPinSnapshot: Sendable {}
+#endif
+
+
+extension CrewGroupPinSnapshot: Equatable, Hashable {
+    public static func ==(lhs: CrewGroupPinSnapshot, rhs: CrewGroupPinSnapshot) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.pins != rhs.pins {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(pins)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewGroupPinSnapshot: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewGroupPinSnapshot {
+        return
+            try CrewGroupPinSnapshot(
+                conversationId: FfiConverterString.read(from: &buf), 
+                pins: FfiConverterSequenceTypeCrewMemberPin.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CrewGroupPinSnapshot, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterSequenceTypeCrewMemberPin.write(value.pins, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewGroupPinSnapshot_lift(_ buf: RustBuffer) throws -> CrewGroupPinSnapshot {
+    return try FfiConverterTypeCrewGroupPinSnapshot.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewGroupPinSnapshot_lower(_ value: CrewGroupPinSnapshot) -> RustBuffer {
+    return FfiConverterTypeCrewGroupPinSnapshot.lower(value)
+}
+
+
+public struct CrewGroupShareEntry {
+    public var conversationId: String
+    public var share: CrewShare
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, share: CrewShare) {
+        self.conversationId = conversationId
+        self.share = share
+    }
+}
+
+#if compiler(>=6)
+extension CrewGroupShareEntry: Sendable {}
+#endif
+
+
+extension CrewGroupShareEntry: Equatable, Hashable {
+    public static func ==(lhs: CrewGroupShareEntry, rhs: CrewGroupShareEntry) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.share != rhs.share {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(share)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewGroupShareEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewGroupShareEntry {
+        return
+            try CrewGroupShareEntry(
+                conversationId: FfiConverterString.read(from: &buf), 
+                share: FfiConverterTypeCrewShare.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CrewGroupShareEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterTypeCrewShare.write(value.share, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewGroupShareEntry_lift(_ buf: RustBuffer) throws -> CrewGroupShareEntry {
+    return try FfiConverterTypeCrewGroupShareEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewGroupShareEntry_lower(_ value: CrewGroupShareEntry) -> RustBuffer {
+    return FfiConverterTypeCrewGroupShareEntry.lower(value)
+}
+
+
 public struct CrewLocationBeacon {
     public var latitudeMicrodegrees: Int32
     public var longitudeMicrodegrees: Int32
@@ -7440,6 +8004,100 @@ public func FfiConverterTypeCrewLocationBeacon_lower(_ value: CrewLocationBeacon
 }
 
 
+public struct CrewMemberPin {
+    public var fingerprint: String
+    public var nickname: String
+    public var location: CrewTimedLocation?
+    public var checkIn: CrewTimedCheckIn?
+    public var updatedAtMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fingerprint: String, nickname: String, location: CrewTimedLocation?, checkIn: CrewTimedCheckIn?, updatedAtMs: Int64) {
+        self.fingerprint = fingerprint
+        self.nickname = nickname
+        self.location = location
+        self.checkIn = checkIn
+        self.updatedAtMs = updatedAtMs
+    }
+}
+
+#if compiler(>=6)
+extension CrewMemberPin: Sendable {}
+#endif
+
+
+extension CrewMemberPin: Equatable, Hashable {
+    public static func ==(lhs: CrewMemberPin, rhs: CrewMemberPin) -> Bool {
+        if lhs.fingerprint != rhs.fingerprint {
+            return false
+        }
+        if lhs.nickname != rhs.nickname {
+            return false
+        }
+        if lhs.location != rhs.location {
+            return false
+        }
+        if lhs.checkIn != rhs.checkIn {
+            return false
+        }
+        if lhs.updatedAtMs != rhs.updatedAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fingerprint)
+        hasher.combine(nickname)
+        hasher.combine(location)
+        hasher.combine(checkIn)
+        hasher.combine(updatedAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewMemberPin: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewMemberPin {
+        return
+            try CrewMemberPin(
+                fingerprint: FfiConverterString.read(from: &buf), 
+                nickname: FfiConverterString.read(from: &buf), 
+                location: FfiConverterOptionTypeCrewTimedLocation.read(from: &buf), 
+                checkIn: FfiConverterOptionTypeCrewTimedCheckIn.read(from: &buf), 
+                updatedAtMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CrewMemberPin, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.fingerprint, into: &buf)
+        FfiConverterString.write(value.nickname, into: &buf)
+        FfiConverterOptionTypeCrewTimedLocation.write(value.location, into: &buf)
+        FfiConverterOptionTypeCrewTimedCheckIn.write(value.checkIn, into: &buf)
+        FfiConverterInt64.write(value.updatedAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewMemberPin_lift(_ buf: RustBuffer) throws -> CrewMemberPin {
+    return try FfiConverterTypeCrewMemberPin.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewMemberPin_lower(_ value: CrewMemberPin) -> RustBuffer {
+    return FfiConverterTypeCrewMemberPin.lower(value)
+}
+
+
 public struct CrewRelativeVector {
     public var distanceMeters: Double
     public var bearingDegrees: Double
@@ -7518,6 +8176,76 @@ public func FfiConverterTypeCrewRelativeVector_lower(_ value: CrewRelativeVector
 }
 
 
+public struct CrewShare {
+    public var duration: CrewShareDuration
+    public var untilMs: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(duration: CrewShareDuration, untilMs: Int64?) {
+        self.duration = duration
+        self.untilMs = untilMs
+    }
+}
+
+#if compiler(>=6)
+extension CrewShare: Sendable {}
+#endif
+
+
+extension CrewShare: Equatable, Hashable {
+    public static func ==(lhs: CrewShare, rhs: CrewShare) -> Bool {
+        if lhs.duration != rhs.duration {
+            return false
+        }
+        if lhs.untilMs != rhs.untilMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(duration)
+        hasher.combine(untilMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewShare: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewShare {
+        return
+            try CrewShare(
+                duration: FfiConverterTypeCrewShareDuration.read(from: &buf), 
+                untilMs: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CrewShare, into buf: inout [UInt8]) {
+        FfiConverterTypeCrewShareDuration.write(value.duration, into: &buf)
+        FfiConverterOptionInt64.write(value.untilMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewShare_lift(_ buf: RustBuffer) throws -> CrewShare {
+    return try FfiConverterTypeCrewShare.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewShare_lower(_ value: CrewShare) -> RustBuffer {
+    return FfiConverterTypeCrewShare.lower(value)
+}
+
+
 public struct CrewTelemetry {
     public var location: CrewLocationBeacon?
     public var checkIn: CrewCheckInPayload?
@@ -7585,6 +8313,162 @@ public func FfiConverterTypeCrewTelemetry_lift(_ buf: RustBuffer) throws -> Crew
 #endif
 public func FfiConverterTypeCrewTelemetry_lower(_ value: CrewTelemetry) -> RustBuffer {
     return FfiConverterTypeCrewTelemetry.lower(value)
+}
+
+
+public struct CrewTimedCheckIn {
+    public var value: CrewCheckInPayload
+    public var sentAtMs: Int64
+    public var expiresAtMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(value: CrewCheckInPayload, sentAtMs: Int64, expiresAtMs: Int64) {
+        self.value = value
+        self.sentAtMs = sentAtMs
+        self.expiresAtMs = expiresAtMs
+    }
+}
+
+#if compiler(>=6)
+extension CrewTimedCheckIn: Sendable {}
+#endif
+
+
+extension CrewTimedCheckIn: Equatable, Hashable {
+    public static func ==(lhs: CrewTimedCheckIn, rhs: CrewTimedCheckIn) -> Bool {
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.sentAtMs != rhs.sentAtMs {
+            return false
+        }
+        if lhs.expiresAtMs != rhs.expiresAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(value)
+        hasher.combine(sentAtMs)
+        hasher.combine(expiresAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewTimedCheckIn: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewTimedCheckIn {
+        return
+            try CrewTimedCheckIn(
+                value: FfiConverterTypeCrewCheckInPayload.read(from: &buf), 
+                sentAtMs: FfiConverterInt64.read(from: &buf), 
+                expiresAtMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CrewTimedCheckIn, into buf: inout [UInt8]) {
+        FfiConverterTypeCrewCheckInPayload.write(value.value, into: &buf)
+        FfiConverterInt64.write(value.sentAtMs, into: &buf)
+        FfiConverterInt64.write(value.expiresAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewTimedCheckIn_lift(_ buf: RustBuffer) throws -> CrewTimedCheckIn {
+    return try FfiConverterTypeCrewTimedCheckIn.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewTimedCheckIn_lower(_ value: CrewTimedCheckIn) -> RustBuffer {
+    return FfiConverterTypeCrewTimedCheckIn.lower(value)
+}
+
+
+public struct CrewTimedLocation {
+    public var value: CrewLocationBeacon
+    public var sentAtMs: Int64
+    public var expiresAtMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(value: CrewLocationBeacon, sentAtMs: Int64, expiresAtMs: Int64) {
+        self.value = value
+        self.sentAtMs = sentAtMs
+        self.expiresAtMs = expiresAtMs
+    }
+}
+
+#if compiler(>=6)
+extension CrewTimedLocation: Sendable {}
+#endif
+
+
+extension CrewTimedLocation: Equatable, Hashable {
+    public static func ==(lhs: CrewTimedLocation, rhs: CrewTimedLocation) -> Bool {
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.sentAtMs != rhs.sentAtMs {
+            return false
+        }
+        if lhs.expiresAtMs != rhs.expiresAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(value)
+        hasher.combine(sentAtMs)
+        hasher.combine(expiresAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewTimedLocation: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewTimedLocation {
+        return
+            try CrewTimedLocation(
+                value: FfiConverterTypeCrewLocationBeacon.read(from: &buf), 
+                sentAtMs: FfiConverterInt64.read(from: &buf), 
+                expiresAtMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CrewTimedLocation, into buf: inout [UInt8]) {
+        FfiConverterTypeCrewLocationBeacon.write(value.value, into: &buf)
+        FfiConverterInt64.write(value.sentAtMs, into: &buf)
+        FfiConverterInt64.write(value.expiresAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewTimedLocation_lift(_ buf: RustBuffer) throws -> CrewTimedLocation {
+    return try FfiConverterTypeCrewTimedLocation.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewTimedLocation_lower(_ value: CrewTimedLocation) -> RustBuffer {
+    return FfiConverterTypeCrewTimedLocation.lower(value)
 }
 
 
@@ -9663,6 +10547,84 @@ public func FfiConverterTypeGroupMember_lift(_ buf: RustBuffer) throws -> GroupM
 #endif
 public func FfiConverterTypeGroupMember_lower(_ value: GroupMember) -> RustBuffer {
     return FfiConverterTypeGroupMember.lower(value)
+}
+
+
+public struct GroupMeshResendCandidate {
+    public var conversationId: String
+    public var messageId: String
+    public var createdAtMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(conversationId: String, messageId: String, createdAtMs: Int64) {
+        self.conversationId = conversationId
+        self.messageId = messageId
+        self.createdAtMs = createdAtMs
+    }
+}
+
+#if compiler(>=6)
+extension GroupMeshResendCandidate: Sendable {}
+#endif
+
+
+extension GroupMeshResendCandidate: Equatable, Hashable {
+    public static func ==(lhs: GroupMeshResendCandidate, rhs: GroupMeshResendCandidate) -> Bool {
+        if lhs.conversationId != rhs.conversationId {
+            return false
+        }
+        if lhs.messageId != rhs.messageId {
+            return false
+        }
+        if lhs.createdAtMs != rhs.createdAtMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(conversationId)
+        hasher.combine(messageId)
+        hasher.combine(createdAtMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupMeshResendCandidate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupMeshResendCandidate {
+        return
+            try GroupMeshResendCandidate(
+                conversationId: FfiConverterString.read(from: &buf), 
+                messageId: FfiConverterString.read(from: &buf), 
+                createdAtMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GroupMeshResendCandidate, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterString.write(value.messageId, into: &buf)
+        FfiConverterInt64.write(value.createdAtMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupMeshResendCandidate_lift(_ buf: RustBuffer) throws -> GroupMeshResendCandidate {
+    return try FfiConverterTypeGroupMeshResendCandidate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupMeshResendCandidate_lower(_ value: GroupMeshResendCandidate) -> RustBuffer {
+    return FfiConverterTypeGroupMeshResendCandidate.lower(value)
 }
 
 
@@ -14860,6 +15822,90 @@ extension CrewCheckInStatus: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum CrewShareDuration {
+    
+    case oneHour
+    case threeHours
+    case eightHours
+    case untilStopped
+}
+
+
+#if compiler(>=6)
+extension CrewShareDuration: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCrewShareDuration: FfiConverterRustBuffer {
+    typealias SwiftType = CrewShareDuration
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CrewShareDuration {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .oneHour
+        
+        case 2: return .threeHours
+        
+        case 3: return .eightHours
+        
+        case 4: return .untilStopped
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CrewShareDuration, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .oneHour:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .threeHours:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .eightHours:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .untilStopped:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewShareDuration_lift(_ buf: RustBuffer) throws -> CrewShareDuration {
+    return try FfiConverterTypeCrewShareDuration.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCrewShareDuration_lower(_ value: CrewShareDuration) -> RustBuffer {
+    return FfiConverterTypeCrewShareDuration.lower(value)
+}
+
+
+extension CrewShareDuration: Equatable, Hashable {}
+
+
+
+
+
+
 
 public enum CryptoError: Swift.Error {
 
@@ -15835,6 +16881,83 @@ extension GroupCryptoError: Foundation.LocalizedError {
         String(reflecting: self)
     }
 }
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum GroupInitialDeliveryStatus {
+    
+    case sent
+    case sending
+    case failed
+}
+
+
+#if compiler(>=6)
+extension GroupInitialDeliveryStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGroupInitialDeliveryStatus: FfiConverterRustBuffer {
+    typealias SwiftType = GroupInitialDeliveryStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GroupInitialDeliveryStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .sent
+        
+        case 2: return .sending
+        
+        case 3: return .failed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: GroupInitialDeliveryStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .sent:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .sending:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .failed:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupInitialDeliveryStatus_lift(_ buf: RustBuffer) throws -> GroupInitialDeliveryStatus {
+    return try FfiConverterTypeGroupInitialDeliveryStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGroupInitialDeliveryStatus_lower(_ value: GroupInitialDeliveryStatus) -> RustBuffer {
+    return FfiConverterTypeGroupInitialDeliveryStatus.lower(value)
+}
+
+
+extension GroupInitialDeliveryStatus: Equatable, Hashable {}
+
+
 
 
 
@@ -19156,6 +20279,54 @@ fileprivate struct FfiConverterOptionTypeCrewTelemetry: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeCrewTimedCheckIn: FfiConverterRustBuffer {
+    typealias SwiftType = CrewTimedCheckIn?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCrewTimedCheckIn.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCrewTimedCheckIn.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeCrewTimedLocation: FfiConverterRustBuffer {
+    typealias SwiftType = CrewTimedLocation?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCrewTimedLocation.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCrewTimedLocation.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeDmRelayListUpdate: FfiConverterRustBuffer {
     typealias SwiftType = DmRelayListUpdate?
 
@@ -20052,6 +21223,81 @@ fileprivate struct FfiConverterSequenceTypeBridgedParticipant: FfiConverterRustB
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeCrewGroupPinSnapshot: FfiConverterRustBuffer {
+    typealias SwiftType = [CrewGroupPinSnapshot]
+
+    public static func write(_ value: [CrewGroupPinSnapshot], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCrewGroupPinSnapshot.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CrewGroupPinSnapshot] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CrewGroupPinSnapshot]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCrewGroupPinSnapshot.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCrewGroupShareEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [CrewGroupShareEntry]
+
+    public static func write(_ value: [CrewGroupShareEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCrewGroupShareEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CrewGroupShareEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CrewGroupShareEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCrewGroupShareEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCrewMemberPin: FfiConverterRustBuffer {
+    typealias SwiftType = [CrewMemberPin]
+
+    public static func write(_ value: [CrewMemberPin], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCrewMemberPin.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CrewMemberPin] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CrewMemberPin]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCrewMemberPin.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeDmRelayStartedLookup: FfiConverterRustBuffer {
     typealias SwiftType = [DmRelayStartedLookup]
 
@@ -20194,6 +21440,31 @@ fileprivate struct FfiConverterSequenceTypeGroupMember: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeGroupMember.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGroupMeshResendCandidate: FfiConverterRustBuffer {
+    typealias SwiftType = [GroupMeshResendCandidate]
+
+    public static func write(_ value: [GroupMeshResendCandidate], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGroupMeshResendCandidate.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GroupMeshResendCandidate] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GroupMeshResendCandidate]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGroupMeshResendCandidate.read(from: &buf))
         }
         return seq
     }
@@ -21687,10 +22958,26 @@ public func groupIdFromPeerId(peerId: String) -> Data?  {
     )
 })
 }
+public func groupInitialDeliveryStatus(isOnMesh: Bool, hasOtherMembers: Bool, canUseRelays: Bool) -> GroupInitialDeliveryStatus  {
+    return try!  FfiConverterTypeGroupInitialDeliveryStatus_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_group_initial_delivery_status(
+        FfiConverterBool.lower(isOnMesh),
+        FfiConverterBool.lower(hasOtherMembers),
+        FfiConverterBool.lower(canUseRelays),$0
+    )
+})
+}
 public func groupIsGroupPeerId(peerId: String) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_group_is_group_peer_id(
         FfiConverterString.lower(peerId),$0
+    )
+})
+}
+public func groupIsValidMessageContent(content: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_group_is_valid_message_content(
+        FfiConverterString.lower(content),$0
     )
 })
 }
@@ -23472,7 +24759,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_group_id_from_peer_id() != 13284) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_group_initial_delivery_status() != 58957) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_group_is_group_peer_id() != 16533) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_group_is_valid_message_content() != 41171) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_group_is_valid_message_id() != 9284) {
@@ -24111,6 +25404,48 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_carrierrelaystate_take_queued_uplinks_for_drain() != 25857) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_active_shares() != 15780) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_all_pins() != 45908) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_end_expired_shares() != 39465) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_is_sharing() != 25326) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_next_expiry_ms() != 19785) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_pins_for_group() != 59540) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_prune_expired() != 7191) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_record() != 3473) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_remove_group() != 22369) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_retain_members() != 63506) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_start_sharing() != 1347) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_stop_all_sharing() != 44636) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_stop_sharing() != 34461) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_crewradarstate_wipe() != 38457) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_clear() != 61331) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -24271,6 +25606,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_groupkeydeliverytracker_remove_group() != 52278) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupmeshresendtracker_clear() != 54513) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupmeshresendtracker_remove_group() != 57593) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_groupmeshresendtracker_select_reconnect_resends() != 28982) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_groupoutboxqueue_add() != 50985) {
@@ -24624,6 +25968,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_constructor_carrierrelaystate_new() != 64132) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_constructor_crewradarstate_new() != 16048) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_dmrelaylistresolverstate_new() != 2289) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -24652,6 +25999,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_groupkeydeliverytracker_new() != 3707) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_groupmeshresendtracker_new() != 60618) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_groupoutboxqueue_new() != 43823) {

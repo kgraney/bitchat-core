@@ -10,9 +10,10 @@ use crate::bridge::{
 };
 use crate::graph::MeshTopologyGraph;
 use crate::groups_delivery::{
-    group_inbox_retry_delay_ms, group_key_delivery_retry_delay_ms,
-    GROUP_INBOX_FIRST_KEY_RETRY_MS, GROUP_KEY_DELIVERY_FIRST_RETRY_MS,
-    GROUP_KEY_DELIVERY_MAX_RETRY_MS,
+    crew_check_in_expires_at_ms, crew_field_should_accept, crew_location_expires_at_ms,
+    group_inbox_retry_delay_ms, group_initial_delivery_status, group_key_delivery_retry_delay_ms,
+    GroupInitialDeliveryStatus, CREW_CHECK_IN_TTL_MS, GROUP_INBOX_FIRST_KEY_RETRY_MS,
+    GROUP_KEY_DELIVERY_FIRST_RETRY_MS, GROUP_KEY_DELIVERY_MAX_RETRY_MS,
 };
 use crate::relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
@@ -746,5 +747,56 @@ fn proof_private_media_transfer_plan_enforces_size_and_hsts_pin() {
     assert_eq!(v_raw, 2);
     if payload_len > 0xFFFF {
         assert_eq!(v_enc, 2);
+    }
+}
+
+/// Exhaustive symbolic proof over ALL `(sent_at_ms, ttl_seconds, now_ms, existing_sent)` for
+/// Crew Radar expiry bounds, out-of-order monotonicity, and group initial delivery status.
+#[kani::proof]
+fn proof_crew_radar_expiry_and_out_of_order_merge() {
+    let sent_at_ms: i64 = kani::any();
+    let ttl_seconds: u16 = kani::any();
+    let now_ms: i64 = kani::any();
+    let has_existing: bool = kani::any();
+    let existing_sent_at_ms: i64 = kani::any();
+
+    let loc_exp = crew_location_expires_at_ms(sent_at_ms, ttl_seconds);
+    let ci_exp = crew_check_in_expires_at_ms(sent_at_ms);
+    assert!(loc_exp >= sent_at_ms);
+    assert!(ci_exp >= sent_at_ms);
+    if sent_at_ms <= i64::MAX - CREW_CHECK_IN_TTL_MS {
+        assert_eq!(ci_exp, sent_at_ms + CREW_CHECK_IN_TTL_MS);
+    }
+
+    let existing = if has_existing {
+        Some(existing_sent_at_ms)
+    } else {
+        None
+    };
+    let accepted = crew_field_should_accept(existing, sent_at_ms, loc_exp, now_ms);
+    // Expired entries are NEVER accepted.
+    if loc_exp <= now_ms {
+        assert!(!accepted);
+    }
+    // Strictly older entries NEVER overwrite an existing live entry.
+    if has_existing && sent_at_ms < existing_sent_at_ms {
+        assert!(!accepted);
+    }
+    // Live entries with timestamp >= existing are ALWAYS accepted.
+    if loc_exp > now_ms && (!has_existing || sent_at_ms >= existing_sent_at_ms) {
+        assert!(accepted);
+    }
+
+    // Group initial delivery status invariants.
+    let is_on_mesh: bool = kani::any();
+    let has_others: bool = kani::any();
+    let can_use_relays: bool = kani::any();
+    let status = group_initial_delivery_status(is_on_mesh, has_others, can_use_relays);
+    if is_on_mesh || !has_others {
+        assert_eq!(status, GroupInitialDeliveryStatus::Sent);
+    } else if can_use_relays {
+        assert_eq!(status, GroupInitialDeliveryStatus::Sending);
+    } else {
+        assert_eq!(status, GroupInitialDeliveryStatus::Failed);
     }
 }

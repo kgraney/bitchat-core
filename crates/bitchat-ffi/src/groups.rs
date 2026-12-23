@@ -1452,3 +1452,363 @@ impl Default for GroupKeyDeliveryTracker {
         Self::new()
     }
 }
+
+// ---------------------------------------------------------------------------
+// Crew Radar State Reducer & Group Message Delivery Scheduler
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CrewTimedLocation {
+    pub value: CrewLocationBeacon,
+    pub sent_at_ms: i64,
+    pub expires_at_ms: i64,
+}
+
+impl From<protocol::CrewTimedLocation> for CrewTimedLocation {
+    fn from(t: protocol::CrewTimedLocation) -> Self {
+        Self {
+            value: t.value.into(),
+            sent_at_ms: t.sent_at_ms,
+            expires_at_ms: t.expires_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CrewTimedCheckIn {
+    pub value: CrewCheckInPayload,
+    pub sent_at_ms: i64,
+    pub expires_at_ms: i64,
+}
+
+impl From<protocol::CrewTimedCheckIn> for CrewTimedCheckIn {
+    fn from(t: protocol::CrewTimedCheckIn) -> Self {
+        Self {
+            value: t.value.into(),
+            sent_at_ms: t.sent_at_ms,
+            expires_at_ms: t.expires_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CrewMemberPin {
+    pub fingerprint: String,
+    pub nickname: String,
+    pub location: Option<CrewTimedLocation>,
+    pub check_in: Option<CrewTimedCheckIn>,
+    pub updated_at_ms: i64,
+}
+
+impl From<protocol::CrewMemberPin> for CrewMemberPin {
+    fn from(p: protocol::CrewMemberPin) -> Self {
+        Self {
+            fingerprint: p.fingerprint,
+            nickname: p.nickname,
+            location: p.location.map(Into::into),
+            check_in: p.check_in.map(Into::into),
+            updated_at_ms: p.updated_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CrewGroupPinSnapshot {
+    pub conversation_id: String,
+    pub pins: Vec<CrewMemberPin>,
+}
+
+impl From<protocol::CrewGroupPinSnapshot> for CrewGroupPinSnapshot {
+    fn from(s: protocol::CrewGroupPinSnapshot) -> Self {
+        Self {
+            conversation_id: s.conversation_id,
+            pins: s.pins.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CrewShareDuration {
+    OneHour,
+    ThreeHours,
+    EightHours,
+    UntilStopped,
+}
+
+impl From<protocol::CrewShareDuration> for CrewShareDuration {
+    fn from(d: protocol::CrewShareDuration) -> Self {
+        match d {
+            protocol::CrewShareDuration::OneHour => Self::OneHour,
+            protocol::CrewShareDuration::ThreeHours => Self::ThreeHours,
+            protocol::CrewShareDuration::EightHours => Self::EightHours,
+            protocol::CrewShareDuration::UntilStopped => Self::UntilStopped,
+        }
+    }
+}
+
+impl From<CrewShareDuration> for protocol::CrewShareDuration {
+    fn from(d: CrewShareDuration) -> Self {
+        match d {
+            CrewShareDuration::OneHour => Self::OneHour,
+            CrewShareDuration::ThreeHours => Self::ThreeHours,
+            CrewShareDuration::EightHours => Self::EightHours,
+            CrewShareDuration::UntilStopped => Self::UntilStopped,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CrewShare {
+    pub duration: CrewShareDuration,
+    pub until_ms: Option<i64>,
+}
+
+impl From<protocol::CrewShare> for CrewShare {
+    fn from(s: protocol::CrewShare) -> Self {
+        Self {
+            duration: s.duration.into(),
+            until_ms: s.until_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CrewGroupShareEntry {
+    pub conversation_id: String,
+    pub share: CrewShare,
+}
+
+impl From<protocol::CrewGroupShareEntry> for CrewGroupShareEntry {
+    fn from(e: protocol::CrewGroupShareEntry) -> Self {
+        Self {
+            conversation_id: e.conversation_id,
+            share: e.share.into(),
+        }
+    }
+}
+
+/// Thread-safe in-memory Crew Radar state reducer exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct CrewRadarState {
+    inner: Mutex<protocol::CrewRadarState>,
+}
+
+#[uniffi::export]
+impl CrewRadarState {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::CrewRadarState::new()),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn record(
+        &self,
+        conversation_id: String,
+        fingerprint: String,
+        nickname: String,
+        location: Option<CrewLocationBeacon>,
+        check_in: Option<CrewCheckInPayload>,
+        timestamp_ms: i64,
+        now_ms: i64,
+    ) -> bool {
+        self.inner.lock().unwrap().record(
+            conversation_id,
+            fingerprint,
+            nickname,
+            location.map(Into::into),
+            check_in.map(Into::into),
+            timestamp_ms,
+            now_ms,
+        )
+    }
+
+    pub fn prune_expired(&self, now_ms: i64) -> bool {
+        self.inner.lock().unwrap().prune_expired(now_ms)
+    }
+
+    pub fn next_expiry_ms(&self) -> Option<i64> {
+        self.inner.lock().unwrap().next_expiry_ms()
+    }
+
+    pub fn all_pins(&self) -> Vec<CrewGroupPinSnapshot> {
+        self.inner
+            .lock()
+            .unwrap()
+            .all_pins()
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn pins_for_group(&self, conversation_id: String) -> Vec<CrewMemberPin> {
+        self.inner
+            .lock()
+            .unwrap()
+            .pins_for_group(&conversation_id)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn is_sharing(&self, conversation_id: String, now_ms: i64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .is_sharing(&conversation_id, now_ms)
+    }
+
+    pub fn start_sharing(
+        &self,
+        conversation_id: String,
+        duration: CrewShareDuration,
+        now_ms: i64,
+    ) -> CrewShare {
+        self.inner
+            .lock()
+            .unwrap()
+            .start_sharing(conversation_id, duration.into(), now_ms)
+            .into()
+    }
+
+    pub fn stop_sharing(&self, conversation_id: String) -> bool {
+        self.inner.lock().unwrap().stop_sharing(&conversation_id)
+    }
+
+    pub fn stop_all_sharing(&self) -> bool {
+        self.inner.lock().unwrap().stop_all_sharing()
+    }
+
+    pub fn end_expired_shares(&self, now_ms: i64) -> bool {
+        self.inner.lock().unwrap().end_expired_shares(now_ms)
+    }
+
+    pub fn active_shares(&self) -> Vec<CrewGroupShareEntry> {
+        self.inner
+            .lock()
+            .unwrap()
+            .active_shares()
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn retain_members(&self, conversation_id: String, fingerprints: Vec<String>) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .retain_members(&conversation_id, &fingerprints)
+    }
+
+    pub fn remove_group(&self, conversation_id: String) -> bool {
+        self.inner.lock().unwrap().remove_group(&conversation_id)
+    }
+
+    pub fn wipe(&self) {
+        self.inner.lock().unwrap().wipe();
+    }
+}
+
+impl Default for CrewRadarState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum GroupInitialDeliveryStatus {
+    Sent,
+    Sending,
+    Failed,
+}
+
+impl From<protocol::GroupInitialDeliveryStatus> for GroupInitialDeliveryStatus {
+    fn from(s: protocol::GroupInitialDeliveryStatus) -> Self {
+        match s {
+            protocol::GroupInitialDeliveryStatus::Sent => Self::Sent,
+            protocol::GroupInitialDeliveryStatus::Sending => Self::Sending,
+            protocol::GroupInitialDeliveryStatus::Failed => Self::Failed,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupMeshResendCandidate {
+    pub conversation_id: String,
+    pub message_id: String,
+    pub created_at_ms: i64,
+}
+
+impl From<GroupMeshResendCandidate> for protocol::GroupMeshResendCandidate {
+    fn from(c: GroupMeshResendCandidate) -> Self {
+        Self {
+            conversation_id: c.conversation_id,
+            message_id: c.message_id,
+            created_at_ms: c.created_at_ms,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn group_is_valid_message_content(content: String) -> bool {
+    protocol::group_is_valid_message_content(&content)
+}
+
+#[uniffi::export]
+pub fn group_initial_delivery_status(
+    is_on_mesh: bool,
+    has_other_members: bool,
+    can_use_relays: bool,
+) -> GroupInitialDeliveryStatus {
+    protocol::group_initial_delivery_status(is_on_mesh, has_other_members, can_use_relays).into()
+}
+
+/// Thread-safe reconnect mesh-resend throttler for `GroupMessageDelivery`.
+#[derive(uniffi::Object)]
+pub struct GroupMeshResendTracker {
+    inner: Mutex<protocol::GroupMeshResendTracker>,
+}
+
+#[uniffi::export]
+impl GroupMeshResendTracker {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::GroupMeshResendTracker::new()),
+        }
+    }
+
+    pub fn select_reconnect_resends(
+        &self,
+        candidates: Vec<GroupMeshResendCandidate>,
+        now_ms: i64,
+    ) -> Vec<GroupOutboxMessageKey> {
+        let inner: Vec<protocol::GroupMeshResendCandidate> =
+            candidates.into_iter().map(Into::into).collect();
+        self.inner
+            .lock()
+            .unwrap()
+            .select_reconnect_resends(&inner, now_ms)
+            .into_iter()
+            .map(|(conversation_id, message_id)| GroupOutboxMessageKey {
+                conversation_id,
+                message_id,
+            })
+            .collect()
+    }
+
+    pub fn remove_group(&self, conversation_id: String) {
+        self.inner.lock().unwrap().remove_group(&conversation_id);
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+}
+
+impl Default for GroupMeshResendTracker {
+    fn default() -> Self {
+        Self::new()
+    }
+}

@@ -2,6 +2,7 @@ pub mod bech32;
 pub mod embedded;
 pub mod error;
 pub mod event;
+pub mod friend_invite;
 pub mod geohash;
 pub mod keys;
 pub mod legacy_v2;
@@ -25,6 +26,12 @@ pub use embedded::{
 pub use error::NostrError;
 pub use event::{
     EventKind, NostrEvent, MAX_EVENT_TAGS, MAX_EVENT_TAG_VALUES, MAX_EVENT_TAG_VALUE_BYTES,
+};
+pub use friend_invite::{
+    friend_invite_binding_digest, friend_invite_ed25519_binding_digest, friend_invite_sign_binding,
+    friend_invite_verify_binding, friend_invite_verify_ed25519_binding, normalize_nostr_pubkey,
+    parse_remote_media_strict_https, FavoriteControlMessage, FRIEND_INVITE_BINDING_DOMAIN,
+    FRIEND_INVITE_ED25519_BINDING_DOMAIN,
 };
 pub use geohash::{
     decode_bounds as geohash_decode_bounds, decode_center as geohash_decode_center,
@@ -58,4 +65,6 @@ pub use protocol::{
     DecryptedPrivateMessage, EnvelopeFormat, LEGACY_V2_JITTER_SECONDS,
     NIP17_DEFAULT_MAX_PAST_SECONDS,
 };
-pub use relays::{default_dm_relays, normalize_relay_url, BUILT_IN_DM_RELAYS};
+pub use relays::{
+    default_dm_relays, normalize_relay_url, validate_remote_https_url, BUILT_IN_DM_RELAYS,
+};

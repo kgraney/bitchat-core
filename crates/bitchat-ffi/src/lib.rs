@@ -1163,6 +1163,653 @@ pub fn decode_fragment_id_filter(filter: String) -> Vec<Vec<u8>> {
         .collect()
 }
 
+// ---------------------------------------------------------------------------
+// Voice Burst, Nostr Carrier, Mesh Ping, Prekey Bundle, AnnounceV2, Courier
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum VoiceBurstCodec {
+    AacLc16kMono,
+}
+
+impl From<VoiceBurstCodec> for wire::VoiceBurstCodec {
+    fn from(c: VoiceBurstCodec) -> Self {
+        match c {
+            VoiceBurstCodec::AacLc16kMono => Self::AacLc16kMono,
+        }
+    }
+}
+
+impl From<wire::VoiceBurstCodec> for VoiceBurstCodec {
+    fn from(c: wire::VoiceBurstCodec) -> Self {
+        match c {
+            wire::VoiceBurstCodec::AacLc16kMono => Self::AacLc16kMono,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum VoiceBurstKind {
+    Start { codec: VoiceBurstCodec },
+    Frames { frames: Vec<Vec<u8>> },
+    End { total_data_packets: u16, duration_ms: u32 },
+    Canceled,
+}
+
+impl From<VoiceBurstKind> for wire::VoiceBurstKind {
+    fn from(k: VoiceBurstKind) -> Self {
+        match k {
+            VoiceBurstKind::Start { codec } => Self::Start {
+                codec: codec.into(),
+            },
+            VoiceBurstKind::Frames { frames } => Self::Frames { frames },
+            VoiceBurstKind::End {
+                total_data_packets,
+                duration_ms,
+            } => Self::End {
+                total_data_packets,
+                duration_ms,
+            },
+            VoiceBurstKind::Canceled => Self::Canceled,
+        }
+    }
+}
+
+impl From<wire::VoiceBurstKind> for VoiceBurstKind {
+    fn from(k: wire::VoiceBurstKind) -> Self {
+        match k {
+            wire::VoiceBurstKind::Start { codec } => Self::Start {
+                codec: codec.into(),
+            },
+            wire::VoiceBurstKind::Frames { frames } => Self::Frames { frames },
+            wire::VoiceBurstKind::End {
+                total_data_packets,
+                duration_ms,
+            } => Self::End {
+                total_data_packets,
+                duration_ms,
+            },
+            wire::VoiceBurstKind::Canceled => Self::Canceled,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VoiceBurstPacket {
+    pub burst_id: Vec<u8>,
+    pub sequence: u16,
+    pub kind: VoiceBurstKind,
+    pub group_id: Option<Vec<u8>>,
+}
+
+impl TryFrom<VoiceBurstPacket> for wire::VoiceBurstPacket {
+    type Error = WireError;
+
+    fn try_from(p: VoiceBurstPacket) -> Result<Self, Self::Error> {
+        let burst_id: [u8; wire::VOICE_BURST_ID_SIZE] = p
+            .burst_id
+            .try_into()
+            .map_err(|_| WireError::InvalidPayload {
+                reason: "burst_id must be 8 bytes".into(),
+            })?;
+        let group_id = match p.group_id {
+            Some(g) => Some(g.try_into().map_err(|_| WireError::InvalidPayload {
+                reason: "group_id must be 16 bytes".into(),
+            })?),
+            None => None,
+        };
+        Ok(Self {
+            burst_id,
+            sequence: p.sequence,
+            kind: p.kind.into(),
+            group_id,
+        })
+    }
+}
+
+impl From<wire::VoiceBurstPacket> for VoiceBurstPacket {
+    fn from(p: wire::VoiceBurstPacket) -> Self {
+        Self {
+            burst_id: p.burst_id.to_vec(),
+            sequence: p.sequence,
+            kind: p.kind.into(),
+            group_id: p.group_id.map(|g| g.to_vec()),
+        }
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct VoiceBurstPacketizer {
+    inner: Mutex<wire::VoiceBurstPacketizer>,
+}
+
+#[uniffi::export]
+impl VoiceBurstPacketizer {
+    #[uniffi::constructor]
+    pub fn new(
+        burst_id: Vec<u8>,
+        budget: u32,
+        group_id: Option<Vec<u8>>,
+    ) -> Result<Self, WireError> {
+        let bid: [u8; wire::VOICE_BURST_ID_SIZE] =
+            burst_id
+                .try_into()
+                .map_err(|_| WireError::InvalidPayload {
+                    reason: "burst_id must be 8 bytes".into(),
+                })?;
+        let gid = match group_id {
+            Some(g) => Some(g.try_into().map_err(|_| WireError::InvalidPayload {
+                reason: "group_id must be 16 bytes".into(),
+            })?),
+            None => None,
+        };
+        Ok(Self {
+            inner: Mutex::new(wire::VoiceBurstPacketizer::new(bid, budget as usize, gid)),
+        })
+    }
+
+    pub fn add_frame(&self, frame: Vec<u8>) -> Vec<Vec<u8>> {
+        self.inner.lock().unwrap().add_frame(&frame)
+    }
+
+    pub fn flush(&self) -> Vec<Vec<u8>> {
+        self.inner.lock().unwrap().flush()
+    }
+
+    pub fn next_sequence(&self) -> u16 {
+        self.inner.lock().unwrap().next_sequence()
+    }
+
+    pub fn data_packet_count(&self) -> u16 {
+        self.inner.lock().unwrap().data_packet_count()
+    }
+
+    pub fn dropped_frame_count(&self) -> u64 {
+        self.inner.lock().unwrap().dropped_frame_count()
+    }
+}
+
+#[uniffi::export]
+pub fn encode_voice_burst_packet(packet: VoiceBurstPacket) -> Result<Vec<u8>, WireError> {
+    let inner: wire::VoiceBurstPacket = packet.try_into()?;
+    inner.encode().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn decode_voice_burst_packet(data: Vec<u8>) -> Result<VoiceBurstPacket, WireError> {
+    wire::VoiceBurstPacket::decode(&data)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn adts_frame_aac_16k_mono(payload: Vec<u8>) -> Result<Vec<u8>, WireError> {
+    wire::adts_frame_aac_16k_mono(&payload).map_err(Into::into)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum NostrCarrierDirection {
+    ToGateway,
+    FromGateway,
+    ToBridge,
+    FromBridge,
+}
+
+impl From<NostrCarrierDirection> for wire::NostrCarrierDirection {
+    fn from(d: NostrCarrierDirection) -> Self {
+        match d {
+            NostrCarrierDirection::ToGateway => Self::ToGateway,
+            NostrCarrierDirection::FromGateway => Self::FromGateway,
+            NostrCarrierDirection::ToBridge => Self::ToBridge,
+            NostrCarrierDirection::FromBridge => Self::FromBridge,
+        }
+    }
+}
+
+impl From<wire::NostrCarrierDirection> for NostrCarrierDirection {
+    fn from(d: wire::NostrCarrierDirection) -> Self {
+        match d {
+            wire::NostrCarrierDirection::ToGateway => Self::ToGateway,
+            wire::NostrCarrierDirection::FromGateway => Self::FromGateway,
+            wire::NostrCarrierDirection::ToBridge => Self::ToBridge,
+            wire::NostrCarrierDirection::FromBridge => Self::FromBridge,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NostrCarrierPacket {
+    pub direction: NostrCarrierDirection,
+    pub geohash: String,
+    pub event_json: Vec<u8>,
+}
+
+impl From<NostrCarrierPacket> for wire::NostrCarrierPacket {
+    fn from(p: NostrCarrierPacket) -> Self {
+        Self {
+            direction: p.direction.into(),
+            geohash: p.geohash,
+            event_json: p.event_json,
+        }
+    }
+}
+
+impl From<wire::NostrCarrierPacket> for NostrCarrierPacket {
+    fn from(p: wire::NostrCarrierPacket) -> Self {
+        Self {
+            direction: p.direction.into(),
+            geohash: p.geohash,
+            event_json: p.event_json,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn encode_nostr_carrier_packet(packet: NostrCarrierPacket) -> Result<Vec<u8>, WireError> {
+    let inner: wire::NostrCarrierPacket = packet.into();
+    inner.encode().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn decode_nostr_carrier_packet(data: Vec<u8>) -> Result<NostrCarrierPacket, WireError> {
+    wire::NostrCarrierPacket::decode(&data)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_carrier_has_valid_geohash(packet: NostrCarrierPacket) -> bool {
+    let inner: wire::NostrCarrierPacket = packet.into();
+    inner.has_valid_geohash()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MeshPingPayload {
+    pub nonce: Vec<u8>,
+    pub origin_ttl: u8,
+}
+
+#[uniffi::export]
+pub fn encode_mesh_ping_payload(payload: MeshPingPayload) -> Result<Vec<u8>, WireError> {
+    let nonce: [u8; wire::MESH_PING_NONCE_SIZE] =
+        payload
+            .nonce
+            .try_into()
+            .map_err(|_| WireError::InvalidPayload {
+                reason: "ping nonce must be 8 bytes".into(),
+            })?;
+    Ok(wire::MeshPingPayload {
+        nonce,
+        origin_ttl: payload.origin_ttl,
+    }
+    .encode()
+    .to_vec())
+}
+
+#[uniffi::export]
+pub fn decode_mesh_ping_payload(data: Vec<u8>) -> Result<MeshPingPayload, WireError> {
+    wire::MeshPingPayload::decode(&data)
+        .map(|p| MeshPingPayload {
+            nonce: p.nonce.to_vec(),
+            origin_ttl: p.origin_ttl,
+        })
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn mesh_ping_hop_count(origin_ttl: u8, received_ttl: u8) -> Option<u16> {
+    wire::MeshPingPayload::hop_count(origin_ttl, received_ttl)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PrekeyEntry {
+    pub id: u32,
+    pub public_key: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PrekeyBundle {
+    pub noise_static_public_key: Vec<u8>,
+    pub prekeys: Vec<PrekeyEntry>,
+    pub generated_at: u64,
+    pub signature: Vec<u8>,
+}
+
+impl TryFrom<PrekeyBundle> for wire::PrekeyBundle {
+    type Error = WireError;
+
+    fn try_from(b: PrekeyBundle) -> Result<Self, Self::Error> {
+        let noise_static_public_key: [u8; wire::PREKEY_KEY_SIZE] = b
+            .noise_static_public_key
+            .try_into()
+            .map_err(|_| WireError::InvalidPayload {
+                reason: "noise_static_public_key must be 32 bytes".into(),
+            })?;
+        let signature: [u8; wire::PREKEY_SIGNATURE_SIZE] =
+            b.signature
+                .try_into()
+                .map_err(|_| WireError::InvalidPayload {
+                    reason: "signature must be 64 bytes".into(),
+                })?;
+        let mut prekeys = Vec::with_capacity(b.prekeys.len());
+        for p in b.prekeys {
+            let pk: [u8; wire::PREKEY_KEY_SIZE] =
+                p.public_key
+                    .try_into()
+                    .map_err(|_| WireError::InvalidPayload {
+                        reason: "prekey public_key must be 32 bytes".into(),
+                    })?;
+            prekeys.push(wire::PrekeyEntry {
+                id: p.id,
+                public_key: pk,
+            });
+        }
+        Ok(Self {
+            noise_static_public_key,
+            prekeys,
+            generated_at: b.generated_at,
+            signature,
+        })
+    }
+}
+
+impl From<wire::PrekeyBundle> for PrekeyBundle {
+    fn from(b: wire::PrekeyBundle) -> Self {
+        Self {
+            noise_static_public_key: b.noise_static_public_key.to_vec(),
+            prekeys: b
+                .prekeys
+                .into_iter()
+                .map(|p| PrekeyEntry {
+                    id: p.id,
+                    public_key: p.public_key.to_vec(),
+                })
+                .collect(),
+            generated_at: b.generated_at,
+            signature: b.signature.to_vec(),
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn encode_prekey_bundle(bundle: PrekeyBundle) -> Result<Vec<u8>, WireError> {
+    let inner: wire::PrekeyBundle = bundle.try_into()?;
+    inner.encode().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn decode_prekey_bundle(data: Vec<u8>) -> Result<PrekeyBundle, WireError> {
+    wire::PrekeyBundle::decode(&data)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn prekey_bundle_signable_bytes(bundle: PrekeyBundle) -> Result<Vec<u8>, WireError> {
+    let inner: wire::PrekeyBundle = bundle.try_into()?;
+    Ok(inner.signable_bytes())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AnnounceV2Packet {
+    pub epoch: u32,
+    pub tag_block: Vec<u8>,
+    pub capabilities_raw: Option<u64>,
+    pub bridge_geohash: Option<String>,
+}
+
+#[uniffi::export]
+pub fn encode_announce_v2(packet: AnnounceV2Packet) -> Result<Vec<u8>, WireError> {
+    let tag_block: [u8; wire::ANNOUNCE_V2_TAG_BLOCK_SIZE] =
+        packet
+            .tag_block
+            .try_into()
+            .map_err(|_| WireError::InvalidPayload {
+                reason: "tag_block must be 64 bytes".into(),
+            })?;
+    wire::AnnounceV2Packet {
+        epoch: packet.epoch,
+        tag_block,
+        capabilities: packet.capabilities_raw.map(wire::PeerCapabilities),
+        bridge_geohash: packet.bridge_geohash,
+    }
+    .encode()
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn decode_announce_v2(data: Vec<u8>) -> Result<AnnounceV2Packet, WireError> {
+    wire::AnnounceV2Packet::decode(&data)
+        .map(|p| AnnounceV2Packet {
+            epoch: p.epoch,
+            tag_block: p.tag_block.to_vec(),
+            capabilities_raw: p.capabilities.map(|c| c.raw_value()),
+            bridge_geohash: p.bridge_geohash,
+        })
+        .map_err(Into::into)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CourierEnvelope {
+    pub recipient_tag: Vec<u8>,
+    pub expiry_ms: u64,
+    pub ciphertext: Vec<u8>,
+    pub copies: u8,
+    pub prekey_id: Option<u32>,
+}
+
+#[uniffi::export]
+pub fn encode_courier_envelope(envelope: CourierEnvelope) -> Result<Vec<u8>, WireError> {
+    let tag: [u8; wire::COURIER_TAG_SIZE] =
+        envelope
+            .recipient_tag
+            .try_into()
+            .map_err(|_| WireError::InvalidPayload {
+                reason: "recipient_tag must be 16 bytes".into(),
+            })?;
+    wire::CourierEnvelope::new(
+        tag,
+        envelope.expiry_ms,
+        envelope.ciphertext,
+        envelope.copies,
+        envelope.prekey_id,
+    )
+    .encode()
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn decode_courier_envelope(data: Vec<u8>) -> Result<CourierEnvelope, WireError> {
+    wire::CourierEnvelope::decode(&data)
+        .map(|e| CourierEnvelope {
+            recipient_tag: e.recipient_tag.to_vec(),
+            expiry_ms: e.expiry_ms,
+            ciphertext: e.ciphertext,
+            copies: e.copies,
+            prekey_id: e.prekey_id,
+        })
+        .map_err(Into::into)
+}
+
+// ---------------------------------------------------------------------------
+// Message Identities, Reactions, Replies & Remote Media Descriptor
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ParsedReaction {
+    pub target_short_id: String,
+    pub emoji: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ParsedReply {
+    pub quoted_sender: String,
+    pub quoted_snippet: String,
+    pub body: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RemoteMediaKind {
+    Image,
+    Audio,
+    File,
+}
+
+impl From<wire::RemoteMediaKind> for RemoteMediaKind {
+    fn from(k: wire::RemoteMediaKind) -> Self {
+        match k {
+            wire::RemoteMediaKind::Image => Self::Image,
+            wire::RemoteMediaKind::Audio => Self::Audio,
+            wire::RemoteMediaKind::File => Self::File,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RemoteMediaDescriptor {
+    pub url: String,
+    pub key: String,
+    pub cipher_sha256: String,
+    pub plain_sha256: String,
+    pub mime_type: String,
+    pub file_name: String,
+    pub size_bytes: u32,
+}
+
+impl From<wire::RemoteMediaDescriptor> for RemoteMediaDescriptor {
+    fn from(d: wire::RemoteMediaDescriptor) -> Self {
+        Self {
+            url: d.url,
+            key: d.key,
+            cipher_sha256: d.cipher_sha256,
+            plain_sha256: d.plain_sha256,
+            mime_type: d.mime_type,
+            file_name: d.file_name,
+            size_bytes: d.size_bytes,
+        }
+    }
+}
+
+impl From<RemoteMediaDescriptor> for wire::RemoteMediaDescriptor {
+    fn from(d: RemoteMediaDescriptor) -> Self {
+        Self {
+            url: d.url,
+            key: d.key,
+            cipher_sha256: d.cipher_sha256,
+            plain_sha256: d.plain_sha256,
+            mime_type: d.mime_type,
+            file_name: d.file_name,
+            size_bytes: d.size_bytes,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn mesh_message_stable_id(sender_id_hex: String, timestamp_ms: u64, content: String) -> String {
+    wire::mesh_message_stable_id(&sender_id_hex, timestamp_ms, &content)
+}
+
+#[uniffi::export]
+pub fn private_media_stable_id(
+    sender_peer_id: String,
+    recipient_peer_id: String,
+    file_name: String,
+) -> Option<String> {
+    wire::private_media_stable_id(&sender_peer_id, &recipient_peer_id, &file_name)
+}
+
+#[uniffi::export]
+pub fn is_stable_private_media_id(candidate: String) -> bool {
+    wire::is_stable_private_media_id(&candidate)
+}
+
+#[uniffi::export]
+pub fn encode_reaction(emoji: String, target_id: String) -> String {
+    wire::encode_reaction(&emoji, &target_id)
+}
+
+#[uniffi::export]
+pub fn parse_reaction(content: String) -> Option<ParsedReaction> {
+    wire::parse_reaction(&content).map(|r| ParsedReaction {
+        target_short_id: r.target_short_id,
+        emoji: r.emoji,
+    })
+}
+
+#[uniffi::export]
+pub fn encode_reply(sender: String, snippet: String, body: String) -> String {
+    wire::encode_reply(&sender, &snippet, &body)
+}
+
+#[uniffi::export]
+pub fn encode_reply_bounded(
+    sender: String,
+    snippet: String,
+    body: String,
+    max_utf8_bytes: u32,
+) -> String {
+    wire::encode_reply_bounded(&sender, &snippet, &body, max_utf8_bytes as usize)
+}
+
+#[uniffi::export]
+pub fn parse_reply(content: String) -> Option<ParsedReply> {
+    wire::parse_reply(&content).map(|r| ParsedReply {
+        quoted_sender: r.quoted_sender,
+        quoted_snippet: r.quoted_snippet,
+        body: r.body,
+    })
+}
+
+#[uniffi::export]
+pub fn reply_body_of(content: String) -> String {
+    wire::reply_body_of(&content)
+}
+
+#[uniffi::export]
+pub fn reply_snippet(preview: String) -> String {
+    wire::reply_snippet(&preview)
+}
+
+#[uniffi::export]
+pub fn reply_single_line(text: String) -> String {
+    wire::reply_single_line(&text)
+}
+
+#[uniffi::export]
+pub fn reply_matches_snippet(snippet: String, preview: String, raw_body: Option<String>) -> bool {
+    wire::reply_matches_snippet(&snippet, &preview, raw_body.as_deref())
+}
+
+#[uniffi::export]
+pub fn encode_remote_media_descriptor(
+    descriptor: RemoteMediaDescriptor,
+) -> Result<String, WireError> {
+    let inner: wire::RemoteMediaDescriptor = descriptor.into();
+    inner.encode().map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn parse_remote_media_descriptor(content: String) -> Option<RemoteMediaDescriptor> {
+    wire::RemoteMediaDescriptor::parse(&content).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn remote_media_local_file_name(descriptor: RemoteMediaDescriptor) -> String {
+    let inner: wire::RemoteMediaDescriptor = descriptor.into();
+    inner.local_file_name()
+}
+
+#[uniffi::export]
+pub fn remote_media_kind(descriptor: RemoteMediaDescriptor) -> RemoteMediaKind {
+    let inner: wire::RemoteMediaDescriptor = descriptor.into();
+    inner.media_kind().into()
+}
+
+#[uniffi::export]
+pub fn decode_remote_media_key(key_b64url: String) -> Option<Vec<u8>> {
+    wire::decode_remote_media_key(&key_b64url).map(|k| k.to_vec())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

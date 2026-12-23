@@ -2,6 +2,8 @@ pub mod cipher;
 pub mod error;
 pub mod handshake;
 pub mod keys;
+pub mod peer_rotation;
+pub mod remote_media;
 pub mod session;
 pub mod symmetric;
 
@@ -18,6 +20,18 @@ pub use keys::{
     ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh, random_bytes,
     sign_packet, validate_x25519_public_key, verify_announcement_binding, verify_packet_signature,
     x25519_derive_public_key, x25519_dh, Ed25519Keypair, X25519Keypair, DEFAULT_QR_MAX_SKEW_SECS,
+};
+pub use peer_rotation::{
+    courier_candidate_tags, courier_epoch_day, courier_recipient_tag, current_rotating_peer_id,
+    pack_recognition_tag_block, peer_recognition_key, peer_recognition_tag,
+    peer_rotation_binding_message, peer_rotation_candidate_epochs, peer_rotation_epoch,
+    peer_rotation_id, peer_rotation_secret, recognition_block_matches,
+    unpack_recognition_tag_block, verify_prekey_bundle,
+};
+pub use remote_media::{
+    open_remote_media, seal_remote_media, seal_remote_media_with_key_and_nonce, RemoteMediaError,
+    SealedRemoteMedia, REMOTE_MEDIA_NONCE_BYTES, REMOTE_MEDIA_OVERHEAD_BYTES,
+    REMOTE_MEDIA_TAG_BYTES,
 };
 pub use session::{
     open_one_way_x, seal_one_way_x, NoiseSession, NoiseSessionState, MAX_HANDSHAKE_MESSAGE_SIZE,

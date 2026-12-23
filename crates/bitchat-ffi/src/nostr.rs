@@ -1,7 +1,7 @@
 use bitchat_nostr as nostr;
 use zeroize::Zeroize;
 
-use crate::{BitchatPacket, NoisePayloadType};
+use crate::{BitchatPacket, NoisePayloadType, RemoteMediaDescriptor};
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum NostrError {
@@ -547,6 +547,132 @@ pub fn nostr_encode_ack_embedded_no_recipient(
 ) -> Result<String, NostrError> {
     nostr::encode_ack_for_nostr_no_recipient(ack_type.into(), &message_id, timestamp_millis)
         .map_err(Into::into)
+}
+
+// --- Friend Invite Cross-Key Binding, Favorite Control & Remote HTTPS Validation ---
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FavoriteControlMessage {
+    pub is_favorite: bool,
+    pub npub: Option<String>,
+    pub noise_public_key: Option<Vec<u8>>,
+    pub signing_public_key: Option<Vec<u8>>,
+    pub binding_signature: Option<Vec<u8>>,
+    pub ed25519_binding_signature: Option<Vec<u8>>,
+}
+
+impl From<nostr::FavoriteControlMessage> for FavoriteControlMessage {
+    fn from(m: nostr::FavoriteControlMessage) -> Self {
+        Self {
+            is_favorite: m.is_favorite,
+            npub: m.npub,
+            noise_public_key: m.noise_public_key.map(|k| k.to_vec()),
+            signing_public_key: m.signing_public_key.map(|k| k.to_vec()),
+            binding_signature: m.binding_signature.map(|s| s.to_vec()),
+            ed25519_binding_signature: m.ed25519_binding_signature.map(|s| s.to_vec()),
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn nostr_encode_favorite_control(is_favorite: bool, npub: Option<String>) -> String {
+    nostr::FavoriteControlMessage::encode(is_favorite, npub.as_deref())
+}
+
+#[uniffi::export]
+pub fn nostr_parse_favorite_control(content: String) -> Option<FavoriteControlMessage> {
+    nostr::FavoriteControlMessage::parse(&content).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_friend_invite_binding_digest(
+    noise_public_key: Vec<u8>,
+    signing_public_key: Vec<u8>,
+) -> Result<Vec<u8>, NostrError> {
+    let nk: [u8; 32] = noise_public_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPublicKey)?;
+    let sk: [u8; 32] = signing_public_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPublicKey)?;
+    Ok(nostr::friend_invite_binding_digest(&nk, &sk).to_vec())
+}
+
+#[uniffi::export]
+pub fn nostr_friend_invite_ed25519_binding_digest(
+    noise_public_key: Vec<u8>,
+    signing_public_key: Vec<u8>,
+    nostr_npub: String,
+) -> Option<Vec<u8>> {
+    let nk: [u8; 32] = noise_public_key.try_into().ok()?;
+    let sk: [u8; 32] = signing_public_key.try_into().ok()?;
+    nostr::friend_invite_ed25519_binding_digest(&nk, &sk, &nostr_npub).map(|d| d.to_vec())
+}
+
+#[uniffi::export]
+pub fn nostr_friend_invite_sign_binding(
+    nostr_private_key: Vec<u8>,
+    noise_public_key: Vec<u8>,
+    signing_public_key: Vec<u8>,
+) -> Result<Vec<u8>, NostrError> {
+    let mut priv_k: [u8; 32] = nostr_private_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPrivateKey)?;
+    let nk: [u8; 32] = noise_public_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPublicKey)?;
+    let sk: [u8; 32] = signing_public_key
+        .try_into()
+        .map_err(|_| NostrError::InvalidPublicKey)?;
+    let result = nostr::friend_invite_sign_binding(&priv_k, &nk, &sk)
+        .map(|s| s.to_vec())
+        .map_err(Into::into);
+    priv_k.zeroize();
+    result
+}
+
+#[uniffi::export]
+pub fn nostr_friend_invite_verify_binding(
+    noise_public_key: Vec<u8>,
+    signing_public_key: Vec<u8>,
+    nostr_npub: String,
+    signature: Vec<u8>,
+) -> bool {
+    let (Ok(nk), Ok(sk), Ok(sig)) = (
+        noise_public_key.try_into(),
+        signing_public_key.try_into(),
+        signature.try_into(),
+    ) else {
+        return false;
+    };
+    nostr::friend_invite_verify_binding(&nk, &sk, &nostr_npub, &sig)
+}
+
+#[uniffi::export]
+pub fn nostr_friend_invite_verify_ed25519_binding(
+    noise_public_key: Vec<u8>,
+    signing_public_key: Vec<u8>,
+    nostr_npub: String,
+    signature: Vec<u8>,
+) -> bool {
+    let (Ok(nk), Ok(sk), Ok(sig)) = (
+        noise_public_key.try_into(),
+        signing_public_key.try_into(),
+        signature.try_into(),
+    ) else {
+        return false;
+    };
+    nostr::friend_invite_verify_ed25519_binding(&nk, &sk, &nostr_npub, &sig)
+}
+
+#[uniffi::export]
+pub fn nostr_validate_remote_https_url(raw_url: String) -> Option<String> {
+    nostr::validate_remote_https_url(&raw_url)
+}
+
+#[uniffi::export]
+pub fn nostr_parse_remote_media_strict_https(content: String) -> Option<RemoteMediaDescriptor> {
+    nostr::parse_remote_media_strict_https(&content).map(Into::into)
 }
 
 #[uniffi::export]

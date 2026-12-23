@@ -7,12 +7,14 @@ use crate::fragment::{
     FRAGMENT_SIZE_THRESHOLD, MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE,
 };
 use crate::limits::{DecodeLimits, MAX_DEFLATE_RATIO, MAX_MEDIA_DEFLATE_RATIO};
+use crate::mesh_ping::{MeshPingPayload, MESH_PING_ENCODED_SIZE};
 use crate::noise_payload::PrivateMessagePacket;
 use crate::packet::{expected_frame_length, flags, FrameLengthCheck};
 use crate::padding::{optimal_block_size, pad, signing_block_size, unpad, unpadded_count};
 use crate::peer::PeerCapabilities;
 use crate::sync::SyncTypeFlags;
 use crate::tlv::{TlvLengthWidth, TlvReader, TlvStep};
+use crate::voice_burst::{adts_frame_aac_16k_mono, VoiceBurstPacket, VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES};
 
 #[kani::proof]
 fn proof_padding_bucket_stride_invariants() {
@@ -245,4 +247,42 @@ fn proof_outbound_fragment_data_size_bounded_and_monotonic() {
     ) {
         assert!(with_r <= without_r);
     }
+}
+
+#[kani::proof]
+fn proof_mesh_ping_roundtrip_and_hop_count() {
+    let nonce: [u8; 8] = kani::any();
+    let origin_ttl: u8 = kani::any();
+    let received_ttl: u8 = kani::any();
+
+    let ping = MeshPingPayload { nonce, origin_ttl };
+    let encoded = ping.encode();
+    assert_eq!(encoded.len(), MESH_PING_ENCODED_SIZE);
+    let decoded = MeshPingPayload::decode(&encoded).unwrap();
+    assert_eq!(decoded, ping);
+
+    match MeshPingPayload::hop_count(origin_ttl, received_ttl) {
+        Some(hops) => {
+            assert!(origin_ttl >= received_ttl);
+            assert!(hops >= 1 && hops <= 256);
+        }
+        None => assert!(received_ttl > origin_ttl),
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_voice_burst_decode_panic_free_and_adts_header() {
+    let buf: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len());
+    let _ = VoiceBurstPacket::decode(&buf[..len]);
+
+    let aac: [u8; 4] = kani::any();
+    let framed = adts_frame_aac_16k_mono(&aac).unwrap();
+    assert_eq!(framed.len(), 11);
+    assert_eq!(framed[0], 0xFF);
+    assert_eq!(framed[1], 0xF1);
+    assert_eq!(&framed[7..], &aac);
+    assert!(VOICE_BURST_MAX_ADTS_PAYLOAD_BYTES == 8_184);
 }

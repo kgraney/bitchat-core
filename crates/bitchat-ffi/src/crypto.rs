@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use bitchat_crypto as crypto;
 
-use crate::{AnnouncementPacket, BitchatPacket};
+use crate::{AnnouncementPacket, BitchatPacket, PrekeyBundle, RemoteMediaDescriptor};
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum CryptoError {
@@ -360,4 +360,192 @@ pub fn crypto_noise_open_one_way_x(
         plaintext,
         sender_static_public_key: sender_pub.to_vec(),
     })
+}
+
+// --- Encrypted Remote Media (AES-256-GCM Blossom Cipher) ---
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum RemoteMediaError {
+    #[error("remote media payload is empty")]
+    EmptyPayload,
+    #[error("remote media payload exceeds 2 MiB maximum")]
+    PayloadTooLarge,
+    #[error("invalid 32-byte AES-256-GCM media key")]
+    InvalidKey,
+    #[error("encrypted remote media could not be decrypted")]
+    InvalidCiphertext,
+    #[error("encrypted blob SHA-256 did not match descriptor")]
+    CipherHashMismatch,
+    #[error("encrypted or decrypted byte size did not match descriptor")]
+    SizeMismatch,
+    #[error("decrypted plaintext SHA-256 did not match descriptor")]
+    PlainHashMismatch,
+    #[error("system CSPRNG failure")]
+    RngFailure,
+}
+
+impl From<crypto::RemoteMediaError> for RemoteMediaError {
+    fn from(e: crypto::RemoteMediaError) -> Self {
+        match e {
+            crypto::RemoteMediaError::EmptyPayload => Self::EmptyPayload,
+            crypto::RemoteMediaError::PayloadTooLarge => Self::PayloadTooLarge,
+            crypto::RemoteMediaError::InvalidKey => Self::InvalidKey,
+            crypto::RemoteMediaError::InvalidCiphertext => Self::InvalidCiphertext,
+            crypto::RemoteMediaError::CipherHashMismatch => Self::CipherHashMismatch,
+            crypto::RemoteMediaError::SizeMismatch => Self::SizeMismatch,
+            crypto::RemoteMediaError::PlainHashMismatch => Self::PlainHashMismatch,
+            crypto::RemoteMediaError::RngFailure => Self::RngFailure,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SealedRemoteMedia {
+    pub blob: Vec<u8>,
+    pub cipher_sha256: String,
+    pub key: String,
+    pub plain_sha256: String,
+    pub size_bytes: u32,
+}
+
+impl From<crypto::SealedRemoteMedia> for SealedRemoteMedia {
+    fn from(s: crypto::SealedRemoteMedia) -> Self {
+        Self {
+            blob: s.blob,
+            cipher_sha256: s.cipher_sha256,
+            key: s.key,
+            plain_sha256: s.plain_sha256,
+            size_bytes: s.size_bytes,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn crypto_seal_remote_media(plaintext: Vec<u8>) -> Result<SealedRemoteMedia, RemoteMediaError> {
+    crypto::seal_remote_media(&plaintext)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_open_remote_media(
+    blob: Vec<u8>,
+    descriptor: RemoteMediaDescriptor,
+) -> Result<Vec<u8>, RemoteMediaError> {
+    let inner: bitchat_wire::RemoteMediaDescriptor = descriptor.into();
+    crypto::open_remote_media(&blob, &inner).map_err(Into::into)
+}
+
+// --- Courier Tags, PrekeyBundle Verification & PeerIDRotation ---
+
+#[uniffi::export]
+pub fn crypto_courier_epoch_day(unix_seconds: u64) -> u32 {
+    crypto::courier_epoch_day(unix_seconds)
+}
+
+#[uniffi::export]
+pub fn crypto_courier_recipient_tag(noise_static_key: Vec<u8>, epoch_day: u32) -> Vec<u8> {
+    crypto::courier_recipient_tag(&noise_static_key, epoch_day).to_vec()
+}
+
+#[uniffi::export]
+pub fn crypto_courier_candidate_tags(noise_static_key: Vec<u8>, unix_seconds: u64) -> Vec<Vec<u8>> {
+    crypto::courier_candidate_tags(&noise_static_key, unix_seconds)
+        .into_iter()
+        .map(|t| t.to_vec())
+        .collect()
+}
+
+#[uniffi::export]
+pub fn crypto_verify_prekey_bundle(bundle: PrekeyBundle, signing_public_key: Vec<u8>) -> bool {
+    let Ok(inner): Result<bitchat_wire::PrekeyBundle, _> = bundle.try_into() else {
+        return false;
+    };
+    let Ok(pk): Result<[u8; 32], _> = signing_public_key.try_into() else {
+        return false;
+    };
+    crypto::verify_prekey_bundle(&inner, &pk)
+}
+
+#[uniffi::export]
+pub fn crypto_peer_rotation_epoch(unix_seconds: u64) -> u32 {
+    crypto::peer_rotation_epoch(unix_seconds)
+}
+
+#[uniffi::export]
+pub fn crypto_peer_rotation_candidate_epochs(unix_seconds: u64) -> Vec<u32> {
+    crypto::peer_rotation_candidate_epochs(unix_seconds)
+}
+
+#[uniffi::export]
+pub fn crypto_peer_rotation_secret(noise_static_private_key: Vec<u8>) -> Vec<u8> {
+    crypto::peer_rotation_secret(&noise_static_private_key).to_vec()
+}
+
+#[uniffi::export]
+pub fn crypto_peer_rotation_id(rotation_secret: Vec<u8>, epoch: u32) -> Vec<u8> {
+    crypto::peer_rotation_id(&rotation_secret, epoch).to_vec()
+}
+
+#[uniffi::export]
+pub fn crypto_peer_recognition_key(shared_secret: Vec<u8>) -> Vec<u8> {
+    crypto::peer_recognition_key(&shared_secret).to_vec()
+}
+
+#[uniffi::export]
+pub fn crypto_peer_recognition_tag(
+    recognition_key: Vec<u8>,
+    epoch: u32,
+    sender_static_public_key: Vec<u8>,
+    recipient_static_public_key: Vec<u8>,
+    peer_id: Vec<u8>,
+) -> Vec<u8> {
+    crypto::peer_recognition_tag(
+        &recognition_key,
+        epoch,
+        &sender_static_public_key,
+        &recipient_static_public_key,
+        &peer_id,
+    )
+    .to_vec()
+}
+
+#[uniffi::export]
+pub fn crypto_pack_recognition_tag_block(tags: Vec<Vec<u8>>) -> Result<Vec<u8>, CryptoError> {
+    let mut fixed = Vec::with_capacity(tags.len());
+    for t in tags {
+        let arr: [u8; 8] = t.try_into().map_err(|_| CryptoError::InvalidKeyLength)?;
+        fixed.push(arr);
+    }
+    crypto::pack_recognition_tag_block(&fixed)
+        .map(|b| b.to_vec())
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn crypto_recognition_block_matches(
+    block: Vec<u8>,
+    recognition_key: Vec<u8>,
+    sender_static_public_key: Vec<u8>,
+    recipient_static_public_key: Vec<u8>,
+    peer_id: Vec<u8>,
+    unix_seconds: u64,
+) -> bool {
+    crypto::recognition_block_matches(
+        &block,
+        &recognition_key,
+        &sender_static_public_key,
+        &recipient_static_public_key,
+        &peer_id,
+        unix_seconds,
+    )
+}
+
+#[uniffi::export]
+pub fn crypto_peer_rotation_binding_message(
+    epoch: u32,
+    peer_id: Vec<u8>,
+    noise_static_public_key: Vec<u8>,
+) -> Vec<u8> {
+    crypto::peer_rotation_binding_message(epoch, &peer_id, &noise_static_public_key)
 }

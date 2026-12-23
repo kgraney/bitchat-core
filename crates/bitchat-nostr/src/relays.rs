@@ -111,6 +111,44 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
     Some(out)
 }
 
+/// Validates a public remote HTTPS URL (e.g. Blossom encrypted media host), blocking
+/// non-HTTPS schemes, credentials, percent-encoded hostnames, `.onion`, and all
+/// non-global/private/loopback/internal hosts (SSRF hardening).
+pub fn validate_remote_https_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 1024 {
+        return None;
+    }
+    let after_scheme = trimmed.strip_prefix("https://")?;
+    let raw_authority = after_scheme
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+    if raw_authority.is_empty() || raw_authority.contains('@') || raw_authority.contains('%') {
+        return None;
+    }
+    let parsed = Url::parse(trimmed).ok()?;
+    if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
+        return None;
+    }
+    let raw_host = parsed.host_str()?.to_ascii_lowercase();
+    if raw_host.is_empty() || raw_host.contains('%') {
+        return None;
+    }
+    let normalized_host = if let Some(stripped) = raw_host.strip_suffix('.') {
+        if stripped.is_empty() || stripped.ends_with('.') {
+            return None;
+        }
+        stripped
+    } else {
+        raw_host.as_str()
+    };
+    if normalized_host.ends_with(".onion") || is_disallowed_remote_host(normalized_host) {
+        return None;
+    }
+    Some(parsed.to_string())
+}
+
 fn is_valid_onion_host(host: &str) -> bool {
     if !host.ends_with(".onion") || host.len() <= 6 || host.starts_with('.') {
         return false;

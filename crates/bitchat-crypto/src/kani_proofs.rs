@@ -9,9 +9,13 @@ use crate::channel_encryption::{
     CHANNEL_CIPHERTEXT_MIN_BYTES,
 };
 use crate::cipher::{make_chacha_nonce, NoiseCipherState, REPLAY_WINDOW_SIZE};
+use crate::error::CryptoError;
 use crate::groups::{evaluate_group_state_transition, GroupStateTransitionDecision};
 use crate::keys::{
     check_x25519_key_preconditions, is_qr_timestamp_fresh, BLACKLISTED_X25519_POINTS,
+};
+use crate::session_manager::{
+    classify_decrypt_failure, should_yield_handshake_collision, NoiseDecryptFailureAction,
 };
 use crate::verification::{
     decode_verify_challenge_raw, decode_verify_response_raw, encode_verify_challenge,
@@ -286,6 +290,81 @@ fn proof_verification_session_timeout_and_cooldown_bounds() {
         assert!(!emit);
     } else {
         assert_eq!(emit, (now - last_toast) > MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS);
+    }
+}
+
+/// Exhaustive symbolic proof over ALL `CryptoError` variants and state flags verifying:
+/// 1. Deferred retries NEVER tear down a live session (`DropOnly`).
+/// 2. Attacker-controlled ciphertext/format/replay/identity errors NEVER clear a live session.
+/// 3. Simultaneous handshake collision tie-breaking is strictly antisymmetric for distinct peers
+///    and always yields when stale.
+#[kani::proof]
+fn proof_noise_decrypt_failure_policy_and_collision_tiebreak() {
+    let err_idx: u8 = kani::any();
+    kani::assume(err_idx < 17);
+    let err = match err_idx {
+        0 => CryptoError::InvalidKeyLength,
+        1 => CryptoError::InvalidSignature,
+        2 => CryptoError::InvalidState,
+        3 => CryptoError::NotEstablished,
+        4 => CryptoError::SessionNotFound,
+        5 => CryptoError::SessionGenerationChanged,
+        6 => CryptoError::HandshakeFailed("x"),
+        7 => CryptoError::DecryptionFailed,
+        8 => CryptoError::InvalidCiphertext,
+        9 => CryptoError::ReplayDetected,
+        10 => CryptoError::NonceExceeded,
+        11 => CryptoError::MessageTooLarge,
+        12 => CryptoError::SessionExpired,
+        13 => CryptoError::SessionExhausted,
+        14 => CryptoError::PeerIdentityMismatch,
+        15 => CryptoError::WeakPublicKey,
+        _ => CryptoError::CryptographicFailure,
+    };
+    let awaiting_resp: bool = kani::any();
+    let is_deferred_retry: bool = kani::any();
+    let has_any_session: bool = kani::any();
+
+    let action = classify_decrypt_failure(&err, awaiting_resp, is_deferred_retry, has_any_session);
+    if is_deferred_retry {
+        assert_eq!(action, NoiseDecryptFailureAction::DropOnly);
+    }
+    if matches!(
+        err,
+        CryptoError::DecryptionFailed
+            | CryptoError::InvalidCiphertext
+            | CryptoError::ReplayDetected
+            | CryptoError::MessageTooLarge
+            | CryptoError::PeerIdentityMismatch
+            | CryptoError::WeakPublicKey
+    ) {
+        assert_ne!(action, NoiseDecryptFailureAction::ClearSessionAndRehandshake);
+    }
+    if !is_deferred_retry
+        && awaiting_resp
+        && matches!(
+            err,
+            CryptoError::NotEstablished
+                | CryptoError::SessionNotFound
+                | CryptoError::DecryptionFailed
+                | CryptoError::ReplayDetected
+        )
+    {
+        assert_eq!(action, NoiseDecryptFailureAction::DeferEarlyCiphertext);
+    }
+
+    // Antisymmetry of simultaneous initiation collision tie-breaker for distinct ASCII peer IDs.
+    let a: [u8; 2] = kani::any();
+    let b: [u8; 2] = kani::any();
+    kani::assume(a[0].is_ascii_hexdigit() && a[1].is_ascii_hexdigit());
+    kani::assume(b[0].is_ascii_hexdigit() && b[1].is_ascii_hexdigit());
+    let sa = unsafe { std::str::from_utf8_unchecked(&a) };
+    let sb = unsafe { std::str::from_utf8_unchecked(&b) };
+    assert!(should_yield_handshake_collision(sa, sb, true));
+    if a != b {
+        let ab = should_yield_handshake_collision(sa, sb, false);
+        let ba = should_yield_handshake_collision(sb, sa, false);
+        assert_ne!(ab, ba);
     }
 }
 

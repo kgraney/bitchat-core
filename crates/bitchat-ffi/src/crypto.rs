@@ -14,6 +14,10 @@ pub enum CryptoError {
     InvalidState,
     #[error("Noise session is not established")]
     NotEstablished,
+    #[error("Noise session not found for peer")]
+    SessionNotFound,
+    #[error("Noise session generation changed")]
+    SessionGenerationChanged,
     #[error("Noise handshake failed: {reason}")]
     HandshakeFailed { reason: String },
     #[error("AEAD decryption failed")]
@@ -45,6 +49,8 @@ impl From<crypto::CryptoError> for CryptoError {
             crypto::CryptoError::InvalidSignature => Self::InvalidSignature,
             crypto::CryptoError::InvalidState => Self::InvalidState,
             crypto::CryptoError::NotEstablished => Self::NotEstablished,
+            crypto::CryptoError::SessionNotFound => Self::SessionNotFound,
+            crypto::CryptoError::SessionGenerationChanged => Self::SessionGenerationChanged,
             crypto::CryptoError::HandshakeFailed(r) => Self::HandshakeFailed {
                 reason: r.to_string(),
             },
@@ -1079,6 +1085,413 @@ impl ChannelEncryptionStore {
 }
 
 impl Default for ChannelEncryptionStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// --- Multi-Peer Noise Session Manager & Early-Ciphertext Buffer ---
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AuthenticatedNoiseSession {
+    pub remote_static_key: Vec<u8>,
+    pub session_token: Vec<u8>,
+}
+
+impl From<crypto::AuthenticatedNoiseSession> for AuthenticatedNoiseSession {
+    fn from(s: crypto::AuthenticatedNoiseSession) -> Self {
+        Self {
+            remote_static_key: s.remote_static_key.to_vec(),
+            session_token: s.session_token.to_vec(),
+        }
+    }
+}
+
+impl TryFrom<AuthenticatedNoiseSession> for crypto::AuthenticatedNoiseSession {
+    type Error = CryptoError;
+
+    fn try_from(s: AuthenticatedNoiseSession) -> Result<Self, Self::Error> {
+        let remote_static_key: [u8; 32] = s
+            .remote_static_key
+            .try_into()
+            .map_err(|_| CryptoError::InvalidKeyLength)?;
+        let session_token: [u8; 32] = s
+            .session_token
+            .try_into()
+            .map_err(|_| CryptoError::InvalidKeyLength)?;
+        Ok(Self {
+            remote_static_key,
+            session_token,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoiseHandshakeProcessingResult {
+    pub response: Option<Vec<u8>>,
+    pub established_now: bool,
+    pub authenticated_remote_static_key: Option<Vec<u8>>,
+    pub authenticated_session_token: Option<Vec<u8>>,
+}
+
+impl From<crypto::NoiseHandshakeProcessingResult> for NoiseHandshakeProcessingResult {
+    fn from(r: crypto::NoiseHandshakeProcessingResult) -> Self {
+        Self {
+            response: r.response,
+            established_now: r.established_now,
+            authenticated_remote_static_key: r
+                .authenticated_remote_static_key
+                .map(|k| k.to_vec()),
+            authenticated_session_token: r.authenticated_session_token.map(|t| t.to_vec()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoiseDecryptionResult {
+    pub plaintext: Vec<u8>,
+    pub authenticated_session: AuthenticatedNoiseSession,
+    pub used_previous_session: bool,
+}
+
+impl From<crypto::NoiseDecryptionResult> for NoiseDecryptionResult {
+    fn from(r: crypto::NoiseDecryptionResult) -> Self {
+        Self {
+            plaintext: r.plaintext,
+            authenticated_session: r.authenticated_session.into(),
+            used_previous_session: r.used_previous_session,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoiseHandshakeRecoveryRequest {
+    pub peer_id: String,
+    pub token: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoiseExpiryReport {
+    pub timed_out_peers: Vec<String>,
+    pub recovery_requests: Vec<NoiseHandshakeRecoveryRequest>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum NoiseDecryptFailureAction {
+    DropOnly,
+    DeferEarlyCiphertext,
+    InitiateHandshake,
+    ClearSessionAndRehandshake,
+}
+
+impl From<crypto::NoiseDecryptFailureAction> for NoiseDecryptFailureAction {
+    fn from(a: crypto::NoiseDecryptFailureAction) -> Self {
+        match a {
+            crypto::NoiseDecryptFailureAction::DropOnly => Self::DropOnly,
+            crypto::NoiseDecryptFailureAction::DeferEarlyCiphertext => Self::DeferEarlyCiphertext,
+            crypto::NoiseDecryptFailureAction::InitiateHandshake => Self::InitiateHandshake,
+            crypto::NoiseDecryptFailureAction::ClearSessionAndRehandshake => {
+                Self::ClearSessionAndRehandshake
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DeferredNoiseCiphertext {
+    pub packet_timestamp_ms: u64,
+    pub payload: Vec<u8>,
+    pub received_at_ms: u64,
+}
+
+#[uniffi::export]
+pub fn crypto_classify_noise_decrypt_failure(
+    error_kind: String,
+    awaiting_responder_completion: bool,
+    is_deferred_retry: bool,
+    has_any_session: bool,
+) -> NoiseDecryptFailureAction {
+    let err = match error_kind.as_str() {
+        "NotEstablished" => crypto::CryptoError::NotEstablished,
+        "SessionNotFound" => crypto::CryptoError::SessionNotFound,
+        "SessionGenerationChanged" => crypto::CryptoError::SessionGenerationChanged,
+        "DecryptionFailed" => crypto::CryptoError::DecryptionFailed,
+        "InvalidCiphertext" => crypto::CryptoError::InvalidCiphertext,
+        "ReplayDetected" => crypto::CryptoError::ReplayDetected,
+        "MessageTooLarge" => crypto::CryptoError::MessageTooLarge,
+        "SessionExpired" => crypto::CryptoError::SessionExpired,
+        "SessionExhausted" => crypto::CryptoError::SessionExhausted,
+        "NonceExceeded" => crypto::CryptoError::NonceExceeded,
+        "PeerIdentityMismatch" => crypto::CryptoError::PeerIdentityMismatch,
+        "WeakPublicKey" => crypto::CryptoError::WeakPublicKey,
+        "InvalidState" => crypto::CryptoError::InvalidState,
+        _ => crypto::CryptoError::DecryptionFailed,
+    };
+    crypto::classify_decrypt_failure(
+        &err,
+        awaiting_responder_completion,
+        is_deferred_retry,
+        has_any_session,
+    )
+    .into()
+}
+
+#[derive(uniffi::Object)]
+pub struct NoiseSessionManager {
+    inner: Mutex<crypto::NoiseSessionManager>,
+}
+
+#[uniffi::export]
+impl NoiseSessionManager {
+    #[uniffi::constructor]
+    pub fn new(
+        local_static_private_key: Vec<u8>,
+        local_peer_id: String,
+    ) -> Result<Self, CryptoError> {
+        let kp = crypto::X25519Keypair::from_private_key(&local_static_private_key)?;
+        Ok(Self {
+            inner: Mutex::new(crypto::NoiseSessionManager::new(kp, local_peer_id)),
+        })
+    }
+
+    pub fn initiate_handshake(
+        &self,
+        peer_id: String,
+        replace_established: bool,
+        retry_on_timeout: bool,
+        now_ms: u64,
+    ) -> Result<Option<Vec<u8>>, CryptoError> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .initiate_handshake(&peer_id, replace_established, retry_on_timeout, now_ms)
+            .map_err(Into::into)
+    }
+
+    pub fn initiate_reconnect_handshake(
+        &self,
+        peer_id: String,
+        now_ms: u64,
+    ) -> Result<Option<Vec<u8>>, CryptoError> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .initiate_reconnect_handshake(&peer_id, now_ms)
+            .map_err(Into::into)
+    }
+
+    pub fn abandon_reconnect_handshake(&self, peer_id: String, message1: Vec<u8>) -> bool {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.abandon_reconnect_handshake(&peer_id, &message1)
+    }
+
+    pub fn prepare_handshake_recovery(
+        &self,
+        peer_id: String,
+        token: u64,
+        now_ms: u64,
+    ) -> Option<Vec<u8>> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.prepare_handshake_recovery(&peer_id, token, now_ms)
+    }
+
+    pub fn cancel_handshake_recovery(&self, peer_id: String, token: u64) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.cancel_handshake_recovery(&peer_id, token);
+    }
+
+    pub fn process_handshake_message(
+        &self,
+        peer_id: String,
+        message: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<NoiseHandshakeProcessingResult, CryptoError> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .process_handshake_message(&peer_id, &message, now_ms)
+            .map(Into::into)
+            .map_err(Into::into)
+    }
+
+    pub fn expire_stale_handshakes(&self, now_ms: u64) -> NoiseExpiryReport {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let report = guard.expire_stale_handshakes(now_ms);
+        NoiseExpiryReport {
+            timed_out_peers: report.timed_out_peers,
+            recovery_requests: report
+                .recovery_requests
+                .into_iter()
+                .map(|r| NoiseHandshakeRecoveryRequest {
+                    peer_id: r.peer_id,
+                    token: r.token,
+                })
+                .collect(),
+        }
+    }
+
+    pub fn encrypt(
+        &self,
+        peer_id: String,
+        plaintext: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<Vec<u8>, CryptoError> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .encrypt(&peer_id, &plaintext, now_ms)
+            .map_err(Into::into)
+    }
+
+    pub fn encrypt_for_session(
+        &self,
+        peer_id: String,
+        plaintext: Vec<u8>,
+        expected_session: AuthenticatedNoiseSession,
+        now_ms: u64,
+    ) -> Result<Vec<u8>, CryptoError> {
+        let expected: crypto::AuthenticatedNoiseSession = expected_session.try_into()?;
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .encrypt_for_session(&peer_id, &plaintext, &expected, now_ms)
+            .map_err(Into::into)
+    }
+
+    pub fn decrypt_with_session(
+        &self,
+        peer_id: String,
+        ciphertext: Vec<u8>,
+        now_ms: u64,
+    ) -> Result<NoiseDecryptionResult, CryptoError> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .decrypt_with_session(&peer_id, &ciphertext, now_ms)
+            .map(Into::into)
+            .map_err(Into::into)
+    }
+
+    pub fn remove_session(&self, peer_id: String) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.remove_session(&peer_id);
+    }
+
+    pub fn clear(&self) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clear();
+    }
+
+    pub fn needs_sweep(&self) -> bool {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.needs_sweep()
+    }
+
+    pub fn has_established_session(&self, peer_id: String) -> bool {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.has_established_session(&peer_id)
+    }
+
+    pub fn has_any_session(&self, peer_id: String) -> bool {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.has_any_session(&peer_id)
+    }
+
+    pub fn is_awaiting_responder_handshake_completion(&self, peer_id: String) -> bool {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.is_awaiting_responder_handshake_completion(&peer_id)
+    }
+
+    pub fn session_state(&self, peer_id: String) -> NoiseSessionState {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.session_state(&peer_id).into()
+    }
+
+    pub fn authenticated_session(&self, peer_id: String) -> Option<AuthenticatedNoiseSession> {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.authenticated_session(&peer_id).map(Into::into)
+    }
+
+    pub fn sessions_needing_rekey(&self, now_ms: u64) -> Vec<String> {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.sessions_needing_rekey(now_ms)
+    }
+
+    pub fn active_session_count(&self) -> u64 {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.active_session_count() as u64
+    }
+
+    pub fn replacement_candidate_count(&self) -> u64 {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.replacement_candidate_count() as u64
+    }
+
+    pub fn previous_session_count(&self) -> u64 {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.previous_session_count() as u64
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct EarlyCiphertextBuffer {
+    inner: Mutex<crypto::EarlyCiphertextBuffer>,
+}
+
+#[uniffi::export]
+impl EarlyCiphertextBuffer {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(crypto::EarlyCiphertextBuffer::new()),
+        }
+    }
+
+    pub fn defer(
+        &self,
+        peer_id: String,
+        packet_timestamp_ms: u64,
+        payload: Vec<u8>,
+        now_ms: u64,
+    ) -> bool {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.defer(&peer_id, packet_timestamp_ms, payload, now_ms)
+    }
+
+    pub fn drain_for_peer(&self, peer_id: String, now_ms: u64) -> Vec<DeferredNoiseCiphertext> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .drain_for_peer(&peer_id, now_ms)
+            .into_iter()
+            .map(|item| DeferredNoiseCiphertext {
+                packet_timestamp_ms: item.packet_timestamp_ms,
+                payload: item.payload,
+                received_at_ms: item.received_at_ms,
+            })
+            .collect()
+    }
+
+    pub fn purge_expired(&self, now_ms: u64) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.purge_expired(now_ms);
+    }
+
+    pub fn clear_peer(&self, peer_id: String) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clear_peer(&peer_id);
+    }
+
+    pub fn clear(&self) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clear();
+    }
+
+    pub fn total_count(&self) -> u64 {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.total_count() as u64
+    }
+
+    pub fn total_bytes(&self) -> u64 {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.total_bytes() as u64
+    }
+}
+
+impl Default for EarlyCiphertextBuffer {
     fn default() -> Self {
         Self::new()
     }

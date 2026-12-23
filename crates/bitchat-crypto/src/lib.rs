@@ -7,6 +7,7 @@ pub mod keys;
 pub mod peer_rotation;
 pub mod remote_media;
 pub mod session;
+pub mod session_manager;
 pub mod symmetric;
 pub mod verification;
 
@@ -57,6 +58,15 @@ pub use session::{
     open_one_way_x, seal_one_way_x, NoiseSession, NoiseSessionState, MAX_HANDSHAKE_MESSAGE_SIZE,
     MAX_MESSAGES_PER_SESSION, MAX_MESSAGE_SIZE, MAX_PRIVATE_FILE_CIPHERTEXT_SIZE,
     MAX_PRIVATE_FILE_PLAINTEXT_SIZE, SESSION_TIMEOUT_MS,
+};
+pub use session_manager::{
+    classify_decrypt_failure, should_yield_handshake_collision, AuthenticatedNoiseSession,
+    DeferredNoiseCiphertext, EarlyCiphertextBuffer, NoiseDecryptFailureAction,
+    NoiseDecryptionResult, NoiseExpiryReport, NoiseHandshakeProcessingResult,
+    NoiseHandshakeRecoveryRequest, NoiseSessionManager, EARLY_CIPHERTEXT_LIFETIME_MS,
+    EARLY_CIPHERTEXT_MAX_BYTES, EARLY_CIPHERTEXT_MAX_GLOBAL, EARLY_CIPHERTEXT_MAX_PER_PEER,
+    HANDSHAKE_MESSAGE_1_SIZE, HANDSHAKE_TIMEOUT_MS, PREVIOUS_SESSION_LIFETIME_MS,
+    SESSION_TOKEN_SIZE,
 };
 pub use symmetric::NoiseSymmetricState;
 pub use verification::{

@@ -15,6 +15,12 @@ pub enum CryptoError {
     #[error("Noise session is not established")]
     NotEstablished,
 
+    #[error("Noise session not found for peer")]
+    SessionNotFound,
+
+    #[error("Noise session generation changed")]
+    SessionGenerationChanged,
+
     #[error("Noise handshake failed: {0}")]
     HandshakeFailed(&'static str),
 

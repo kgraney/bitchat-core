@@ -1472,6 +1472,144 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1491,7 +1629,19 @@ internal interface IntegrityCheckingUniffiLib : Library {
 ): Short
 fun uniffi_bitchat_core_checksum_func_android_compat_decode_limits(
 ): Short
+fun uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell(
+): Short
+fun uniffi_bitchat_core_checksum_func_bridge_canonicalize_geohash(
+): Short
+fun uniffi_bitchat_core_checksum_func_bridge_capture_outbound_policy(
+): Short
+fun uniffi_bitchat_core_checksum_func_bridge_classify_event(
+): Short
+fun uniffi_bitchat_core_checksum_func_bridge_policy_permits_publication(
+): Short
 fun uniffi_bitchat_core_checksum_func_canonical_decode_limits(
+): Short
+fun uniffi_bitchat_core_checksum_func_carrier_is_event_fresh(
 ): Short
 fun uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size(
 ): Short
@@ -1682,6 +1832,10 @@ fun uniffi_bitchat_core_checksum_func_encode_request_sync(
 fun uniffi_bitchat_core_checksum_func_encode_voice_burst_packet(
 ): Short
 fun uniffi_bitchat_core_checksum_func_expected_frame_length(
+): Short
+fun uniffi_bitchat_core_checksum_func_gateway_is_event_fresh(
+): Short
+fun uniffi_bitchat_core_checksum_func_gateway_validate_event_structure(
 ): Short
 fun uniffi_bitchat_core_checksum_func_gcs_build_filter(
 ): Short
@@ -1989,6 +2143,100 @@ fun uniffi_bitchat_core_checksum_func_split_frame_into_fragments(
 ): Short
 fun uniffi_bitchat_core_checksum_func_unpad_pkcs7(
 ): Short
+fun uniffi_bitchat_core_checksum_method_boundedidset_add(
+): Short
+fun uniffi_bitchat_core_checksum_method_boundedidset_clear(
+): Short
+fun uniffi_bitchat_core_checksum_method_boundedidset_contains(
+): Short
+fun uniffi_bitchat_core_checksum_method_boundedidset_size(
+): Short
+fun uniffi_bitchat_core_checksum_method_boundedratetracker_allow(
+): Short
+fun uniffi_bitchat_core_checksum_method_boundedratetracker_clear(
+): Short
+fun uniffi_bitchat_core_checksum_method_boundedratetracker_tracked_key_count(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_allow_inbound(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_clear_on_disable(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_evict_radio_aliases(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_has_observed_radio_message(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_mark_injected_event(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_mark_received_event(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_next_participant_prune_delay_ms(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_on_authenticated_radio_message(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_prune_participants(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_record_participant(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_record_radio_alias(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_remove_participant(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_reset_all(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgetimelinetracker_sorted_participants(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_allow_signature_attempt(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_allow_uplink_deposit(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_clear_pending_downlinks(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_clear_queues_and_rate_state(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_enqueue_downlink(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_enqueue_uplink(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_has_mesh_broadcast(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_has_published(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_has_rebroadcast(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_has_relayed_directed(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_is_already_handled_for_downlink(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_is_already_handled_for_uplink(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_is_already_relayed_or_known(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_is_fresh(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_mesh_broadcast(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_published(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_rebroadcast(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_relayed_directed(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_next_downlink_drain_delay_ms(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_pending_downlink_count(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_pop_next_downlink(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_queued_uplink_count(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_record_downlink_emitted(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_remove_pending_downlinks_by_radio_hint(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_reset_all(
+): Short
+fun uniffi_bitchat_core_checksum_method_carrierrelaystate_take_queued_uplinks_for_drain(
+): Short
 fun uniffi_bitchat_core_checksum_method_fragmentreassembler_active_fragment_ids(
 ): Short
 fun uniffi_bitchat_core_checksum_method_fragmentreassembler_active_stream_count(
@@ -2177,6 +2425,10 @@ fun uniffi_bitchat_core_checksum_method_spamfilter_set_enabled(
 ): Short
 fun uniffi_bitchat_core_checksum_method_spamfilter_was_hidden(
 ): Short
+fun uniffi_bitchat_core_checksum_method_tokenbucketlimiter_allow(
+): Short
+fun uniffi_bitchat_core_checksum_method_tokenbucketlimiter_reset(
+): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame(
 ): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_data_packet_count(
@@ -2186,6 +2438,18 @@ fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_dropped_frame_count
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_flush(
 ): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_boundedidset_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_boundedratetracker_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_bridgetimelinetracker_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_carrierrelaystate_bridge_default(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_carrierrelaystate_gateway_default(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_carrierrelaystate_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_fragmentreassembler_android_compat(
 ): Short
@@ -2224,6 +2488,8 @@ fun uniffi_bitchat_core_checksum_constructor_relayengine_new(
 fun uniffi_bitchat_core_checksum_constructor_spamfilter_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_tokenbucketlimiter_new(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new(
 ): Short
@@ -2276,7 +2542,129 @@ internal interface UniffiLib : Library {
     }
 
     // FFI functions
-    fun uniffi_bitchat_core_fn_clone_fragmentreassembler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_bitchat_core_fn_clone_boundedidset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_boundedidset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_boundedidset_new(`capacity`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_boundedidset_add(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_boundedidset_clear(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_boundedidset_contains(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_boundedidset_size(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_bitchat_core_fn_clone_boundedratetracker(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_boundedratetracker(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_boundedratetracker_new(`maxEventsPerWindow`: Int,`windowMs`: Long,`maxTrackedKeys`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_boundedratetracker_allow(`ptr`: Pointer,`key`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_boundedratetracker_clear(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_boundedratetracker_tracked_key_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_bitchat_core_fn_clone_bridgetimelinetracker(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_bridgetimelinetracker(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_bridgetimelinetracker_new(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_allow_inbound(`ptr`: Pointer,`signerPubkey`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_clear_on_disable(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_evict_radio_aliases(`ptr`: Pointer,`deadEventIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_has_observed_radio_message(`ptr`: Pointer,`stableMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_injected_event(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_received_event(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_next_participant_prune_delay_ms(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_on_authenticated_radio_message(`ptr`: Pointer,`stableMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_prune_participants(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_participant(`ptr`: Pointer,`pubkey`: RustBuffer.ByValue,`nickname`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_radio_alias(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,`radioMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_remove_participant(`ptr`: Pointer,`pubkeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_reset_all(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_bridgetimelinetracker_sorted_participants(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_clone_carrierrelaystate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_carrierrelaystate(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_carrierrelaystate_bridge_default(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_constructor_carrierrelaystate_gateway_default(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_constructor_carrierrelaystate_new(`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_allow_signature_attempt(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_allow_uplink_deposit(`ptr`: Pointer,`depositor`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_clear_pending_downlinks(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_clear_queues_and_rate_state(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_downlink(`ptr`: Pointer,`item`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_uplink(`ptr`: Pointer,`item`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_has_mesh_broadcast(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_has_published(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_has_rebroadcast(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_has_relayed_directed(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_downlink(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,`allowPublishedEvent`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_uplink(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_relayed_or_known(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_is_fresh(`ptr`: Pointer,`createdAtSecs`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_mark_mesh_broadcast(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_mark_published(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_mark_rebroadcast(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_mark_relayed_directed(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_next_downlink_drain_delay_ms(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_pending_downlink_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_pop_next_downlink(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_queued_uplink_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_record_downlink_emitted(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_remove_pending_downlinks_by_radio_hint(`ptr`: Pointer,`stableMessageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_reset_all(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_carrierrelaystate_take_queued_uplinks_for_drain(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_clone_fragmentreassembler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_fragmentreassembler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -2538,6 +2926,16 @@ fun uniffi_bitchat_core_fn_method_spamfilter_set_enabled(`ptr`: Pointer,`enabled
 ): Unit
 fun uniffi_bitchat_core_fn_method_spamfilter_was_hidden(`ptr`: Pointer,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_clone_tokenbucketlimiter(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_tokenbucketlimiter(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_tokenbucketlimiter_new(`capacityPerMinute`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_tokenbucketlimiter_allow(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_tokenbucketlimiter_reset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_bitchat_core_fn_clone_voiceburstpacketizer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_voiceburstpacketizer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -2558,8 +2956,20 @@ fun uniffi_bitchat_core_fn_func_adts_frame_aac_16k_mono(`payload`: RustBuffer.By
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_android_compat_decode_limits(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_bridge_canonicalize_cell(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_bridge_canonicalize_geohash(`raw`: RustBuffer.ByValue,`maxLen`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_bridge_capture_outbound_policy(`enabled`: Byte,`nearbyOnly`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_bridge_classify_event(`eventId`: RustBuffer.ByValue,`pubkey`: RustBuffer.ByValue,`kind`: Int,`createdAtSecs`: Long,`content`: RustBuffer.ByValue,`tags`: RustBuffer.ByValue,`cell`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_bridge_policy_permits_publication(`policyAtSend`: RustBuffer.ByValue,`currentPolicy`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_canonical_decode_limits(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_carrier_is_event_fresh(`createdAtSecs`: Long,`nowMs`: Long,`maxAgeMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_compute_outbound_fragment_data_size(`hasRecipient`: Byte,`routeHopCount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_compute_packet_id(`packet`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2750,6 +3160,10 @@ fun uniffi_bitchat_core_fn_func_encode_voice_burst_packet(`packet`: RustBuffer.B
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_expected_frame_length(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_gateway_is_event_fresh(`kind`: Int,`createdAtSecs`: Long,`expirationSecs`: RustBuffer.ByValue,`nowMs`: Long,`isDownlink`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_gateway_validate_event_structure(`kind`: Int,`content`: RustBuffer.ByValue,`tags`: RustBuffer.ByValue,`canonicalGeohash`: RustBuffer.ByValue,`createdAtSecs`: Long,`nowMs`: Long,`isDownlink`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_gcs_build_filter(`ids`: RustBuffer.ByValue,`maxBytes`: Int,`targetFpr`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_gcs_contains_id(`sortedValues`: RustBuffer.ByValue,`m`: Int,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3188,7 +3602,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_android_compat_decode_limits() != 34001.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell() != 12836.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_bridge_canonicalize_geohash() != 17398.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_bridge_capture_outbound_policy() != 21700.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_bridge_classify_event() != 63427.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_bridge_policy_permits_publication() != 18850.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_canonical_decode_limits() != 36420.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_carrier_is_event_fresh() != 10933.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size() != 48559.toShort()) {
@@ -3474,6 +3906,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_expected_frame_length() != 32900.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_gateway_is_event_fresh() != 40643.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_gateway_validate_event_structure() != 50793.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_gcs_build_filter() != 45950.toShort()) {
@@ -3935,6 +4373,147 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 51578.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedidset_add() != 25378.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedidset_clear() != 61509.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedidset_contains() != 15594.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedidset_size() != 52227.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedratetracker_allow() != 49702.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedratetracker_clear() != 49223.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_boundedratetracker_tracked_key_count() != 8068.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_allow_inbound() != 38197.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_clear_on_disable() != 3288.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_evict_radio_aliases() != 25925.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_has_observed_radio_message() != 15630.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_mark_injected_event() != 29800.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_mark_received_event() != 14393.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_next_participant_prune_delay_ms() != 3564.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_on_authenticated_radio_message() != 14933.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_prune_participants() != 47563.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_record_participant() != 56136.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_record_radio_alias() != 32225.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_remove_participant() != 32355.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_reset_all() != 64961.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgetimelinetracker_sorted_participants() != 30095.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_allow_signature_attempt() != 22162.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_allow_uplink_deposit() != 34271.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_clear_pending_downlinks() != 43658.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_clear_queues_and_rate_state() != 25116.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_enqueue_downlink() != 7989.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_enqueue_uplink() != 53962.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_has_mesh_broadcast() != 28962.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_has_published() != 61837.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_has_rebroadcast() != 45551.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_has_relayed_directed() != 36820.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_is_already_handled_for_downlink() != 27610.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_is_already_handled_for_uplink() != 47525.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_is_already_relayed_or_known() != 60310.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_is_fresh() != 21794.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_mesh_broadcast() != 18085.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_published() != 9963.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_rebroadcast() != 58904.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_mark_relayed_directed() != 52855.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_next_downlink_drain_delay_ms() != 9502.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_pending_downlink_count() != 7887.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_pop_next_downlink() != 55204.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_queued_uplink_count() != 54695.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_record_downlink_emitted() != 58806.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_remove_pending_downlinks_by_radio_hint() != 62934.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_reset_all() != 47866.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_carrierrelaystate_take_queued_uplinks_for_drain() != 25857.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_fragmentreassembler_active_fragment_ids() != 24743.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4217,6 +4796,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_spamfilter_was_hidden() != 26666.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_tokenbucketlimiter_allow() != 39645.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_tokenbucketlimiter_reset() != 3388.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame() != 42120.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4230,6 +4815,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence() != 42312.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_boundedidset_new() != 42083.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_boundedratetracker_new() != 18041.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_bridgetimelinetracker_new() != 52232.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_carrierrelaystate_bridge_default() != 45399.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_carrierrelaystate_gateway_default() != 1885.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_carrierrelaystate_new() != 64132.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_fragmentreassembler_android_compat() != 859.toShort()) {
@@ -4287,6 +4890,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults() != 431.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_tokenbucketlimiter_new() != 30939.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new() != 58712.toShort()) {
@@ -4692,6 +5298,1590 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface BoundedIdSetInterface {
+    
+    fun `add`(`id`: kotlin.String): kotlin.Boolean
+    
+    fun `clear`()
+    
+    fun `contains`(`id`: kotlin.String): kotlin.Boolean
+    
+    fun `size`(): kotlin.UInt
+    
+    companion object
+}
+
+open class BoundedIdSet: Disposable, AutoCloseable, BoundedIdSetInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`capacity`: kotlin.UInt) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_boundedidset_new(
+        FfiConverterUInt.lower(`capacity`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_boundedidset(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_boundedidset(pointer!!, status)
+        }
+    }
+
+    override fun `add`(`id`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedidset_add(
+        it, FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clear`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedidset_clear(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `contains`(`id`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedidset_contains(
+        it, FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `size`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedidset_size(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBoundedIdSet: FfiConverter<BoundedIdSet, Pointer> {
+
+    override fun lower(value: BoundedIdSet): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): BoundedIdSet {
+        return BoundedIdSet(value)
+    }
+
+    override fun read(buf: ByteBuffer): BoundedIdSet {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: BoundedIdSet) = 8UL
+
+    override fun write(value: BoundedIdSet, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface BoundedRateTrackerInterface {
+    
+    fun `allow`(`key`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `clear`()
+    
+    fun `trackedKeyCount`(): kotlin.UInt
+    
+    companion object
+}
+
+open class BoundedRateTracker: Disposable, AutoCloseable, BoundedRateTrackerInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`maxEventsPerWindow`: kotlin.UInt, `windowMs`: kotlin.ULong, `maxTrackedKeys`: kotlin.UInt) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_boundedratetracker_new(
+        FfiConverterUInt.lower(`maxEventsPerWindow`),FfiConverterULong.lower(`windowMs`),FfiConverterUInt.lower(`maxTrackedKeys`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_boundedratetracker(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_boundedratetracker(pointer!!, status)
+        }
+    }
+
+    override fun `allow`(`key`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedratetracker_allow(
+        it, FfiConverterString.lower(`key`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clear`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedratetracker_clear(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `trackedKeyCount`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_boundedratetracker_tracked_key_count(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBoundedRateTracker: FfiConverter<BoundedRateTracker, Pointer> {
+
+    override fun lower(value: BoundedRateTracker): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): BoundedRateTracker {
+        return BoundedRateTracker(value)
+    }
+
+    override fun read(buf: ByteBuffer): BoundedRateTracker {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: BoundedRateTracker) = 8UL
+
+    override fun write(value: BoundedRateTracker, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface BridgeTimelineTrackerInterface {
+    
+    fun `allowInbound`(`signerPubkey`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `clearOnDisable`()
+    
+    fun `evictRadioAliases`(`deadEventIds`: List<kotlin.String>)
+    
+    fun `hasObservedRadioMessage`(`stableMessageId`: kotlin.String): kotlin.Boolean
+    
+    fun `markInjectedEvent`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markReceivedEvent`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `nextParticipantPruneDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong?
+    
+    fun `onAuthenticatedRadioMessage`(`stableMessageId`: kotlin.String): List<kotlin.String>
+    
+    fun `pruneParticipants`(`nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `recordParticipant`(`pubkey`: kotlin.String, `nickname`: kotlin.String?, `nowMs`: kotlin.ULong)
+    
+    fun `recordRadioAlias`(`eventId`: kotlin.String, `radioMessageId`: kotlin.String): List<kotlin.String>
+    
+    fun `removeParticipant`(`pubkeyHex`: kotlin.String): kotlin.Boolean
+    
+    fun `resetAll`()
+    
+    fun `sortedParticipants`(): List<BridgedParticipant>
+    
+    companion object
+}
+
+open class BridgeTimelineTracker: Disposable, AutoCloseable, BridgeTimelineTrackerInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor() :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_bridgetimelinetracker_new(
+        _status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_bridgetimelinetracker(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_bridgetimelinetracker(pointer!!, status)
+        }
+    }
+
+    override fun `allowInbound`(`signerPubkey`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_allow_inbound(
+        it, FfiConverterString.lower(`signerPubkey`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clearOnDisable`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_clear_on_disable(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `evictRadioAliases`(`deadEventIds`: List<kotlin.String>)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_evict_radio_aliases(
+        it, FfiConverterSequenceString.lower(`deadEventIds`),_status)
+}
+    }
+    
+    
+
+    override fun `hasObservedRadioMessage`(`stableMessageId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_has_observed_radio_message(
+        it, FfiConverterString.lower(`stableMessageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markInjectedEvent`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_injected_event(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markReceivedEvent`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_received_event(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `nextParticipantPruneDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_next_participant_prune_delay_ms(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `onAuthenticatedRadioMessage`(`stableMessageId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_on_authenticated_radio_message(
+        it, FfiConverterString.lower(`stableMessageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `pruneParticipants`(`nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_prune_participants(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `recordParticipant`(`pubkey`: kotlin.String, `nickname`: kotlin.String?, `nowMs`: kotlin.ULong)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_participant(
+        it, FfiConverterString.lower(`pubkey`),FfiConverterOptionalString.lower(`nickname`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    
+    
+
+    override fun `recordRadioAlias`(`eventId`: kotlin.String, `radioMessageId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_radio_alias(
+        it, FfiConverterString.lower(`eventId`),FfiConverterString.lower(`radioMessageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `removeParticipant`(`pubkeyHex`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_remove_participant(
+        it, FfiConverterString.lower(`pubkeyHex`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `resetAll`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_reset_all(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `sortedParticipants`(): List<BridgedParticipant> {
+            return FfiConverterSequenceTypeBridgedParticipant.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgetimelinetracker_sorted_participants(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBridgeTimelineTracker: FfiConverter<BridgeTimelineTracker, Pointer> {
+
+    override fun lower(value: BridgeTimelineTracker): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): BridgeTimelineTracker {
+        return BridgeTimelineTracker(value)
+    }
+
+    override fun read(buf: ByteBuffer): BridgeTimelineTracker {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: BridgeTimelineTracker) = 8UL
+
+    override fun write(value: BridgeTimelineTracker, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface CarrierRelayStateInterface {
+    
+    fun `allowSignatureAttempt`(`nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `allowUplinkDeposit`(`depositor`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `clearPendingDownlinks`()
+    
+    fun `clearQueuesAndRateState`()
+    
+    fun `enqueueDownlink`(`item`: PendingDownlinkItem): kotlin.Boolean
+    
+    fun `enqueueUplink`(`item`: QueuedUplinkItem): kotlin.Boolean
+    
+    fun `hasMeshBroadcast`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `hasPublished`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `hasRebroadcast`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `hasRelayedDirected`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `isAlreadyHandledForDownlink`(`eventId`: kotlin.String, `allowPublishedEvent`: kotlin.Boolean): kotlin.Boolean
+    
+    fun `isAlreadyHandledForUplink`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `isAlreadyRelayedOrKnown`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `isFresh`(`createdAtSecs`: kotlin.Long, `nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `markMeshBroadcast`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markPublished`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markRebroadcast`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `markRelayedDirected`(`eventId`: kotlin.String): kotlin.Boolean
+    
+    fun `nextDownlinkDrainDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong?
+    
+    fun `pendingDownlinkCount`(): kotlin.UInt
+    
+    fun `popNextDownlink`(`nowMs`: kotlin.ULong): PendingDownlinkItem?
+    
+    fun `queuedUplinkCount`(): kotlin.UInt
+    
+    fun `recordDownlinkEmitted`(`eventId`: kotlin.String, `nowMs`: kotlin.ULong)
+    
+    fun `removePendingDownlinksByRadioHint`(`stableMessageId`: kotlin.String)
+    
+    fun `resetAll`()
+    
+    fun `takeQueuedUplinksForDrain`(): List<QueuedUplinkItem>
+    
+    companion object
+}
+
+open class CarrierRelayState: Disposable, AutoCloseable, CarrierRelayStateInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`config`: CarrierRelayConfig) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_carrierrelaystate_new(
+        FfiConverterTypeCarrierRelayConfig.lower(`config`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_carrierrelaystate(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_carrierrelaystate(pointer!!, status)
+        }
+    }
+
+    override fun `allowSignatureAttempt`(`nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_allow_signature_attempt(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `allowUplinkDeposit`(`depositor`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_allow_uplink_deposit(
+        it, FfiConverterString.lower(`depositor`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `clearPendingDownlinks`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_clear_pending_downlinks(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `clearQueuesAndRateState`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_clear_queues_and_rate_state(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `enqueueDownlink`(`item`: PendingDownlinkItem): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_downlink(
+        it, FfiConverterTypePendingDownlinkItem.lower(`item`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `enqueueUplink`(`item`: QueuedUplinkItem): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_uplink(
+        it, FfiConverterTypeQueuedUplinkItem.lower(`item`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `hasMeshBroadcast`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_has_mesh_broadcast(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `hasPublished`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_has_published(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `hasRebroadcast`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_has_rebroadcast(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `hasRelayedDirected`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_has_relayed_directed(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isAlreadyHandledForDownlink`(`eventId`: kotlin.String, `allowPublishedEvent`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_downlink(
+        it, FfiConverterString.lower(`eventId`),FfiConverterBoolean.lower(`allowPublishedEvent`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isAlreadyHandledForUplink`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_uplink(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isAlreadyRelayedOrKnown`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_relayed_or_known(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isFresh`(`createdAtSecs`: kotlin.Long, `nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_is_fresh(
+        it, FfiConverterLong.lower(`createdAtSecs`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markMeshBroadcast`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_mark_mesh_broadcast(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markPublished`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_mark_published(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markRebroadcast`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_mark_rebroadcast(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markRelayedDirected`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_mark_relayed_directed(
+        it, FfiConverterString.lower(`eventId`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `nextDownlinkDrainDelayMs`(`nowMs`: kotlin.ULong): kotlin.ULong? {
+            return FfiConverterOptionalULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_next_downlink_drain_delay_ms(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `pendingDownlinkCount`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_pending_downlink_count(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `popNextDownlink`(`nowMs`: kotlin.ULong): PendingDownlinkItem? {
+            return FfiConverterOptionalTypePendingDownlinkItem.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_pop_next_downlink(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `queuedUplinkCount`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_queued_uplink_count(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `recordDownlinkEmitted`(`eventId`: kotlin.String, `nowMs`: kotlin.ULong)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_record_downlink_emitted(
+        it, FfiConverterString.lower(`eventId`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    
+    
+
+    override fun `removePendingDownlinksByRadioHint`(`stableMessageId`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_remove_pending_downlinks_by_radio_hint(
+        it, FfiConverterString.lower(`stableMessageId`),_status)
+}
+    }
+    
+    
+
+    override fun `resetAll`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_reset_all(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `takeQueuedUplinksForDrain`(): List<QueuedUplinkItem> {
+            return FfiConverterSequenceTypeQueuedUplinkItem.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_carrierrelaystate_take_queued_uplinks_for_drain(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    companion object {
+         fun `bridgeDefault`(): CarrierRelayState {
+            return FfiConverterTypeCarrierRelayState.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_carrierrelaystate_bridge_default(
+        _status)
+}
+    )
+    }
+    
+
+         fun `gatewayDefault`(): CarrierRelayState {
+            return FfiConverterTypeCarrierRelayState.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_carrierrelaystate_gateway_default(
+        _status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCarrierRelayState: FfiConverter<CarrierRelayState, Pointer> {
+
+    override fun lower(value: CarrierRelayState): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): CarrierRelayState {
+        return CarrierRelayState(value)
+    }
+
+    override fun read(buf: ByteBuffer): CarrierRelayState {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: CarrierRelayState) = 8UL
+
+    override fun write(value: CarrierRelayState, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
     }
 }
 
@@ -8337,6 +10527,262 @@ public object FfiConverterTypeSpamFilter: FfiConverter<SpamFilter, Pointer> {
 //
 
 
+public interface TokenBucketLimiterInterface {
+    
+    fun `allow`(`nowMs`: kotlin.ULong): kotlin.Boolean
+    
+    fun `reset`()
+    
+    companion object
+}
+
+open class TokenBucketLimiter: Disposable, AutoCloseable, TokenBucketLimiterInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`capacityPerMinute`: kotlin.UInt) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_tokenbucketlimiter_new(
+        FfiConverterUInt.lower(`capacityPerMinute`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_tokenbucketlimiter(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_tokenbucketlimiter(pointer!!, status)
+        }
+    }
+
+    override fun `allow`(`nowMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_tokenbucketlimiter_allow(
+        it, FfiConverterULong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `reset`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_tokenbucketlimiter_reset(
+        it, _status)
+}
+    }
+    
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTokenBucketLimiter: FfiConverter<TokenBucketLimiter, Pointer> {
+
+    override fun lower(value: TokenBucketLimiter): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): TokenBucketLimiter {
+        return TokenBucketLimiter(value)
+    }
+
+    override fun read(buf: ByteBuffer): TokenBucketLimiter {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: TokenBucketLimiter) = 8UL
+
+    override fun write(value: TokenBucketLimiter, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 public interface VoiceBurstPacketizerInterface {
     
     fun `addFrame`(`frame`: kotlin.ByteArray): List<kotlin.ByteArray>
@@ -8902,6 +11348,98 @@ public object FfiConverterTypeBitchatPacket: FfiConverterRustBuffer<BitchatPacke
             FfiConverterOptionalSequenceByteArray.write(value.`route`, buf)
             FfiConverterBoolean.write(value.`isRsr`, buf)
             FfiConverterOptionalTypeWirePayloadEncoding.write(value.`wirePayload`, buf)
+    }
+}
+
+
+
+data class BridgedParticipant (
+    var `pubkey`: kotlin.String, 
+    var `nickname`: kotlin.String?, 
+    var `lastSeenMs`: kotlin.ULong
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBridgedParticipant: FfiConverterRustBuffer<BridgedParticipant> {
+    override fun read(buf: ByteBuffer): BridgedParticipant {
+        return BridgedParticipant(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BridgedParticipant) = (
+            FfiConverterString.allocationSize(value.`pubkey`) +
+            FfiConverterOptionalString.allocationSize(value.`nickname`) +
+            FfiConverterULong.allocationSize(value.`lastSeenMs`)
+    )
+
+    override fun write(value: BridgedParticipant, buf: ByteBuffer) {
+            FfiConverterString.write(value.`pubkey`, buf)
+            FfiConverterOptionalString.write(value.`nickname`, buf)
+            FfiConverterULong.write(value.`lastSeenMs`, buf)
+    }
+}
+
+
+
+data class CarrierRelayConfig (
+    var `maxQueuedUplinks`: kotlin.UInt, 
+    var `maxQueuedUplinksPerDepositor`: kotlin.UInt, 
+    var `uplinkEventsPerMinutePerDepositor`: kotlin.UInt, 
+    var `downlinkEventsPerMinute`: kotlin.UInt, 
+    var `maxPendingDownlinks`: kotlin.UInt, 
+    var `maxEventAgeMs`: kotlin.ULong, 
+    var `maxTrackedEventIds`: kotlin.UInt, 
+    var `signatureAttemptsPerMinute`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCarrierRelayConfig: FfiConverterRustBuffer<CarrierRelayConfig> {
+    override fun read(buf: ByteBuffer): CarrierRelayConfig {
+        return CarrierRelayConfig(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CarrierRelayConfig) = (
+            FfiConverterUInt.allocationSize(value.`maxQueuedUplinks`) +
+            FfiConverterUInt.allocationSize(value.`maxQueuedUplinksPerDepositor`) +
+            FfiConverterUInt.allocationSize(value.`uplinkEventsPerMinutePerDepositor`) +
+            FfiConverterUInt.allocationSize(value.`downlinkEventsPerMinute`) +
+            FfiConverterUInt.allocationSize(value.`maxPendingDownlinks`) +
+            FfiConverterULong.allocationSize(value.`maxEventAgeMs`) +
+            FfiConverterUInt.allocationSize(value.`maxTrackedEventIds`) +
+            FfiConverterUInt.allocationSize(value.`signatureAttemptsPerMinute`)
+    )
+
+    override fun write(value: CarrierRelayConfig, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`maxQueuedUplinks`, buf)
+            FfiConverterUInt.write(value.`maxQueuedUplinksPerDepositor`, buf)
+            FfiConverterUInt.write(value.`uplinkEventsPerMinutePerDepositor`, buf)
+            FfiConverterUInt.write(value.`downlinkEventsPerMinute`, buf)
+            FfiConverterUInt.write(value.`maxPendingDownlinks`, buf)
+            FfiConverterULong.write(value.`maxEventAgeMs`, buf)
+            FfiConverterUInt.write(value.`maxTrackedEventIds`, buf)
+            FfiConverterUInt.write(value.`signatureAttemptsPerMinute`, buf)
     }
 }
 
@@ -10211,6 +12749,58 @@ public object FfiConverterTypeGroupTlvField: FfiConverterRustBuffer<GroupTlvFiel
 
 
 
+data class InboundBridgeMessage (
+    var `messageId`: kotlin.String, 
+    var `radioMessageIdHint`: kotlin.String?, 
+    var `senderNickname`: kotlin.String, 
+    var `participantNickname`: kotlin.String?, 
+    var `senderPubkey`: kotlin.String, 
+    var `content`: kotlin.String, 
+    var `timestampMs`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInboundBridgeMessage: FfiConverterRustBuffer<InboundBridgeMessage> {
+    override fun read(buf: ByteBuffer): InboundBridgeMessage {
+        return InboundBridgeMessage(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: InboundBridgeMessage) = (
+            FfiConverterString.allocationSize(value.`messageId`) +
+            FfiConverterOptionalString.allocationSize(value.`radioMessageIdHint`) +
+            FfiConverterString.allocationSize(value.`senderNickname`) +
+            FfiConverterOptionalString.allocationSize(value.`participantNickname`) +
+            FfiConverterString.allocationSize(value.`senderPubkey`) +
+            FfiConverterString.allocationSize(value.`content`) +
+            FfiConverterLong.allocationSize(value.`timestampMs`)
+    )
+
+    override fun write(value: InboundBridgeMessage, buf: ByteBuffer) {
+            FfiConverterString.write(value.`messageId`, buf)
+            FfiConverterOptionalString.write(value.`radioMessageIdHint`, buf)
+            FfiConverterString.write(value.`senderNickname`, buf)
+            FfiConverterOptionalString.write(value.`participantNickname`, buf)
+            FfiConverterString.write(value.`senderPubkey`, buf)
+            FfiConverterString.write(value.`content`, buf)
+            FfiConverterLong.write(value.`timestampMs`, buf)
+    }
+}
+
+
+
 data class KeypairBytes (
     var `privateKey`: kotlin.ByteArray, 
     var `publicKey`: kotlin.ByteArray
@@ -10651,6 +13241,58 @@ public object FfiConverterTypePeerReachability: FfiConverterRustBuffer<PeerReach
 
 
 
+data class PendingDownlinkItem (
+    var `scope`: kotlin.String, 
+    var `eventId`: kotlin.String, 
+    var `createdAtSecs`: kotlin.Long, 
+    var `eventJson`: kotlin.String, 
+    var `allowPublishedEvent`: kotlin.Boolean, 
+    var `liveLocationToken`: kotlin.Long?, 
+    var `radioMessageIdHint`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePendingDownlinkItem: FfiConverterRustBuffer<PendingDownlinkItem> {
+    override fun read(buf: ByteBuffer): PendingDownlinkItem {
+        return PendingDownlinkItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PendingDownlinkItem) = (
+            FfiConverterString.allocationSize(value.`scope`) +
+            FfiConverterString.allocationSize(value.`eventId`) +
+            FfiConverterLong.allocationSize(value.`createdAtSecs`) +
+            FfiConverterString.allocationSize(value.`eventJson`) +
+            FfiConverterBoolean.allocationSize(value.`allowPublishedEvent`) +
+            FfiConverterOptionalLong.allocationSize(value.`liveLocationToken`) +
+            FfiConverterOptionalString.allocationSize(value.`radioMessageIdHint`)
+    )
+
+    override fun write(value: PendingDownlinkItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`scope`, buf)
+            FfiConverterString.write(value.`eventId`, buf)
+            FfiConverterLong.write(value.`createdAtSecs`, buf)
+            FfiConverterString.write(value.`eventJson`, buf)
+            FfiConverterBoolean.write(value.`allowPublishedEvent`, buf)
+            FfiConverterOptionalLong.write(value.`liveLocationToken`, buf)
+            FfiConverterOptionalString.write(value.`radioMessageIdHint`, buf)
+    }
+}
+
+
+
 data class PrekeyBundle (
     var `noiseStaticPublicKey`: kotlin.ByteArray, 
     var `prekeys`: List<PrekeyEntry>, 
@@ -10750,6 +13392,50 @@ public object FfiConverterTypePrivateMessagePacket: FfiConverterRustBuffer<Priva
     override fun write(value: PrivateMessagePacket, buf: ByteBuffer) {
             FfiConverterString.write(value.`messageId`, buf)
             FfiConverterString.write(value.`content`, buf)
+    }
+}
+
+
+
+data class QueuedUplinkItem (
+    var `depositor`: kotlin.String, 
+    var `scope`: kotlin.String, 
+    var `eventId`: kotlin.String, 
+    var `createdAtSecs`: kotlin.Long, 
+    var `eventJson`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeQueuedUplinkItem: FfiConverterRustBuffer<QueuedUplinkItem> {
+    override fun read(buf: ByteBuffer): QueuedUplinkItem {
+        return QueuedUplinkItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: QueuedUplinkItem) = (
+            FfiConverterString.allocationSize(value.`depositor`) +
+            FfiConverterString.allocationSize(value.`scope`) +
+            FfiConverterString.allocationSize(value.`eventId`) +
+            FfiConverterLong.allocationSize(value.`createdAtSecs`) +
+            FfiConverterString.allocationSize(value.`eventJson`)
+    )
+
+    override fun write(value: QueuedUplinkItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`depositor`, buf)
+            FfiConverterString.write(value.`scope`, buf)
+            FfiConverterString.write(value.`eventId`, buf)
+            FfiConverterLong.write(value.`createdAtSecs`, buf)
+            FfiConverterString.write(value.`eventJson`, buf)
     }
 }
 
@@ -11456,6 +14142,114 @@ public object FfiConverterTypeVoiceBurstPacket: FfiConverterRustBuffer<VoiceBurs
             FfiConverterOptionalByteArray.write(value.`groupId`, buf)
     }
 }
+
+
+
+sealed class BridgeClassifiedEvent {
+    
+    object Invalid : BridgeClassifiedEvent()
+    
+    
+    object Presence : BridgeClassifiedEvent()
+    
+    
+    data class Message(
+        val `message`: InboundBridgeMessage) : BridgeClassifiedEvent() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBridgeClassifiedEvent : FfiConverterRustBuffer<BridgeClassifiedEvent>{
+    override fun read(buf: ByteBuffer): BridgeClassifiedEvent {
+        return when(buf.getInt()) {
+            1 -> BridgeClassifiedEvent.Invalid
+            2 -> BridgeClassifiedEvent.Presence
+            3 -> BridgeClassifiedEvent.Message(
+                FfiConverterTypeInboundBridgeMessage.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: BridgeClassifiedEvent) = when(value) {
+        is BridgeClassifiedEvent.Invalid -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is BridgeClassifiedEvent.Presence -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is BridgeClassifiedEvent.Message -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeInboundBridgeMessage.allocationSize(value.`message`)
+            )
+        }
+    }
+
+    override fun write(value: BridgeClassifiedEvent, buf: ByteBuffer) {
+        when(value) {
+            is BridgeClassifiedEvent.Invalid -> {
+                buf.putInt(1)
+                Unit
+            }
+            is BridgeClassifiedEvent.Presence -> {
+                buf.putInt(2)
+                Unit
+            }
+            is BridgeClassifiedEvent.Message -> {
+                buf.putInt(3)
+                FfiConverterTypeInboundBridgeMessage.write(value.`message`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class BridgeOutboundPolicy {
+    
+    ALLOWED,
+    DENIED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBridgeOutboundPolicy: FfiConverterRustBuffer<BridgeOutboundPolicy> {
+    override fun read(buf: ByteBuffer) = try {
+        BridgeOutboundPolicy.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: BridgeOutboundPolicy) = 4UL
+
+    override fun write(value: BridgeOutboundPolicy, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -14250,6 +17044,38 @@ public object FfiConverterOptionalULong: FfiConverterRustBuffer<kotlin.ULong?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
+    override fun read(buf: ByteBuffer): kotlin.Long? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterLong.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Long?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterLong.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Long?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterLong.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -14752,6 +17578,38 @@ public object FfiConverterOptionalTypeParsedReply: FfiConverterRustBuffer<Parsed
         } else {
             buf.put(1)
             FfiConverterTypeParsedReply.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypePendingDownlinkItem: FfiConverterRustBuffer<PendingDownlinkItem?> {
+    override fun read(buf: ByteBuffer): PendingDownlinkItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePendingDownlinkItem.read(buf)
+    }
+
+    override fun allocationSize(value: PendingDownlinkItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePendingDownlinkItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: PendingDownlinkItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePendingDownlinkItem.write(value, buf)
         }
     }
 }
@@ -15342,6 +18200,34 @@ public object FfiConverterSequenceTypeBitchatPacket: FfiConverterRustBuffer<List
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeBridgedParticipant: FfiConverterRustBuffer<List<BridgedParticipant>> {
+    override fun read(buf: ByteBuffer): List<BridgedParticipant> {
+        val len = buf.getInt()
+        return List<BridgedParticipant>(len) {
+            FfiConverterTypeBridgedParticipant.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<BridgedParticipant>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeBridgedParticipant.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<BridgedParticipant>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeBridgedParticipant.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeFragmentPayload: FfiConverterRustBuffer<List<FragmentPayload>> {
     override fun read(buf: ByteBuffer): List<FragmentPayload> {
         val len = buf.getInt()
@@ -15566,6 +18452,34 @@ public object FfiConverterSequenceTypePrekeyEntry: FfiConverterRustBuffer<List<P
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeQueuedUplinkItem: FfiConverterRustBuffer<List<QueuedUplinkItem>> {
+    override fun read(buf: ByteBuffer): List<QueuedUplinkItem> {
+        val len = buf.getInt()
+        return List<QueuedUplinkItem>(len) {
+            FfiConverterTypeQueuedUplinkItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<QueuedUplinkItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeQueuedUplinkItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<QueuedUplinkItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeQueuedUplinkItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSpamAlignmentPeak: FfiConverterRustBuffer<List<SpamAlignmentPeak>> {
     override fun read(buf: ByteBuffer): List<SpamAlignmentPeak> {
         val len = buf.getInt()
@@ -15689,11 +18603,65 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `bridgeCanonicalizeCell`(`raw`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_bridge_canonicalize_cell(
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+ fun `bridgeCanonicalizeGeohash`(`raw`: kotlin.String, `maxLen`: kotlin.UInt): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_bridge_canonicalize_geohash(
+        FfiConverterString.lower(`raw`),FfiConverterUInt.lower(`maxLen`),_status)
+}
+    )
+    }
+    
+ fun `bridgeCaptureOutboundPolicy`(`enabled`: kotlin.Boolean, `nearbyOnly`: kotlin.Boolean): BridgeOutboundPolicy {
+            return FfiConverterTypeBridgeOutboundPolicy.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_bridge_capture_outbound_policy(
+        FfiConverterBoolean.lower(`enabled`),FfiConverterBoolean.lower(`nearbyOnly`),_status)
+}
+    )
+    }
+    
+ fun `bridgeClassifyEvent`(`eventId`: kotlin.String, `pubkey`: kotlin.String, `kind`: kotlin.UInt, `createdAtSecs`: kotlin.Long, `content`: kotlin.String, `tags`: List<List<kotlin.String>>, `cell`: kotlin.String, `nowMs`: kotlin.ULong): BridgeClassifiedEvent {
+            return FfiConverterTypeBridgeClassifiedEvent.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_bridge_classify_event(
+        FfiConverterString.lower(`eventId`),FfiConverterString.lower(`pubkey`),FfiConverterUInt.lower(`kind`),FfiConverterLong.lower(`createdAtSecs`),FfiConverterString.lower(`content`),FfiConverterSequenceSequenceString.lower(`tags`),FfiConverterString.lower(`cell`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+ fun `bridgePolicyPermitsPublication`(`policyAtSend`: BridgeOutboundPolicy, `currentPolicy`: BridgeOutboundPolicy): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_bridge_policy_permits_publication(
+        FfiConverterTypeBridgeOutboundPolicy.lower(`policyAtSend`),FfiConverterTypeBridgeOutboundPolicy.lower(`currentPolicy`),_status)
+}
+    )
+    }
+    
  fun `canonicalDecodeLimits`(): DecodeLimits {
             return FfiConverterTypeDecodeLimits.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_canonical_decode_limits(
         _status)
+}
+    )
+    }
+    
+ fun `carrierIsEventFresh`(`createdAtSecs`: kotlin.Long, `nowMs`: kotlin.ULong, `maxAgeMs`: kotlin.ULong): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_carrier_is_event_fresh(
+        FfiConverterLong.lower(`createdAtSecs`),FfiConverterULong.lower(`nowMs`),FfiConverterULong.lower(`maxAgeMs`),_status)
 }
     )
     }
@@ -16594,6 +19562,24 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_expected_frame_length(
         FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+ fun `gatewayIsEventFresh`(`kind`: kotlin.UInt, `createdAtSecs`: kotlin.Long, `expirationSecs`: kotlin.Long?, `nowMs`: kotlin.ULong, `isDownlink`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_gateway_is_event_fresh(
+        FfiConverterUInt.lower(`kind`),FfiConverterLong.lower(`createdAtSecs`),FfiConverterOptionalLong.lower(`expirationSecs`),FfiConverterULong.lower(`nowMs`),FfiConverterBoolean.lower(`isDownlink`),_status)
+}
+    )
+    }
+    
+ fun `gatewayValidateEventStructure`(`kind`: kotlin.UInt, `content`: kotlin.String, `tags`: List<List<kotlin.String>>, `canonicalGeohash`: kotlin.String, `createdAtSecs`: kotlin.Long, `nowMs`: kotlin.ULong, `isDownlink`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_gateway_validate_event_structure(
+        FfiConverterUInt.lower(`kind`),FfiConverterString.lower(`content`),FfiConverterSequenceSequenceString.lower(`tags`),FfiConverterString.lower(`canonicalGeohash`),FfiConverterLong.lower(`createdAtSecs`),FfiConverterULong.lower(`nowMs`),FfiConverterBoolean.lower(`isDownlink`),_status)
 }
     )
     }

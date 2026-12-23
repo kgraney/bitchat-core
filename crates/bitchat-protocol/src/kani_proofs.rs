@@ -4,6 +4,10 @@
 
 use bitchat_wire::{BitchatPacket, MessageType, BROADCAST_RECIPIENT_ID};
 
+use crate::bridge::{
+    is_carrier_event_fresh, is_gateway_event_fresh, is_place_feed_carried_kind,
+    BridgeOutboundPolicy, CARRIER_MAX_EVENT_AGE_MS, GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS,
+};
 use crate::graph::MeshTopologyGraph;
 use crate::relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
@@ -586,5 +590,70 @@ fn proof_private_media_hsts_pin_never_downgrades() {
                 supports_private_media: true
             }
         );
+    }
+}
+
+/// Exhaustive proof over ALL `(en_send, nb_send, en_now, nb_now) ∈ bool^4`:
+/// A radio-only message (captured while disabled or nearby_only) is NEVER permitted to publish,
+/// and disabling or turning on nearby_only ALWAYS immediately blocks queued sends.
+#[kani::proof]
+fn proof_bridge_outbound_policy_opt_in_and_opt_out_safety() {
+    let en_send: bool = kani::any();
+    let nb_send: bool = kani::any();
+    let en_now: bool = kani::any();
+    let nb_now: bool = kani::any();
+
+    let at_send = BridgeOutboundPolicy::capture(en_send, nb_send);
+    let current = BridgeOutboundPolicy::capture(en_now, nb_now);
+    let permitted = at_send.permits_publication(current);
+
+    let expected = en_send && !nb_send && en_now && !nb_now;
+    assert_eq!(permitted, expected);
+    if !en_send || nb_send {
+        assert!(!permitted);
+    }
+    if !en_now || nb_now {
+        assert!(!permitted);
+    }
+}
+
+/// Exhaustive overflow-free proof over ALL symbolic timestamps, event kinds, and NIP-40
+/// expirations for Bridge & Gateway carrier freshness rules.
+#[kani::proof]
+fn proof_carrier_freshness_and_nip40_expiration_exact() {
+    let kind: u32 = kani::any();
+    let created_at: i64 = kani::any();
+    let now_ms: u64 = kani::any();
+    let max_age: u64 = kani::any();
+    let is_downlink: bool = kani::any();
+    let has_exp: bool = kani::any();
+    let exp_val: i64 = kani::any();
+
+    // Verify no overflow / panic on arbitrary full-range inputs and exact boundary semantics.
+    let actual_sym = is_carrier_event_fresh(created_at, now_ms, max_age);
+    let event_ms = crate::bridge::secs_to_ms_i128(created_at);
+    let now_i128 = i128::from(now_ms);
+    let expected_sym = event_ms.abs_diff(now_i128) <= u128::from(max_age);
+    assert_eq!(actual_sym, expected_sym);
+
+    let exp = if has_exp { Some(exp_val) } else { None };
+    let actual_gw = is_gateway_event_fresh(kind, created_at, exp, now_ms, is_downlink);
+
+    // Expired NIP-40 timestamp MUST always reject regardless of created_at or kind.
+    if has_exp && crate::bridge::secs_to_ms_i128(exp_val) <= now_i128 {
+        assert!(!actual_gw);
+    }
+    // Future skew beyond 15 minutes MUST always reject (both uplink and downlink).
+    if event_ms - now_i128 > i128::from(CARRIER_MAX_EVENT_AGE_MS) {
+        assert!(!actual_gw);
+    }
+    // Past age beyond 24h (Place Feed downlink) or 15m (everything else) MUST always reject.
+    let max_past = if is_downlink && is_place_feed_carried_kind(kind) {
+        i128::from(GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS)
+    } else {
+        i128::from(CARRIER_MAX_EVENT_AGE_MS)
+    };
+    if now_i128 - event_ms > max_past {
+        assert!(!actual_gw);
     }
 }

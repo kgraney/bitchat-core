@@ -39,6 +39,7 @@ SPECS=(
     "MessageRouter"
     "NoiseSessionLifecycle"
     "GroupEpochSafety"
+    "CarrierBridgeSafety"
 )
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then

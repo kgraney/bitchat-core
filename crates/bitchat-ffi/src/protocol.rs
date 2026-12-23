@@ -2585,3 +2585,412 @@ pub fn protocol_plan_incoming_file_delivery(
         }
     })
 }
+
+// --- Mesh Peer Registry, Announce Trust Policy & Historical Peer Store ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AnnounceTrustDecision {
+    Verified,
+    RejectMissingSignature,
+    RejectInvalidSignature,
+    RejectNoiseKeyMismatch,
+    RejectSigningKeyMismatch,
+    RejectAuthenticatedSigningKeyMismatch,
+}
+
+impl From<protocol::AnnounceTrustDecision> for AnnounceTrustDecision {
+    fn from(d: protocol::AnnounceTrustDecision) -> Self {
+        match d {
+            protocol::AnnounceTrustDecision::Verified => Self::Verified,
+            protocol::AnnounceTrustDecision::RejectMissingSignature => Self::RejectMissingSignature,
+            protocol::AnnounceTrustDecision::RejectInvalidSignature => Self::RejectInvalidSignature,
+            protocol::AnnounceTrustDecision::RejectNoiseKeyMismatch => Self::RejectNoiseKeyMismatch,
+            protocol::AnnounceTrustDecision::RejectSigningKeyMismatch => {
+                Self::RejectSigningKeyMismatch
+            }
+            protocol::AnnounceTrustDecision::RejectAuthenticatedSigningKeyMismatch => {
+                Self::RejectAuthenticatedSigningKeyMismatch
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct AnnounceResponsePlan {
+    pub should_notify_peer_connected: bool,
+    pub should_schedule_initial_sync: bool,
+    pub should_send_announce_back: bool,
+    pub should_schedule_afterglow: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MeshPeerRecord {
+    pub peer_id: String,
+    pub nickname: String,
+    pub is_connected: bool,
+    pub is_direct_connection: bool,
+    pub noise_public_key: Option<Vec<u8>>,
+    pub signing_public_key: Option<Vec<u8>>,
+    pub is_verified_nickname: bool,
+    pub last_seen_ms: u64,
+    pub capabilities_raw: Option<u64>,
+    pub has_verified_announcement: bool,
+    pub verified_announcement_noise_public_key: Option<Vec<u8>>,
+    pub bridge_geohash: Option<String>,
+    pub verified_announcement_at_ms: u64,
+    pub rssi: Option<i32>,
+}
+
+impl From<protocol::MeshPeerRecord> for MeshPeerRecord {
+    fn from(r: protocol::MeshPeerRecord) -> Self {
+        Self {
+            peer_id: r.peer_id,
+            nickname: r.nickname,
+            is_connected: r.is_connected,
+            is_direct_connection: r.is_direct_connection,
+            noise_public_key: r.noise_public_key,
+            signing_public_key: r.signing_public_key,
+            is_verified_nickname: r.is_verified_nickname,
+            last_seen_ms: r.last_seen_ms,
+            capabilities_raw: r.capabilities_raw,
+            has_verified_announcement: r.has_verified_announcement,
+            verified_announcement_noise_public_key: r.verified_announcement_noise_public_key,
+            bridge_geohash: r.bridge_geohash,
+            verified_announcement_at_ms: r.verified_announcement_at_ms,
+            rssi: r.rssi,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct PeerUpdateResult {
+    pub is_new_verified_peer: bool,
+    pub peer_list_changed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LegacyPeerUpdateResult {
+    pub is_first_announce: bool,
+    pub evicted_stale_peer_ids: Vec<String>,
+}
+
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn protocol_evaluate_announce_trust(
+    has_signature: bool,
+    signature_valid: bool,
+    existing_noise_key: Option<Vec<u8>>,
+    announced_noise_key: Vec<u8>,
+    existing_signing_key: Option<Vec<u8>>,
+    authenticated_signing_key: Option<Vec<u8>>,
+    announced_signing_key: Vec<u8>,
+) -> AnnounceTrustDecision {
+    protocol::evaluate_announce_trust(
+        has_signature,
+        signature_valid,
+        existing_noise_key.as_deref(),
+        &announced_noise_key,
+        existing_signing_key.as_deref(),
+        authenticated_signing_key.as_deref(),
+        &announced_signing_key,
+    )
+    .into()
+}
+
+#[uniffi::export]
+pub fn protocol_plan_announce_response(
+    is_direct_announce: bool,
+    is_new_peer: bool,
+    is_reconnected_peer: bool,
+    should_send_announce_back: bool,
+) -> AnnounceResponsePlan {
+    let p = protocol::plan_announce_response(
+        is_direct_announce,
+        is_new_peer,
+        is_reconnected_peer,
+        should_send_announce_back,
+    );
+    AnnounceResponsePlan {
+        should_notify_peer_connected: p.should_notify_peer_connected,
+        should_schedule_initial_sync: p.should_schedule_initial_sync,
+        should_send_announce_back: p.should_send_announce_back,
+        should_schedule_afterglow: p.should_schedule_afterglow,
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct MeshPeerRegistry {
+    inner: Mutex<protocol::MeshPeerRegistry>,
+}
+
+#[uniffi::export]
+impl MeshPeerRegistry {
+    #[uniffi::constructor]
+    pub fn new(stale_peer_timeout_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(protocol::MeshPeerRegistry::new(stale_peer_timeout_ms)),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_empty()
+    }
+
+    pub fn is_peer_authenticated(&self, peer_id: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_peer_authenticated(&peer_id)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn evaluate_announce_trust_for_peer(
+        &self,
+        peer_id: String,
+        has_signature: bool,
+        signature_valid: bool,
+        announced_noise_key: Vec<u8>,
+        announced_signing_key: Vec<u8>,
+        now_ms: u64,
+        mono_now_ms: u64,
+    ) -> AnnounceTrustDecision {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .evaluate_announce_trust_for_peer(
+                &peer_id,
+                has_signature,
+                signature_valid,
+                &announced_noise_key,
+                &announced_signing_key,
+                now_ms,
+                mono_now_ms,
+            )
+            .into()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_peer_info(
+        &self,
+        peer_id: String,
+        nickname: String,
+        noise_public_key: Vec<u8>,
+        signing_public_key: Vec<u8>,
+        is_verified: bool,
+        capabilities_raw: Option<u64>,
+        has_verified_announcement: bool,
+        verified_announcement_noise_public_key: Option<Vec<u8>>,
+        bridge_geohash: Option<String>,
+        verified_announcement_at_ms: u64,
+        now_ms: u64,
+    ) -> PeerUpdateResult {
+        let res = self
+            .inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .update_peer_info(
+                &peer_id,
+                nickname,
+                noise_public_key,
+                signing_public_key,
+                is_verified,
+                capabilities_raw,
+                has_verified_announcement,
+                verified_announcement_noise_public_key,
+                bridge_geohash,
+                verified_announcement_at_ms,
+                now_ms,
+            );
+        PeerUpdateResult {
+            is_new_verified_peer: res.is_new_verified_peer,
+            peer_list_changed: res.peer_list_changed,
+        }
+    }
+
+    pub fn apply_authenticated_peer_state(
+        &self,
+        peer_id: String,
+        authenticated_noise_public_key: Vec<u8>,
+        authenticated_signing_public_key: Vec<u8>,
+        authenticated_capabilities_raw: u64,
+        now_ms: u64,
+    ) -> bool {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .apply_authenticated_peer_state(
+                &peer_id,
+                authenticated_noise_public_key,
+                authenticated_signing_public_key,
+                authenticated_capabilities_raw,
+                now_ms,
+            )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_historical_peer(
+        &self,
+        peer_id: String,
+        nickname: String,
+        noise_public_key: Vec<u8>,
+        signing_public_key: Vec<u8>,
+        announced_at_ms: u64,
+        from_live_peer: bool,
+        force_replace: bool,
+        now_ms: u64,
+        mono_now_ms: u64,
+    ) -> bool {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .record_historical_peer(
+                &peer_id,
+                nickname,
+                noise_public_key,
+                signing_public_key,
+                announced_at_ms,
+                from_live_peer,
+                force_replace,
+                now_ms,
+                mono_now_ms,
+            )
+    }
+
+    pub fn promote_historical_peer(&self, peer_id: String, mono_now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .promote_historical_peer(&peer_id, mono_now_ms);
+    }
+
+    pub fn get_historical_peer(
+        &self,
+        peer_id: String,
+        now_ms: u64,
+        mono_now_ms: u64,
+    ) -> Option<MeshPeerRecord> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_historical_peer(&peer_id, now_ms, mono_now_ms)
+            .map(Into::into)
+    }
+
+    pub fn add_or_update_legacy_peer(
+        &self,
+        peer_id: String,
+        nickname: String,
+        now_ms: u64,
+        mono_now_ms: u64,
+    ) -> LegacyPeerUpdateResult {
+        let res = self
+            .inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .add_or_update_legacy_peer(&peer_id, nickname, now_ms, mono_now_ms);
+        LegacyPeerUpdateResult {
+            is_first_announce: res.is_first_announce,
+            evicted_stale_peer_ids: res.evicted_stale_peer_ids,
+        }
+    }
+
+    pub fn remove_peer(
+        &self,
+        peer_id: String,
+        now_ms: u64,
+        mono_now_ms: u64,
+    ) -> Option<MeshPeerRecord> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove_peer(&peer_id, now_ms, mono_now_ms)
+            .map(Into::into)
+    }
+
+    pub fn cleanup_stale_peers(&self, now_ms: u64, mono_now_ms: u64) -> Vec<String> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .cleanup_stale_peers(now_ms, mono_now_ms)
+    }
+
+    pub fn update_last_seen(&self, peer_id: String, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .update_last_seen(&peer_id, now_ms);
+    }
+
+    pub fn update_rssi(&self, peer_id: String, rssi: i32) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .update_rssi(&peer_id, rssi);
+    }
+
+    pub fn has_announced_to(&self, peer_id: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .has_announced_to(&peer_id)
+    }
+
+    pub fn mark_announced_to(&self, peer_id: String) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .mark_announced_to(&peer_id);
+    }
+
+    pub fn get_peer(&self, peer_id: String) -> Option<MeshPeerRecord> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_peer(&peer_id)
+            .map(Into::into)
+    }
+
+    pub fn active_peer_ids(&self) -> Vec<String> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .active_peer_ids()
+    }
+
+    pub fn all_peers(&self) -> Vec<MeshPeerRecord> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .all_peers()
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn verified_peers(&self) -> Vec<MeshPeerRecord> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .verified_peers()
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn advertised_bridge_geohash(&self) -> Option<String> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .advertised_bridge_geohash()
+    }
+
+    pub fn clear(&self) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+    }
+}

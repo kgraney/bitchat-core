@@ -3,6 +3,7 @@ pub mod commands;
 pub mod error;
 pub mod graph;
 pub mod groups_delivery;
+pub mod peer_registry;
 pub mod relay;
 pub mod router;
 pub mod security;
@@ -54,6 +55,13 @@ pub use groups_delivery::{
     GROUP_MAX_CONTENT_LENGTH, GROUP_MESH_RESEND_INTERVAL_MS, GROUP_MESH_RESEND_WINDOW_MS,
     GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS, GROUP_OUTBOX_MAX_PER_GROUP,
     GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
+};
+pub use peer_registry::{
+    evaluate_announce_trust, plan_announce_response, AnnounceResponsePlan, AnnounceTrustDecision,
+    LegacyPeerUpdateResult, MeshPeerRecord, MeshPeerRegistry, PeerUpdateResult,
+    DYNAMIC_RUNTIME_CAPABILITY_MASK, HISTORICAL_PEER_MAX_AGE_MS,
+    LEGACY_DUPLICATE_NICKNAME_STALE_MS, MAX_HISTORICAL_PEERS, MAX_UNREFERENCED_HISTORICAL_PEERS,
+    UNREFERENCED_HISTORICAL_PEER_GRACE_MS,
 };
 pub use relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,

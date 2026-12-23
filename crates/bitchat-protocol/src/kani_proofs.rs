@@ -15,6 +15,9 @@ use crate::groups_delivery::{
     GroupInitialDeliveryStatus, CREW_CHECK_IN_TTL_MS, GROUP_INBOX_FIRST_KEY_RETRY_MS,
     GROUP_KEY_DELIVERY_FIRST_RETRY_MS, GROUP_KEY_DELIVERY_MAX_RETRY_MS,
 };
+use crate::peer_registry::{
+    evaluate_announce_trust, plan_announce_response, AnnounceTrustDecision,
+};
 use crate::relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
     is_timestamp_within_standard_skew, FRAGMENT_RELAY_TTL_CAP_DENSE, HIGH_DEGREE_THRESHOLD,
@@ -848,4 +851,70 @@ fn proof_incoming_file_delivery_policy_and_self_echo_exact() {
             })
         );
     }
+}
+
+/// Exhaustive symbolic proof of announce trust precedence: Noise key pinning, Noise `0x21`
+/// authenticated Ed25519 supremacy, TOFU signing-key pinning, signature checks, and announce-back
+/// response planning.
+#[kani::proof]
+fn proof_announce_trust_policy_tofu_and_auth_supremacy() {
+    let has_sig: bool = kani::any();
+    let sig_valid: bool = kani::any();
+    let has_ex_noise: bool = kani::any();
+    let noise_match: bool = kani::any();
+    let has_ex_sign: bool = kani::any();
+    let sign_match: bool = kani::any();
+    let has_auth_sign: bool = kani::any();
+    let auth_sign_match: bool = kani::any();
+
+    let n_ann = [0x11u8; 2];
+    let n_ex = if noise_match { [0x11u8; 2] } else { [0x22u8; 2] };
+    let s_ann = [0x33u8; 2];
+    let s_ex = if sign_match { [0x33u8; 2] } else { [0x44u8; 2] };
+    let s_auth = if auth_sign_match {
+        [0x33u8; 2]
+    } else {
+        [0x55u8; 2]
+    };
+
+    let decision = evaluate_announce_trust(
+        has_sig,
+        sig_valid,
+        if has_ex_noise { Some(&n_ex) } else { None },
+        &n_ann,
+        if has_ex_sign { Some(&s_ex) } else { None },
+        if has_auth_sign { Some(&s_auth) } else { None },
+        &s_ann,
+    );
+
+    if has_ex_noise && !noise_match {
+        assert_eq!(decision, AnnounceTrustDecision::RejectNoiseKeyMismatch);
+    } else if has_auth_sign && !auth_sign_match {
+        assert_eq!(
+            decision,
+            AnnounceTrustDecision::RejectAuthenticatedSigningKeyMismatch
+        );
+    } else if has_ex_sign && !sign_match {
+        assert_eq!(decision, AnnounceTrustDecision::RejectSigningKeyMismatch);
+    } else if !has_sig {
+        assert_eq!(decision, AnnounceTrustDecision::RejectMissingSignature);
+    } else if !sig_valid {
+        assert_eq!(decision, AnnounceTrustDecision::RejectInvalidSignature);
+    } else {
+        assert_eq!(decision, AnnounceTrustDecision::Verified);
+    }
+
+    // Response planning invariant: direct new/reconnected peer always triggers connect, sync, and announce-back.
+    let direct: bool = kani::any();
+    let is_new: bool = kani::any();
+    let is_reconn: bool = kani::any();
+    let want_back: bool = kani::any();
+    let resp = plan_announce_response(direct, is_new, is_reconn, want_back);
+    assert_eq!(resp.should_notify_peer_connected, direct && (is_new || is_reconn));
+    assert_eq!(resp.should_schedule_initial_sync, resp.should_notify_peer_connected);
+    assert_eq!(
+        resp.should_send_announce_back,
+        want_back || resp.should_notify_peer_connected
+    );
+    assert_eq!(resp.should_schedule_afterglow, is_new);
 }

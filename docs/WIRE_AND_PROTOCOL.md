@@ -25,9 +25,10 @@ This document specifies the binary wire format and codecs in [`crates/bitchat-wi
   - [5. Anti-Spam Engine (`SpamFilter`)](#5-anti-spam-engine-spamfilter)
   - [6. Link Auth, Rate Limiting, Peer-State `0x21` & Private Media Admission (`security.rs`)](#6-link-auth-rate-limiting-peer-state-0x21--private-media-admission-securityrs)
   - [7. Internet Bridge & Gateway (`bridge.rs`)](#7-internet-bridge--gateway-bridgers)
-  - [8. Groups & Crews Delivery & Crew Radar (`groups_delivery.rs`)](#8-groups--crews-delivery--crew-radar-groups_deliveryrs)
+  - [8. Groups & Crews Registry, Delivery & Crew Radar (`group_registry.rs`, `groups_delivery.rs`)](#8-groups--crews-registry-delivery--crew-radar-group_registryrs-groups_deliveryrs)
   - [9. IRC Slash Commands & Mention Autocomplete (`commands.rs`)](#9-irc-slash-commands--mention-autocomplete-commandsrs)
   - [10. Geohash Location Privacy & `PrivacyMode` (`privacy.rs`)](#10-geohash-location-privacy--privacymode-privacyrs)
+  - [11. 1-Hop Web-of-Trust Vouching & Unified `FeedAuthorTrust` (`vouch.rs`)](#11-1-hop-web-of-trust-vouching--unified-feedauthortrust-vouchrs)
 
 ---
 
@@ -145,7 +146,8 @@ Because mutable routing fields (`ttl`, `route`, `is_rsr`) are excluded, every re
   - Tag `0x01`: `content` (1-byte length, `<= 255` UTF-8 bytes — default for BLE/mesh)
   - Tag `0x02`: `extended_content` (2-byte BE length, `<= 16,000` UTF-8 bytes — opt-in via `allow_extended_content` for Nostr)
 - **`ChatMessagePayload`:** Binary public/channel chat payload with flags, millisecond timestamp, UTF-8 byte-length prefixes, and encrypted-content substitution support.
-- **`FilePacket`:** Mixed-width v2 TLV file metadata (`fileName`, `fileSize`, `mimeType`, `content`) with backward-compatible decoding for legacy 8-byte `fileSize` and 2-byte `content` headers, bounded by `file_transfer_limits::MAX_PAYLOAD_BYTES` (1 MiB; voice notes and compressed images capped at 512 KiB).
+- **`FilePacket`:** Mixed-width v2 TLV file metadata (`fileName`, `fileSize`, `mimeType`, `content`) with backward-compatible decoding for legacy 8-byte `fileSize` and non-empty 2-byte `content` headers, linear-time reassembly of split `CONTENT` TLVs, explicit empty `CONTENT` support (`0x04 00 00 00 00` decodes to 0 bytes while missing `CONTENT` and truncated headers reject), strict `u16::MAX` metadata checks on encode, and 1 MiB payload cap (`file_transfer_limits::MAX_PAYLOAD_BYTES`; voice notes and compressed images capped at 512 KiB).
+- **`VouchAttestation` (`vouch.rs`):** 1-byte-length TLV (`0x01` vouchee fingerprint, `0x02` vouchee Ed25519 key, `0x03` big-endian timestamp, `0x04` 64-byte Ed25519 signature; 144 B canonical) and `NoisePayloadType::Vouch (0x12)` batch codec (`<= 16` entries, skipping malformed individual entries) with overflow-safe `vouch_is_expired` (30 d max age, 1 h future skew, proven in Kani).
 
 ### Groups & Crews Wire Codecs (`groups.rs`)
 
@@ -291,11 +293,12 @@ Sans-I/O coordination for relaying public mesh messages and Place Feed events be
 - **Carrier Freshness & NIP-40 Expiry:** `is_carrier_event_fresh` and `is_gateway_event_fresh` enforce overflow-safe 15-minute symmetric windows (24-hour downlink for Place Feed) and strict NIP-40 expiration rejection (proven in Kani).
 - **`CarrierRelayState` & `BridgeTimelineTracker`:** Bounded dedup/loop sets (`BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`), uplink/downlink queues, per-signer rate limits, and radio-wins-over-bridge deduplication via verified `m`-tag hints.
 
-### 8. Groups & Crews Delivery & Crew Radar (`groups_delivery.rs`)
+### 8. Groups & Crews Registry, Delivery & Crew Radar (`group_registry.rs`, `groups_delivery.rs`)
 
+- **`GroupRegistry` (`group_registry.rs`):** Sans-I/O private-group store enforcing well-formedness (unique 64-hex fingerprints & unique 32-byte signing keys), founder pinning, admin normalization (founder always included), quotas (`64` total, `8` unsolicited, `2` unsolicited per creator), bounded departed-epoch LRU (`128`), sticky `Invite` pending key deliveries & short-peer-ID matching, anti-hijacking `record_verified_member_nostr_pubkey` + reverse lookup, epoch rotation (`rotate_key`), and cold-load snapshot merging (`export_snapshot` / `import_snapshot`).
 - **`GroupInboxBuffer`:** Bounded waiting queues for messages awaiting invites or epoch keys (`32` msgs / `64 KiB` per msg / `4 MiB` total), exponential key-sync retry scheduling (proven bounded in Kani), state-acceptance draining, and textless check-in dedup.
 - **`GroupOutboxQueue`:** Durable-friendly per-group (`100`) and global (`400` / `4 MiB`) outbox with per-recipient relay attempt tracking (`max 8`), 24 h pruning, mesh-sent flags, and one entry per message even when it is re-added or restored.
-- **`GroupKeyDeliveryTracker`:** Strictly-newer key-sync answer gating (6 answers / 60 s per recipient), 10 s mesh reconnect replay cooldown, and capped exponential retry backoff (`15 s` → `300 s`, proven in Kani).
+- **`GroupKeyDeliveryTracker`:** Strictly-newer key-sync answer gating (6 answers / 60 s per recipient), 10 s mesh reconnect replay cooldown, relay-generation-fenced in-flight & capped exponential retry attempt FSM (`15 s` → `300 s`, max 8 attempts, destination/version-change exhaustion reset, disconnect budget preservation), and bounded 256-entry remembered-removals LRU for throwaway-key removal notices.
 - **`CrewRadarState`:** In-memory Crew Mode state reducer independently merging location pins (author TTL) and check-ins (`30 min` TTL) using out-of-order monotonic timestamps (`sent_at_ms >= existing`, proven in Kani), earliest-expiry scheduling (`next_expiry_ms`), recency-sorted snapshots, and live-location sharing windows (`1h`, `3h`, `8h`, `UntilStopped`).
 - **Group Delivery Scheduler:** `group_is_valid_message_content` (non-blank, `<= 60,000` Unicode scalar values), `group_initial_delivery_status` (proven in Kani), and `GroupMeshResendTracker` (10 min window, 10 s per-message reconnect resend throttle).
 
@@ -319,3 +322,8 @@ Pure policy functions and stateful consent-epoch enforcement for geohash relay e
 - **PRV-1 `PrivacyMode` Policy Matrix (`Everyday` vs. `Stealth`):**
   - `effective_privacy_policy(mode, prefs)` computes the authoritative 18-flag policy bundle (`EffectivePrivacyPolicy`): `Stealth` unconditionally forces Tor (`force_tor = true`), disables persisted private history, read receipts, kind-10050 DM relay publication, `NOSTR_ROUTE_EXCHANGE`, Internet Bridge, clearnet geocoding, Crew location sharing, Wi-Fi bulk/tri-band transfers, nearby notifications, live voice auto-play, and remote media auto-fetch, while hiding notification previews/app-switcher screenshots, disabling keyboard learning, and arming triple-tap panic wipe (`panic_wipe_next_mode` preserves `Stealth`).
   - `should_wipe_persisted_state_on_transition` requires wiping persisted conversation history on `Everyday -> Stealth` transitions (proven across all $`2^9`$ mode/preference combinations in Kani).
+
+### 11. 1-Hop Web-of-Trust Vouching & Unified `FeedAuthorTrust` (`vouch.rs`)
+
+- **`VouchStore`:** Strictly 1-hop Web-of-Trust state machine—only directly verified fingerprints may give or receive vouch batches (vouched peers cannot vouch for third parties). Retains up to 8 newest vouchers per vouchee, enforces 30-day expiry and 1-hour future skew, performs read-time revocation without cascade deletion (re-verifying a voucher restores their vouches), performs fill-a-gap authenticated signing-key binding while rejecting conflicting keys, and enforces the race-tolerant `PeerCapabilities::VOUCH` gate + 24-hour per-peer outbound batch rate limit (up to 16 candidates sorted by `verified_at_ms` descending).
+- **Unified `FeedAuthorTrust` & `TrustLevel`:** Total trust ordering `None < Favorite < Vouched { voucher_count } < Verified` (proven in Kani), supporting both strict physical Web-of-Trust (`is_physically_trusted`) and favorite-contact trust (`is_trusted`) alongside the 5-tier local `TrustLevel` ladder (`Unknown < Casual < Vouched < Trusted < Verified`).

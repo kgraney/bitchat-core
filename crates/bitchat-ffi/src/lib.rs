@@ -1812,6 +1812,68 @@ pub fn decode_remote_media_key(key_b64url: String) -> Option<Vec<u8>> {
     wire::decode_remote_media_key(&key_b64url).map(|k| k.to_vec())
 }
 
+// --- Cashu V3 / V4 Bounded Token Decoder ---
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CashuTokenInfo {
+    pub version: String,
+    pub amount: Option<i64>,
+    pub unit: Option<String>,
+    pub mint_host: Option<String>,
+    pub memo: Option<String>,
+}
+
+impl From<wire::CashuTokenInfo> for CashuTokenInfo {
+    fn from(i: wire::CashuTokenInfo) -> Self {
+        Self {
+            version: i.version,
+            amount: i.amount,
+            unit: i.unit,
+            mint_host: i.mint_host,
+            memo: i.memo,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn cashu_bare_token(raw: String) -> Option<String> {
+    wire::cashu_bare_token(&raw)
+}
+
+#[uniffi::export]
+pub fn cashu_bare_token_with_max_len(raw: String, max_len: u32) -> Option<String> {
+    wire::cashu_bare_token_with_max_len(&raw, max_len as usize)
+}
+
+#[uniffi::export]
+pub fn cashu_decode_token(raw: String, strict: bool) -> Option<CashuTokenInfo> {
+    wire::cashu_decode_token(&raw, strict).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn cashu_decode_token_with_max_len(
+    raw: String,
+    strict: bool,
+    max_len: u32,
+) -> Option<CashuTokenInfo> {
+    wire::cashu_decode_token_with_max_len(&raw, strict, max_len as usize).map(Into::into)
+}
+
+#[uniffi::export]
+pub fn cashu_extract_tokens(text: String, max: u32) -> Vec<String> {
+    wire::cashu_extract_tokens(&text, max as usize)
+}
+
+#[uniffi::export]
+pub fn cashu_wallet_uri(token: String) -> Option<String> {
+    wire::cashu_wallet_uri(&token)
+}
+
+#[uniffi::export]
+pub fn cashu_web_redeem_uri(token: String) -> Option<String> {
+    wire::cashu_web_redeem_uri(&token)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

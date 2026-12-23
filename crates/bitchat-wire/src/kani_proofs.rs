@@ -2,6 +2,7 @@
 //!
 //! Run locally with: `cargo kani -p bitchat-wire`
 
+use crate::cashu::{CborReader, CASHU_MAX_NESTING_DEPTH};
 use crate::fragment::{
     compute_outbound_fragment_data_size, FragmentPayload, FRAGMENT_HEADER_SIZE,
     FRAGMENT_SIZE_THRESHOLD, MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE,
@@ -333,4 +334,27 @@ fn proof_crew_telemetry_codecs_and_group_tlv_panic_free() {
     let len: usize = kani::any();
     kani::assume(len <= buf.len());
     let _ = parse_group_tlv(&buf[..len]);
+}
+
+/// Proves the bounded Cashu V4 CBOR reader head/argument/slice decoder never panics or
+/// overflows on arbitrary binary inputs and strictly enforces nesting depth bounds (`< 16`).
+#[kani::proof]
+#[kani::unwind(20)]
+fn proof_cashu_cbor_reader_panic_free_and_depth_bounded() {
+    // 1. Arbitrary 10-byte CBOR header + payload never panics or overflows in read_head/read_bytes.
+    let raw: [u8; 10] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let mut reader = CborReader::new(&raw[..len]);
+    if let Some((major, arg)) = reader.read_head() {
+        assert!(major <= 7);
+        if major == 2 || major == 3 {
+            let _ = reader.read_bytes(arg);
+        }
+    }
+
+    // 2. Nesting depth >= CASHU_MAX_NESTING_DEPTH (16 nested 1-element arrays `0x81`) MUST reject.
+    let mut nested = [0x81u8; CASHU_MAX_NESTING_DEPTH + 1];
+    nested[CASHU_MAX_NESTING_DEPTH] = 0x00;
+    assert!(CborReader::new(&nested).parse_complete().is_none());
 }

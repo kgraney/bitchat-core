@@ -1,5 +1,6 @@
 pub mod announce_v2;
 pub mod announcement;
+pub mod cashu;
 pub mod chat_message;
 pub mod compression;
 pub mod courier;
@@ -30,6 +31,12 @@ pub use announce_v2::{
     PEER_ROTATION_ID_SIZE, PEER_ROTATION_TAG_SLOTS,
 };
 pub use announcement::{AnnouncementPacket, AuthenticatedPeerStatePacket};
+pub use cashu::{
+    cashu_bare_token, cashu_bare_token_with_max_len, cashu_decode_token,
+    cashu_decode_token_with_max_len, cashu_extract_tokens, cashu_wallet_uri, cashu_web_redeem_uri,
+    CashuTokenInfo, CASHU_MAX_AMOUNT, CASHU_MAX_CBOR_CONTAINER_LEN, CASHU_MAX_CBOR_ITEMS,
+    CASHU_MAX_NESTING_DEPTH, CASHU_MAX_TOKEN_LENGTH,
+};
 pub use chat_message::ChatMessagePayload;
 pub use courier::{
     CourierEnvelope, COURIER_MAX_CIPHERTEXT_BYTES, COURIER_MAX_COPIES, COURIER_MAX_LIFETIME_MS,

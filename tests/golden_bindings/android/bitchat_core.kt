@@ -1718,6 +1718,20 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1756,6 +1770,20 @@ fun uniffi_bitchat_core_checksum_func_bridge_policy_permits_publication(
 fun uniffi_bitchat_core_checksum_func_canonical_decode_limits(
 ): Short
 fun uniffi_bitchat_core_checksum_func_carrier_is_event_fresh(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_bare_token(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_bare_token_with_max_len(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_decode_token(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_decode_token_with_max_len(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_extract_tokens(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_wallet_uri(
+): Short
+fun uniffi_bitchat_core_checksum_func_cashu_web_redeem_uri(
 ): Short
 fun uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size(
 ): Short
@@ -3264,6 +3292,20 @@ fun uniffi_bitchat_core_fn_func_canonical_decode_limits(uniffi_out_err: UniffiRu
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_carrier_is_event_fresh(`createdAtSecs`: Long,`nowMs`: Long,`maxAgeMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_func_cashu_bare_token(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_cashu_bare_token_with_max_len(`raw`: RustBuffer.ByValue,`maxLen`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_cashu_decode_token(`raw`: RustBuffer.ByValue,`strict`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_cashu_decode_token_with_max_len(`raw`: RustBuffer.ByValue,`strict`: Byte,`maxLen`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_cashu_extract_tokens(`text`: RustBuffer.ByValue,`max`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_cashu_wallet_uri(`token`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_cashu_web_redeem_uri(`token`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_compute_outbound_fragment_data_size(`hasRecipient`: Byte,`routeHopCount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_compute_packet_id(`packet`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3954,6 +3996,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_carrier_is_event_fresh() != 10933.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_bare_token() != 64576.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_bare_token_with_max_len() != 40603.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_decode_token() != 46676.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_decode_token_with_max_len() != 9693.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_extract_tokens() != 29367.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_wallet_uri() != 43633.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_cashu_web_redeem_uri() != 2144.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size() != 48559.toShort()) {
@@ -13216,6 +13279,50 @@ public object FfiConverterTypeCarrierRelayConfig: FfiConverterRustBuffer<Carrier
 
 
 
+data class CashuTokenInfo (
+    var `version`: kotlin.String, 
+    var `amount`: kotlin.Long?, 
+    var `unit`: kotlin.String?, 
+    var `mintHost`: kotlin.String?, 
+    var `memo`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCashuTokenInfo: FfiConverterRustBuffer<CashuTokenInfo> {
+    override fun read(buf: ByteBuffer): CashuTokenInfo {
+        return CashuTokenInfo(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CashuTokenInfo) = (
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterOptionalLong.allocationSize(value.`amount`) +
+            FfiConverterOptionalString.allocationSize(value.`unit`) +
+            FfiConverterOptionalString.allocationSize(value.`mintHost`) +
+            FfiConverterOptionalString.allocationSize(value.`memo`)
+    )
+
+    override fun write(value: CashuTokenInfo, buf: ByteBuffer) {
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterOptionalLong.write(value.`amount`, buf)
+            FfiConverterOptionalString.write(value.`unit`, buf)
+            FfiConverterOptionalString.write(value.`mintHost`, buf)
+            FfiConverterOptionalString.write(value.`memo`, buf)
+    }
+}
+
+
+
 data class ChatMessagePayload (
     var `id`: kotlin.String, 
     var `sender`: kotlin.String, 
@@ -19489,6 +19596,38 @@ public object FfiConverterOptionalTypeBitchatPacket: FfiConverterRustBuffer<Bitc
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeCashuTokenInfo: FfiConverterRustBuffer<CashuTokenInfo?> {
+    override fun read(buf: ByteBuffer): CashuTokenInfo? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCashuTokenInfo.read(buf)
+    }
+
+    override fun allocationSize(value: CashuTokenInfo?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCashuTokenInfo.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CashuTokenInfo?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCashuTokenInfo.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeCrewCheckInPayload: FfiConverterRustBuffer<CrewCheckInPayload?> {
     override fun read(buf: ByteBuffer): CrewCheckInPayload? {
         if (buf.get().toInt() == 0) {
@@ -21236,6 +21375,69 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_carrier_is_event_fresh(
         FfiConverterLong.lower(`createdAtSecs`),FfiConverterULong.lower(`nowMs`),FfiConverterULong.lower(`maxAgeMs`),_status)
+}
+    )
+    }
+    
+ fun `cashuBareToken`(`raw`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_bare_token(
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+ fun `cashuBareTokenWithMaxLen`(`raw`: kotlin.String, `maxLen`: kotlin.UInt): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_bare_token_with_max_len(
+        FfiConverterString.lower(`raw`),FfiConverterUInt.lower(`maxLen`),_status)
+}
+    )
+    }
+    
+ fun `cashuDecodeToken`(`raw`: kotlin.String, `strict`: kotlin.Boolean): CashuTokenInfo? {
+            return FfiConverterOptionalTypeCashuTokenInfo.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_decode_token(
+        FfiConverterString.lower(`raw`),FfiConverterBoolean.lower(`strict`),_status)
+}
+    )
+    }
+    
+ fun `cashuDecodeTokenWithMaxLen`(`raw`: kotlin.String, `strict`: kotlin.Boolean, `maxLen`: kotlin.UInt): CashuTokenInfo? {
+            return FfiConverterOptionalTypeCashuTokenInfo.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_decode_token_with_max_len(
+        FfiConverterString.lower(`raw`),FfiConverterBoolean.lower(`strict`),FfiConverterUInt.lower(`maxLen`),_status)
+}
+    )
+    }
+    
+ fun `cashuExtractTokens`(`text`: kotlin.String, `max`: kotlin.UInt): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_extract_tokens(
+        FfiConverterString.lower(`text`),FfiConverterUInt.lower(`max`),_status)
+}
+    )
+    }
+    
+ fun `cashuWalletUri`(`token`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_wallet_uri(
+        FfiConverterString.lower(`token`),_status)
+}
+    )
+    }
+    
+ fun `cashuWebRedeemUri`(`token`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_cashu_web_redeem_uri(
+        FfiConverterString.lower(`token`),_status)
 }
     )
     }

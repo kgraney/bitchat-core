@@ -5808,6 +5808,100 @@ public func FfiConverterTypeCarrierRelayConfig_lower(_ value: CarrierRelayConfig
 }
 
 
+public struct CashuTokenInfo {
+    public var version: String
+    public var amount: Int64?
+    public var unit: String?
+    public var mintHost: String?
+    public var memo: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(version: String, amount: Int64?, unit: String?, mintHost: String?, memo: String?) {
+        self.version = version
+        self.amount = amount
+        self.unit = unit
+        self.mintHost = mintHost
+        self.memo = memo
+    }
+}
+
+#if compiler(>=6)
+extension CashuTokenInfo: Sendable {}
+#endif
+
+
+extension CashuTokenInfo: Equatable, Hashable {
+    public static func ==(lhs: CashuTokenInfo, rhs: CashuTokenInfo) -> Bool {
+        if lhs.version != rhs.version {
+            return false
+        }
+        if lhs.amount != rhs.amount {
+            return false
+        }
+        if lhs.unit != rhs.unit {
+            return false
+        }
+        if lhs.mintHost != rhs.mintHost {
+            return false
+        }
+        if lhs.memo != rhs.memo {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(version)
+        hasher.combine(amount)
+        hasher.combine(unit)
+        hasher.combine(mintHost)
+        hasher.combine(memo)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCashuTokenInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CashuTokenInfo {
+        return
+            try CashuTokenInfo(
+                version: FfiConverterString.read(from: &buf), 
+                amount: FfiConverterOptionInt64.read(from: &buf), 
+                unit: FfiConverterOptionString.read(from: &buf), 
+                mintHost: FfiConverterOptionString.read(from: &buf), 
+                memo: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CashuTokenInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.version, into: &buf)
+        FfiConverterOptionInt64.write(value.amount, into: &buf)
+        FfiConverterOptionString.write(value.unit, into: &buf)
+        FfiConverterOptionString.write(value.mintHost, into: &buf)
+        FfiConverterOptionString.write(value.memo, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCashuTokenInfo_lift(_ buf: RustBuffer) throws -> CashuTokenInfo {
+    return try FfiConverterTypeCashuTokenInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCashuTokenInfo_lower(_ value: CashuTokenInfo) -> RustBuffer {
+    return FfiConverterTypeCashuTokenInfo.lower(value)
+}
+
+
 public struct ChatMessagePayload {
     public var id: String
     public var sender: String
@@ -16299,6 +16393,30 @@ fileprivate struct FfiConverterOptionTypeBitchatPacket: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeCashuTokenInfo: FfiConverterRustBuffer {
+    typealias SwiftType = CashuTokenInfo?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCashuTokenInfo.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCashuTokenInfo.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCrewCheckInPayload: FfiConverterRustBuffer {
     typealias SwiftType = CrewCheckInPayload?
 
@@ -17735,6 +17853,60 @@ public func carrierIsEventFresh(createdAtSecs: Int64, nowMs: UInt64, maxAgeMs: U
         FfiConverterInt64.lower(createdAtSecs),
         FfiConverterUInt64.lower(nowMs),
         FfiConverterUInt64.lower(maxAgeMs),$0
+    )
+})
+}
+public func cashuBareToken(raw: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_bare_token(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+public func cashuBareTokenWithMaxLen(raw: String, maxLen: UInt32) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_bare_token_with_max_len(
+        FfiConverterString.lower(raw),
+        FfiConverterUInt32.lower(maxLen),$0
+    )
+})
+}
+public func cashuDecodeToken(raw: String, strict: Bool) -> CashuTokenInfo?  {
+    return try!  FfiConverterOptionTypeCashuTokenInfo.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_decode_token(
+        FfiConverterString.lower(raw),
+        FfiConverterBool.lower(strict),$0
+    )
+})
+}
+public func cashuDecodeTokenWithMaxLen(raw: String, strict: Bool, maxLen: UInt32) -> CashuTokenInfo?  {
+    return try!  FfiConverterOptionTypeCashuTokenInfo.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_decode_token_with_max_len(
+        FfiConverterString.lower(raw),
+        FfiConverterBool.lower(strict),
+        FfiConverterUInt32.lower(maxLen),$0
+    )
+})
+}
+public func cashuExtractTokens(text: String, max: UInt32) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_extract_tokens(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(max),$0
+    )
+})
+}
+public func cashuWalletUri(token: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_wallet_uri(
+        FfiConverterString.lower(token),$0
+    )
+})
+}
+public func cashuWebRedeemUri(token: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_cashu_web_redeem_uri(
+        FfiConverterString.lower(token),$0
     )
 })
 }
@@ -19911,6 +20083,27 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_carrier_is_event_fresh() != 10933) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_bare_token() != 64576) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_bare_token_with_max_len() != 40603) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_decode_token() != 46676) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_decode_token_with_max_len() != 9693) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_extract_tokens() != 29367) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_wallet_uri() != 43633) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_web_redeem_uri() != 2144) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size() != 48559) {

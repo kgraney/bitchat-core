@@ -595,9 +595,9 @@ impl QrVerificationSessionState {
     /// Returns `true` if any non-expired pending verification is still waiting to send its challenge.
     pub fn has_unsent_pending(&self, now_ms: u64) -> bool {
         let timeout = self.pending_timeout_ms;
-        self.pending.values().any(|p| {
-            !p.sent && !is_pending_verification_expired(p.created_at_ms, now_ms, timeout)
-        })
+        self.pending
+            .values()
+            .any(|p| !p.sent && !is_pending_verification_expired(p.created_at_ms, now_ms, timeout))
     }
 
     /// Returns the number of active (non-expired) pending verifications.
@@ -665,7 +665,9 @@ impl QrVerificationSessionState {
         if let Some(existing) = self.pending.get(&key) {
             if !existing.sent
                 && !has_established_session
-                && existing.noise_key_hex.eq_ignore_ascii_case(qr_noise_key_hex)
+                && existing
+                    .noise_key_hex
+                    .eq_ignore_ascii_case(qr_noise_key_hex)
                 && existing.sign_key_hex.eq_ignore_ascii_case(qr_sign_key_hex)
             {
                 return BeginVerificationAction::AlreadyPendingHandshake;

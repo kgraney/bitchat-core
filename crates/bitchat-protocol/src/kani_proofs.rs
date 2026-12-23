@@ -830,7 +830,11 @@ fn proof_incoming_file_delivery_policy_and_self_echo_exact() {
         assert!(self_echo);
     }
 
-    let rec_opt = if has_recipient { Some(&recipient) } else { None };
+    let rec_opt = if has_recipient {
+        Some(&recipient)
+    } else {
+        None
+    };
     let plan = plan_incoming_file_delivery(rec_opt, &local, is_rsr);
     let is_broadcast = !has_recipient || recipient == BROADCAST_RECIPIENT_ID;
     if is_broadcast {
@@ -869,7 +873,11 @@ fn proof_announce_trust_policy_tofu_and_auth_supremacy() {
     let auth_sign_match: bool = kani::any();
 
     let n_ann = [0x11u8; 2];
-    let n_ex = if noise_match { [0x11u8; 2] } else { [0x22u8; 2] };
+    let n_ex = if noise_match {
+        [0x11u8; 2]
+    } else {
+        [0x22u8; 2]
+    };
     let s_ann = [0x33u8; 2];
     let s_ex = if sign_match { [0x33u8; 2] } else { [0x44u8; 2] };
     let s_auth = if auth_sign_match {
@@ -911,8 +919,14 @@ fn proof_announce_trust_policy_tofu_and_auth_supremacy() {
     let is_reconn: bool = kani::any();
     let want_back: bool = kani::any();
     let resp = plan_announce_response(direct, is_new, is_reconn, want_back);
-    assert_eq!(resp.should_notify_peer_connected, direct && (is_new || is_reconn));
-    assert_eq!(resp.should_schedule_initial_sync, resp.should_notify_peer_connected);
+    assert_eq!(
+        resp.should_notify_peer_connected,
+        direct && (is_new || is_reconn)
+    );
+    assert_eq!(
+        resp.should_schedule_initial_sync,
+        resp.should_notify_peer_connected
+    );
     assert_eq!(
         resp.should_send_announce_back,
         want_back || resp.should_notify_peer_connected
@@ -931,13 +945,8 @@ fn proof_carrier_uplink_forged_signature_never_charges_depositor_quota() {
     let sig_valid: bool = kani::any();
     let dep_quota_ok: bool = kani::any();
 
-    let (decision, charged_depositor_quota) = evaluate_verified_first_uplink(
-        is_fresh,
-        is_dup,
-        sig_budget_ok,
-        sig_valid,
-        dep_quota_ok,
-    );
+    let (decision, charged_depositor_quota) =
+        evaluate_verified_first_uplink(is_fresh, is_dup, sig_budget_ok, sig_valid, dep_quota_ok);
 
     if !is_fresh || is_dup || !sig_budget_ok || !sig_valid {
         assert!(!charged_depositor_quota);

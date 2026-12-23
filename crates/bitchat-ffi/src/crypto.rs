@@ -673,7 +673,9 @@ impl QrVerificationSession {
 
     pub fn on_peer_authenticated(&self, peer_id: String, now_ms: u64) -> Option<VerifyChallenge> {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        guard.on_peer_authenticated(&peer_id, now_ms).map(Into::into)
+        guard
+            .on_peer_authenticated(&peer_id, now_ms)
+            .map(Into::into)
     }
 
     pub fn on_receive_challenge(
@@ -1139,9 +1141,7 @@ impl From<crypto::NoiseHandshakeProcessingResult> for NoiseHandshakeProcessingRe
         Self {
             response: r.response,
             established_now: r.established_now,
-            authenticated_remote_static_key: r
-                .authenticated_remote_static_key
-                .map(|k| k.to_vec()),
+            authenticated_remote_static_key: r.authenticated_remote_static_key.map(|k| k.to_vec()),
             authenticated_session_token: r.authenticated_session_token.map(|t| t.to_vec()),
         }
     }

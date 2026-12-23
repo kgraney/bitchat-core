@@ -854,17 +854,20 @@ impl GatewaySession {
         let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
             return false;
         };
-        self.inner.lock().unwrap().verify_directed_carrier_for_relay(
-            carrier.direction,
-            &carrier.geohash,
-            &event.id,
-            event.kind,
-            event.created_at,
-            &event.content,
-            &event.tags,
-            now_ms,
-            || event.verify_signature(),
-        )
+        self.inner
+            .lock()
+            .unwrap()
+            .verify_directed_carrier_for_relay(
+                carrier.direction,
+                &carrier.geohash,
+                &event.id,
+                event.kind,
+                event.created_at,
+                &event.content,
+                &event.tags,
+                now_ms,
+                || event.verify_signature(),
+            )
     }
 
     pub fn record_uplink_publish_result(
@@ -1083,18 +1086,21 @@ impl BridgeSession {
         let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
             return false;
         };
-        self.inner.lock().unwrap().verify_directed_carrier_for_relay(
-            carrier.direction,
-            &carrier.geohash,
-            &event.id,
-            &event.pubkey,
-            event.kind,
-            event.created_at,
-            &event.content,
-            &event.tags,
-            now_ms,
-            || event.verify_signature(),
-        )
+        self.inner
+            .lock()
+            .unwrap()
+            .verify_directed_carrier_for_relay(
+                carrier.direction,
+                &carrier.geohash,
+                &event.id,
+                &event.pubkey,
+                event.kind,
+                event.created_at,
+                &event.content,
+                &event.tags,
+                now_ms,
+                || event.verify_signature(),
+            )
     }
 
     pub fn on_authenticated_radio_message(&self, stable_message_id: String) -> Vec<String> {

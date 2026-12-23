@@ -453,11 +453,14 @@ impl NoiseSessionManager {
 
     /// Withdraws a reconnect candidate whose exact `message1` failed to transmit.
     pub fn abandon_reconnect_handshake(&mut self, peer_id: &str, message1: &[u8]) -> bool {
-        let should_remove = self.replacement_candidates.get(peer_id).is_some_and(|cand| {
-            cand.is_initiator
-                && cand.is_handshaking()
-                && cand.handshake_msg1.as_deref() == Some(message1)
-        });
+        let should_remove = self
+            .replacement_candidates
+            .get(peer_id)
+            .is_some_and(|cand| {
+                cand.is_initiator
+                    && cand.is_handshaking()
+                    && cand.handshake_msg1.as_deref() == Some(message1)
+            });
         if should_remove {
             self.replacement_candidates.remove(peer_id);
         }
@@ -700,9 +703,7 @@ impl NoiseSessionManager {
             .sessions
             .get_mut(peer_id)
             .ok_or(CryptoError::SessionNotFound)?;
-        let current = managed
-            .authenticated()
-            .ok_or(CryptoError::NotEstablished)?;
+        let current = managed.authenticated().ok_or(CryptoError::NotEstablished)?;
         if current != *expected {
             return Err(CryptoError::SessionGenerationChanged);
         }
@@ -728,9 +729,7 @@ impl NoiseSessionManager {
 
         match managed.session.decrypt(ciphertext, now_ms) {
             Ok(plaintext) => {
-                let auth = managed
-                    .authenticated()
-                    .ok_or(CryptoError::NotEstablished)?;
+                let auth = managed.authenticated().ok_or(CryptoError::NotEstablished)?;
                 Ok(NoiseDecryptionResult {
                     plaintext,
                     authenticated_session: auth,
@@ -797,7 +796,9 @@ impl EarlyCiphertextBuffer {
         for (peer, items) in &mut self.entries {
             let before_count = items.len();
             let before_bytes: usize = items.iter().map(|i| i.payload.len()).sum();
-            items.retain(|i| now_ms.saturating_sub(i.received_at_ms) <= EARLY_CIPHERTEXT_LIFETIME_MS);
+            items.retain(|i| {
+                now_ms.saturating_sub(i.received_at_ms) <= EARLY_CIPHERTEXT_LIFETIME_MS
+            });
             if items.len() != before_count {
                 let after_bytes: usize = items.iter().map(|i| i.payload.len()).sum();
                 self.total_count = self.total_count.saturating_sub(before_count - items.len());
@@ -898,12 +899,16 @@ mod tests {
             .initiate_handshake(&bob_id, false, true, 1_000)
             .unwrap()
             .expect("msg1");
-        let r1 = bob.process_handshake_message(&alice_id, &m1, 1_010).unwrap();
+        let r1 = bob
+            .process_handshake_message(&alice_id, &m1, 1_010)
+            .unwrap();
         assert!(!r1.established_now);
         assert!(bob.is_awaiting_responder_handshake_completion(&alice_id));
 
         let m2 = r1.response.expect("msg2");
-        let r2 = alice.process_handshake_message(&bob_id, &m2, 1_020).unwrap();
+        let r2 = alice
+            .process_handshake_message(&bob_id, &m2, 1_020)
+            .unwrap();
         assert!(r2.established_now);
         let m3 = r2.response.expect("msg3");
 
@@ -926,7 +931,9 @@ mod tests {
         assert_eq!(buf.total_count(), 1);
 
         // Now Message 3 arrives -> Bob authenticates and drains deferred early ciphertext!
-        let r3 = bob.process_handshake_message(&alice_id, &m3, 1_030).unwrap();
+        let r3 = bob
+            .process_handshake_message(&alice_id, &m3, 1_030)
+            .unwrap();
         assert!(r3.established_now);
         assert!(!bob.is_awaiting_responder_handshake_completion(&alice_id));
         let drained = buf.drain_for_peer(&alice_id, 1_031);
@@ -1018,9 +1025,7 @@ mod tests {
         let msg2 = hi_res.response.expect("hi yielded and produced msg2");
 
         // Now complete handshake cleanly
-        let lo_res2 = lo
-            .process_handshake_message(&hi_id, &msg2, 1_010)
-            .unwrap();
+        let lo_res2 = lo.process_handshake_message(&hi_id, &msg2, 1_010).unwrap();
         assert!(lo_res2.established_now);
         let hi_res2 = hi
             .process_handshake_message(&lo_id, &lo_res2.response.unwrap(), 1_015)
@@ -1054,19 +1059,42 @@ mod tests {
         let mut alice = NoiseSessionManager::new(alice_kp, alice_id.clone());
         let mut bob = NoiseSessionManager::new(bob_kp, bob_id.clone());
 
-        let m1 = alice.initiate_handshake(&bob_id, false, false, 1_000).unwrap().unwrap();
-        let m2 = bob.process_handshake_message(&alice_id, &m1, 1_001).unwrap().response.unwrap();
-        let m3 = alice.process_handshake_message(&bob_id, &m2, 1_002).unwrap().response.unwrap();
-        bob.process_handshake_message(&alice_id, &m3, 1_003).unwrap();
+        let m1 = alice
+            .initiate_handshake(&bob_id, false, false, 1_000)
+            .unwrap()
+            .unwrap();
+        let m2 = bob
+            .process_handshake_message(&alice_id, &m1, 1_001)
+            .unwrap()
+            .response
+            .unwrap();
+        let m3 = alice
+            .process_handshake_message(&bob_id, &m2, 1_002)
+            .unwrap()
+            .response
+            .unwrap();
+        bob.process_handshake_message(&alice_id, &m3, 1_003)
+            .unwrap();
 
         // Attacker injects garbage handshake message -> fails candidate, live session STILL WORKS!
-        assert!(bob.process_handshake_message(&alice_id, &[0xde; 32], 2_000).is_ok());
-        assert!(bob.process_handshake_message(&alice_id, &[0xba; 96], 2_001).is_err());
+        assert!(bob
+            .process_handshake_message(&alice_id, &[0xde; 32], 2_000)
+            .is_ok());
+        assert!(bob
+            .process_handshake_message(&alice_id, &[0xba; 96], 2_001)
+            .is_err());
         assert!(bob.has_established_session(&alice_id));
 
         // Attacker injects forged ciphertext -> classify_decrypt_failure MUST say DropOnly!
         let bad_err = bob
-            .decrypt_with_session(&alice_id, &[0x00, 0x00, 0x00, 0x01, 0xaa, 0xbb, 0xcc, 0xdd, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2_005)
+            .decrypt_with_session(
+                &alice_id,
+                &[
+                    0x00, 0x00, 0x00, 0x01, 0xaa, 0xbb, 0xcc, 0xdd, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    0, 0, 0,
+                ],
+                2_005,
+            )
             .unwrap_err();
         assert_eq!(
             classify_decrypt_failure(&bad_err, false, false, true),
@@ -1075,7 +1103,9 @@ mod tests {
 
         // Real message from Alice still decrypts fine!
         let real_ct = alice.encrypt(&bob_id, b"\x01still-alive", 2_010).unwrap();
-        let dec = bob.decrypt_with_session(&alice_id, &real_ct, 2_011).unwrap();
+        let dec = bob
+            .decrypt_with_session(&alice_id, &real_ct, 2_011)
+            .unwrap();
         assert_eq!(dec.plaintext, b"\x01still-alive");
     }
 }

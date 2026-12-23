@@ -2119,7 +2119,10 @@ mod tests {
             NOSTR_KIND_DELETION,
             now_secs,
             "",
-            &[vec!["g".into(), "9q8yyk".into()], vec!["e".into(), "a".repeat(64)]],
+            &[
+                vec!["g".into(), "9q8yyk".into()],
+                vec!["e".into(), "a".repeat(64)],
+            ],
             "{\"id\":\"real-del-1\"}",
             "victim",
             true,

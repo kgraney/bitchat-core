@@ -155,10 +155,11 @@ impl AllowedMimeType {
         }
         match self {
             Self::ApplicationOctetStream => true,
-            Self::ImageJpeg => data.len() >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF,
+            Self::ImageJpeg => {
+                data.len() >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF
+            }
             Self::ImagePng => {
-                data.len() >= 8
-                    && data[..8] == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+                data.len() >= 8 && data[..8] == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
             }
             Self::ImageGif => {
                 data.len() >= 6
@@ -215,7 +216,9 @@ pub enum IncomingFileRejection {
 }
 
 /// Validates an inbound [`FilePacket`] for size bounds, MIME allowlist, and magic-byte match.
-pub fn validate_incoming_file_packet(file: &FilePacket) -> Result<AllowedMimeType, IncomingFileRejection> {
+pub fn validate_incoming_file_packet(
+    file: &FilePacket,
+) -> Result<AllowedMimeType, IncomingFileRejection> {
     if file.content.is_empty() {
         return Err(IncomingFileRejection::EmptyPayload);
     }
@@ -363,18 +366,26 @@ mod tests {
 
     #[test]
     fn mime_parse_and_magic_bytes_match_spec() {
-        assert_eq!(AllowedMimeType::parse("IMAGE/JPEG; charset=utf-8"), Some(AllowedMimeType::ImageJpeg));
-        assert_eq!(AllowedMimeType::parse("image/jpg"), Some(AllowedMimeType::ImageJpeg));
-        assert_eq!(AllowedMimeType::parse("audio/x-m4a"), Some(AllowedMimeType::AudioM4a));
+        assert_eq!(
+            AllowedMimeType::parse("IMAGE/JPEG; charset=utf-8"),
+            Some(AllowedMimeType::ImageJpeg)
+        );
+        assert_eq!(
+            AllowedMimeType::parse("image/jpg"),
+            Some(AllowedMimeType::ImageJpeg)
+        );
+        assert_eq!(
+            AllowedMimeType::parse("audio/x-m4a"),
+            Some(AllowedMimeType::AudioM4a)
+        );
         assert_eq!(AllowedMimeType::parse("text/html"), None);
         assert_eq!(AllowedMimeType::parse("application/x-executable"), None);
 
         assert!(AllowedMimeType::ImageJpeg.matches_magic_bytes(&[0xFF, 0xD8, 0xFF, 0xE0]));
         assert!(!AllowedMimeType::ImageJpeg.matches_magic_bytes(b"not a jpeg"));
 
-        assert!(AllowedMimeType::ImagePng.matches_magic_bytes(&[
-            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00
-        ]));
+        assert!(AllowedMimeType::ImagePng
+            .matches_magic_bytes(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00]));
         assert!(AllowedMimeType::ImageGif.matches_magic_bytes(b"GIF89a..."));
         assert!(AllowedMimeType::ImageWebp.matches_magic_bytes(b"RIFF\x24\x00\x00\x00WEBP"));
 
@@ -453,7 +464,10 @@ mod tests {
         assert!(!is_safe_media_filename("a\\b.jpg"));
         assert!(is_safe_media_filename("img_20261223_120000.jpg"));
 
-        let s1 = sanitize_incoming_filename(Some("../../etc/passwd"), AllowedMimeType::ApplicationOctetStream);
+        let s1 = sanitize_incoming_filename(
+            Some("../../etc/passwd"),
+            AllowedMimeType::ApplicationOctetStream,
+        );
         assert_eq!(s1, "passwd.bin");
         assert!(is_safe_media_filename(&s1));
 

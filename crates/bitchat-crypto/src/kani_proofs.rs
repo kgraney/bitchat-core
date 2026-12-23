@@ -289,7 +289,10 @@ fn proof_verification_session_timeout_and_cooldown_bounds() {
     if now <= last_toast {
         assert!(!emit);
     } else {
-        assert_eq!(emit, (now - last_toast) > MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS);
+        assert_eq!(
+            emit,
+            (now - last_toast) > MUTUAL_VERIFICATION_TOAST_COOLDOWN_MS
+        );
     }
 }
 
@@ -338,7 +341,10 @@ fn proof_noise_decrypt_failure_policy_and_collision_tiebreak() {
             | CryptoError::PeerIdentityMismatch
             | CryptoError::WeakPublicKey
     ) {
-        assert_ne!(action, NoiseDecryptFailureAction::ClearSessionAndRehandshake);
+        assert_ne!(
+            action,
+            NoiseDecryptFailureAction::ClearSessionAndRehandshake
+        );
     }
     if !is_deferred_retry
         && awaiting_resp

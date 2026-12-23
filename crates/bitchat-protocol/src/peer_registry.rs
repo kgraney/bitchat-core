@@ -217,7 +217,11 @@ impl MeshPeerRegistry {
 
         let existing_noise = live
             .and_then(|p| p.noise_public_key.as_deref())
-            .or_else(|| hist_record.as_ref().and_then(|h| h.noise_public_key.as_deref()));
+            .or_else(|| {
+                hist_record
+                    .as_ref()
+                    .and_then(|h| h.noise_public_key.as_deref())
+            });
 
         let is_auth = self.authenticated_peers.contains(peer_id);
         let auth_signing = if is_auth {
@@ -534,14 +538,15 @@ impl MeshPeerRegistry {
                         self.trim_historical_peers(mono_now_ms);
                     }
                     return self.historical_peers.get(peer_id).is_some_and(|e| {
-                        e.record.signing_public_key.as_deref() == Some(signing_public_key.as_slice())
+                        e.record.signing_public_key.as_deref()
+                            == Some(signing_public_key.as_slice())
                     });
                 }
             }
         }
 
-        let effective_from_live =
-            from_live_peer || (!force_replace && existing.as_ref().is_some_and(|e| e.from_live_peer));
+        let effective_from_live = from_live_peer
+            || (!force_replace && existing.as_ref().is_some_and(|e| e.from_live_peer));
         if !effective_from_live && existing.is_none() {
             let promoted_count = self
                 .historical_peers
@@ -710,7 +715,8 @@ impl MeshPeerRegistry {
             .filter(|(id, info)| {
                 info.nickname == nickname
                     && id.as_str() != peer_id
-                    && now_ms.saturating_sub(info.last_seen_ms) >= LEGACY_DUPLICATE_NICKNAME_STALE_MS
+                    && now_ms.saturating_sub(info.last_seen_ms)
+                        >= LEGACY_DUPLICATE_NICKNAME_STALE_MS
             })
             .map(|(id, _)| id.clone())
             .collect();
@@ -764,8 +770,7 @@ impl MeshPeerRegistry {
         self.announced_to_peers.remove(peer_id);
 
         if let Some(ref info) = removed {
-            if let (Some(noise), Some(signing)) =
-                (&info.noise_public_key, &info.signing_public_key)
+            if let (Some(noise), Some(signing)) = (&info.noise_public_key, &info.signing_public_key)
             {
                 if info.is_verified_nickname || was_auth {
                     self.record_historical_peer(
@@ -791,7 +796,9 @@ impl MeshPeerRegistry {
         let stale: Vec<String> = self
             .peers
             .iter()
-            .filter(|(_, info)| now_ms.saturating_sub(info.last_seen_ms) > self.stale_peer_timeout_ms)
+            .filter(|(_, info)| {
+                now_ms.saturating_sub(info.last_seen_ms) > self.stale_peer_timeout_ms
+            })
             .map(|(id, _)| id.clone())
             .collect();
         for id in &stale {
@@ -909,26 +916,66 @@ mod tests {
         );
         // Authenticated Ed25519 key mismatch overrides self-signed announce
         assert_eq!(
-            evaluate_announce_trust(true, true, Some(&noise1), &noise1, Some(&sign1), Some(&sign1), &sign2),
+            evaluate_announce_trust(
+                true,
+                true,
+                Some(&noise1),
+                &noise1,
+                Some(&sign1),
+                Some(&sign1),
+                &sign2
+            ),
             AnnounceTrustDecision::RejectAuthenticatedSigningKeyMismatch
         );
         // TOFU signing key mismatch blocked
         assert_eq!(
-            evaluate_announce_trust(true, true, Some(&noise1), &noise1, Some(&sign1), None, &sign2),
+            evaluate_announce_trust(
+                true,
+                true,
+                Some(&noise1),
+                &noise1,
+                Some(&sign1),
+                None,
+                &sign2
+            ),
             AnnounceTrustDecision::RejectSigningKeyMismatch
         );
         // Missing/invalid signature rejected
         assert_eq!(
-            evaluate_announce_trust(false, true, Some(&noise1), &noise1, Some(&sign1), None, &sign1),
+            evaluate_announce_trust(
+                false,
+                true,
+                Some(&noise1),
+                &noise1,
+                Some(&sign1),
+                None,
+                &sign1
+            ),
             AnnounceTrustDecision::RejectMissingSignature
         );
         assert_eq!(
-            evaluate_announce_trust(true, false, Some(&noise1), &noise1, Some(&sign1), None, &sign1),
+            evaluate_announce_trust(
+                true,
+                false,
+                Some(&noise1),
+                &noise1,
+                Some(&sign1),
+                None,
+                &sign1
+            ),
             AnnounceTrustDecision::RejectInvalidSignature
         );
         // Matching keys + valid signature verified
         assert_eq!(
-            evaluate_announce_trust(true, true, Some(&noise1), &noise1, Some(&sign1), Some(&sign1), &sign1),
+            evaluate_announce_trust(
+                true,
+                true,
+                Some(&noise1),
+                &noise1,
+                Some(&sign1),
+                Some(&sign1),
+                &sign1
+            ),
             AnnounceTrustDecision::Verified
         );
     }
@@ -1024,7 +1071,10 @@ mod tests {
         let hist = reg
             .get_historical_peer("aaaa1111bbbb2222", 250_000, 250_000)
             .expect("demoted to historical");
-        assert_eq!(hist.signing_public_key.as_deref(), Some(sign_real.as_slice()));
+        assert_eq!(
+            hist.signing_public_key.as_deref(),
+            Some(sign_real.as_slice())
+        );
 
         // 3. Unreferenced historical orphan flood caps at 64 without evicting promoted live peer
         for i in 0..80u32 {

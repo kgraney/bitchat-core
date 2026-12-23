@@ -3,7 +3,9 @@
 //! Run locally with: `cargo kani -p bitchat-crypto`
 
 use crate::cipher::{make_chacha_nonce, NoiseCipherState, REPLAY_WINDOW_SIZE};
-use crate::keys::is_qr_timestamp_fresh;
+use crate::keys::{
+    check_x25519_key_preconditions, is_qr_timestamp_fresh, BLACKLISTED_X25519_POINTS,
+};
 
 /// Idealized mathematical RFC 6479 sliding-window specification over up to 3 seen nonces.
 fn spec_is_valid_after_seen(seen: &[u64], received: u64) -> bool {
@@ -133,4 +135,19 @@ fn proof_chacha_nonce_injective_and_zero_prefixed() {
     assert_eq!(&c1[0..4], &[0u8; 4]);
     assert_eq!(&c2[0..4], &[0u8; 4]);
     assert_eq!(c1 == c2, n1 == n2);
+}
+
+/// Prove every wrong length (`!= 32`) and all 15 iOS-blacklisted X25519 keys
+/// (14 RFC 7748 low-order/MSB-set points + `[0xFF; 32]`) are rejected in constant time.
+#[kani::proof]
+#[kani::unwind(34)]
+fn proof_x25519_blacklist_and_wrong_len_rejection() {
+    let buf: [u8; 34] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len() && len != 32);
+    assert!(check_x25519_key_preconditions(&buf[..len]).is_none());
+
+    let idx: usize = kani::any();
+    kani::assume(idx < BLACKLISTED_X25519_POINTS.len());
+    assert!(check_x25519_key_preconditions(&BLACKLISTED_X25519_POINTS[idx]).is_none());
 }

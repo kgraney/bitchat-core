@@ -1,6 +1,8 @@
+use zeroize::Zeroize;
+
 use crate::cipher::NoiseCipherState;
 use crate::error::CryptoError;
-use crate::keys::{x25519_dh, X25519Keypair};
+use crate::keys::{validate_x25519_public_key, x25519_dh, X25519Keypair};
 use crate::symmetric::NoiseSymmetricState;
 
 /// Supported Noise handshake patterns (all over 25519_ChaChaPoly_SHA256).
@@ -86,6 +88,21 @@ pub struct NoiseHandshakeState {
 }
 
 impl NoiseHandshakeState {
+    fn clone_state(&self) -> Self {
+        Self {
+            role: self.role,
+            pattern: self.pattern,
+            symmetric: self.symmetric.clone_state(),
+            local_static: self.local_static.clone(),
+            local_ephemeral: self.local_ephemeral.clone(),
+            fixed_ephemeral: self.fixed_ephemeral.clone(),
+            remote_static: self.remote_static,
+            remote_ephemeral: self.remote_ephemeral,
+            message_index: self.message_index,
+            is_my_turn: self.is_my_turn,
+        }
+    }
+
     pub fn new(
         pattern: NoisePattern,
         role: NoiseRole,
@@ -106,6 +123,12 @@ impl NoiseHandshakeState {
         remote_static: Option<[u8; 32]>,
         fixed_ephemeral: Option<X25519Keypair>,
     ) -> Result<Self, CryptoError> {
+        if let Some(rs) = remote_static {
+            if !validate_x25519_public_key(&rs) {
+                return Err(CryptoError::WeakPublicKey);
+            }
+        }
+
         let mut symmetric = NoiseSymmetricState::new(pattern.protocol_name());
         symmetric.mix_hash(prologue);
 
@@ -153,53 +176,62 @@ impl NoiseHandshakeState {
         self.symmetric.handshake_hash()
     }
 
+    /// Transactionally write the next outbound handshake message.
+    /// On any error, `self` remains completely unmutated.
     pub fn write_message(&mut self, payload: &[u8]) -> Result<Vec<u8>, CryptoError> {
         if self.is_complete() || !self.is_my_turn {
             return Err(CryptoError::InvalidState);
         }
-        let tokens = self.pattern.message_patterns()[self.message_index];
+        let mut staged = self.clone_state();
+        let tokens = staged.pattern.message_patterns()[staged.message_index];
         let mut out = Vec::with_capacity(96 + payload.len());
 
         for &token in tokens {
             match token {
                 Token::E => {
-                    let ephem = match self.fixed_ephemeral.take() {
+                    let ephem = match staged.fixed_ephemeral.take() {
                         Some(fixed) => fixed,
                         None => X25519Keypair::generate()?,
                     };
                     out.extend_from_slice(ephem.public_key_bytes());
-                    self.symmetric.mix_hash(ephem.public_key_bytes());
-                    self.local_ephemeral = Some(ephem);
+                    staged.symmetric.mix_hash(ephem.public_key_bytes());
+                    staged.local_ephemeral = Some(ephem);
                 }
                 Token::S => {
-                    let s_pub = *self
+                    let s_pub = *staged
                         .local_static
                         .as_ref()
                         .ok_or(CryptoError::HandshakeFailed("missing local static key"))?
                         .public_key_bytes();
-                    let encrypted_s = self.symmetric.encrypt_and_hash(&s_pub)?;
+                    let encrypted_s = staged.symmetric.encrypt_and_hash(&s_pub)?;
                     out.extend_from_slice(&encrypted_s);
                 }
-                Token::EE => self.mix_dh_ee()?,
-                Token::ES => self.mix_dh_es()?,
-                Token::SE => self.mix_dh_se()?,
-                Token::SS => self.mix_dh_ss()?,
+                Token::EE => staged.mix_dh_ee()?,
+                Token::ES => staged.mix_dh_es()?,
+                Token::SE => staged.mix_dh_se()?,
+                Token::SS => staged.mix_dh_ss()?,
             }
         }
 
-        let encrypted_payload = self.symmetric.encrypt_and_hash(payload)?;
+        let encrypted_payload = staged.symmetric.encrypt_and_hash(payload)?;
         out.extend_from_slice(&encrypted_payload);
 
-        self.message_index += 1;
-        self.is_my_turn = false;
+        staged.message_index += 1;
+        staged.is_my_turn = false;
+        *self = staged;
         Ok(out)
     }
 
+    /// Transactionally read and authenticate the next inbound handshake message.
+    /// Validates every received X25519 ephemeral and static key against RFC 7748
+    /// low-order points and `[0xFF; 32]` (matching iOS `validatePublicKey`).
+    /// On any error, `self` remains completely unmutated.
     pub fn read_message(&mut self, message: &[u8]) -> Result<Vec<u8>, CryptoError> {
         if self.is_complete() || self.is_my_turn {
             return Err(CryptoError::InvalidState);
         }
-        let tokens = self.pattern.message_patterns()[self.message_index];
+        let mut staged = self.clone_state();
+        let tokens = staged.pattern.message_patterns()[staged.message_index];
         let mut cursor = 0usize;
 
         for &token in tokens {
@@ -210,36 +242,45 @@ impl NoiseHandshakeState {
                     }
                     let mut re = [0u8; 32];
                     re.copy_from_slice(&message[cursor..cursor + 32]);
+                    if !validate_x25519_public_key(&re) {
+                        return Err(CryptoError::WeakPublicKey);
+                    }
                     cursor += 32;
-                    self.symmetric.mix_hash(&re);
-                    self.remote_ephemeral = Some(re);
+                    staged.symmetric.mix_hash(&re);
+                    staged.remote_ephemeral = Some(re);
                 }
                 Token::S => {
-                    let has_key = self.message_index > 0
-                        || matches!(self.pattern, NoisePattern::IK | NoisePattern::X);
-                    let enc_len = if has_key { 48 } else { 32 };
+                    let enc_len = if staged.symmetric.has_cipher_key() {
+                        48
+                    } else {
+                        32
+                    };
                     if message.len().saturating_sub(cursor) < enc_len {
                         return Err(CryptoError::HandshakeFailed("truncated static key"));
                     }
                     let slice = &message[cursor..cursor + enc_len];
                     cursor += enc_len;
-                    let dec = self.symmetric.decrypt_and_hash(slice)?;
+                    let dec = staged.symmetric.decrypt_and_hash(slice)?;
                     let rs: [u8; 32] = dec
                         .try_into()
                         .map_err(|_| CryptoError::HandshakeFailed("invalid static key size"))?;
-                    self.remote_static = Some(rs);
+                    if !validate_x25519_public_key(&rs) {
+                        return Err(CryptoError::WeakPublicKey);
+                    }
+                    staged.remote_static = Some(rs);
                 }
-                Token::EE => self.mix_dh_ee()?,
-                Token::ES => self.mix_dh_es()?,
-                Token::SE => self.mix_dh_se()?,
-                Token::SS => self.mix_dh_ss()?,
+                Token::EE => staged.mix_dh_ee()?,
+                Token::ES => staged.mix_dh_es()?,
+                Token::SE => staged.mix_dh_se()?,
+                Token::SS => staged.mix_dh_ss()?,
             }
         }
 
-        let payload = self.symmetric.decrypt_and_hash(&message[cursor..])?;
+        let payload = staged.symmetric.decrypt_and_hash(&message[cursor..])?;
 
-        self.message_index += 1;
-        self.is_my_turn = true;
+        staged.message_index += 1;
+        staged.is_my_turn = true;
+        *self = staged;
         Ok(payload)
     }
 
@@ -275,13 +316,14 @@ impl NoiseHandshakeState {
             .remote_ephemeral
             .as_ref()
             .ok_or(CryptoError::HandshakeFailed("missing remote ephemeral"))?;
-        let shared = x25519_dh(le.private_key_bytes(), re)?;
+        let mut shared = x25519_dh(le.private_key_bytes(), re)?;
         self.symmetric.mix_key(&shared);
+        shared.zeroize();
         Ok(())
     }
 
     fn mix_dh_es(&mut self) -> Result<(), CryptoError> {
-        let shared = match self.role {
+        let mut shared = match self.role {
             NoiseRole::Initiator => {
                 let le = self
                     .local_ephemeral
@@ -306,11 +348,12 @@ impl NoiseHandshakeState {
             }
         };
         self.symmetric.mix_key(&shared);
+        shared.zeroize();
         Ok(())
     }
 
     fn mix_dh_se(&mut self) -> Result<(), CryptoError> {
-        let shared = match self.role {
+        let mut shared = match self.role {
             NoiseRole::Initiator => {
                 let ls = self
                     .local_static
@@ -335,6 +378,7 @@ impl NoiseHandshakeState {
             }
         };
         self.symmetric.mix_key(&shared);
+        shared.zeroize();
         Ok(())
     }
 
@@ -347,8 +391,9 @@ impl NoiseHandshakeState {
             .remote_static
             .as_ref()
             .ok_or(CryptoError::HandshakeFailed("missing remote static"))?;
-        let shared = x25519_dh(ls.private_key_bytes(), rs)?;
+        let mut shared = x25519_dh(ls.private_key_bytes(), rs)?;
         self.symmetric.mix_key(&shared);
+        shared.zeroize();
         Ok(())
     }
 }

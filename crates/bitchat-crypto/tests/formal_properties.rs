@@ -77,19 +77,25 @@ proptest! {
         let t0 = 1_764_460_800_000u64;
 
         // 1. Impersonation MUST never expose transport ciphers (InvNoTransportWithoutBoundIdentity)
+        //    and MUST reset cleanly to Uninitialized (no zombie Handshaking state).
         let mut victim = NoiseSession::new_xx(NoiseRole::Initiator, alice_kp.clone(), Some(bob_id), t0);
         let mut mallory = NoiseSession::new_xx(NoiseRole::Responder, mallory_kp, Some(alice_id), t0);
         let vm1 = victim.start_handshake(t0).unwrap();
         let vm2 = mallory.process_handshake_message(&vm1, t0 + 1).unwrap().unwrap();
         prop_assert!(victim.process_handshake_message(&vm2, t0 + 2).is_err());
-        prop_assert_ne!(victim.state(), NoiseSessionState::Established);
+        prop_assert_eq!(victim.state(), NoiseSessionState::Uninitialized);
         prop_assert!(victim.encrypt(b"test", t0 + 3).is_err());
 
-        // 2. Legitimate Noise XX establishment
+        // 2. Legitimate Noise XX establishment + transactional rollback on corrupt msg2
         let mut alice = NoiseSession::new_xx(NoiseRole::Initiator, alice_kp, Some(bob_id), t0);
         let mut bob = NoiseSession::new_xx(NoiseRole::Responder, bob_kp, Some(alice_id), t0);
         let m1 = alice.start_handshake(t0).unwrap();
         let m2 = bob.process_handshake_message(&m1, t0 + 1).unwrap().unwrap();
+        let mut bad_m2 = m2.clone();
+        bad_m2[40] ^= 0x55;
+        prop_assert!(alice.process_handshake_message(&bad_m2, t0 + 2).is_err());
+        prop_assert_eq!(alice.state(), NoiseSessionState::Handshaking);
+        // Legitimate m2 MUST still succeed because failed read_message rolled back cleanly!
         let m3 = alice.process_handshake_message(&m2, t0 + 2).unwrap().unwrap();
         prop_assert!(bob.process_handshake_message(&m3, t0 + 3).unwrap().is_none());
         prop_assert_eq!(alice.handshake_hash(), bob.handshake_hash());
@@ -103,13 +109,15 @@ proptest! {
                     now = now.saturating_add(dt);
                 }
                 SessionOp::SendAliceToBob(msg) => {
-                    let expired_a = now.saturating_sub(t0 + 2) > SESSION_TIMEOUT_MS;
+                    // Alice's session_start_ms is t0 (set in start_handshake)
+                    let expired_a = now.saturating_sub(t0) > SESSION_TIMEOUT_MS;
                     let res = alice.encrypt(&msg, now);
                     if expired_a {
                         prop_assert!(res.is_err(), "InvExpiredSessionCannotEncrypt violated");
                     } else {
                         let ct = res.unwrap();
-                        let expired_b = now.saturating_sub(t0 + 3) > SESSION_TIMEOUT_MS;
+                        // Bob's session_start_ms is t0 + 1 (set on responder lazy-init)
+                        let expired_b = now.saturating_sub(t0 + 1) > SESSION_TIMEOUT_MS;
                         let dec = bob.decrypt(&ct, now);
                         if expired_b {
                             prop_assert!(dec.is_err(), "InvExpiredSessionCannotDecrypt violated");
@@ -120,13 +128,13 @@ proptest! {
                     }
                 }
                 SessionOp::SendBobToAlice(msg) => {
-                    let expired_b = now.saturating_sub(t0 + 3) > SESSION_TIMEOUT_MS;
+                    let expired_b = now.saturating_sub(t0 + 1) > SESSION_TIMEOUT_MS;
                     let res = bob.encrypt(&msg, now);
                     if expired_b {
                         prop_assert!(res.is_err());
                     } else {
                         let ct = res.unwrap();
-                        let expired_a = now.saturating_sub(t0 + 2) > SESSION_TIMEOUT_MS;
+                        let expired_a = now.saturating_sub(t0) > SESSION_TIMEOUT_MS;
                         let dec = alice.decrypt(&ct, now);
                         if expired_a {
                             prop_assert!(dec.is_err());
@@ -143,5 +151,13 @@ proptest! {
                 }
             }
         }
+
+        // 3. ResetSession transitions cleanly back to Uninitialized and clears all session state
+        alice.reset(now);
+        prop_assert_eq!(alice.state(), NoiseSessionState::Uninitialized);
+        prop_assert!(!alice.is_established());
+        prop_assert!(alice.remote_static_public_key().is_none());
+        prop_assert!(alice.handshake_hash().is_none());
+        prop_assert!(alice.encrypt(b"after-reset", now).is_err());
     }
 }

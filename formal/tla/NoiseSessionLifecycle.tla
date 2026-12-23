@@ -137,12 +137,32 @@ Tick ==
                    transportExposed, rehandshakePeer, lastDecryptOk, lastDecryptClock,
                    lastDecryptStart, replayViolation>>
 
+\* Corrupted or low-order handshake message is rejected transactionally without
+\* corrupting the in-progress Handshaking state or exposing transport ciphers.
+RejectCorruptHandshakeMsg ==
+    /\ state = "Handshaking"
+    /\ UNCHANGED vars
+
+\* Explicit session reset clears state, bound peer, replay state, and pending rehandshake.
+ResetSession ==
+    /\ state /= "Uninitialized"
+    /\ state' = "Uninitialized"
+    /\ boundPeerId' = "NONE"
+    /\ highestNonce' = -1
+    /\ seenNonces' = {}
+    /\ rehandshakePeer' = "NONE"
+    /\ transportExposed' = FALSE
+    /\ lastDecryptOk' = FALSE
+    /\ UNCHANGED <<clock, sessionStart, lastDecryptClock, lastDecryptStart, replayViolation>>
+
 Next ==
     \/ StartHandshake
+    \/ RejectCorruptHandshakeMsg
     \/ \E p \in PeerIds : CompleteHandshake(p)
     \/ \E p \in PeerIds : StartRehandshakeCandidate(p)
     \/ ResolveRehandshakeCandidate
     \/ \E n \in 0..MaxNonce : DecryptTransport(n)
+    \/ ResetSession
     \/ Tick
 
 Spec == Init /\ [][Next]_vars

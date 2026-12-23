@@ -17,6 +17,7 @@ pub struct NoiseSymmetricState {
 impl Drop for NoiseSymmetricState {
     fn drop(&mut self) {
         self.ck.zeroize();
+        self.h.zeroize();
     }
 }
 
@@ -46,9 +47,23 @@ impl NoiseSymmetricState {
     }
 
     pub fn mix_key(&mut self, input_key_material: &[u8]) {
-        let (new_ck, temp_k) = hkdf2(&self.ck, input_key_material);
+        let (new_ck, mut temp_k) = hkdf2(&self.ck, input_key_material);
+        self.ck.zeroize();
         self.ck = new_ck;
         self.cipher_state.initialize_key(temp_k);
+        temp_k.zeroize();
+    }
+
+    pub fn has_cipher_key(&self) -> bool {
+        self.cipher_state.has_key()
+    }
+
+    pub(crate) fn clone_state(&self) -> Self {
+        Self {
+            cipher_state: self.cipher_state.clone_state(),
+            ck: self.ck,
+            h: self.h,
+        }
     }
 
     pub fn encrypt_and_hash(&mut self, plaintext: &[u8]) -> Result<Vec<u8>, CryptoError> {

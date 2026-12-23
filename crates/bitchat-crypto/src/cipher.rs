@@ -77,6 +77,17 @@ impl NoiseCipherState {
         self.nonce
     }
 
+    /// Internal snapshot used by `NoiseHandshakeState` for transactional rollback on failed messages.
+    pub(crate) fn clone_state(&self) -> Self {
+        Self {
+            key: self.key,
+            nonce: self.nonce,
+            use_extracted_nonce: self.use_extracted_nonce,
+            highest_received_nonce: self.highest_received_nonce,
+            replay_ring: self.replay_ring,
+        }
+    }
+
     /// Standard Noise rekey: `k = ENCRYPT(k, 2^64 - 1, "", [0u8; 32])[0..32]`.
     pub fn rekey(&mut self) -> Result<(), CryptoError> {
         let Some(key) = self.key else {

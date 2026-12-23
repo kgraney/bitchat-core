@@ -6,7 +6,7 @@ use bitchat_wire::{
 use crate::cipher::{NoiseCipherState, TRANSPORT_CIPHERTEXT_OVERHEAD};
 use crate::error::CryptoError;
 use crate::handshake::{NoiseHandshakeState, NoisePattern, NoiseRole};
-use crate::keys::X25519Keypair;
+use crate::keys::{validate_x25519_public_key, X25519Keypair};
 
 /// Maximum standard Noise transport plaintext size (64 KiB - 1).
 pub const MAX_MESSAGE_SIZE: usize = 65_535;
@@ -137,10 +137,35 @@ impl NoiseSession {
         self.handshake_hash
     }
 
+    /// Reset the session back to `Uninitialized`, zeroizing and dropping any in-progress
+    /// handshake or established transport ciphers.
+    pub fn reset(&mut self, now_ms: u64) {
+        self.state = NoiseSessionState::Uninitialized;
+        self.handshake = None;
+        self.send_cipher = None;
+        self.receive_cipher = None;
+        self.remote_static_public_key = None;
+        self.handshake_hash = None;
+        self.message_count = 0;
+        self.session_start_ms = now_ms;
+        self.last_activity_ms = now_ms;
+    }
+
     /// Begin the handshake. Initiators return message 1 (`-> e` for XX); responders return empty Vec.
+    /// On any error, the session remains cleanly in `Uninitialized`.
     pub fn start_handshake(&mut self, now_ms: u64) -> Result<Vec<u8>, CryptoError> {
         if self.state != NoiseSessionState::Uninitialized {
             return Err(CryptoError::InvalidState);
+        }
+        // For IK initiators, eagerly enforce peer-ID binding BEFORE encrypting our static key to rs.
+        if self.pattern == NoisePattern::IK && self.role == NoiseRole::Initiator {
+            if let (Some(rs), Some(expected_id)) =
+                (self.initial_remote_static, self.expected_remote_peer_id)
+            {
+                if short_peer_id_bytes(&rs) != expected_id {
+                    return Err(CryptoError::PeerIdentityMismatch);
+                }
+            }
         }
         let mut hs = NoiseHandshakeState::new(
             self.pattern,
@@ -149,24 +174,26 @@ impl NoiseSession {
             Some(self.local_static.clone()),
             self.initial_remote_static,
         )?;
+
+        let msg = if self.role == NoiseRole::Initiator {
+            hs.write_message(&[])?
+        } else {
+            Vec::new()
+        };
+
+        self.handshake = Some(hs);
         self.state = NoiseSessionState::Handshaking;
         self.session_start_ms = now_ms;
         self.last_activity_ms = now_ms;
-
-        if self.role == NoiseRole::Initiator {
-            let msg = hs.write_message(&[])?;
-            self.handshake = Some(hs);
-            Ok(msg)
-        } else {
-            self.handshake = Some(hs);
-            Ok(Vec::new())
-        }
+        Ok(msg)
     }
 
     /// Process an inbound handshake message, returning the optional outbound reply message.
     ///
     /// Transitions to `Established` once the final handshake message is sent or received
-    /// and passes peer-ID binding verification.
+    /// and passes peer-ID binding verification. Failed inbound messages are transactional
+    /// (leaving an in-progress handshake uncorrupted); failed peer-ID binding resets the
+    /// session cleanly back to `Uninitialized` without exposing transport ciphers.
     pub fn process_handshake_message(
         &mut self,
         message: &[u8],
@@ -176,48 +203,66 @@ impl NoiseSession {
             return Err(CryptoError::MessageTooLarge);
         }
 
-        if self.state == NoiseSessionState::Uninitialized && self.role == NoiseRole::Responder {
-            let hs = NoiseHandshakeState::new(
+        let lazy_init =
+            self.state == NoiseSessionState::Uninitialized && self.role == NoiseRole::Responder;
+        let mut hs = if lazy_init {
+            NoiseHandshakeState::new(
                 self.pattern,
                 self.role,
                 &[],
                 Some(self.local_static.clone()),
                 self.initial_remote_static,
-            )?;
-            self.handshake = Some(hs);
-            self.state = NoiseSessionState::Handshaking;
-            self.session_start_ms = now_ms;
-        }
-
-        if self.state != NoiseSessionState::Handshaking {
-            return Err(CryptoError::InvalidState);
-        }
-        let Some(mut hs) = self.handshake.take() else {
+            )?
+        } else if self.state == NoiseSessionState::Handshaking {
+            let Some(hs) = self.handshake.take() else {
+                return Err(CryptoError::InvalidState);
+            };
+            hs
+        } else {
             return Err(CryptoError::InvalidState);
         };
 
-        let read_res = hs.read_message(message);
-        if let Err(err) = read_res {
-            self.handshake = Some(hs);
+        if let Err(err) = hs.read_message(message) {
+            if !lazy_init {
+                // `read_message` is transactional, so `hs` is uncorrupted and remains usable.
+                self.handshake = Some(hs);
+            }
             return Err(err);
+        }
+
+        if lazy_init {
+            self.state = NoiseSessionState::Handshaking;
+            self.session_start_ms = now_ms;
         }
         self.last_activity_ms = now_ms;
 
         if hs.is_complete() {
-            self.complete_handshake(hs)?;
+            if let Err(err) = self.complete_handshake(hs) {
+                self.state = NoiseSessionState::Uninitialized;
+                self.handshake = None;
+                return Err(err);
+            }
             return Ok(None);
         }
 
         let response = match hs.write_message(&[]) {
             Ok(r) => r,
             Err(err) => {
-                self.handshake = Some(hs);
+                if lazy_init {
+                    self.state = NoiseSessionState::Uninitialized;
+                } else {
+                    self.handshake = Some(hs);
+                }
                 return Err(err);
             }
         };
 
         if hs.is_complete() {
-            self.complete_handshake(hs)?;
+            if let Err(err) = self.complete_handshake(hs) {
+                self.state = NoiseSessionState::Uninitialized;
+                self.handshake = None;
+                return Err(err);
+            }
         } else {
             self.handshake = Some(hs);
         }
@@ -325,6 +370,9 @@ pub fn seal_one_way_x(
     prologue: &[u8],
     plaintext: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
+    if !validate_x25519_public_key(recipient_static_public_key) {
+        return Err(CryptoError::WeakPublicKey);
+    }
     let mut hs = NoiseHandshakeState::new(
         NoisePattern::X,
         NoiseRole::Initiator,

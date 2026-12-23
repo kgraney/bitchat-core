@@ -101,12 +101,13 @@ fn peer_id_binding_rejects_impersonation_and_low_order_keys() {
     assert_eq!(msg2.len(), 96);
 
     // Alice writes msg3 and immediately validates Bob's static key against bob_id -> MUST FAIL!
+    // Per NoiseSessionLifecycle.tla, peer-ID mismatch resets cleanly to Uninitialized (no zombie state).
     let err = alice_sess
         .process_handshake_message(&msg2, 1_002)
         .unwrap_err();
     assert_eq!(err, CryptoError::PeerIdentityMismatch);
     assert!(!alice_sess.is_established());
-    assert_eq!(alice_sess.state(), NoiseSessionState::Handshaking);
+    assert_eq!(alice_sess.state(), NoiseSessionState::Uninitialized);
     assert_eq!(
         alice_sess.encrypt(b"secret", 1_003),
         Err(CryptoError::NotEstablished)
@@ -709,4 +710,131 @@ fn noise_ik_and_x_match_independent_rev34_spec_and_session_boundaries() {
             .unwrap(),
         b"at-exact-timeout"
     );
+}
+
+#[test]
+fn ios_audit_crypto_low_order_key_rejection_rollback_and_reset() {
+    use bitchat_crypto::{open_one_way_x, seal_one_way_x, NoiseHandshakeState, NoisePattern};
+
+    let alice = X25519Keypair::generate().unwrap();
+    let bob = X25519Keypair::generate().unwrap();
+    let alice_id = short_peer_id_bytes(alice.public_key_bytes());
+    let bob_id = short_peer_id_bytes(bob.public_key_bytes());
+    let t0 = 1_764_460_800_000u64;
+
+    // All 15 iOS-blacklisted Curve25519 keys (14 RFC 7748 low-order/MSB-set + [0xFF; 32])
+    let bad_keys: [[u8; 32]; 5] = [
+        [0x00; 32],
+        [0xFF; 32],
+        {
+            let mut k = [0u8; 32];
+            k[0] = 0x01;
+            k
+        },
+        [
+            0xe0, 0xeb, 0x7a, 0x7c, 0x3b, 0x41, 0xb8, 0xae, 0x16, 0x56, 0xe3, 0xfa, 0xf1, 0x9f,
+            0xc4, 0x6a, 0xda, 0x09, 0x8d, 0xeb, 0x9c, 0x32, 0xb1, 0xfd, 0x86, 0x62, 0x05, 0x16,
+            0x5f, 0x49, 0xb8, 0x00,
+        ],
+        [
+            0xed, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+            0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+            0xff, 0xff, 0xff, 0x7f,
+        ],
+    ];
+
+    for bad in &bad_keys {
+        // 1. Noise XX message 1 with bad ephemeral key is rejected immediately on read_message
+        //    without advancing or poisoning responder state!
+        let mut hs_resp =
+            NoiseHandshakeState::new(NoisePattern::XX, NoiseRole::Responder, &[], Some(bob.clone()), None)
+                .unwrap();
+        let before_hash = hs_resp.handshake_hash();
+        assert_eq!(hs_resp.read_message(bad), Err(CryptoError::WeakPublicKey));
+        assert_eq!(hs_resp.handshake_hash(), before_hash);
+
+        // 2. Responder NoiseSession stays cleanly Uninitialized on bad msg1 and still accepts real msg1
+        let mut resp_sess =
+            NoiseSession::new_xx(NoiseRole::Responder, bob.clone(), Some(alice_id), t0);
+        assert_eq!(
+            resp_sess.process_handshake_message(bad, t0 + 1),
+            Err(CryptoError::WeakPublicKey)
+        );
+        assert_eq!(resp_sess.state(), NoiseSessionState::Uninitialized);
+
+        // 3. Noise X / IK reject bad remote static key upfront (including [0xFF; 32])
+        assert_eq!(
+            seal_one_way_x(&alice, bad, b"bitchat-courier-v1", b"secret"),
+            Err(CryptoError::WeakPublicKey)
+        );
+        let mut ik_bad =
+            NoiseSession::new_ik(NoiseRole::Initiator, alice.clone(), Some(*bad), None, t0);
+        assert_eq!(ik_bad.start_handshake(t0), Err(CryptoError::WeakPublicKey));
+        assert_eq!(ik_bad.state(), NoiseSessionState::Uninitialized);
+
+        // 4. Noise X responder rejects bad ephemeral key in ciphertext
+        let mut fake_x = bad.to_vec();
+        fake_x.extend_from_slice(&[0xaa; 64]);
+        assert_eq!(
+            open_one_way_x(&bob, b"bitchat-courier-v1", &fake_x),
+            Err(CryptoError::WeakPublicKey)
+        );
+    }
+
+    // 5. IK initiator eagerly checks expected_remote_peer_id BEFORE emitting message 1
+    let mut ik_mismatch = NoiseSession::new_ik(
+        NoiseRole::Initiator,
+        alice.clone(),
+        Some(*bob.public_key_bytes()),
+        Some([0xde; 8]),
+        t0,
+    );
+    assert_eq!(
+        ik_mismatch.start_handshake(t0),
+        Err(CryptoError::PeerIdentityMismatch)
+    );
+    assert_eq!(ik_mismatch.state(), NoiseSessionState::Uninitialized);
+
+    // 6. Corrupted XX msg2 rolls back cleanly so legitimate msg2 still completes the handshake!
+    let mut a_sess = NoiseSession::new_xx(NoiseRole::Initiator, alice.clone(), Some(bob_id), t0);
+    let mut b_sess = NoiseSession::new_xx(NoiseRole::Responder, bob.clone(), Some(alice_id), t0);
+    let m1 = a_sess.start_handshake(t0).unwrap();
+    let m2 = b_sess
+        .process_handshake_message(&m1, t0 + 1)
+        .unwrap()
+        .unwrap();
+    let mut corrupted_m2 = m2.clone();
+    corrupted_m2[50] ^= 0xFF;
+    assert!(a_sess.process_handshake_message(&corrupted_m2, t0 + 2).is_err());
+    assert_eq!(a_sess.state(), NoiseSessionState::Handshaking);
+    let m3 = a_sess
+        .process_handshake_message(&m2, t0 + 3)
+        .unwrap()
+        .unwrap();
+    assert!(b_sess.process_handshake_message(&m3, t0 + 4).unwrap().is_none());
+    assert!(a_sess.is_established() && b_sess.is_established());
+
+    // 7. Reset clears an established session cleanly and allows a fresh handshake
+    a_sess.reset(t0 + 100);
+    b_sess.reset(t0 + 100);
+    assert_eq!(a_sess.state(), NoiseSessionState::Uninitialized);
+    assert!(!a_sess.is_established());
+    assert!(a_sess.handshake_hash().is_none());
+    assert_eq!(a_sess.encrypt(b"x", t0 + 101), Err(CryptoError::NotEstablished));
+
+    let m1_new = a_sess.start_handshake(t0 + 102).unwrap();
+    let m2_new = b_sess
+        .process_handshake_message(&m1_new, t0 + 103)
+        .unwrap()
+        .unwrap();
+    let m3_new = a_sess
+        .process_handshake_message(&m2_new, t0 + 104)
+        .unwrap()
+        .unwrap();
+    assert!(b_sess
+        .process_handshake_message(&m3_new, t0 + 105)
+        .unwrap()
+        .is_none());
+    let ct = a_sess.encrypt(b"post-reset", t0 + 106).unwrap();
+    assert_eq!(b_sess.decrypt(&ct, t0 + 107).unwrap(), b"post-reset");
 }

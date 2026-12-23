@@ -193,15 +193,15 @@ fn noise_ik_nk_x_patterns_and_rekey_work_end_to_end() {
     assert_eq!(init_nk.read_message(&nk2).unwrap(), b"anon ack");
     assert_eq!(init_nk.handshake_hash(), resp_nk.handshake_hash());
 
-    // 3. One-way Noise_X
+    // 3. One-way Noise_X (using canonical BitChat courier prologue)
     let sealed = seal_one_way_x(
         &alice,
         bob.public_key_bytes(),
-        b"courier-v1",
+        b"bitchat-courier-v1",
         b"drop payload",
     )
     .unwrap();
-    let (opened, sender_pub) = open_one_way_x(&bob, b"courier-v1", &sealed).unwrap();
+    let (opened, sender_pub) = open_one_way_x(&bob, b"bitchat-courier-v1", &sealed).unwrap();
     assert_eq!(opened, b"drop payload");
     assert_eq!(sender_pub, *alice.public_key_bytes());
     // Wrong prologue fails authentication

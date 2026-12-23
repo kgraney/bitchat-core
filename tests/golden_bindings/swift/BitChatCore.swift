@@ -933,6 +933,8 @@ public protocol BridgeSessionProtocol: AnyObject, Sendable {
     
     func hasPublished(eventId: String)  -> Bool
     
+    func incrementDownlinksReceived() 
+    
     func incrementRendezvousInjected() 
     
     func isEnabled()  -> Bool
@@ -1136,6 +1138,12 @@ open func hasPublished(eventId: String) -> Bool  {
         FfiConverterString.lower(eventId),$0
     )
 })
+}
+    
+open func incrementDownlinksReceived()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_bridgesession_increment_downlinks_received(self.uniffiClonePointer(),$0
+    )
+}
 }
     
 open func incrementRendezvousInjected()  {try! rustCall() {
@@ -30605,6 +30613,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_has_published() != 10265) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_bridgesession_increment_downlinks_received() != 44554) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_increment_rendezvous_injected() != 4670) {

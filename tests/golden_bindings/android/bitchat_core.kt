@@ -2246,6 +2246,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2960,6 +2962,8 @@ fun uniffi_bitchat_core_checksum_method_bridgesession_evict_radio_aliases(
 fun uniffi_bitchat_core_checksum_method_bridgesession_has_observed_radio_message(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_has_published(
+): Short
+fun uniffi_bitchat_core_checksum_method_bridgesession_increment_downlinks_received(
 ): Short
 fun uniffi_bitchat_core_checksum_method_bridgesession_increment_rendezvous_injected(
 ): Short
@@ -3830,6 +3834,8 @@ fun uniffi_bitchat_core_fn_method_bridgesession_has_observed_radio_message(`ptr`
 ): Byte
 fun uniffi_bitchat_core_fn_method_bridgesession_has_published(`ptr`: Pointer,`eventId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_bitchat_core_fn_method_bridgesession_increment_downlinks_received(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_increment_rendezvous_injected(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_bitchat_core_fn_method_bridgesession_is_enabled(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -6554,6 +6560,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_has_published() != 10265.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_increment_downlinks_received() != 44554.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_increment_rendezvous_injected() != 4670.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -8788,6 +8797,8 @@ public interface BridgeSessionInterface {
     
     fun `hasPublished`(`eventId`: kotlin.String): kotlin.Boolean
     
+    fun `incrementDownlinksReceived`()
+    
     fun `incrementRendezvousInjected`()
     
     fun `isEnabled`(): kotlin.Boolean
@@ -9063,6 +9074,17 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     }
     )
     }
+    
+
+    override fun `incrementDownlinksReceived`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_bridgesession_increment_downlinks_received(
+        it, _status)
+}
+    }
+    
     
 
     override fun `incrementRendezvousInjected`()

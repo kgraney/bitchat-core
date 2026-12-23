@@ -1785,18 +1785,13 @@ impl BridgeSessionState {
                         should_inject_message: false,
                     };
                 }
-                let should_inject_message = self.apply_verified_inbound_to_timeline(
+                let should_inject_message = self.evaluate_verified_downlink(
                     event_id,
                     pubkey,
-                    tags,
                     &classified,
                     sender_is_blocked,
                     now_ms,
                 );
-                if should_inject_message {
-                    self.counters.downlinks_received =
-                        self.counters.downlinks_received.saturating_add(1);
-                }
                 BridgeCarrierOutcome::DeliverDownlink {
                     cell: canonical_cell,
                     classified,
@@ -1808,11 +1803,10 @@ impl BridgeSessionState {
         }
     }
 
-    fn apply_verified_inbound_to_timeline(
+    fn evaluate_verified_downlink(
         &mut self,
         event_id: &str,
         pubkey: &str,
-        tags: &[Vec<String>],
         classified: &BridgeClassifiedEvent,
         sender_is_blocked: bool,
         now_ms: u64,
@@ -1820,47 +1814,20 @@ impl BridgeSessionState {
         if !self.timeline.mark_received_event(event_id.to_owned()) {
             return false;
         }
+        if !self.timeline.allow_inbound(pubkey, now_ms) {
+            return false;
+        }
         if sender_is_blocked {
             return false;
         }
         match classified {
-            BridgeClassifiedEvent::Invalid => false,
-            BridgeClassifiedEvent::Presence => {
-                if self.timeline.allow_inbound(pubkey, now_ms) {
-                    let nickname = tags
-                        .iter()
-                        .find(|t| t.len() >= 2 && t[0] == "n")
-                        .map(|t| t[1].trim())
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned);
-                    self.timeline
-                        .record_participant(pubkey.to_owned(), nickname, now_ms);
-                }
-                false
-            }
+            BridgeClassifiedEvent::Invalid | BridgeClassifiedEvent::Presence => false,
             BridgeClassifiedEvent::Message(msg) => {
-                if !self.timeline.allow_inbound(&msg.sender_pubkey, now_ms) {
-                    return false;
-                }
-                self.timeline.record_participant(
-                    msg.sender_pubkey.clone(),
-                    Some(msg.sender_nickname.clone()),
-                    now_ms,
-                );
                 if let Some(ref hint) = msg.radio_message_id_hint {
                     if self.timeline.has_observed_radio_message(hint) {
                         return false;
                     }
                 }
-                if !self.timeline.mark_injected_event(msg.message_id.clone()) {
-                    return false;
-                }
-                if let Some(ref hint) = msg.radio_message_id_hint {
-                    self.timeline
-                        .record_radio_alias(msg.message_id.clone(), hint.clone());
-                }
-                self.counters.rendezvous_injected =
-                    self.counters.rendezvous_injected.saturating_add(1);
                 true
             }
         }
@@ -2000,6 +1967,10 @@ impl BridgeSessionState {
 
     pub fn increment_rendezvous_injected(&mut self) {
         self.counters.rendezvous_injected = self.counters.rendezvous_injected.saturating_add(1);
+    }
+
+    pub fn increment_downlinks_received(&mut self) {
+        self.counters.downlinks_received = self.counters.downlinks_received.saturating_add(1);
     }
 
     pub fn enqueue_downlink(&mut self, item: PendingDownlinkItem) -> bool {
@@ -2288,10 +2259,22 @@ mod tests {
         match br_down {
             BridgeCarrierOutcome::DeliverDownlink {
                 should_inject_message,
+                classified: BridgeClassifiedEvent::Message(msg),
                 ..
-            } => assert!(should_inject_message),
-            other => panic!("expected DeliverDownlink, got {other:?}"),
+            } => {
+                assert!(should_inject_message);
+                assert_eq!(br.counters().rendezvous_injected, 0);
+                br.increment_downlinks_received();
+                assert!(br.mark_injected_event(msg.message_id.clone()));
+                if let Some(hint) = msg.radio_message_id_hint {
+                    br.record_radio_alias(msg.message_id, hint);
+                }
+                br.record_participant(msg.sender_pubkey, msg.participant_nickname, now_ms);
+            }
+            other => panic!("expected DeliverDownlink(Message), got {other:?}"),
         }
+        assert_eq!(br.counters().downlinks_received, 1);
+        assert_eq!(br.counters().rendezvous_injected, 0);
         let expected_hint =
             mesh_message_stable_id("0011223344556677", now_ms, "hello bridged mesh");
         assert_eq!(

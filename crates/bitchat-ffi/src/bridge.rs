@@ -1230,6 +1230,10 @@ impl BridgeSession {
         self.inner.lock().unwrap().increment_rendezvous_injected();
     }
 
+    pub fn increment_downlinks_received(&self) {
+        self.inner.lock().unwrap().increment_downlinks_received();
+    }
+
     pub fn enqueue_downlink(&self, item: PendingDownlinkItem) -> bool {
         self.inner.lock().unwrap().enqueue_downlink(item.into())
     }

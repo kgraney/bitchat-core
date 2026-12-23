@@ -862,6 +862,7 @@ fn proof_incoming_file_delivery_policy_and_self_echo_exact() {
 /// authenticated Ed25519 supremacy, TOFU signing-key pinning, signature checks, and announce-back
 /// response planning.
 #[kani::proof]
+#[kani::unwind(4)]
 fn proof_announce_trust_policy_tofu_and_auth_supremacy() {
     let has_sig: bool = kani::any();
     let sig_valid: bool = kani::any();

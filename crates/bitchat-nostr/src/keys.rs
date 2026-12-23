@@ -107,11 +107,14 @@ pub(crate) fn normalize_derivation_label(raw: &str) -> Result<String, NostrError
     if raw.is_empty() {
         return Err(NostrError::InvalidGeohash);
     }
-    Ok(raw.to_lowercase())
+    Ok(raw.to_ascii_lowercase())
 }
 
 pub(crate) fn bridge_derivation_label(normalized_cell: &str) -> String {
-    format!("bridge|{normalized_cell}")
+    let mut out = String::with_capacity(7 + normalized_cell.len());
+    out.push_str("bridge|");
+    out.push_str(normalized_cell);
+    out
 }
 
 /// Validate that a 32-byte private key is in `1..n` for secp256k1.

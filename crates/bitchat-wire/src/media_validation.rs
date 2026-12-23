@@ -247,9 +247,13 @@ pub fn is_safe_media_filename(name: &str) -> bool {
     if name == "." || name == ".." || name.starts_with('.') {
         return false;
     }
-    !name
-        .chars()
-        .any(|c| c == '/' || c == '\\' || c == '\0' || c.is_control())
+    !name.chars().any(|c| {
+        c == '/'
+            || c == '\\'
+            || c == '\0'
+            || c.is_ascii_control()
+            || ('\u{0080}'..='\u{009F}').contains(&c)
+    })
 }
 
 /// Sanitizes an untrusted wire filename into a single traversal-safe filename with a canonical
@@ -311,9 +315,11 @@ pub fn sanitize_incoming_filename(raw: Option<&str>, mime: AllowedMimeType) -> S
 /// `(year, month 1..=12, day 1..=31, hour 0..=23, minute 0..=59, second 0..=59)` using Howard
 /// Hinnant's exact civil-from-days algorithm (negative timestamps clamp to Unix epoch).
 pub fn utc_datetime_components(unix_secs: i64) -> (i64, u8, u8, u8, u8, u8) {
-    let clamped = unix_secs.max(0);
-    let secs_of_day = clamped % 86_400;
-    let days = clamped / 86_400;
+    // Clamp to [1970-01-01T00:00:00Z, 9999-12-31T23:59:59Z] so calendar arithmetic is exact and
+    // overflow-free in 32-bit day counts (2_932_896 days max).
+    let clamped = unix_secs.clamp(0, 253_402_300_799) as u64;
+    let secs_of_day = (clamped % 86_400) as u32;
+    let days = (clamped / 86_400) as u32;
 
     let hour = (secs_of_day / 3_600) as u8;
     let minute = ((secs_of_day % 3_600) / 60) as u8;
@@ -321,15 +327,15 @@ pub fn utc_datetime_components(unix_secs: i64) -> (i64, u8, u8, u8, u8, u8) {
 
     // Howard Hinnant's civil_from_days algorithm (exact proleptic Gregorian calendar).
     let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = (z - era * 146_097) as u64; // [0, 146096]
+    let era = z / 146_097;
+    let doe = z - era * 146_097; // [0, 146096]
     let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365; // [0, 399]
-    let y = (yoe as i64) + era * 400;
+    let y = yoe + era * 400;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
     let mp = (5 * doy + 2) / 153; // [0, 11]
     let d = (doy - (153 * mp + 2) / 5 + 1) as u8; // [1, 31]
     let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u8; // [1, 12]
-    let year = y + i64::from(m <= 2);
+    let year = i64::from(y) + i64::from(m <= 2);
 
     (year, m, d, hour, minute, second)
 }

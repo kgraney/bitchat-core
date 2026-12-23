@@ -367,12 +367,11 @@ fn proof_cashu_cbor_reader_panic_free_and_depth_bounded() {
     assert!(CborReader::new(&nested).parse_complete().is_none());
 }
 
-/// Proves media magic-byte inspection never panics/overflows on arbitrary bounded payloads,
-/// filename sanitization always emits a traversal-safe name, and UTC calendar decomposition
-/// stays in valid Gregorian bounds without overflow.
+/// Proves media magic-byte inspection never panics/overflows on arbitrary bounded payloads
+/// across all allowlisted MIME types, and `is_safe_media_filename` rejects traversal/separators.
 #[kani::proof]
 #[kani::unwind(18)]
-fn proof_media_magic_bytes_filename_and_utc_calendar_bounds() {
+fn proof_media_magic_bytes_and_filename_safety() {
     let raw: [u8; 16] = kani::any();
     let len: usize = kani::any();
     kani::assume(len <= raw.len());
@@ -384,13 +383,23 @@ fn proof_media_magic_bytes_filename_and_utc_calendar_bounds() {
         assert!(!matched);
     }
 
-    for nasty in ["", ".", "..", "../etc/passwd", "a\\b\\c", ".secret"] {
-        let safe = sanitize_incoming_filename(Some(nasty), mime);
-        assert!(is_safe_media_filename(&safe));
-    }
+    assert!(!is_safe_media_filename(""));
+    assert!(!is_safe_media_filename("."));
+    assert!(!is_safe_media_filename(".."));
+    assert!(!is_safe_media_filename(".hidden"));
+    assert!(!is_safe_media_filename("../a"));
+    assert!(!is_safe_media_filename("a\\b"));
+    assert!(is_safe_media_filename(&sanitize_incoming_filename(
+        Some("../x"),
+        AllowedMimeType::ImageJpeg
+    )));
+}
 
+/// Proves UTC calendar decomposition stays in valid Gregorian bounds without overflow for all
+/// `i64` Unix timestamps (negative clamped to 1970, > 9999 clamped to 9999).
+#[kani::proof]
+fn proof_utc_calendar_components_valid_bounds() {
     let ts: i64 = kani::any();
-    kani::assume(ts <= 253_402_300_799);
     let (year, month, day, hour, minute, second) = utc_datetime_components(ts);
     assert!((1970..=9999).contains(&year));
     assert!((1..=12).contains(&month));

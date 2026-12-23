@@ -43,14 +43,14 @@ fn proof_compute_relay_ttl_never_emits_zero_and_respects_caps() {
     let result = compute_relay_ttl(msg_type, incoming_ttl, directed, network_size);
 
     // Link-local types and TTL <= 1 MUST NEVER be relayed
-    if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) || incoming_ttl <= 1
-    {
+    if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) || incoming_ttl <= 1 {
         assert!(result.is_none());
         return;
     }
 
     // All other valid types with TTL >= 2 MUST relay deterministically with 1 <= next_ttl <= 6
-    let next_ttl = result.expect("non-link-local packet with TTL >= 2 must relay deterministically");
+    let next_ttl =
+        result.expect("non-link-local packet with TTL >= 2 must relay deterministically");
     assert!(next_ttl >= 1);
     assert!(next_ttl <= MAX_RELAY_TTL - 1);
     assert!(next_ttl < incoming_ttl);

@@ -129,12 +129,39 @@ fn proof_relay_ssrf_ip_filtering_soundness() {
     assert_eq!(is_disallowed_ipv6(mapped), must_block);
 
     // Deprecated IPv4-compatible `::/96` and NAT64 `64:ff9b::/96` MUST ALWAYS be blocked
-    let compat = Ipv6Addr::new(0, 0, 0, 0, 0, 0, ((a as u16) << 8) | b as u16, ((c as u16) << 8) | d as u16);
+    let compat = Ipv6Addr::new(
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        ((a as u16) << 8) | b as u16,
+        ((c as u16) << 8) | d as u16,
+    );
     assert!(is_disallowed_ipv6(compat));
-    let nat64 = Ipv6Addr::new(0x0064, 0xff9b, 0, 0, 0, 0, ((a as u16) << 8) | b as u16, ((c as u16) << 8) | d as u16);
+    let nat64 = Ipv6Addr::new(
+        0x0064,
+        0xff9b,
+        0,
+        0,
+        0,
+        0,
+        ((a as u16) << 8) | b as u16,
+        ((c as u16) << 8) | d as u16,
+    );
     assert!(is_disallowed_ipv6(nat64));
     // 6to4 embedding any non-global IPv4 MUST be blocked
-    let six_to_four = Ipv6Addr::new(0x2002, ((a as u16) << 8) | b as u16, ((c as u16) << 8) | d as u16, 0, 0, 0, 0, 1);
+    let six_to_four = Ipv6Addr::new(
+        0x2002,
+        ((a as u16) << 8) | b as u16,
+        ((c as u16) << 8) | d as u16,
+        0,
+        0,
+        0,
+        0,
+        1,
+    );
     if must_block {
         assert!(is_disallowed_ipv6(six_to_four));
     }

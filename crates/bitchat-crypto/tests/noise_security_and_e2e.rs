@@ -746,9 +746,14 @@ fn ios_audit_crypto_low_order_key_rejection_rollback_and_reset() {
     for bad in &bad_keys {
         // 1. Noise XX message 1 with bad ephemeral key is rejected immediately on read_message
         //    without advancing or poisoning responder state!
-        let mut hs_resp =
-            NoiseHandshakeState::new(NoisePattern::XX, NoiseRole::Responder, &[], Some(bob.clone()), None)
-                .unwrap();
+        let mut hs_resp = NoiseHandshakeState::new(
+            NoisePattern::XX,
+            NoiseRole::Responder,
+            &[],
+            Some(bob.clone()),
+            None,
+        )
+        .unwrap();
         let before_hash = hs_resp.handshake_hash();
         assert_eq!(hs_resp.read_message(bad), Err(CryptoError::WeakPublicKey));
         assert_eq!(hs_resp.handshake_hash(), before_hash);
@@ -805,13 +810,18 @@ fn ios_audit_crypto_low_order_key_rejection_rollback_and_reset() {
         .unwrap();
     let mut corrupted_m2 = m2.clone();
     corrupted_m2[50] ^= 0xFF;
-    assert!(a_sess.process_handshake_message(&corrupted_m2, t0 + 2).is_err());
+    assert!(a_sess
+        .process_handshake_message(&corrupted_m2, t0 + 2)
+        .is_err());
     assert_eq!(a_sess.state(), NoiseSessionState::Handshaking);
     let m3 = a_sess
         .process_handshake_message(&m2, t0 + 3)
         .unwrap()
         .unwrap();
-    assert!(b_sess.process_handshake_message(&m3, t0 + 4).unwrap().is_none());
+    assert!(b_sess
+        .process_handshake_message(&m3, t0 + 4)
+        .unwrap()
+        .is_none());
     assert!(a_sess.is_established() && b_sess.is_established());
 
     // 7. Reset clears an established session cleanly and allows a fresh handshake
@@ -820,7 +830,10 @@ fn ios_audit_crypto_low_order_key_rejection_rollback_and_reset() {
     assert_eq!(a_sess.state(), NoiseSessionState::Uninitialized);
     assert!(!a_sess.is_established());
     assert!(a_sess.handshake_hash().is_none());
-    assert_eq!(a_sess.encrypt(b"x", t0 + 101), Err(CryptoError::NotEstablished));
+    assert_eq!(
+        a_sess.encrypt(b"x", t0 + 101),
+        Err(CryptoError::NotEstablished)
+    );
 
     let m1_new = a_sess.start_handshake(t0 + 102).unwrap();
     let m2_new = b_sess

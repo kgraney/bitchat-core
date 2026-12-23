@@ -239,7 +239,8 @@ pub fn decrypt_private_message(
 ) -> Result<DecryptedPrivateMessage, NostrError> {
     let mut recipient_priv =
         decode_hex_32(recipient_private_key_hex, NostrError::InvalidPrivateKey)?;
-    let result = decrypt_private_message_inner(gift_wrap, recipient_private_key_hex, &recipient_priv);
+    let result =
+        decrypt_private_message_inner(gift_wrap, recipient_private_key_hex, &recipient_priv);
     recipient_priv.zeroize();
     result
 }
@@ -298,12 +299,7 @@ fn decrypt_private_message_inner(
 
     // 4. Open seal -> unsigned kind-14 rumor
     let seal_pub_bytes = decode_hex_32(&seal.pubkey, NostrError::InvalidPublicKey)?;
-    let rumor_json = decrypt_layer(
-        &seal.content,
-        recipient_priv,
-        &seal_pub_bytes,
-        inner_format,
-    )?;
+    let rumor_json = decrypt_layer(&seal.content, recipient_priv, &seal_pub_bytes, inner_format)?;
     let rumor = decode_inner_event(&rumor_json)?;
 
     if rumor.kind != EventKind::DirectMessage.as_u32() {

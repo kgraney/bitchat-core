@@ -129,15 +129,17 @@ fn arb_rsr_action() -> impl Strategy<Value = RsrAction> {
             any::<bool>(),
             -300_000i64..300_000i64
         )
-            .prop_map(|(responder_idx, packet_type, directed, is_rsr, ts_offset)| {
-                RsrAction::ValidateRsr {
-                    responder_idx,
-                    packet_type,
-                    directed,
-                    is_rsr,
-                    ts_offset,
+            .prop_map(
+                |(responder_idx, packet_type, directed, is_rsr, ts_offset)| {
+                    RsrAction::ValidateRsr {
+                        responder_idx,
+                        packet_type,
+                        directed,
+                        is_rsr,
+                        ts_offset,
+                    }
                 }
-            }),
+            ),
         (1_000u64..100_000u64).prop_map(RsrAction::AdvanceMs),
     ]
 }

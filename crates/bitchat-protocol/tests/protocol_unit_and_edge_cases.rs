@@ -146,7 +146,10 @@ fn mesh_graph_confirmed_edges_v2_gating_origination_policy_and_expiry() {
     // Table is full (2 remote peers); local update MUST still succeed by evicting oldest non-neighbor
     assert!(bounded.update_local_neighbors(A, &[B], t0));
     assert!(bounded.update_local_neighbors(A, &[B, C], t0)); // same-ms update accepted!
-    assert!(bounded.has_confirmed_edge(A, B, t0) || bounded.snapshot(t0).nodes.iter().any(|n| n.peer_id == A));
+    assert!(
+        bounded.has_confirmed_edge(A, B, t0)
+            || bounded.snapshot(t0).nodes.iter().any(|n| n.peer_id == A)
+    );
 }
 
 #[test]
@@ -239,7 +242,9 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     }
     match relay.evaluate_relay(&bcast_frag, 5, t0 + 1, 0.99) {
         RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
-        other => panic!("expected sparse broadcast fragment Flood TTL 6 on re-delivery, got {other:?}"),
+        other => {
+            panic!("expected sparse broadcast fragment Flood TTL 6 on re-delivery, got {other:?}")
+        }
     }
 
     // Source-routed v2 packet forwards unicast to next hop; last hop forwards to recipient
@@ -309,12 +314,16 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     let directed_dm = mk_pkt(A, Some(D), MessageType::NoiseEncrypted.as_u8(), 7, t0 + 5);
     match relay.evaluate_relay(&directed_dm, 120, t0, 0.99) {
         RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 6),
-        other => panic!("directed NoiseEncrypted must always relay deterministically, got {other:?}"),
+        other => {
+            panic!("directed NoiseEncrypted must always relay deterministically, got {other:?}")
+        }
     }
     let low_ttl_msg = mk_pkt(A, None, 0x02, 3, t0 + 6);
     match relay.evaluate_relay(&low_ttl_msg, 120, t0, 0.99) {
         RelayDecision::Flood { packet } => assert_eq!(packet.ttl, 2),
-        other => panic!("broadcast Message with TTL 3 must deterministically clamp to TTL 2, got {other:?}"),
+        other => panic!(
+            "broadcast Message with TTL 3 must deterministically clamp to TTL 2, got {other:?}"
+        ),
     }
 
     // Timestamp skew check (±2 minutes)
@@ -353,7 +362,7 @@ fn relay_engine_handles_drops_loops_voice_ttl_cap_source_routes_and_dedup() {
     let mut non_mono = PacketDeduplicator::new(2, 100);
     assert!(non_mono.check_and_insert([10; 16], 1_000));
     assert!(non_mono.check_and_insert([11; 16], 100)); // non-head older timestamp
-    // Re-inserting expired non-head [11; 16] at t=1_050 must NOT evict live [10; 16]!
+                                                       // Re-inserting expired non-head [11; 16] at t=1_050 must NOT evict live [10; 16]!
     assert!(non_mono.check_and_insert([11; 16], 1_050));
     assert!(non_mono.contains(&[10; 16], 1_050));
     assert!(non_mono.contains(&[11; 16], 1_050));
@@ -530,7 +539,10 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
         TransportKind::Nostr,
         &long_media
     ));
-    let long_fav = format!("[FAVORITED]:npub1test:noise:sign:sig:ed25519={}", "e".repeat(260));
+    let long_fav = format!(
+        "[FAVORITED]:npub1test:noise:sign:sig:ed25519={}",
+        "e".repeat(260)
+    );
     assert!(!transport_can_carry_content(
         TransportKind::BleMesh,
         &long_fav
@@ -652,7 +664,9 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
             state: DeliveryState::Sent,
         }]
     );
-    assert!(r2.tick(t0 + bitchat_protocol::DEFAULT_MESSAGE_TTL_MS + 1).is_empty());
+    assert!(r2
+        .tick(t0 + bitchat_protocol::DEFAULT_MESSAGE_TTL_MS + 1)
+        .is_empty());
     assert_eq!(r2.pending_count(), 0);
 
     // 7. Standard NIP-17 Nostr OK with accepted_nostr_recipient == None retires outbox immediately
@@ -676,7 +690,9 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
     r3.update_peer_reachability("dave", reach.clone(), t0);
     let _ = r3.send_private("dave", "m5", "stay ble", t0).unwrap();
     // Benign reachability refresh at t0 + 1s (before 4s failover deadline) must NOT jump to Nostr!
-    assert!(r3.update_peer_reachability("dave", reach.clone(), t0 + 1_000).is_empty());
+    assert!(r3
+        .update_peer_reachability("dave", reach.clone(), t0 + 1_000)
+        .is_empty());
 
     let mut r4 = MessageRouter::default();
     r4.update_peer_reachability("eve", vec![reach[0]], t0);
@@ -684,7 +700,13 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
     // BLE disconnects -> falls back to courier and clears active_transport
     let fb = r4.update_peer_reachability("eve", vec![], t0 + 1_000);
     assert_eq!(fb.len(), 1);
-    assert!(matches!(fb[0], RouterCommand::DepositToCourier { via_bridge: false, .. }));
+    assert!(matches!(
+        fb[0],
+        RouterCommand::DepositToCourier {
+            via_bridge: false,
+            ..
+        }
+    ));
     // BLE reconnects -> MUST immediately retry on BLE!
     let retry = r4.update_peer_reachability("eve", vec![reach[0]], t0 + 2_000);
     assert_eq!(
@@ -1030,7 +1052,13 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
     );
     // Insert 5 messages + 2 announcements = 7 candidates > seen_capacity(5)
     for i in 0..5u64 {
-        let mut p = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + 1_000 + i * 1_000);
+        let mut p = mk_pkt(
+            C,
+            None,
+            MessageType::Message.as_u8(),
+            5,
+            t0 + 1_000 + i * 1_000,
+        );
         p.payload = format!("cursor-{i}").into_bytes();
         assert!(cursor_sync.on_public_packet_seen(p));
     }
@@ -1094,7 +1122,10 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
     };
     let prekey_served = policy_sync.handle_sync_request(B, &prekey_req, t0 + 6_000);
     assert_eq!(prekey_served.len(), 1);
-    assert_eq!(prekey_served[0].packet_type, MessageType::PrekeyBundle.as_u8());
+    assert_eq!(
+        prekey_served[0].packet_type,
+        MessageType::PrekeyBundle.as_u8()
+    );
 
     // Combined ANNOUNCE | FRAGMENT with fragment_id_filter still serves Announce!
     let combined_req = RequestSyncPacket {
@@ -1107,7 +1138,10 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
     };
     let combined_served = policy_sync.handle_sync_request(B, &combined_req, t0 + 6_000);
     assert_eq!(combined_served.len(), 1);
-    assert_eq!(combined_served[0].packet_type, MessageType::Announce.as_u8());
+    assert_eq!(
+        combined_served[0].packet_type,
+        MessageType::Announce.as_u8()
+    );
 
     //    (c) select_receipt_transport: live Nostr beats stale disconnected BLE!
     let stale_ble_and_nostr = [

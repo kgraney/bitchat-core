@@ -67,11 +67,7 @@ impl Default for MeshTopologyGraph {
 
 impl MeshTopologyGraph {
     pub fn new(entry_ttl_ms: u64, failure_cooldown_ms: u64) -> Self {
-        Self::with_capacity(
-            entry_ttl_ms,
-            failure_cooldown_ms,
-            DEFAULT_MAX_TRACKED_NODES,
-        )
+        Self::with_capacity(entry_ttl_ms, failure_cooldown_ms, DEFAULT_MAX_TRACKED_NODES)
     }
 
     pub fn with_capacity(
@@ -337,10 +333,13 @@ impl MeshTopologyGraph {
             .iter()
             .map(|&peer_id| GraphNode {
                 peer_id,
-                nickname: self.nicknames.get(&peer_id).and_then(|(nick, observed_at)| {
-                    (now_ms.saturating_sub(*observed_at) <= self.entry_ttl_ms)
-                        .then(|| nick.clone())
-                }),
+                nickname: self
+                    .nicknames
+                    .get(&peer_id)
+                    .and_then(|(nick, observed_at)| {
+                        (now_ms.saturating_sub(*observed_at) <= self.entry_ttl_ms)
+                            .then(|| nick.clone())
+                    }),
                 v2_capable: self.is_v2_capable(peer_id, now_ms),
             })
             .collect();

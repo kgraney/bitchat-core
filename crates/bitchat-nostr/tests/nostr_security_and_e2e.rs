@@ -798,9 +798,18 @@ fn ios_audit_nostr_regression_suite() {
     ));
 
     // 4. is_likely_nip44_v2_payload checks second base64 character ('g'..='v')
-    assert!(!is_likely_nip44_v2_payload(&format!("AA{}", "A".repeat(130))));
-    assert!(!is_likely_nip44_v2_payload(&format!("Aw{}", "A".repeat(130))));
-    assert!(is_likely_nip44_v2_payload(&format!("Ag{}", "A".repeat(130))));
+    assert!(!is_likely_nip44_v2_payload(&format!(
+        "AA{}",
+        "A".repeat(130)
+    )));
+    assert!(!is_likely_nip44_v2_payload(&format!(
+        "Aw{}",
+        "A".repeat(130)
+    )));
+    assert!(is_likely_nip44_v2_payload(&format!(
+        "Ag{}",
+        "A".repeat(130)
+    )));
 
     // 5. Complete SSRF relay URL hardening regressions
     let ssrf_bypasses = [
@@ -855,7 +864,7 @@ fn ios_audit_nostr_regression_suite() {
     // 6. NIP-13 PoW: uncommitted/malformed nonce, failed target commitment, and multi-nonce ordering
     let mut evt = NostrEvent::new(&alice.public_key_hex, now, 1, vec![], "pow");
     evt.id = format!("0000{}", "f".repeat(60)); // 16 leading zero bits
-    // Uncommitted nonce (missing 3rd element) MUST fail
+                                                // Uncommitted nonce (missing 3rd element) MUST fail
     evt.tags = vec![vec!["nonce".into(), "123".into()]];
     assert!(!pow_validate_difficulty(&evt, 8));
     // Malformed 3rd element MUST fail even if a later tag is valid

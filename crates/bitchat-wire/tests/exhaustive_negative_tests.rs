@@ -777,7 +777,10 @@ fn ios_audit_wire_regression_suite() {
     .unwrap();
     with_bad_dup.extend_from_slice(&[0x04, 0x00, 0x00]); // malformed 0-length 0x04
     let decoded_preserved = RequestSyncPacket::decode(&with_bad_dup).unwrap();
-    assert_eq!(decoded_preserved.types, Some(SyncTypeFlags::PUBLIC_MESSAGES));
+    assert_eq!(
+        decoded_preserved.types,
+        Some(SyncTypeFlags::PUBLIC_MESSAGES)
+    );
 
     // 4. decode_fragment_id_filter ignores empty comma subsequences before cap 60
     let many_commas = format!("{}0011223344556677", ",".repeat(60));
@@ -894,7 +897,9 @@ fn ios_audit_wire_regression_suite() {
         wire_payload: None,
     };
     let inner_bytes = encode(&inner_rsr, false).unwrap();
-    let frags = split_frame_into_fragments(&inner_bytes, MessageType::Message.as_u8(), [0x77; 8], 16).unwrap();
+    let frags =
+        split_frame_into_fragments(&inner_bytes, MessageType::Message.as_u8(), [0x77; 8], 16)
+            .unwrap();
     assert!(frags.len() >= 2);
     for (idx, f) in frags.iter().enumerate() {
         let outer = BitchatPacket {

@@ -502,7 +502,12 @@ impl MessageRouter {
         cmds
     }
 
-    fn is_transport_live_for(&self, peer_key: &str, content: &str, transport: TransportKind) -> bool {
+    fn is_transport_live_for(
+        &self,
+        peer_key: &str,
+        content: &str,
+        transport: TransportKind,
+    ) -> bool {
         let Some(list) = self.reachability.get(peer_key) else {
             return false;
         };

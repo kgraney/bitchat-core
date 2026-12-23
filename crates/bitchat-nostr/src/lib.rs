@@ -17,6 +17,7 @@ pub mod pow;
 pub mod protocol;
 pub mod relay_admission;
 pub mod relay_directory;
+pub mod relay_reliability;
 pub mod relays;
 
 #[cfg(kani)]
@@ -155,6 +156,22 @@ pub use relay_directory::{
     RelayDirectoryValidationPolicy, RELAY_DIRECTORY_MAX_BYTES, RELAY_DIRECTORY_MAX_ENTRIES,
     RELAY_DIRECTORY_MAX_ROWS, RELAY_DIRECTORY_MIN_LOCAL_ENTRIES,
     RELAY_DIRECTORY_MIN_REMOTE_ENTRIES, RELAY_DIRECTORY_MIN_RETAINED_FRACTION,
+};
+pub use relay_reliability::{
+    effective_reconnect_delay_ms, filter_allowed_relays, normalize_isolation_geohash_token,
+    resolve_event_isolation_context, resolve_filter_isolation_context,
+    stalled_tor_restart_cooldown_ms, PendingEnqueueResult, PendingEventDelivery, PendingEventQueue,
+    PendingGiftWrapTracker, PublishConfirmationTracker, PublishConnectFlush, PublishExpectResult,
+    PublishResolution, PublishTimeoutResult, RelayBackoffInterval, RelayBackoffPolicy,
+    RelayDisconnectErrorKind, RelayEoseRegistry, RelayEoseTracker, RelayIsolationContext,
+    RelayPoolKey, TorFailureWaveTracker, TorWaveDecision, DEFAULT_EOSE_FALLBACK_MS,
+    DEFAULT_EOSE_GRACE_MS, DEFAULT_PENDING_SEND_MAX_RETRIES, DEFAULT_PENDING_SEND_TTL_MS,
+    DEFAULT_PUBLISH_CONFIRMATION_TIMEOUT_MS, MAX_ISOLATION_GEOHASH_TOKEN_BYTES,
+    RELAY_BACKGROUND_DEAD_BACKOFF_MS, RELAY_BACKGROUND_DEAD_MIN_ATTEMPTS,
+    RELAY_DEFAULT_BACKOFF_MULTIPLIER, RELAY_DEFAULT_FAILURE_COOLDOWN_MS,
+    RELAY_DEFAULT_JITTER_RATIO, RELAY_STABLE_CONNECTION_RESET_MS,
+    RELAY_STALLED_TOR_FAILED_WAVE_THRESHOLD, RELAY_STALLED_TOR_RESTART_COOLDOWN_MS,
+    RELAY_STALLED_TOR_RESTART_MAX_COOLDOWN_MS,
 };
 pub use relays::{
     default_dm_relays, normalize_relay_url, validate_remote_https_url,

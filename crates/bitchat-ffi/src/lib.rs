@@ -10,6 +10,7 @@ pub mod nostr;
 pub mod privacy;
 pub mod protocol;
 pub mod relay_admission;
+pub mod relay_reliability;
 pub mod vouch;
 
 uniffi::setup_scaffolding!();

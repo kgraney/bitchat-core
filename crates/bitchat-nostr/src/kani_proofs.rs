@@ -285,3 +285,33 @@ fn proof_geohash_bridge_derivation_label_domain_separation() {
     // Iteration 0 counter is endian-invariant; iterations >= 1 use canonical big-endian.
     assert_eq!(0u32.to_be_bytes(), 0u32.to_le_bytes());
 }
+
+/// Prove Tor stalled-restart cooldown and effective reconnect delay bounds never overflow
+/// and strictly respect configured minimum/maximum ceilings across all symbolic inputs.
+#[kani::proof]
+fn proof_relay_reliability_backoff_and_tor_restart_cooldown_bounds() {
+    use crate::relay_reliability::{
+        effective_reconnect_delay_ms, stalled_tor_restart_cooldown_ms,
+        RELAY_BACKGROUND_DEAD_BACKOFF_MS, RELAY_BACKGROUND_DEAD_MIN_ATTEMPTS,
+        RELAY_STALLED_TOR_RESTART_COOLDOWN_MS, RELAY_STALLED_TOR_RESTART_MAX_COOLDOWN_MS,
+    };
+
+    let restarts: u32 = kani::any();
+    let cd = stalled_tor_restart_cooldown_ms(restarts);
+    assert!(cd >= RELAY_STALLED_TOR_RESTART_COOLDOWN_MS);
+    assert!(cd <= RELAY_STALLED_TOR_RESTART_MAX_COOLDOWN_MS);
+    if restarts < u32::MAX {
+        assert!(stalled_tor_restart_cooldown_ms(restarts + 1) >= cd);
+    }
+
+    let attempt: i32 = kani::any();
+    let quarantine: u64 = kani::any();
+    let is_bg: bool = kani::any();
+    let has_alt: bool = kani::any();
+    let delay = effective_reconnect_delay_ms(attempt, quarantine, is_bg, has_alt);
+    assert!(delay >= quarantine);
+    assert!(delay >= RELAY_INITIAL_BACKOFF_MS);
+    if is_bg && has_alt && attempt >= (RELAY_BACKGROUND_DEAD_MIN_ATTEMPTS as i32) {
+        assert!(delay >= RELAY_BACKGROUND_DEAD_BACKOFF_MS);
+    }
+}

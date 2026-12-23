@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use bitchat_protocol as protocol;
 use bitchat_wire as wire;
 
-use crate::{BitchatPacket, RequestSyncPacket};
+use crate::{AnnouncementPacket, BitchatPacket, RequestSyncPacket};
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum ProtocolError {
@@ -1670,4 +1670,373 @@ pub fn spam_trigram_overlap(a: Vec<i32>, b: Vec<i32>) -> f64 {
 #[uniffi::export]
 pub fn spam_is_reaction_control(content: String) -> bool {
     protocol::is_reaction_control(&content)
+}
+
+// ---------------------------------------------------------------------------
+// Direct-Link Noise Auth, Rate Limiter, Packet Security & Private Media Policy
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LinkOwnerRef {
+    pub link_id: String,
+    pub relay_address: String,
+}
+
+impl From<protocol::LinkOwnerRef> for LinkOwnerRef {
+    fn from(r: protocol::LinkOwnerRef) -> Self {
+        Self {
+            link_id: r.link_id,
+            relay_address: r.relay_address,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RevalidationReservation {
+    pub link_id: String,
+    pub peer_id: String,
+    pub timestamp_ms: u64,
+    pub previous_peer_id: Option<String>,
+    pub previous_timestamp_ms: Option<u64>,
+}
+
+impl From<protocol::RevalidationReservation> for RevalidationReservation {
+    fn from(r: protocol::RevalidationReservation) -> Self {
+        Self {
+            link_id: r.link_id,
+            peer_id: r.peer_id,
+            timestamp_ms: r.timestamp_ms,
+            previous_peer_id: r.previous_peer_id,
+            previous_timestamp_ms: r.previous_timestamp_ms,
+        }
+    }
+}
+
+impl From<RevalidationReservation> for protocol::RevalidationReservation {
+    fn from(r: RevalidationReservation) -> Self {
+        Self {
+            link_id: r.link_id,
+            peer_id: r.peer_id,
+            timestamp_ms: r.timestamp_ms,
+            previous_peer_id: r.previous_peer_id,
+            previous_timestamp_ms: r.previous_timestamp_ms,
+        }
+    }
+}
+
+/// Thread-safe per-link Noise authentication proof & reconnect revalidation state.
+#[derive(uniffi::Object)]
+pub struct LinkAuthState {
+    inner: Mutex<protocol::LinkAuthState>,
+}
+
+#[uniffi::export]
+impl LinkAuthState {
+    #[uniffi::constructor]
+    pub fn new(minimum_retry_interval_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(protocol::LinkAuthState::new(minimum_retry_interval_ms)),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(protocol::LinkAuthState::default()),
+        }
+    }
+
+    pub fn mark_authenticated(&self, link_id: String, relay_address: String, peer_id: String) {
+        self.inner
+            .lock()
+            .unwrap()
+            .mark_authenticated(link_id, relay_address, peer_id);
+    }
+
+    pub fn is_authenticated(&self, link_id: String, peer_id: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .is_authenticated(&link_id, &peer_id)
+    }
+
+    pub fn authenticated_links_for_peer(&self, peer_id: String) -> Vec<LinkOwnerRef> {
+        self.inner
+            .lock()
+            .unwrap()
+            .authenticated_links_for_peer(&peer_id)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn retire_link(&self, link_id: String) {
+        self.inner.lock().unwrap().retire_link(&link_id);
+    }
+
+    pub fn retire_peer_proofs(&self, peer_id: String) {
+        self.inner.lock().unwrap().retire_peer_proofs(&peer_id);
+    }
+
+    pub fn retire_links_owned_by(&self, peer_id: String) -> Vec<String> {
+        self.inner.lock().unwrap().retire_links_owned_by(&peer_id)
+    }
+
+    pub fn remove_all(&self) {
+        self.inner.lock().unwrap().remove_all();
+    }
+
+    pub fn clear_all_including_cooldowns(&self) {
+        self.inner.lock().unwrap().clear_all_including_cooldowns();
+    }
+
+    pub fn reserve_revalidation(
+        &self,
+        link_id: String,
+        peer_id: String,
+        has_established_session: bool,
+        covering_link_id: Option<String>,
+        now_ms: u64,
+    ) -> Option<RevalidationReservation> {
+        self.inner
+            .lock()
+            .unwrap()
+            .reserve_revalidation(
+                &link_id,
+                &peer_id,
+                has_established_session,
+                covering_link_id.as_deref(),
+                now_ms,
+            )
+            .map(Into::into)
+    }
+
+    pub fn release_revalidation(&self, reservation: RevalidationReservation) {
+        let inner: protocol::RevalidationReservation = reservation.into();
+        self.inner.lock().unwrap().release_revalidation(&inner);
+    }
+
+    pub fn permit_rebind(&self, link_uuid: String, now_ms: u64, cooldown_ms: u64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .permit_rebind(&link_uuid, now_ms, cooldown_ms)
+    }
+
+    pub fn permit_redundant_retirement(
+        &self,
+        peer_id: String,
+        now_ms: u64,
+        cooldown_ms: u64,
+    ) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .permit_redundant_retirement(&peer_id, now_ms, cooldown_ms)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoiseRateLimitConfig {
+    pub handshake_window_ms: u64,
+    pub max_global_handshakes: u32,
+    pub max_peer_handshakes: u32,
+    pub message_window_ms: u64,
+    pub max_global_messages: u32,
+    pub max_peer_messages: u32,
+}
+
+impl From<NoiseRateLimitConfig> for protocol::NoiseRateLimitConfig {
+    fn from(c: NoiseRateLimitConfig) -> Self {
+        Self {
+            handshake_window_ms: c.handshake_window_ms,
+            max_global_handshakes: c.max_global_handshakes as usize,
+            max_peer_handshakes: c.max_peer_handshakes as usize,
+            message_window_ms: c.message_window_ms,
+            max_global_messages: c.max_global_messages as usize,
+            max_peer_messages: c.max_peer_messages as usize,
+        }
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct NoiseRateLimiter {
+    inner: Mutex<protocol::NoiseRateLimiter>,
+}
+
+#[uniffi::export]
+impl NoiseRateLimiter {
+    #[uniffi::constructor]
+    pub fn new(config: NoiseRateLimitConfig) -> Self {
+        Self {
+            inner: Mutex::new(protocol::NoiseRateLimiter::new(config.into())),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(protocol::NoiseRateLimiter::default()),
+        }
+    }
+
+    pub fn allow_handshake(&self, peer_id: String, now_ms: u64) -> bool {
+        self.inner.lock().unwrap().allow_handshake(&peer_id, now_ms)
+    }
+
+    pub fn allow_message(&self, peer_id: String, now_ms: u64) -> bool {
+        self.inner.lock().unwrap().allow_message(&peer_id, now_ms)
+    }
+
+    pub fn reset_peer(&self, peer_id: String) {
+        self.inner.lock().unwrap().reset_peer(&peer_id);
+    }
+
+    pub fn reset_all(&self) {
+        self.inner.lock().unwrap().reset_all();
+    }
+
+    pub fn tracked_handshake_peer_count(&self) -> u32 {
+        self.inner.lock().unwrap().tracked_handshake_peer_count() as u32
+    }
+
+    pub fn tracked_message_peer_count(&self) -> u32 {
+        self.inner.lock().unwrap().tracked_message_peer_count() as u32
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AnnouncementPreflight {
+    pub announcement: AnnouncementPacket,
+    pub canonical_signing_bytes: Vec<u8>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PeerStateProofStatus {
+    Missing,
+    Awaiting,
+    TimedOut,
+    Proven { supports_private_media: bool },
+}
+
+impl From<PeerStateProofStatus> for protocol::PeerStateProofStatus {
+    fn from(s: PeerStateProofStatus) -> Self {
+        match s {
+            PeerStateProofStatus::Missing => Self::Missing,
+            PeerStateProofStatus::Awaiting => Self::Awaiting,
+            PeerStateProofStatus::TimedOut => Self::TimedOut,
+            PeerStateProofStatus::Proven {
+                supports_private_media,
+            } => Self::Proven {
+                supports_private_media,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PrivateMediaSendDecision {
+    NeedsHandshake,
+    AwaitingPeerState,
+    Encrypted,
+    RequiresLegacyConsent,
+    BlockedPinnedUnsupported,
+    BlockedPinnedTimedOut,
+}
+
+impl From<protocol::PrivateMediaSendDecision> for PrivateMediaSendDecision {
+    fn from(d: protocol::PrivateMediaSendDecision) -> Self {
+        match d {
+            protocol::PrivateMediaSendDecision::NeedsHandshake => Self::NeedsHandshake,
+            protocol::PrivateMediaSendDecision::AwaitingPeerState => Self::AwaitingPeerState,
+            protocol::PrivateMediaSendDecision::Encrypted => Self::Encrypted,
+            protocol::PrivateMediaSendDecision::RequiresLegacyConsent => {
+                Self::RequiresLegacyConsent
+            }
+            protocol::PrivateMediaSendDecision::BlockedPinnedUnsupported => {
+                Self::BlockedPinnedUnsupported
+            }
+            protocol::PrivateMediaSendDecision::BlockedPinnedTimedOut => {
+                Self::BlockedPinnedTimedOut
+            }
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn protocol_packet_requires_signature(packet_type: u8) -> bool {
+    protocol::packet_requires_signature(packet_type)
+}
+
+#[uniffi::export]
+pub fn protocol_validate_packet_timestamp(
+    packet_type: u8,
+    packet_timestamp_ms: u64,
+    now_ms: u64,
+) -> bool {
+    protocol::validate_packet_timestamp(packet_type, packet_timestamp_ms, now_ms)
+}
+
+#[uniffi::export]
+pub fn protocol_validate_announcement_timestamp(
+    packet_timestamp_ms: u64,
+    now_ms: u64,
+    allow_historical: bool,
+) -> bool {
+    protocol::validate_announcement_timestamp(packet_timestamp_ms, now_ms, allow_historical)
+}
+
+#[uniffi::export]
+pub fn protocol_is_fresh_direct_announce_duplicate_allowed(
+    packet_type: u8,
+    ttl: u8,
+    max_ttl: u8,
+) -> bool {
+    protocol::is_fresh_direct_announce_duplicate_allowed(packet_type, ttl, max_ttl)
+}
+
+#[uniffi::export]
+pub fn protocol_should_drop_bridged_local_noise_packet(
+    packet_type: u8,
+    sender_id: Vec<u8>,
+    recipient_id: Option<Vec<u8>>,
+    local_peer_id: Vec<u8>,
+    is_direct_recipient: bool,
+) -> bool {
+    protocol::should_drop_bridged_local_noise_packet(
+        packet_type,
+        &sender_id,
+        recipient_id.as_deref(),
+        &local_peer_id,
+        is_direct_recipient,
+    )
+}
+
+#[uniffi::export]
+pub fn protocol_preflight_announcement_identity(
+    packet: BitchatPacket,
+    claimed_peer_id: String,
+    now_ms: u64,
+    allow_historical: bool,
+) -> Option<AnnouncementPreflight> {
+    let inner_pkt: wire::BitchatPacket = packet.into();
+    protocol::preflight_announcement_identity(&inner_pkt, &claimed_peer_id, now_ms, allow_historical)
+        .map(|p| AnnouncementPreflight {
+            announcement: p.announcement.into(),
+            canonical_signing_bytes: p.canonical_signing_bytes,
+        })
+}
+
+#[uniffi::export]
+pub fn protocol_evaluate_private_media_send_policy(
+    has_valid_authenticated_session: bool,
+    peer_state_status: PeerStateProofStatus,
+    is_private_media_pinned: bool,
+) -> PrivateMediaSendDecision {
+    protocol::evaluate_private_media_send_policy(
+        has_valid_authenticated_session,
+        peer_state_status.into(),
+        is_private_media_pinned,
+    )
+    .into()
 }

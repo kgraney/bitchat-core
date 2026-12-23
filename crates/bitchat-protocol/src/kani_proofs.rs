@@ -17,6 +17,10 @@ use crate::router::{
     TransportKind, DEFAULT_MAX_SEND_ATTEMPTS, DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS,
     NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
 };
+use crate::security::{
+    evaluate_private_media_send_policy, validate_announcement_timestamp, validate_packet_timestamp,
+    PeerStateProofStatus, PrivateMediaSendDecision, LEAVE_CLOCK_SKEW_MS, PACKET_FUTURE_SKEW_MS,
+};
 use crate::spam::{
     self_similarity, self_similarity_reaches, trigram_overlap, TokenBucketConfig,
     TokenBucketSchedule,
@@ -512,5 +516,75 @@ fn proof_token_bucket_schedule_capacity_and_rejection_invariants() {
         assert_eq!(sched.try_admit(t0, [over, 0.0, 0.0]), Some(0));
         assert_eq!(sched.entry_count(), 1);
         assert_eq!(sched.tail_tokens(), before_tokens);
+    }
+}
+
+/// Exhaustive proof over ALL `(packet_type, ts, now)` verifying packet and announcement
+/// timestamp bounds match exact `i128` arithmetic with zero overflow.
+#[kani::proof]
+fn proof_packet_and_announce_timestamp_bounds_exact() {
+    let packet_type: u8 = kani::any();
+    let ts: u64 = kani::any();
+    let now: u64 = kani::any();
+    let allow_hist: bool = kani::any();
+
+    let diff_signed: i128 = (ts as i128) - (now as i128);
+    let expected_pkt = diff_signed <= (PACKET_FUTURE_SKEW_MS as i128)
+        && (packet_type != MessageType::Leave as u8
+            || diff_signed.unsigned_abs() <= (LEAVE_CLOCK_SKEW_MS as u128));
+    assert_eq!(validate_packet_timestamp(packet_type, ts, now), expected_pkt);
+
+    let max_past = if allow_hist {
+        crate::sync_engine::HISTORICAL_ANNOUNCE_MAX_AGE_MS as i128
+    } else {
+        PACKET_FUTURE_SKEW_MS as i128
+    };
+    let expected_ann = ts <= (i64::MAX as u64)
+        && diff_signed <= (PACKET_FUTURE_SKEW_MS as i128)
+        && -diff_signed <= max_past;
+    assert_eq!(
+        validate_announcement_timestamp(ts, now, allow_hist),
+        expected_ann
+    );
+}
+
+/// Exhaustive proof of HSTS-style private media downgrade protection:
+/// - No live authenticated session -> ALWAYS `NeedsHandshake`.
+/// - Pinned peer -> NEVER returns `RequiresLegacyConsent`.
+#[kani::proof]
+fn proof_private_media_hsts_pin_never_downgrades() {
+    let has_session: bool = kani::any();
+    let pinned: bool = kani::any();
+    let status_tag: u8 = kani::any();
+    kani::assume(status_tag < 5);
+
+    let status = match status_tag {
+        0 => PeerStateProofStatus::Missing,
+        1 => PeerStateProofStatus::Awaiting,
+        2 => PeerStateProofStatus::TimedOut,
+        3 => PeerStateProofStatus::Proven {
+            supports_private_media: false,
+        },
+        _ => PeerStateProofStatus::Proven {
+            supports_private_media: true,
+        },
+    };
+
+    let decision = evaluate_private_media_send_policy(has_session, status, pinned);
+
+    if !has_session {
+        assert_eq!(decision, PrivateMediaSendDecision::NeedsHandshake);
+    }
+    if pinned {
+        assert_ne!(decision, PrivateMediaSendDecision::RequiresLegacyConsent);
+    }
+    if decision == PrivateMediaSendDecision::Encrypted {
+        assert!(has_session);
+        assert_eq!(
+            status,
+            PeerStateProofStatus::Proven {
+                supports_private_media: true
+            }
+        );
     }
 }

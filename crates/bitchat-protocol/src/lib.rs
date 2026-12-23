@@ -2,6 +2,7 @@ pub mod error;
 pub mod graph;
 pub mod relay;
 pub mod router;
+pub mod security;
 pub mod spam;
 pub mod sync_engine;
 
@@ -28,6 +29,17 @@ pub use router::{
     DEFAULT_FAILOVER_DELAY_MS, DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS,
     DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS, MAX_STANDARD_NIP17_PLAINTEXT_BYTES,
     NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
+};
+pub use security::{
+    evaluate_private_media_send_policy, is_fresh_direct_announce_duplicate_allowed,
+    packet_requires_signature, preflight_announcement_identity,
+    should_drop_bridged_local_noise_packet, validate_announcement_timestamp,
+    validate_packet_timestamp, AnnouncementPreflight, LinkAuthState, LinkOwnerRef,
+    NoiseRateLimitConfig, NoiseRateLimiter, PeerStateProofStatus, PrivateMediaSendDecision,
+    RevalidationReservation, DEFAULT_HANDSHAKE_RATE_WINDOW_MS, DEFAULT_LINK_REVALIDATION_RETRY_MS,
+    DEFAULT_MAX_GLOBAL_HANDSHAKES_PER_WINDOW, DEFAULT_MAX_GLOBAL_MESSAGES_PER_WINDOW,
+    DEFAULT_MAX_PEER_HANDSHAKES_PER_WINDOW, DEFAULT_MAX_PEER_MESSAGES_PER_WINDOW,
+    DEFAULT_MESSAGE_RATE_WINDOW_MS, LEAVE_CLOCK_SKEW_MS, PACKET_FUTURE_SKEW_MS,
 };
 pub use spam::{
     align_texts, alignment_upper_bound, char_positions, count_links, cross_similarity,

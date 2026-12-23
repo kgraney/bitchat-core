@@ -1006,3 +1006,405 @@ pub fn place_feed_organize_posts(
     let inner: Vec<nostr::PlaceFeedPostSummary> = posts.into_iter().map(Into::into).collect();
     nostr::organize_place_feed_posts(&inner, sort.into(), filter.into(), &query, &blocked_pubkeys)
 }
+
+// --- Event LRU Deduplicator, Peer Interop Store, DM Relay List Resolver & Retry ---
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct NostrDeduplicationStats {
+    pub capacity: u32,
+    pub current_size: u32,
+    pub total_checks: u64,
+    pub duplicate_count: u64,
+    pub eviction_count: u64,
+    pub hit_rate: f64,
+}
+
+impl From<nostr::NostrDeduplicationStats> for NostrDeduplicationStats {
+    fn from(s: nostr::NostrDeduplicationStats) -> Self {
+        Self {
+            capacity: s.capacity as u32,
+            current_size: s.current_size as u32,
+            total_checks: s.total_checks,
+            duplicate_count: s.duplicate_count,
+            eviction_count: s.eviction_count,
+            hit_rate: s.hit_rate,
+        }
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct NostrEventDeduplicator {
+    inner: Mutex<nostr::NostrEventDeduplicator>,
+}
+
+#[uniffi::export]
+impl NostrEventDeduplicator {
+    #[uniffi::constructor]
+    pub fn new(max_capacity: u32) -> Self {
+        Self {
+            inner: Mutex::new(nostr::NostrEventDeduplicator::new(max_capacity as usize)),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(nostr::NostrEventDeduplicator::default()),
+        }
+    }
+
+    pub fn is_duplicate(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().is_duplicate(&event_id)
+    }
+
+    pub fn contains(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().contains(&event_id)
+    }
+
+    pub fn size(&self) -> u32 {
+        self.inner.lock().unwrap().len() as u32
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+
+    pub fn stats(&self) -> NostrDeduplicationStats {
+        self.inner.lock().unwrap().stats().into()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum NostrPeerWireMode {
+    BitchatLegacyV2,
+    BitchatNip44V2,
+    StandardNip17Plaintext,
+}
+
+impl From<NostrPeerWireMode> for nostr::NostrPeerWireMode {
+    fn from(m: NostrPeerWireMode) -> Self {
+        match m {
+            NostrPeerWireMode::BitchatLegacyV2 => Self::BitchatLegacyV2,
+            NostrPeerWireMode::BitchatNip44V2 => Self::BitchatNip44V2,
+            NostrPeerWireMode::StandardNip17Plaintext => Self::StandardNip17Plaintext,
+        }
+    }
+}
+
+impl From<nostr::NostrPeerWireMode> for NostrPeerWireMode {
+    fn from(m: nostr::NostrPeerWireMode) -> Self {
+        match m {
+            nostr::NostrPeerWireMode::BitchatLegacyV2 => Self::BitchatLegacyV2,
+            nostr::NostrPeerWireMode::BitchatNip44V2 => Self::BitchatNip44V2,
+            nostr::NostrPeerWireMode::StandardNip17Plaintext => Self::StandardNip17Plaintext,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NostrPeerModeEntry {
+    pub pubkey: String,
+    pub mode: NostrPeerWireMode,
+}
+
+#[derive(uniffi::Object)]
+pub struct NostrPeerInteropState {
+    inner: Mutex<nostr::NostrPeerInteropState>,
+}
+
+#[uniffi::export]
+impl NostrPeerInteropState {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(nostr::NostrPeerInteropState::new()),
+        }
+    }
+
+    pub fn record_mode(&self, mode: NostrPeerWireMode, pubkey_hex: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_mode(mode.into(), &pubkey_hex)
+    }
+
+    pub fn mode(&self, pubkey_hex: String) -> Option<NostrPeerWireMode> {
+        self.inner.lock().unwrap().mode(&pubkey_hex).map(Into::into)
+    }
+
+    pub fn all_modes(&self) -> Vec<NostrPeerModeEntry> {
+        self.inner
+            .lock()
+            .unwrap()
+            .all_modes()
+            .into_iter()
+            .map(|(pubkey, mode)| NostrPeerModeEntry {
+                pubkey,
+                mode: mode.into(),
+            })
+            .collect()
+    }
+
+    pub fn record_own_outgoing_rumor(&self, rumor_id: String, now_secs: i64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_own_outgoing_rumor(&rumor_id, now_secs)
+    }
+
+    pub fn is_own_outgoing_rumor(&self, rumor_id: String) -> bool {
+        self.inner.lock().unwrap().is_own_outgoing_rumor(&rumor_id)
+    }
+
+    pub fn record_account_dm_alias(&self, conv_key: String, pubkey_hex: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_account_dm_alias(&conv_key, &pubkey_hex)
+    }
+
+    pub fn account_dm_pubkey(&self, conv_key: String) -> Option<String> {
+        self.inner.lock().unwrap().account_dm_pubkey(&conv_key)
+    }
+
+    pub fn record_dm_relays(&self, relays: Vec<String>, pubkey_hex: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .record_dm_relays(&relays, &pubkey_hex)
+    }
+
+    pub fn dm_relays(&self, pubkey_hex: String) -> Vec<String> {
+        self.inner.lock().unwrap().dm_relays(&pubkey_hex)
+    }
+
+    pub fn clear(&self) {
+        self.inner.lock().unwrap().clear();
+    }
+
+    pub fn encode_storage_json(&self) -> Vec<u8> {
+        self.inner.lock().unwrap().encode_storage_json()
+    }
+
+    pub fn load_storage_json(&self, json_bytes: Vec<u8>, now_secs: i64) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .load_storage_json(&json_bytes, now_secs)
+    }
+}
+
+impl Default for NostrPeerInteropState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct DmRelayListRetrySchedule {
+    inner: Mutex<nostr::DmRelayListRetrySchedule>,
+}
+
+#[uniffi::export]
+impl DmRelayListRetrySchedule {
+    #[uniffi::constructor]
+    pub fn new(initial_delay_ms: u64, max_delay_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(nostr::DmRelayListRetrySchedule::new(
+                initial_delay_ms,
+                max_delay_ms,
+            )),
+        }
+    }
+
+    pub fn on_result(&self, accepted: bool) -> Option<u64> {
+        self.inner.lock().unwrap().on_result(accepted)
+    }
+
+    pub fn reset(&self) {
+        self.inner.lock().unwrap().reset();
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DmRelayStartedLookup {
+    pub pubkey: String,
+    pub subscription_id: String,
+    pub generation: u64,
+}
+
+impl From<nostr::DmRelayStartedLookup> for DmRelayStartedLookup {
+    fn from(l: nostr::DmRelayStartedLookup) -> Self {
+        Self {
+            pubkey: l.pubkey,
+            subscription_id: l.subscription_id,
+            generation: l.generation,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum DmRelayLookupRequestOutcome {
+    Skip,
+    JoinInFlight {
+        pubkey: String,
+        subscription_id: String,
+    },
+    JoinPending {
+        pubkey: String,
+    },
+    EnqueuedPending {
+        pubkey: String,
+        evicted_oldest_pubkey: Option<String>,
+    },
+    StartNow {
+        lookup: DmRelayStartedLookup,
+    },
+}
+
+impl From<nostr::DmRelayLookupRequestOutcome> for DmRelayLookupRequestOutcome {
+    fn from(o: nostr::DmRelayLookupRequestOutcome) -> Self {
+        match o {
+            nostr::DmRelayLookupRequestOutcome::Skip => Self::Skip,
+            nostr::DmRelayLookupRequestOutcome::JoinInFlight {
+                pubkey,
+                subscription_id,
+            } => Self::JoinInFlight {
+                pubkey,
+                subscription_id,
+            },
+            nostr::DmRelayLookupRequestOutcome::JoinPending { pubkey } => {
+                Self::JoinPending { pubkey }
+            }
+            nostr::DmRelayLookupRequestOutcome::EnqueuedPending {
+                pubkey,
+                evicted_oldest_pubkey,
+            } => Self::EnqueuedPending {
+                pubkey,
+                evicted_oldest_pubkey,
+            },
+            nostr::DmRelayLookupRequestOutcome::StartNow { lookup } => Self::StartNow {
+                lookup: lookup.into(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum DmRelayEventOutcome {
+    Ignored,
+    Resolved {
+        pubkey: String,
+        subscription_id: String,
+        relays: Vec<String>,
+        started_next: Vec<DmRelayStartedLookup>,
+    },
+}
+
+impl From<nostr::DmRelayEventOutcome> for DmRelayEventOutcome {
+    fn from(o: nostr::DmRelayEventOutcome) -> Self {
+        match o {
+            nostr::DmRelayEventOutcome::Ignored => Self::Ignored,
+            nostr::DmRelayEventOutcome::Resolved {
+                pubkey,
+                subscription_id,
+                relays,
+                started_next,
+            } => Self::Resolved {
+                pubkey,
+                subscription_id,
+                relays,
+                started_next: started_next.into_iter().map(Into::into).collect(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DmRelayFinishOutcome {
+    pub removed: bool,
+    pub started_next: Vec<DmRelayStartedLookup>,
+}
+
+impl From<nostr::DmRelayFinishOutcome> for DmRelayFinishOutcome {
+    fn from(o: nostr::DmRelayFinishOutcome) -> Self {
+        Self {
+            removed: o.removed,
+            started_next: o.started_next.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct DmRelayListResolverState {
+    inner: Mutex<nostr::DmRelayListResolverState>,
+}
+
+#[uniffi::export]
+impl DmRelayListResolverState {
+    #[uniffi::constructor]
+    pub fn new(query_cooldown_ms: u64) -> Self {
+        Self {
+            inner: Mutex::new(nostr::DmRelayListResolverState::new(query_cooldown_ms)),
+        }
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.inner.lock().unwrap().generation()
+    }
+
+    pub fn request_lookup(&self, pubkey_hex: String, now_ms: u64) -> DmRelayLookupRequestOutcome {
+        self.inner
+            .lock()
+            .unwrap()
+            .request_lookup(&pubkey_hex, now_ms)
+            .into()
+    }
+
+    pub fn on_event(
+        &self,
+        pubkey_hex: String,
+        subscription_id: String,
+        lookup_generation: u64,
+        event: NostrEvent,
+        now_ms: u64,
+    ) -> DmRelayEventOutcome {
+        let inner_ev: nostr::NostrEvent = event.into();
+        self.inner
+            .lock()
+            .unwrap()
+            .on_event(
+                &pubkey_hex,
+                &subscription_id,
+                lookup_generation,
+                &inner_ev,
+                now_ms,
+            )
+            .into()
+    }
+
+    pub fn finish_lookup(
+        &self,
+        pubkey_hex: String,
+        subscription_id: String,
+        now_ms: u64,
+    ) -> DmRelayFinishOutcome {
+        self.inner
+            .lock()
+            .unwrap()
+            .finish_lookup(&pubkey_hex, &subscription_id, now_ms)
+            .into()
+    }
+
+    pub fn clear(&self) -> Vec<String> {
+        self.inner.lock().unwrap().clear()
+    }
+}
+
+#[uniffi::export]
+pub fn nostr_missed_inbox_relays(
+    resolved_relays: Vec<String>,
+    already_sent_to: Vec<String>,
+) -> Vec<String> {
+    nostr::missed_inbox_relays(&resolved_relays, &already_sent_to)
+}

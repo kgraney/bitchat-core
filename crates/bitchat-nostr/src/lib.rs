@@ -5,6 +5,7 @@ pub mod error;
 pub mod event;
 pub mod friend_invite;
 pub mod geohash;
+pub mod interop;
 pub mod keys;
 pub mod legacy_v2;
 pub mod nip44;
@@ -45,6 +46,16 @@ pub use geohash::{
     decode_bounds as geohash_decode_bounds, decode_center as geohash_decode_center,
     encode as geohash_encode, is_valid_geohash, neighbors as geohash_neighbors, GeohashBounds,
     GeohashCenter,
+};
+pub use interop::{
+    dm_relay_list_retry_step, missed_inbox_relays, DmRelayEventOutcome, DmRelayFinishOutcome,
+    DmRelayListResolverState, DmRelayListRetrySchedule, DmRelayLookupRequestOutcome,
+    DmRelayStartedLookup, NostrDeduplicationStats, NostrEventDeduplicator, NostrPeerInteropState,
+    NostrPeerWireMode, DEFAULT_EVENT_DEDUP_CAPACITY, DM_RELAY_RETRY_DEFAULT_INITIAL_MS,
+    DM_RELAY_RETRY_DEFAULT_MAX_MS, DM_RESOLVER_DEFAULT_QUERY_COOLDOWN_MS,
+    DM_RESOLVER_MAX_CONCURRENT_LOOKUPS, DM_RESOLVER_MAX_PENDING_LOOKUPS,
+    DM_RESOLVER_MAX_TRACKED_PUBKEYS, INTEROP_MAX_OWN_OUTGOING_RUMORS, INTEROP_MAX_RELAYS_PER_PEER,
+    INTEROP_MAX_TRACKED_PEERS, INTEROP_OWN_OUTGOING_RUMOR_RETENTION_SECS, INTEROP_STORAGE_VERSION,
 };
 pub use keys::{
     derive_xonly_public_key_bytes, derive_xonly_public_key_hex, ecdh_compressed_from_sec1,

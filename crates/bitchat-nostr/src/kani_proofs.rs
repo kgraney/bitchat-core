@@ -4,6 +4,7 @@
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
+use crate::interop::{dm_relay_list_retry_step, DmRelayListRetrySchedule};
 use crate::nip44::{calc_padded_length, is_likely_nip44_v2_payload, pad, unpad};
 use crate::policy::{
     is_acceptable_gift_wrap_timestamp, is_plausible_rumor_timestamp, relay_reconnect_backoff_ms,
@@ -211,4 +212,25 @@ fn proof_nostr_dm_timestamp_and_reconnect_backoff_bounds() {
     let attempt: i32 = kani::any();
     let delay = relay_reconnect_backoff_ms(attempt);
     assert!(delay >= RELAY_INITIAL_BACKOFF_MS && delay <= RELAY_MAX_BACKOFF_MS);
+}
+
+/// Prove kind-10050 DM relay publish retry backoff never overflows, stays bounded,
+/// and resets cleanly on relay acceptance.
+#[kani::proof]
+fn proof_dm_relay_list_retry_backoff_bounds() {
+    let initial: u64 = kani::any();
+    let max_delay: u64 = kani::any();
+    kani::assume(initial <= max_delay);
+
+    let (w1, n1) = dm_relay_list_retry_step(initial, max_delay);
+    assert_eq!(w1, initial);
+    assert!(n1 >= initial && n1 <= max_delay);
+
+    let mut sched = DmRelayListRetrySchedule::new(initial, max_delay);
+    let wait1 = sched.on_result(false).unwrap();
+    let wait2 = sched.on_result(false).unwrap();
+    assert_eq!(wait1, initial);
+    assert!(wait2 >= wait1 && wait2 <= max_delay);
+    assert!(sched.on_result(true).is_none());
+    assert_eq!(sched.current_next_delay_ms(), initial);
 }

@@ -84,10 +84,28 @@ pub struct Bech32Decoded {
     pub data: Vec<u8>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct NostrKeypair {
     pub private_key_hex: String,
     pub public_key_hex: String,
+}
+
+impl std::fmt::Debug for NostrKeypair {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NostrKeypair")
+            .field("private_key_hex", &"<redacted>")
+            .field("public_key_hex", &self.public_key_hex)
+            .finish()
+    }
+}
+
+impl From<nostr::NostrKeypair> for NostrKeypair {
+    fn from(kp: nostr::NostrKeypair) -> Self {
+        Self {
+            private_key_hex: kp.private_key_hex.clone(),
+            public_key_hex: kp.public_key_hex.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -232,10 +250,7 @@ pub fn nostr_decode_nsec(nsec: String) -> Result<Vec<u8>, NostrError> {
 #[uniffi::export]
 pub fn nostr_generate_keypair() -> Result<NostrKeypair, NostrError> {
     let kp = nostr::generate_keypair()?;
-    Ok(NostrKeypair {
-        private_key_hex: kp.private_key_hex,
-        public_key_hex: kp.public_key_hex,
-    })
+    Ok(kp.into())
 }
 
 #[uniffi::export]
@@ -247,10 +262,7 @@ pub fn nostr_derive_geohash_identity(
     let res = nostr::derive_geohash_identity(&seed, &geohash);
     seed.zeroize();
     let kp = res?;
-    Ok(NostrKeypair {
-        private_key_hex: kp.private_key_hex,
-        public_key_hex: kp.public_key_hex,
-    })
+    Ok(kp.into())
 }
 
 #[uniffi::export]
@@ -262,10 +274,7 @@ pub fn nostr_derive_bridge_identity(
     let res = nostr::derive_bridge_identity(&seed, &cell);
     seed.zeroize();
     let kp = res?;
-    Ok(NostrKeypair {
-        private_key_hex: kp.private_key_hex,
-        public_key_hex: kp.public_key_hex,
-    })
+    Ok(kp.into())
 }
 
 #[uniffi::export]

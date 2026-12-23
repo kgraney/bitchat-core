@@ -88,6 +88,10 @@ impl NoiseSession {
     }
 
     /// Create a new Noise IK session (for peers whose static key is known upfront).
+    ///
+    /// When `remote_static` is supplied for a responder, only an initiator that authenticates
+    /// with exactly that key can complete the handshake (`CryptoError::PeerIdentityMismatch`
+    /// otherwise).
     pub fn new_ik(
         role: NoiseRole,
         local_static: X25519Keypair,
@@ -283,12 +287,25 @@ impl NoiseSession {
             }
         }
 
+        if self.initial_remote_static.is_some()
+            && pair.remote_static_public_key != self.initial_remote_static
+        {
+            return Err(CryptoError::PeerIdentityMismatch);
+        }
+
         self.send_cipher = Some(pair.send_cipher);
         self.receive_cipher = Some(pair.receive_cipher);
         self.remote_static_public_key = pair.remote_static_public_key;
         self.handshake_hash = Some(pair.handshake_hash);
         self.state = NoiseSessionState::Established;
         Ok(())
+    }
+
+    /// Whether the session can no longer encrypt: older than `SESSION_TIMEOUT_MS` or out of
+    /// message quota. [`Self::encrypt`] refuses every message once this is `true`.
+    pub fn is_spent(&self, now_ms: u64) -> bool {
+        now_ms.saturating_sub(self.session_start_ms) > SESSION_TIMEOUT_MS
+            || self.message_count >= MAX_MESSAGES_PER_SESSION
     }
 
     /// Encrypt a transport payload (`<4B BE nonce><ciphertext><16B tag>`).

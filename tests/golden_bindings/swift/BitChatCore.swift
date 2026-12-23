@@ -908,8 +908,11 @@ public protocol BridgeSessionProtocol: AnyObject, Sendable {
     
     /**
      * Decodes a `NostrCarrierPacket`, parses its `NostrEvent` JSON, verifies BIP-340 Schnorr
-     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink +
-     * Radio-Wins timeline admission.
+     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink admission.
+     *
+     * `should_inject_message` does NOT account for a radio copy that is already present, so the
+     * host can count the downlink first. Before adding a timeline row, the host must check
+     * `has_observed_radio_message` for the message's `radio_message_id_hint`.
      */
     func admitMeshCarrierBytes(carrierBytes: Data, fromPeerId: String, directedToUs: Bool, relaysConnected: Bool, senderIsBlocked: Bool, nowMs: UInt64)  -> BridgeCarrierOutcome
     
@@ -1047,8 +1050,11 @@ public convenience init() {
     
     /**
      * Decodes a `NostrCarrierPacket`, parses its `NostrEvent` JSON, verifies BIP-340 Schnorr
-     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink +
-     * Radio-Wins timeline admission.
+     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink admission.
+     *
+     * `should_inject_message` does NOT account for a radio copy that is already present, so the
+     * host can count the downlink first. Before adding a timeline row, the host must check
+     * `has_observed_radio_message` for the message's `radio_message_id_hint`.
      */
 open func admitMeshCarrierBytes(carrierBytes: Data, fromPeerId: String, directedToUs: Bool, relaysConnected: Bool, senderIsBlocked: Bool, nowMs: UInt64) -> BridgeCarrierOutcome  {
     return try!  FfiConverterTypeBridgeCarrierOutcome_lift(try! rustCall() {
@@ -6169,6 +6175,12 @@ public protocol MessageRouterProtocol: AnyObject, Sendable {
     
     func onReceipt(peerKey: String, messageId: String, isRead: Bool)  -> [RouterCommand]
     
+    /**
+     * Report that handing a message to `transport` failed. Tries another live transport, then a
+     * courier; a failed courier or bridge deposit gives its slot back.
+     */
+    func onTransportFailed(peerKey: String, messageId: String, transport: TransportKind, nowMs: UInt64)  -> [RouterCommand]
+    
     func onTransportSent(peerKey: String, messageId: String, transport: TransportKind, acceptedNostrRecipient: String?)  -> [RouterCommand]
     
     func pendingCount()  -> UInt64
@@ -6272,6 +6284,21 @@ open func onReceipt(peerKey: String, messageId: String, isRead: Bool) -> [Router
         FfiConverterString.lower(peerKey),
         FfiConverterString.lower(messageId),
         FfiConverterBool.lower(isRead),$0
+    )
+})
+}
+    
+    /**
+     * Report that handing a message to `transport` failed. Tries another live transport, then a
+     * courier; a failed courier or bridge deposit gives its slot back.
+     */
+open func onTransportFailed(peerKey: String, messageId: String, transport: TransportKind, nowMs: UInt64) -> [RouterCommand]  {
+    return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_on_transport_failed(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerKey),
+        FfiConverterString.lower(messageId),
+        FfiConverterTypeTransportKind_lower(transport),
+        FfiConverterUInt64.lower(nowMs),$0
     )
 })
 }
@@ -32863,7 +32890,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_boundedratetracker_tracked_key_count() != 8068) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes() != 25258) {
+    if (uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes() != 61247) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_bridgesession_allow_inbound() != 61186) {
@@ -33656,6 +33683,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_messagerouter_on_receipt() != 1907) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_on_transport_failed() != 16378) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_messagerouter_on_transport_sent() != 18237) {

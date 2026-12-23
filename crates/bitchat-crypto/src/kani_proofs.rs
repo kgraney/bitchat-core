@@ -176,6 +176,7 @@ fn proof_group_state_transition_epoch_and_tiebreak_safety() {
     let same_creator: bool = kani::any();
     let incoming_epoch: u32 = kani::any();
     let has_existing: bool = kani::any();
+    let has_existing_key: bool = kani::any();
     let ex_epoch: u32 = kani::any();
     let has_departed: bool = kani::any();
     let dep_epoch: u32 = kani::any();
@@ -193,7 +194,7 @@ fn proof_group_state_transition_epoch_and_tiebreak_safety() {
         incoming_epoch,
         &incoming_key,
         if has_existing { Some(ex_epoch) } else { None },
-        if has_existing {
+        if has_existing_key {
             Some(&existing_key)
         } else {
             None
@@ -210,7 +211,7 @@ fn proof_group_state_transition_epoch_and_tiebreak_safety() {
                 decision,
                 GroupStateTransitionDecision::RejectEpochOutOfRange
             );
-        } else if incoming_epoch == ex_epoch && inc_byte > ex_byte {
+        } else if incoming_epoch == ex_epoch && has_existing_key && inc_byte > ex_byte {
             assert_eq!(decision, GroupStateTransitionDecision::RejectLosingTieBreak);
         } else {
             assert_eq!(decision, GroupStateTransitionDecision::Accept);

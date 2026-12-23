@@ -215,7 +215,9 @@ pub fn plan_outbound_fragments(
             signature: None,
             ttl: packet.ttl,
             route: packet.route.clone(),
-            is_rsr: false,
+            // Solicited sync responses are link-local (`ttl == 0`); receivers drop TTL-0
+            // fragments that do not carry the RSR flag.
+            is_rsr: packet.is_rsr,
             wire_payload: None,
         });
     }

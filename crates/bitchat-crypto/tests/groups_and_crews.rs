@@ -466,6 +466,22 @@ fn crew_codecs_radar_math_ids_and_negative_security_checks() {
     assert!(GroupStatePayload::decode(&encode_group_tlv(&refs).unwrap()).is_none());
 }
 
+#[test]
+fn known_group_without_its_key_still_enforces_founder_and_epoch() {
+    use GroupStateTransitionDecision::*;
+    let eval = |same_creator, epoch, key| {
+        evaluate_group_state_transition(same_creator, epoch, &[7; 32], Some(5), key, None, true)
+    };
+    assert_eq!(eval(false, 6, None), RejectWrongCreator);
+    assert_eq!(eval(true, 4, None), RejectEpochOutOfRange);
+    assert_eq!(
+        eval(true, 5 + GROUP_MAX_EPOCH_STEP + 1, None),
+        RejectEpochOutOfRange
+    );
+    assert_eq!(eval(true, 5, None), Accept);
+    assert_eq!(eval(true, 5, Some(&[6; 32])), RejectLosingTieBreak);
+}
+
 proptest! {
     #[test]
     fn prop_group_state_transition_refines_tla_invariants(

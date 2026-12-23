@@ -788,7 +788,8 @@ fn parse_param_pairs(query: &str) -> Vec<(String, String)> {
 /// Parses a `[bitchat-media:v1:...]` descriptor AND enforces public HTTPS SSRF URL validation
 /// (matching iOS `EncryptedRemoteMedia.parseMarker`).
 pub fn parse_remote_media_strict_https(content: &str) -> Option<RemoteMediaDescriptor> {
-    let desc = RemoteMediaDescriptor::parse(content)?;
-    validate_remote_https_url(&desc.url)?;
+    let mut desc = RemoteMediaDescriptor::parse(content)?;
+    // Hand out the URL that was validated, not text another parser might read differently.
+    desc.url = validate_remote_https_url(&desc.url)?;
     Some(desc)
 }

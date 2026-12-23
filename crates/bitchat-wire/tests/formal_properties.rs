@@ -1,11 +1,12 @@
 use std::collections::HashSet;
 
 use bitchat_wire::{
-    compute_packet_id, decode, encode, expected_frame_length, gcs_build_filter, gcs_contains_id,
-    gcs_decode_to_sorted_set, split_frame_into_fragments, AnnouncementPacket, BitchatPacket,
-    ChatMessagePayload, FilePacket, FragmentReassembler, FrameLengthCheck, MessageType,
-    NoisePayload, NoisePayloadType, PeerCapabilities, PrivateMessagePacket, ReassemblyStatus,
-    RequestSyncPacket, SyncTypeFlags,
+    cashu_bare_token, cashu_decode_token, cashu_extract_tokens, cashu_wallet_uri,
+    cashu_web_redeem_uri, compute_packet_id, decode, encode, expected_frame_length,
+    gcs_build_filter, gcs_contains_id, gcs_decode_to_sorted_set, split_frame_into_fragments,
+    AnnouncementPacket, BitchatPacket, ChatMessagePayload, FilePacket, FragmentReassembler,
+    FrameLengthCheck, MessageType, NoisePayload, NoisePayloadType, PeerCapabilities,
+    PrivateMessagePacket, ReassemblyStatus, RequestSyncPacket, SyncTypeFlags,
 };
 use proptest::prelude::*;
 
@@ -33,6 +34,24 @@ fn arb_message_type() -> impl Strategy<Value = MessageType> {
 }
 
 proptest! {
+    /// Chat text is attacker-controlled and `panic = "abort"` in release builds, so no string
+    /// may panic a Cashu entry point.
+    #[test]
+    fn prop_cashu_entry_points_never_panic_on_unicode(
+        prefix in prop_oneof![Just(""), Just("cashu:"), Just("CASHU://"), Just("cashuA"), Just("cashuB")],
+        text in any::<String>(),
+        tail in "[A-Za-z0-9%=é👍+/_-]{0,24}",
+    ) {
+        for s in [text.clone(), format!("{prefix}{text}{tail}"), format!("{text}{prefix}{tail}")] {
+            let _ = cashu_bare_token(&s);
+            let _ = cashu_decode_token(&s, false);
+            let _ = cashu_decode_token(&s, true);
+            let _ = cashu_extract_tokens(&s, 4);
+            let _ = cashu_wallet_uri(&s);
+            let _ = cashu_web_redeem_uri(&s);
+        }
+    }
+
     #[test]
     fn prop_outer_packet_roundtrip_and_frame_length_exact(
         is_v2 in any::<bool>(),

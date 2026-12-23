@@ -22,6 +22,12 @@ pub const HANDSHAKE_MESSAGE_1_SIZE: usize = 32;
 /// Length of the generation-binding session token (32-byte Noise handshake hash).
 pub const SESSION_TOKEN_SIZE: usize = 32;
 
+/// Maximum responder handshakes awaiting Message 3 across all peers.
+///
+/// Message 1 is unauthenticated and its sender ID is spoofable, so without a ceiling one radio can
+/// allocate an unbounded number of sessions within a single `HANDSHAKE_TIMEOUT_MS` window.
+pub const MAX_PENDING_RESPONDER_HANDSHAKES: usize = 64;
+
 /// Maximum early post-Message-3 ciphertexts buffered per peer while awaiting responder completion.
 pub const EARLY_CIPHERTEXT_MAX_PER_PEER: usize = 4;
 /// Maximum early post-Message-3 ciphertexts buffered globally across all peers.
@@ -161,6 +167,43 @@ pub fn classify_decrypt_failure(
     }
 }
 
+/// Static-key binding implied by the peer ID a session is keyed by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PeerBinding {
+    /// 16-hex short ID: `SHA-256(static key)[..8]`.
+    Short([u8; 8]),
+    /// 64-hex ID: the X25519 static key itself.
+    Full([u8; 32]),
+}
+
+impl PeerBinding {
+    /// Fails closed: an ID that cannot be bound to a static key must not start a handshake,
+    /// because its completion would authenticate whichever key the remote side presented.
+    fn parse(peer_id: &str) -> Result<Self, CryptoError> {
+        let bytes = hex::decode(peer_id).map_err(|_| CryptoError::PeerIdentityMismatch)?;
+        if let Ok(short) = <[u8; 8]>::try_from(bytes.as_slice()) {
+            return Ok(Self::Short(short));
+        }
+        <[u8; 32]>::try_from(bytes.as_slice())
+            .map(Self::Full)
+            .map_err(|_| CryptoError::PeerIdentityMismatch)
+    }
+
+    fn short_id(&self) -> [u8; 8] {
+        match self {
+            Self::Short(id) => *id,
+            Self::Full(key) => short_peer_id_bytes(key),
+        }
+    }
+
+    fn matches(&self, remote_static: &[u8; 32]) -> bool {
+        match self {
+            Self::Short(id) => short_peer_id_bytes(remote_static) == *id,
+            Self::Full(key) => key == remote_static,
+        }
+    }
+}
+
 struct ManagedSession {
     session: NoiseSession,
     is_initiator: bool,
@@ -249,26 +292,79 @@ impl NoiseSessionManager {
         }
     }
 
-    fn parse_expected_peer_id(peer_id: &str) -> Option<[u8; 8]> {
-        if peer_id.len() != 16 {
-            return None;
-        }
-        let bytes = hex::decode(peer_id).ok()?;
-        bytes.try_into().ok()
-    }
-
-    fn create_session(&self, peer_id: &str, is_initiator: bool, now_ms: u64) -> ManagedSession {
-        let expected_id = Self::parse_expected_peer_id(peer_id);
+    fn create_session(
+        &self,
+        peer_id: &str,
+        is_initiator: bool,
+        now_ms: u64,
+    ) -> Result<ManagedSession, CryptoError> {
+        let expected_id = Some(PeerBinding::parse(peer_id)?.short_id());
         let role = if is_initiator {
             NoiseRole::Initiator
         } else {
             NoiseRole::Responder
         };
-        ManagedSession {
+        Ok(ManagedSession {
             session: NoiseSession::new_xx(role, self.local_static.clone(), expected_id, now_ms),
             is_initiator,
             last_handshake_activity_ms: now_ms,
             handshake_msg1: None,
+        })
+    }
+
+    /// Drops an established session that can no longer encrypt, so the peer reads as having no
+    /// session and the next `initiate_handshake` starts a fresh one. A replacement handshake
+    /// already in flight takes over the primary slot.
+    fn retire_established_session(&mut self, peer_id: &str) {
+        if !self.has_established_session(peer_id) {
+            return;
+        }
+        self.sessions.remove(peer_id);
+        if let Some(candidate) = self.replacement_candidates.remove(peer_id) {
+            self.sessions.insert(peer_id.to_owned(), candidate);
+        }
+    }
+
+    fn retire_if_spent(&mut self, peer_id: &str, now_ms: u64) {
+        if self
+            .sessions
+            .get(peer_id)
+            .is_some_and(|s| s.is_established() && s.session.is_spent(now_ms))
+        {
+            self.retire_established_session(peer_id);
+        }
+    }
+
+    /// Evicts the longest-idle pending responders until one more fits under
+    /// `MAX_PENDING_RESPONDER_HANDSHAKES`. Established sessions and our own outbound handshakes
+    /// are never evicted.
+    fn make_room_for_pending_responder(&mut self) {
+        loop {
+            let pending = self
+                .sessions
+                .iter()
+                .map(|entry| (false, entry))
+                .chain(
+                    self.replacement_candidates
+                        .iter()
+                        .map(|entry| (true, entry)),
+                )
+                .filter(|(_, (_, s))| s.is_handshaking() && !s.is_initiator);
+            if pending.clone().count() < MAX_PENDING_RESPONDER_HANDSHAKES {
+                return;
+            }
+            let Some((is_candidate, peer_id)) = pending
+                .min_by_key(|(_, (id, s))| (s.last_handshake_activity_ms, id.as_str()))
+                .map(|(is_candidate, (id, _))| (is_candidate, id.clone()))
+            else {
+                return;
+            };
+            if is_candidate {
+                self.replacement_candidates.remove(&peer_id);
+            } else {
+                self.sessions.remove(&peer_id);
+                self.retry_on_timeout_peers.remove(&peer_id);
+            }
         }
     }
 
@@ -386,6 +482,9 @@ impl NoiseSessionManager {
     /// - When `replace_established == true`, runs the replacement as a candidate while keeping the
     ///   established session active until authentication completes.
     /// - When an ordinary handshake is already fresh and in progress, returns `Ok(None)`.
+    /// - An established session past its lifetime or message quota does not count as established.
+    /// - `peer_id` must be a 16-hex short ID or 64-hex static key; anything else cannot be bound to
+    ///   the authenticated remote key and fails with `CryptoError::PeerIdentityMismatch`.
     pub fn initiate_handshake(
         &mut self,
         peer_id: &str,
@@ -393,12 +492,13 @@ impl NoiseSessionManager {
         retry_on_timeout: bool,
         now_ms: u64,
     ) -> Result<Option<Vec<u8>>, CryptoError> {
+        self.retire_if_spent(peer_id, now_ms);
         if let Some(existing) = self.sessions.get(peer_id) {
             if existing.is_established() {
                 if !replace_established {
                     return Ok(None);
                 }
-                let mut candidate = self.create_session(peer_id, true, now_ms);
+                let mut candidate = self.create_session(peer_id, true, now_ms)?;
                 let msg = candidate.session.start_handshake(now_ms)?;
                 candidate.handshake_msg1 = Some(msg.clone());
                 self.replacement_candidates
@@ -414,7 +514,7 @@ impl NoiseSessionManager {
             }
         }
 
-        let mut session = self.create_session(peer_id, true, now_ms);
+        let mut session = self.create_session(peer_id, true, now_ms)?;
         let msg = session.session.start_handshake(now_ms)?;
         session.handshake_msg1 = Some(msg.clone());
         self.sessions.insert(peer_id.to_owned(), session);
@@ -444,7 +544,7 @@ impl NoiseSessionManager {
                 self.replacement_candidates.remove(peer_id);
             }
         }
-        let mut next = self.create_session(peer_id, true, now_ms);
+        let mut next = self.create_session(peer_id, true, now_ms)?;
         let msg = next.session.start_handshake(now_ms)?;
         next.handshake_msg1 = Some(msg.clone());
         self.replacement_candidates.insert(peer_id.to_owned(), next);
@@ -479,6 +579,7 @@ impl NoiseSessionManager {
             return None;
         }
         self.pending_recoveries.remove(peer_id);
+        self.retire_if_spent(peer_id, now_ms);
 
         if let Some(current) = self.sessions.get(peer_id) {
             if current.is_established() {
@@ -491,7 +592,7 @@ impl NoiseSessionManager {
             self.remove_session(peer_id);
         }
 
-        let mut session = self.create_session(peer_id, true, now_ms);
+        let mut session = self.create_session(peer_id, true, now_ms).ok()?;
         let msg = session.session.start_handshake(now_ms).ok()?;
         session.handshake_msg1 = Some(msg.clone());
         self.sessions.insert(peer_id.to_owned(), session);
@@ -507,6 +608,12 @@ impl NoiseSessionManager {
     }
 
     /// Processes one inbound Noise XX handshake message from `peer_id`.
+    ///
+    /// Handshake packets are unauthenticated, so a message that fails to verify never discards an
+    /// in-progress handshake: the genuine message can still complete it until it times out.
+    /// Only an exact 32-byte Message 1 starts a responder. Other sizes are ignored while an
+    /// established session has no handshake in progress (a duplicated Message 3 lands here), and
+    /// rejected with `CryptoError::InvalidState` when there is no session at all.
     pub fn process_handshake_message(
         &mut self,
         peer_id: &str,
@@ -515,6 +622,16 @@ impl NoiseSessionManager {
     ) -> Result<NoiseHandshakeProcessingResult, CryptoError> {
         let is_msg1 = message.len() == HANDSHAKE_MESSAGE_1_SIZE;
         let mut is_replacement_candidate = false;
+        // Validate before touching any slot: every early return below must leave them intact.
+        let binding = PeerBinding::parse(peer_id)?;
+        let ignored = NoiseHandshakeProcessingResult {
+            response: None,
+            established_now: false,
+            authenticated_remote_static_key: None,
+            authenticated_session_token: None,
+        };
+        // In-progress handshake displaced by a fresh Message 1; restored if that message is bad.
+        let mut displaced: Option<ManagedSession> = None;
 
         let mut active = if let Some(existing_cand) = self.replacement_candidates.remove(peer_id) {
             is_replacement_candidate = true;
@@ -525,15 +642,11 @@ impl NoiseSessionManager {
                         // Keep our winning initiator candidate intact.
                         self.replacement_candidates
                             .insert(peer_id.to_owned(), existing_cand);
-                        return Ok(NoiseHandshakeProcessingResult {
-                            response: None,
-                            established_now: false,
-                            authenticated_remote_static_key: None,
-                            authenticated_session_token: None,
-                        });
+                        return Ok(ignored);
                     }
                 }
-                self.create_session(peer_id, false, now_ms)
+                displaced = Some(existing_cand);
+                self.create_session(peer_id, false, now_ms)?
             } else {
                 existing_cand
             }
@@ -545,32 +658,32 @@ impl NoiseSessionManager {
                 if existing.is_handshaking() && existing.is_initiator && is_msg1 {
                     let stale = existing.is_handshake_stale(now_ms);
                     if should_yield_handshake_collision(&self.local_peer_id, peer_id, stale) {
-                        primary = None;
+                        displaced = primary.take();
                     } else {
                         self.sessions.insert(peer_id.to_owned(), primary.unwrap());
-                        return Ok(NoiseHandshakeProcessingResult {
-                            response: None,
-                            established_now: false,
-                            authenticated_remote_static_key: None,
-                            authenticated_session_token: None,
-                        });
+                        return Ok(ignored);
                     }
                 }
             }
 
             match primary {
-                None => self.create_session(peer_id, false, now_ms),
+                None if !is_msg1 => return Err(CryptoError::InvalidState),
+                None => self.create_session(peer_id, false, now_ms)?,
                 Some(existing) if existing.is_established() => {
                     // Put live session right back; run inbound responder as isolated candidate.
                     self.sessions.insert(peer_id.to_owned(), existing);
+                    if !is_msg1 {
+                        return Ok(ignored);
+                    }
                     is_replacement_candidate = true;
-                    self.create_session(peer_id, false, now_ms)
+                    self.create_session(peer_id, false, now_ms)?
                 }
                 Some(existing)
                     if existing.is_handshaking() && !existing.is_initiator && is_msg1 =>
                 {
                     // Restarted responder handshake replaces incomplete responder cleanly.
-                    self.create_session(peer_id, false, now_ms)
+                    displaced = Some(existing);
+                    self.create_session(peer_id, false, now_ms)?
                 }
                 Some(existing) => existing,
             }
@@ -582,10 +695,26 @@ impl NoiseSessionManager {
                 resp
             }
             Err(err) => {
-                // Failed candidate is dropped (leaving any live established session untouched!).
-                // Failed primary clears its retry flag as well.
-                if !is_replacement_candidate {
-                    self.retry_on_timeout_peers.remove(peer_id);
+                // `NoiseSession` rolls back a message that fails to verify and stays in
+                // `Handshaking`, so keep it. A new responder that rejected its first message
+                // yields to whatever it displaced. An identity mismatch is terminal.
+                let survivor = if active.is_handshaking() {
+                    Some(active)
+                } else {
+                    displaced
+                };
+                match survivor {
+                    Some(session) if is_replacement_candidate => {
+                        self.replacement_candidates
+                            .insert(peer_id.to_owned(), session);
+                    }
+                    Some(session) => {
+                        self.sessions.insert(peer_id.to_owned(), session);
+                    }
+                    None if !is_replacement_candidate => {
+                        self.retry_on_timeout_peers.remove(peer_id);
+                    }
+                    None => {}
                 }
                 return Err(err);
             }
@@ -596,13 +725,11 @@ impl NoiseSessionManager {
                 .session
                 .remote_static_public_key()
                 .ok_or(CryptoError::HandshakeFailed("missing remote static key"))?;
-            if let Some(expected_id) = Self::parse_expected_peer_id(peer_id) {
-                if short_peer_id_bytes(&remote_static) != expected_id {
-                    if !is_replacement_candidate {
-                        self.retry_on_timeout_peers.remove(peer_id);
-                    }
-                    return Err(CryptoError::PeerIdentityMismatch);
+            if !binding.matches(&remote_static) {
+                if !is_replacement_candidate {
+                    self.retry_on_timeout_peers.remove(peer_id);
                 }
+                return Err(CryptoError::PeerIdentityMismatch);
             }
             let session_token = active
                 .session
@@ -626,6 +753,9 @@ impl NoiseSessionManager {
         }
 
         // Still handshaking — store back into primary or replacement map.
+        if !active.is_initiator {
+            self.make_room_for_pending_responder();
+        }
         if is_replacement_candidate {
             self.replacement_candidates
                 .insert(peer_id.to_owned(), active);
@@ -642,9 +772,20 @@ impl NoiseSessionManager {
     }
 
     /// Expires stale primary handshakes, stale replacement candidates, and expired 30-second
-    /// previous sessions. Live established sessions are NEVER touched.
+    /// previous sessions. Established sessions are only removed once past their lifetime or
+    /// message quota, when they can no longer encrypt anyway.
     pub fn expire_stale_handshakes(&mut self, now_ms: u64) -> NoiseExpiryReport {
         let mut report = NoiseExpiryReport::default();
+
+        let spent: Vec<String> = self
+            .sessions
+            .iter()
+            .filter(|(_, s)| s.is_established() && s.session.is_spent(now_ms))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for peer_id in spent {
+            self.retire_established_session(&peer_id);
+        }
 
         let expired_primary: Vec<String> = self
             .sessions
@@ -674,7 +815,34 @@ impl NoiseSessionManager {
         report
     }
 
+    /// Encrypts on the live session, retiring it when it reports that it is permanently unusable.
+    fn encrypt_on_live_session(
+        &mut self,
+        peer_id: &str,
+        plaintext: &[u8],
+        now_ms: u64,
+    ) -> Result<Vec<u8>, CryptoError> {
+        let result = self
+            .sessions
+            .get_mut(peer_id)
+            .ok_or(CryptoError::SessionNotFound)?
+            .session
+            .encrypt(plaintext, now_ms);
+        if matches!(
+            result,
+            Err(CryptoError::SessionExpired
+                | CryptoError::SessionExhausted
+                | CryptoError::NonceExceeded)
+        ) {
+            self.retire_established_session(peer_id);
+        }
+        result
+    }
+
     /// Encrypts `plaintext` under the live established session for `peer_id`.
+    ///
+    /// `SessionExpired`, `SessionExhausted`, and `NonceExceeded` also drop the dead session, so
+    /// the caller can recover with an ordinary `initiate_handshake`.
     pub fn encrypt(
         &mut self,
         peer_id: &str,
@@ -683,12 +851,12 @@ impl NoiseSessionManager {
     ) -> Result<Vec<u8>, CryptoError> {
         let managed = self
             .sessions
-            .get_mut(peer_id)
+            .get(peer_id)
             .ok_or(CryptoError::SessionNotFound)?;
         if !managed.is_established() {
             return Err(CryptoError::NotEstablished);
         }
-        managed.session.encrypt(plaintext, now_ms)
+        self.encrypt_on_live_session(peer_id, plaintext, now_ms)
     }
 
     /// Encrypts `plaintext` ONLY if the live established session still matches `expected`.
@@ -701,13 +869,13 @@ impl NoiseSessionManager {
     ) -> Result<Vec<u8>, CryptoError> {
         let managed = self
             .sessions
-            .get_mut(peer_id)
+            .get(peer_id)
             .ok_or(CryptoError::SessionNotFound)?;
         let current = managed.authenticated().ok_or(CryptoError::NotEstablished)?;
         if current != *expected {
             return Err(CryptoError::SessionGenerationChanged);
         }
-        managed.session.encrypt(plaintext, now_ms)
+        self.encrypt_on_live_session(peer_id, plaintext, now_ms)
     }
 
     /// Decrypts `ciphertext` using the live session or, for in-flight packets sent before a
@@ -740,9 +908,7 @@ impl NoiseSessionManager {
                 if let Some(prev) = self.previous_sessions.get_mut(peer_id) {
                     if prev.is_expired(now_ms) {
                         self.previous_sessions.remove(peer_id);
-                        return Err(primary_err);
-                    }
-                    if let Ok(plaintext) = prev.session.decrypt(ciphertext, now_ms) {
+                    } else if let Ok(plaintext) = prev.session.decrypt(ciphertext, now_ms) {
                         if let Some(auth) = prev.authenticated() {
                             return Ok(NoiseDecryptionResult {
                                 plaintext,
@@ -751,6 +917,9 @@ impl NoiseSessionManager {
                             });
                         }
                     }
+                }
+                if primary_err == CryptoError::SessionExpired {
+                    self.retire_established_session(peer_id);
                 }
                 Err(primary_err)
             }
@@ -986,6 +1155,266 @@ mod tests {
         // After 30s sweep, previous session is evicted
         let _ = bob.expire_stale_handshakes(35_000);
         assert_eq!(bob.previous_session_count(), 0);
+    }
+
+    fn establish(
+        a: &mut NoiseSessionManager,
+        a_id: &str,
+        b: &mut NoiseSessionManager,
+        b_id: &str,
+        now_ms: u64,
+    ) {
+        let m1 = a
+            .initiate_handshake(b_id, false, false, now_ms)
+            .unwrap()
+            .expect("msg1");
+        let m2 = b.process_handshake_message(a_id, &m1, now_ms).unwrap();
+        let m3 = a
+            .process_handshake_message(b_id, &m2.response.unwrap(), now_ms)
+            .unwrap();
+        assert!(m3.established_now);
+        let done = b
+            .process_handshake_message(a_id, &m3.response.unwrap(), now_ms)
+            .unwrap();
+        assert!(done.established_now);
+    }
+
+    fn make_managers() -> (NoiseSessionManager, String, NoiseSessionManager, String) {
+        let (alice_kp, alice_id) = make_peer();
+        let (bob_kp, bob_id) = make_peer();
+        (
+            NoiseSessionManager::new(alice_kp, alice_id.clone()),
+            alice_id,
+            NoiseSessionManager::new(bob_kp, bob_id.clone()),
+            bob_id,
+        )
+    }
+
+    #[test]
+    fn expired_session_stops_counting_as_established_and_rehandshakes() {
+        use crate::session::SESSION_TIMEOUT_MS;
+        let at_limit = 1_000 + SESSION_TIMEOUT_MS;
+        let expired = at_limit + 1;
+
+        // At exactly the limit the session still works and blocks a redundant handshake.
+        let (mut alice, alice_id, mut bob, bob_id) = make_managers();
+        establish(&mut alice, &alice_id, &mut bob, &bob_id, 1_000);
+        let ct = alice.encrypt(&bob_id, b"\x01ok", at_limit).unwrap();
+        assert!(alice
+            .initiate_handshake(&bob_id, false, false, at_limit)
+            .unwrap()
+            .is_none());
+        assert!(alice.has_established_session(&bob_id));
+
+        // One millisecond later both directions fail once, drop the session, and recover.
+        assert_eq!(
+            alice.encrypt(&bob_id, b"\x01late", expired),
+            Err(CryptoError::SessionExpired)
+        );
+        assert!(!alice.has_established_session(&bob_id));
+        let err = bob
+            .decrypt_with_session(&alice_id, &ct, expired)
+            .unwrap_err();
+        assert_eq!(
+            classify_decrypt_failure(&err, false, false, bob.has_any_session(&alice_id)),
+            NoiseDecryptFailureAction::ClearSessionAndRehandshake
+        );
+        assert!(!bob.has_established_session(&alice_id));
+        establish(&mut alice, &alice_id, &mut bob, &bob_id, expired);
+        assert!(alice.encrypt(&bob_id, b"\x01new", expired + 1).is_ok());
+
+        // A plain initiate recovers without a failed encrypt first.
+        let (mut alice, alice_id, mut bob, bob_id) = make_managers();
+        establish(&mut alice, &alice_id, &mut bob, &bob_id, 1_000);
+        assert!(alice
+            .initiate_handshake(&bob_id, false, true, expired)
+            .unwrap()
+            .is_some());
+
+        // The sweep retires dead sessions without reporting a handshake timeout.
+        let _ = bob.expire_stale_handshakes(at_limit);
+        assert!(bob.has_established_session(&alice_id));
+        assert_eq!(
+            bob.expire_stale_handshakes(expired),
+            NoiseExpiryReport::default()
+        );
+        assert!(!bob.has_any_session(&alice_id));
+    }
+
+    #[test]
+    fn retiring_an_expired_session_keeps_an_in_flight_replacement() {
+        use crate::session::SESSION_TIMEOUT_MS;
+        let (mut alice, alice_id, mut bob, bob_id) = make_managers();
+        establish(&mut alice, &alice_id, &mut bob, &bob_id, 1_000);
+        let start = 1_000 + SESSION_TIMEOUT_MS;
+        let m1 = alice
+            .initiate_reconnect_handshake(&bob_id, start)
+            .unwrap()
+            .unwrap();
+        let m2 = bob
+            .process_handshake_message(&alice_id, &m1, start)
+            .unwrap();
+        assert_eq!(
+            alice.encrypt(&bob_id, b"\x01late", start + 1),
+            Err(CryptoError::SessionExpired)
+        );
+        assert_eq!(alice.replacement_candidate_count(), 0);
+        assert!(alice
+            .initiate_handshake(&bob_id, false, false, start + 1)
+            .unwrap()
+            .is_none());
+        assert!(
+            alice
+                .process_handshake_message(&bob_id, &m2.response.unwrap(), start + 2)
+                .unwrap()
+                .established_now
+        );
+    }
+
+    #[test]
+    fn forged_handshake_messages_do_not_discard_a_handshake_in_progress() {
+        let (mut alice, alice_id, mut bob, bob_id) = make_managers();
+        let m1 = alice
+            .initiate_handshake(&bob_id, false, true, 1_000)
+            .unwrap()
+            .unwrap();
+        let m2 = bob
+            .process_handshake_message(&alice_id, &m1, 1_001)
+            .unwrap()
+            .response
+            .unwrap();
+        // Forged Message 2 (and other sizes) at the initiator.
+        for len in [96, 64, 1, 0] {
+            assert!(alice
+                .process_handshake_message(&bob_id, &vec![0xba; len], 1_002)
+                .is_err());
+            assert_eq!(alice.session_state(&bob_id), NoiseSessionState::Handshaking);
+        }
+        let m3 = alice
+            .process_handshake_message(&bob_id, &m2, 1_003)
+            .unwrap();
+        assert!(m3.established_now);
+        // Forged Message 3 at the responder.
+        assert!(bob
+            .process_handshake_message(&alice_id, &[0xba; 64], 1_004)
+            .is_err());
+        // An invalid (all-zero, low-order) Message 1 must not displace the pending responder.
+        assert!(bob
+            .process_handshake_message(&alice_id, &[0; 32], 1_004)
+            .is_err());
+        assert!(bob.is_awaiting_responder_handshake_completion(&alice_id));
+        let m3 = m3.response.unwrap();
+        assert!(
+            bob.process_handshake_message(&alice_id, &m3, 1_005)
+                .unwrap()
+                .established_now
+        );
+
+        // A duplicated Message 3 is ignored and starts no replacement.
+        let dup = bob
+            .process_handshake_message(&alice_id, &m3, 1_006)
+            .unwrap();
+        assert_eq!((dup.response, dup.established_now), (None, false));
+        assert_eq!(bob.replacement_candidate_count(), 0);
+        assert!(bob.has_established_session(&alice_id));
+    }
+
+    #[test]
+    fn forged_messages_neither_extend_the_timeout_nor_lose_the_retry() {
+        let (mut alice, _, _, bob_id) = make_managers();
+        alice
+            .initiate_handshake(&bob_id, false, true, 1_000)
+            .unwrap();
+        assert!(alice
+            .process_handshake_message(&bob_id, &[0xba; 96], 10_000)
+            .is_err());
+        let report = alice.expire_stale_handshakes(1_001 + HANDSHAKE_TIMEOUT_MS);
+        assert_eq!(report.timed_out_peers, vec![bob_id]);
+        assert_eq!(report.recovery_requests.len(), 1);
+    }
+
+    #[test]
+    fn only_message_1_starts_a_responder_and_unbindable_ids_fail_closed() {
+        let (mut alice, _, _, bob_id) = make_managers();
+        for len in [0, 1, 31, 33, 64, 96] {
+            assert_eq!(
+                alice.process_handshake_message(&bob_id, &vec![9; len], 1_000),
+                Err(CryptoError::InvalidState)
+            );
+        }
+        assert!(!alice.has_any_session(&bob_id));
+        for id in [
+            "",
+            "bob",
+            "nostr_0011223344556677",
+            "00112233",
+            "zz11223344556677",
+        ] {
+            assert_eq!(
+                alice.initiate_handshake(id, false, false, 1_000),
+                Err(CryptoError::PeerIdentityMismatch)
+            );
+            assert_eq!(
+                alice.process_handshake_message(id, &[9; 32], 1_000),
+                Err(CryptoError::PeerIdentityMismatch)
+            );
+            assert!(!alice.has_any_session(id));
+        }
+    }
+
+    #[test]
+    fn full_static_key_ids_are_bound_to_that_exact_key() {
+        let (alice_kp, alice_id) = make_peer();
+        let (bob_kp, bob_id) = make_peer();
+        let (mallory_kp, mallory_id) = make_peer();
+        let bob_full = hex::encode(bob_kp.public_key_bytes());
+        let mut alice = NoiseSessionManager::new(alice_kp, alice_id.clone());
+        let mut bob = NoiseSessionManager::new(bob_kp, bob_id);
+        let mut mallory = NoiseSessionManager::new(mallory_kp, mallory_id);
+
+        let m1 = alice
+            .initiate_handshake(&bob_full, false, false, 1_000)
+            .unwrap()
+            .unwrap();
+        let forged = mallory
+            .process_handshake_message(&alice_id, &m1, 1_001)
+            .unwrap();
+        assert_eq!(
+            alice.process_handshake_message(&bob_full, &forged.response.unwrap(), 1_002),
+            Err(CryptoError::PeerIdentityMismatch)
+        );
+        establish(&mut alice, &alice_id, &mut bob, &bob_full, 2_000);
+        assert!(alice.has_established_session(&bob_full));
+    }
+
+    #[test]
+    fn message_1_flood_is_bounded_and_spares_live_and_outbound_sessions() {
+        let (mut alice, alice_id, mut bob, bob_id) = make_managers();
+        establish(&mut alice, &alice_id, &mut bob, &bob_id, 1_000);
+        let (_, carol_id) = make_peer();
+        alice
+            .initiate_handshake(&carol_id, false, false, 1_000)
+            .unwrap();
+        let m1 = bob
+            .initiate_reconnect_handshake(&alice_id, 2_000)
+            .unwrap()
+            .unwrap();
+        for i in 0..500u64 {
+            alice
+                .process_handshake_message(&format!("{i:016x}"), &m1, 2_000 + i)
+                .unwrap();
+        }
+        assert_eq!(
+            alice.active_session_count(),
+            MAX_PENDING_RESPONDER_HANDSHAKES + 2
+        );
+        assert!(alice.has_established_session(&bob_id));
+        assert_eq!(
+            alice.session_state(&carol_id),
+            NoiseSessionState::Handshaking
+        );
+        // The newest inbound handshake survives the flood.
+        assert!(alice.is_awaiting_responder_handshake_completion(&format!("{:016x}", 499)));
     }
 
     #[test]

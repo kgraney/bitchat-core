@@ -64,8 +64,8 @@ pub const MAX_FRAME_OVERHEAD_BYTES: usize = V2_HEADER_SIZE
 /// Configurable admission limits for `BinaryProtocol::decode_with_limits`.
 ///
 /// `DecodeLimits::default()` matches the canonical strict rules from iOS `PacketPayloadLimits`.
-/// `DecodeLimits::android_compat()` preserves Android's legacy 10 MiB media cap and 1032x
-/// media deflate ratio for transition testing until Android aligns on the stricter limits.
+/// `DecodeLimits::android_compat()` keeps Android's legacy 10 MiB media cap but shares the
+/// canonical 32x media deflate ratio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DecodeLimits {
     pub max_media_payload_bytes: usize,
@@ -90,11 +90,12 @@ impl DecodeLimits {
         }
     }
 
-    /// Transitional limits matching `bitchat-android` pre-alignment contract tests.
+    /// Extended-size limits for callers that still accept 10 MiB media payloads. The deflate
+    /// ratio stays tight: a larger size cap makes decompression-bomb amplification worse.
     pub const fn android_compat() -> Self {
         Self {
             max_media_payload_bytes: file_transfer_limits::ANDROID_LEGACY_MAX_PAYLOAD_BYTES,
-            max_media_deflate_ratio: MAX_DEFLATE_RATIO,
+            max_media_deflate_ratio: MAX_MEDIA_DEFLATE_RATIO,
         }
     }
 

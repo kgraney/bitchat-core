@@ -2382,6 +2382,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -3627,6 +3629,8 @@ fun uniffi_bitchat_core_checksum_method_messagerouter_on_nostr_recipient_npub_ch
 ): Short
 fun uniffi_bitchat_core_checksum_method_messagerouter_on_receipt(
 ): Short
+fun uniffi_bitchat_core_checksum_method_messagerouter_on_transport_failed(
+): Short
 fun uniffi_bitchat_core_checksum_method_messagerouter_on_transport_sent(
 ): Short
 fun uniffi_bitchat_core_checksum_method_messagerouter_pending_count(
@@ -4741,6 +4745,8 @@ fun uniffi_bitchat_core_fn_constructor_messagerouter_with_defaults(uniffi_out_er
 fun uniffi_bitchat_core_fn_method_messagerouter_on_nostr_recipient_npub_changed(`ptr`: Pointer,`peerKey`: RustBuffer.ByValue,`currentNpub`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_messagerouter_on_receipt(`ptr`: Pointer,`peerKey`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`isRead`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_messagerouter_on_transport_failed(`ptr`: Pointer,`peerKey`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`transport`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_method_messagerouter_on_transport_sent(`ptr`: Pointer,`peerKey`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`transport`: RustBuffer.ByValue,`acceptedNostrRecipient`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -6962,7 +6968,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_boundedratetracker_tracked_key_count() != 8068.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes() != 25258.toShort()) {
+    if (lib.uniffi_bitchat_core_checksum_method_bridgesession_admit_mesh_carrier_bytes() != 61247.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_bridgesession_allow_inbound() != 61186.toShort()) {
@@ -7755,6 +7761,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_messagerouter_on_receipt() != 1907.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_messagerouter_on_transport_failed() != 16378.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_method_messagerouter_on_transport_sent() != 18237.toShort()) {
@@ -9363,8 +9372,11 @@ public interface BridgeSessionInterface {
     
     /**
      * Decodes a `NostrCarrierPacket`, parses its `NostrEvent` JSON, verifies BIP-340 Schnorr
-     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink +
-     * Radio-Wins timeline admission.
+     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink admission.
+     *
+     * `should_inject_message` does NOT account for a radio copy that is already present, so the
+     * host can count the downlink first. Before adding a timeline row, the host must check
+     * `has_observed_radio_message` for the message's `radio_message_id_hint`.
      */
     fun `admitMeshCarrierBytes`(`carrierBytes`: kotlin.ByteArray, `fromPeerId`: kotlin.String, `directedToUs`: kotlin.Boolean, `relaysConnected`: kotlin.Boolean, `senderIsBlocked`: kotlin.Boolean, `nowMs`: kotlin.ULong): BridgeCarrierOutcome
     
@@ -9535,8 +9547,11 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
     
     /**
      * Decodes a `NostrCarrierPacket`, parses its `NostrEvent` JSON, verifies BIP-340 Schnorr
-     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink +
-     * Radio-Wins timeline admission.
+     * strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink admission.
+     *
+     * `should_inject_message` does NOT account for a radio copy that is already present, so the
+     * host can count the downlink first. Before adding a timeline row, the host must check
+     * `has_observed_radio_message` for the message's `radio_message_id_hint`.
      */override fun `admitMeshCarrierBytes`(`carrierBytes`: kotlin.ByteArray, `fromPeerId`: kotlin.String, `directedToUs`: kotlin.Boolean, `relaysConnected`: kotlin.Boolean, `senderIsBlocked`: kotlin.Boolean, `nowMs`: kotlin.ULong): BridgeCarrierOutcome {
             return FfiConverterTypeBridgeCarrierOutcome.lift(
     callWithPointer {
@@ -17762,6 +17777,12 @@ public interface MessageRouterInterface {
     
     fun `onReceipt`(`peerKey`: kotlin.String, `messageId`: kotlin.String, `isRead`: kotlin.Boolean): List<RouterCommand>
     
+    /**
+     * Report that handing a message to `transport` failed. Tries another live transport, then a
+     * courier; a failed courier or bridge deposit gives its slot back.
+     */
+    fun `onTransportFailed`(`peerKey`: kotlin.String, `messageId`: kotlin.String, `transport`: TransportKind, `nowMs`: kotlin.ULong): List<RouterCommand>
+    
     fun `onTransportSent`(`peerKey`: kotlin.String, `messageId`: kotlin.String, `transport`: TransportKind, `acceptedNostrRecipient`: kotlin.String?): List<RouterCommand>
     
     fun `pendingCount`(): kotlin.ULong
@@ -17889,6 +17910,22 @@ open class MessageRouter: Disposable, AutoCloseable, MessageRouterInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_messagerouter_on_receipt(
         it, FfiConverterString.lower(`peerKey`),FfiConverterString.lower(`messageId`),FfiConverterBoolean.lower(`isRead`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Report that handing a message to `transport` failed. Tries another live transport, then a
+     * courier; a failed courier or bridge deposit gives its slot back.
+     */override fun `onTransportFailed`(`peerKey`: kotlin.String, `messageId`: kotlin.String, `transport`: TransportKind, `nowMs`: kotlin.ULong): List<RouterCommand> {
+            return FfiConverterSequenceTypeRouterCommand.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_messagerouter_on_transport_failed(
+        it, FfiConverterString.lower(`peerKey`),FfiConverterString.lower(`messageId`),FfiConverterTypeTransportKind.lower(`transport`),FfiConverterULong.lower(`nowMs`),_status)
 }
     }
     )

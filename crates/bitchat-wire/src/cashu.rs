@@ -83,6 +83,16 @@ fn encode_uri_component(value: &str) -> String {
     out
 }
 
+/// Strips an ASCII `prefix` case-insensitively without ever slicing inside a UTF-8 sequence.
+fn strip_ascii_prefix_ignore_case<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
+    let head = value.get(..prefix.len())?;
+    if head.eq_ignore_ascii_case(prefix) {
+        value.get(prefix.len()..)
+    } else {
+        None
+    }
+}
+
 /// Extracts and validates the bare `cashuA...` / `cashuB...` token from raw text or a
 /// `cashu:` / `cashu://` URI (optionally percent-encoded).
 pub fn cashu_bare_token(raw: &str) -> Option<String> {
@@ -94,13 +104,10 @@ pub fn cashu_bare_token_with_max_len(raw: &str, max_len: usize) -> Option<String
     if token.contains('%') {
         token = percent_decode(&token)?;
     }
-    let stripped = if token.len() >= 8 && token[..8].eq_ignore_ascii_case("cashu://") {
-        &token[8..]
-    } else if token.len() >= 6 && token[..6].eq_ignore_ascii_case("cashu:") {
-        &token[6..]
-    } else {
-        token.as_str()
-    };
+    // `raw` is arbitrary chat text: byte offsets 6 and 8 may fall inside a multi-byte char.
+    let stripped = strip_ascii_prefix_ignore_case(&token, "cashu://")
+        .or_else(|| strip_ascii_prefix_ignore_case(&token, "cashu:"))
+        .unwrap_or(token.as_str());
     if stripped.len() < 12 || stripped.len() > max_len {
         return None;
     }
@@ -287,12 +294,39 @@ fn sanitize_host(value: Option<&str>) -> Option<String> {
     (!truncated.is_empty()).then_some(truncated)
 }
 
-fn sanitize_unit(value: Option<&str>) -> Option<String> {
-    let raw = value?;
-    if raw.is_empty() || raw.chars().count() > 12 || !raw.chars().all(char::is_alphanumeric) {
-        return None;
+/// Currency unit field as declared by the token.
+///
+/// An invalid unit is kept distinct from an omitted one: an omitted unit defaults to `sat`, so
+/// treating a malformed unit as omitted would display the amount in the wrong currency.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ParsedUnit {
+    Omitted,
+    Valid(String),
+    Invalid,
+}
+
+impl ParsedUnit {
+    fn parse(raw: &str) -> Self {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Self::Omitted;
+        }
+        if trimmed.chars().count() > 12 || !trimmed.chars().all(char::is_alphanumeric) {
+            return Self::Invalid;
+        }
+        Self::Valid(trimmed.to_owned())
     }
-    Some(raw.to_owned())
+
+    fn is_invalid(&self) -> bool {
+        *self == Self::Invalid
+    }
+
+    fn into_value(self) -> Option<String> {
+        match self {
+            Self::Valid(unit) => Some(unit),
+            Self::Omitted | Self::Invalid => None,
+        }
+    }
 }
 
 fn sanitize_memo(value: Option<&str>) -> Option<String> {
@@ -316,6 +350,7 @@ enum JsonVal {
     Str(String),
     Int(i64),
     OtherNumber,
+    Null,
     Other,
 }
 
@@ -349,6 +384,7 @@ impl JsonVal {
 }
 
 struct JsonScanner<'a> {
+    text: &'a str,
     bytes: &'a [u8],
     idx: usize,
     reject_duplicates: bool,
@@ -357,6 +393,7 @@ struct JsonScanner<'a> {
 impl<'a> JsonScanner<'a> {
     fn new(input: &'a str, reject_duplicates: bool) -> Self {
         Self {
+            text: input,
             bytes: input.as_bytes(),
             idx: 0,
             reject_duplicates,
@@ -394,7 +431,7 @@ impl<'a> JsonScanner<'a> {
             b'"' => self.parse_string().map(JsonVal::Str),
             b't' => self.expect_literal(b"true").map(|_| JsonVal::Other),
             b'f' => self.expect_literal(b"false").map(|_| JsonVal::Other),
-            b'n' => self.expect_literal(b"null").map(|_| JsonVal::Other),
+            b'n' => self.expect_literal(b"null").map(|_| JsonVal::Null),
             b'-' | b'0'..=b'9' => self.parse_number(),
             _ => None,
         }
@@ -537,12 +574,17 @@ impl<'a> JsonScanner<'a> {
                 }
                 0x00..=0x1F => return None, // unescaped control char invalid in RFC 8259
                 _ => {
-                    let ch = core::str::from_utf8(&self.bytes[self.idx..])
-                        .ok()?
-                        .chars()
-                        .next()?;
-                    out.push(ch);
-                    self.idx += ch.len_utf8();
+                    // Copy the whole unescaped run at once. Every stop byte is ASCII, so both
+                    // ends of the run are char boundaries.
+                    let start = self.idx;
+                    while self
+                        .bytes
+                        .get(self.idx)
+                        .is_some_and(|&c| c != b'"' && c != b'\\' && c > 0x1F)
+                    {
+                        self.idx += 1;
+                    }
+                    out.push_str(self.text.get(start..self.idx)?);
                 }
             }
         }
@@ -608,17 +650,34 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
         return None;
     }
 
+    let unit = match root.get("unit") {
+        None | Some(JsonVal::Null) => ParsedUnit::Omitted,
+        Some(JsonVal::Str(s)) => ParsedUnit::parse(s),
+        Some(_) => ParsedUnit::Invalid,
+    };
+    if strict && unit.is_invalid() {
+        return None;
+    }
+
     let mut total: i64 = 0;
     let mut saw_amount = false;
+    // A partial or double-counted sum must never be shown as the token's value.
+    let mut has_malformed_proof = false;
     let mut mint_host: Option<String> = None;
+    let mut seen_secrets: HashSet<(&str, &str)> = HashSet::new();
 
     for entry in entries {
         if entry.as_object().is_none() {
             if strict {
                 return None;
             }
+            has_malformed_proof = true;
             continue;
         }
+        let mint = entry
+            .get("mint")
+            .and_then(JsonVal::as_str)
+            .map_or("", |m| m.trim().trim_end_matches('/'));
         if mint_host.is_none() {
             mint_host = sanitize_host(entry.get("mint").and_then(JsonVal::as_str));
         }
@@ -628,6 +687,7 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                 if strict {
                     return None;
                 }
+                has_malformed_proof = true;
                 continue;
             }
         };
@@ -638,9 +698,19 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                     if strict {
                         return None;
                     }
+                    has_malformed_proof = true;
                     continue;
                 }
             };
+            if let Some(secret) = proof.get("secret").and_then(JsonVal::as_str) {
+                if !secret.is_empty() && !seen_secrets.insert((mint, secret)) {
+                    if strict {
+                        return None;
+                    }
+                    has_malformed_proof = true;
+                    continue;
+                }
+            }
             if total > CASHU_MAX_AMOUNT - amount_val {
                 return None;
             }
@@ -651,8 +721,8 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
 
     Some(CashuTokenInfo {
         version: "A".to_string(),
-        amount: saw_amount.then_some(total),
-        unit: sanitize_unit(root.get("unit").and_then(JsonVal::as_str)),
+        amount: (saw_amount && !has_malformed_proof && !unit.is_invalid()).then_some(total),
+        unit: unit.into_value(),
         mint_host,
         memo: sanitize_memo(root.get("memo").and_then(JsonVal::as_str)),
     })
@@ -669,6 +739,19 @@ pub(crate) enum CborValue {
     Array(Vec<CborValue>),
     Map(Vec<(CborValue, CborValue)>),
     Opaque,
+}
+
+impl CborValue {
+    /// Looks up a text-keyed map entry (duplicate text keys are rejected by the reader).
+    fn text_key(&self, name: &str) -> Option<&CborValue> {
+        let CborValue::Map(pairs) = self else {
+            return None;
+        };
+        pairs
+            .iter()
+            .find(|(key, _)| matches!(key, CborValue::Text(s) if s == name))
+            .map(|(_, value)| value)
+    }
 }
 
 pub(crate) struct CborReader<'a> {
@@ -791,8 +874,10 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
 
     let mut total: i64 = 0;
     let mut saw_amount = false;
+    let mut has_malformed_proof = false;
+    let mut seen_secrets: HashSet<&str> = HashSet::new();
     let mut mint_host: Option<String> = None;
-    let mut unit: Option<String> = None;
+    let mut unit = ParsedUnit::Omitted;
     let mut memo: Option<String> = None;
 
     for (key, value) in &root_pairs {
@@ -806,9 +891,10 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                 }
             }
             "u" => {
-                if let CborValue::Text(ref s) = *value {
-                    unit = sanitize_unit(Some(s));
-                }
+                unit = match *value {
+                    CborValue::Text(ref s) => ParsedUnit::parse(s),
+                    _ => ParsedUnit::Invalid,
+                };
             }
             "d" => {
                 if let CborValue::Text(ref s) = *value {
@@ -822,6 +908,7 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                         if strict {
                             return None;
                         }
+                        has_malformed_proof = true;
                         continue;
                     }
                 };
@@ -830,6 +917,7 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                         if strict {
                             return None;
                         }
+                        has_malformed_proof = true;
                         continue;
                     };
                     let mut saw_proofs = false;
@@ -843,19 +931,14 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                                 if strict {
                                     return None;
                                 }
+                                has_malformed_proof = true;
                                 continue;
                             }
                         };
                         saw_proofs = true;
                         for proof in proofs {
-                            let amount_opt = match proof {
-                                CborValue::Map(ref proof_pairs) => proof_pairs
-                                    .iter()
-                                    .find(|(pk, _)| matches!(pk, CborValue::Text(s) if s == "a"))
-                                    .and_then(|(_, pv)| match *pv {
-                                        CborValue::Unsigned(a) => Some(a),
-                                        _ => None,
-                                    }),
+                            let amount_opt = match proof.text_key("a") {
+                                Some(&CborValue::Unsigned(a)) => Some(a),
                                 _ => None,
                             };
                             let amount = match amount_opt {
@@ -864,9 +947,19 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                                     if strict {
                                         return None;
                                     }
+                                    has_malformed_proof = true;
                                     continue;
                                 }
                             };
+                            if let Some(CborValue::Text(secret)) = proof.text_key("s") {
+                                if !secret.is_empty() && !seen_secrets.insert(secret) {
+                                    if strict {
+                                        return None;
+                                    }
+                                    has_malformed_proof = true;
+                                    continue;
+                                }
+                            }
                             if total > CASHU_MAX_AMOUNT - amount {
                                 return None;
                             }
@@ -874,19 +967,25 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                             saw_amount = true;
                         }
                     }
-                    if strict && !saw_proofs {
-                        return None;
+                    if !saw_proofs {
+                        if strict {
+                            return None;
+                        }
+                        has_malformed_proof = true;
                     }
                 }
             }
             _ => {}
         }
     }
+    if strict && unit.is_invalid() {
+        return None;
+    }
 
     Some(CashuTokenInfo {
         version: "B".to_string(),
-        amount: saw_amount.then_some(total),
-        unit,
+        amount: (saw_amount && !has_malformed_proof && !unit.is_invalid()).then_some(total),
+        unit: unit.into_value(),
         mint_host,
         memo,
     })
@@ -1016,6 +1115,95 @@ mod tests {
         }
         let nested_tok = format!("cashuB{}", URL_SAFE_NO_PAD.encode(&nested));
         assert!(cashu_decode_token(&nested_tok, true).is_none());
+    }
+
+    #[test]
+    fn arbitrary_unicode_text_never_panics() {
+        // Byte offsets 6 and 8 fall inside a multi-byte char in each of these.
+        for text in [
+            "hello 👍",
+            "Hi Привет",
+            "cashuAx%C3%A9zzzzzz",
+            "cashu:é👍",
+            "cashu:/é/cashuAAAAAAA",
+            "日本語テキスト",
+            "é",
+            "",
+        ] {
+            assert_eq!(cashu_bare_token(text), None, "{text}");
+            assert_eq!(cashu_decode_token(text, false), None, "{text}");
+            assert_eq!(cashu_decode_token(text, true), None, "{text}");
+            assert_eq!(cashu_wallet_uri(text), None, "{text}");
+            assert_eq!(cashu_web_redeem_uri(text), None, "{text}");
+            let _ = cashu_extract_tokens(text, 4);
+        }
+        let tok = v3(r#"{"token":[{"proofs":[{"amount":1}]}]}"#);
+        assert_eq!(
+            cashu_extract_tokens(&format!("👍é{tok}é👍"), 4),
+            vec![tok.clone()]
+        );
+        assert_eq!(cashu_bare_token(&format!("CASHU://{tok}")), Some(tok));
+    }
+
+    #[test]
+    fn long_multibyte_memo_with_escapes_round_trips() {
+        let memo = "né👍".repeat(100);
+        let tok = v3(&format!(
+            r#"{{"token":[{{"proofs":[{{"amount":1}}]}}],"memo":"\u00e9{memo}\\"}}"#
+        ));
+        let expected: String = format!("é{memo}").chars().take(80).collect();
+        assert_eq!(
+            cashu_decode_token(&tok, true).unwrap().memo.as_deref(),
+            Some(expected.as_str())
+        );
+        // Unterminated string and raw control characters still fail closed.
+        assert!(cashu_decode_token(&v3("{\"token\":\"é"), false).is_none());
+        assert!(cashu_decode_token(&v3("{\"token\":\"é\u{1}\"}"), false).is_none());
+    }
+
+    #[test]
+    fn amount_is_withheld_when_any_proof_or_unit_is_untrustworthy() {
+        // Partial sums, double-counted secrets, and malformed units must not display an amount.
+        for bad in [
+            r#"{"token":[{"proofs":[{"amount":5},{"amount":"x"}]}]}"#,
+            r#"{"token":[{"proofs":[{"amount":5}]},{"proofs":[]}]}"#,
+            r#"{"token":[{"proofs":[{"amount":5}]},7]}"#,
+            r#"{"token":[{"mint":"https://m.example","proofs":[{"amount":5,"secret":"s"},{"amount":5,"secret":"s"}]}]}"#,
+            r#"{"token":[{"mint":"https://m.example","proofs":[{"amount":5,"secret":"s"}]},{"mint":"https://m.example/","proofs":[{"amount":5,"secret":"s"}]}]}"#,
+            r#"{"token":[{"proofs":[{"amount":5}]}],"unit":"not a unit!"}"#,
+            r#"{"token":[{"proofs":[{"amount":5}]}],"unit":7}"#,
+        ] {
+            assert_eq!(
+                cashu_decode_token(&v3(bad), false).unwrap().amount,
+                None,
+                "{bad}"
+            );
+            assert!(cashu_decode_token(&v3(bad), true).is_none(), "{bad}");
+        }
+        // The same secret at two different mints is two distinct proofs; null unit is omitted.
+        let ok = v3(
+            r#"{"token":[{"mint":"https://a.example","proofs":[{"amount":5,"secret":"s"}]},{"mint":"https://b.example","proofs":[{"amount":6,"secret":"s"}]}],"unit":null}"#,
+        );
+        assert_eq!(cashu_decode_token(&ok, true).unwrap().amount, Some(11));
+
+        let proof = |amount: usize, secret: &str| {
+            cbor_map(&[("a", cbor_uint(amount)), ("s", cbor_text(secret))])
+        };
+        let v4 = |proofs: &[Vec<u8>], unit: Vec<u8>| {
+            let group = cbor_map(&[("p", cbor_array(proofs))]);
+            let payload = cbor_map(&[("u", unit), ("t", cbor_array(&[group]))]);
+            format!("cashuB{}", URL_SAFE_NO_PAD.encode(&payload))
+        };
+        let good = v4(&[proof(1, "x"), proof(2, "y")], cbor_text("sat"));
+        assert_eq!(cashu_decode_token(&good, true).unwrap().amount, Some(3));
+        for bad in [
+            v4(&[proof(1, "x"), proof(1, "x")], cbor_text("sat")),
+            v4(&[proof(1, "x"), cbor_uint(1)], cbor_text("sat")),
+            v4(&[proof(1, "x")], cbor_uint(1)),
+        ] {
+            assert!(cashu_decode_token(&bad, true).is_none());
+            assert_eq!(cashu_decode_token(&bad, false).unwrap().amount, None);
+        }
     }
 
     #[test]

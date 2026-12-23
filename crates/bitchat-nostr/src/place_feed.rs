@@ -124,14 +124,18 @@ pub fn place_feed_normalize_pubkey_hex(raw: &str) -> Option<String> {
     normalize_nostr_pubkey(raw).map(|(hex, _)| hex)
 }
 
-/// Parses a NIP-40 `expiration` tag value (strictly positive Unix seconds).
+/// Parses a NIP-40 `expiration` tag value into Unix seconds.
+///
+/// Like iOS, this accepts any finite number: zero, negative and fractional values are times (the
+/// first two long past), not a missing expiration that would keep the note forever.
 pub fn parse_expiration_epoch_secs(raw: &str) -> Option<i64> {
     let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return None;
+    if let Ok(parsed) = trimmed.parse::<i64>() {
+        return Some(parsed);
     }
-    let parsed: i64 = trimmed.parse().ok()?;
-    (parsed > 0).then_some(parsed)
+    let parsed: f64 = trimmed.parse().ok()?;
+    // The float-to-integer cast saturates at the `i64` bounds.
+    parsed.is_finite().then(|| parsed.floor() as i64)
 }
 
 /// Clamps an inbound note timestamp to `now_secs + PLACE_FEED_CLOCK_SKEW_ALLOWANCE_SECS`.
@@ -243,7 +247,18 @@ fn is_emoji_base_scalar(c: char) -> bool {
         || (0x2B00..=0x2BFF).contains(&cp)
         || matches!(
             cp,
-            0x203C | 0x2049 | 0x2122 | 0x2139 | 0x00A9 | 0x00AE | 0x3030 | 0x303D | 0x3297 | 0x3299
+            0x2194..=0x2199
+                | 0x21A9
+                | 0x21AA
+                | 0x24C2
+                | 0x25AA
+                | 0x25AB
+                | 0x25B6
+                | 0x25C0
+                | 0x25FB..=0x25FE
+                | 0x2934
+                | 0x2935
+                | 0x203C | 0x2049 | 0x2122 | 0x2139 | 0x00A9 | 0x00AE | 0x3030 | 0x303D | 0x3297 | 0x3299
         )
 }
 
@@ -333,14 +348,14 @@ pub fn normalize_reaction_content(raw: &str) -> Option<String> {
     }
 }
 
-/// Parses a NIP-25 kind-7 reaction event into its target event ID (last valid `e` tag)
-/// and normalized emoji.
+/// Parses a NIP-25 kind-7 reaction event into its target event ID (first valid `e` tag, ignoring
+/// any later ones, as on iOS) and normalized emoji.
 pub fn parse_reaction_target(event: &NostrEvent) -> Option<PlaceFeedReactionTarget> {
     if event.kind != KIND_REACTION {
         return None;
     }
     let emoji = normalize_reaction_content(&event.content)?;
-    let target = event.tags.iter().rev().find_map(|tag| {
+    let target = event.tags.iter().find_map(|tag| {
         if tag.len() >= 2 && tag[0].eq_ignore_ascii_case("e") {
             let candidate = tag[1].trim().to_ascii_lowercase();
             is_valid_hex_identifier(&candidate).then_some(candidate)
@@ -945,6 +960,24 @@ mod tests {
     }
 
     #[test]
+    fn expiration_values_are_times_even_when_unusual() {
+        for (raw, expected) in [
+            ("1800000000", Some(1_800_000_000)),
+            (" 1800000000.9 ", Some(1_800_000_000)),
+            ("0", Some(0)),
+            ("-5", Some(-5)),
+            ("-0.5", Some(-1)),
+            ("1e300", Some(i64::MAX)),
+            ("", None),
+            ("soon", None),
+            ("inf", None),
+            ("NaN", None),
+        ] {
+            assert_eq!(parse_expiration_epoch_secs(raw), expected, "{raw}");
+        }
+    }
+
+    #[test]
     fn nip25_reaction_normalization_and_target_parsing() {
         assert_eq!(normalize_reaction_content(""), Some("❤️".into()));
         assert_eq!(normalize_reaction_content("+"), Some("❤️".into()));
@@ -953,6 +986,13 @@ mod tests {
         assert_eq!(normalize_reaction_content(" 👍🏽 "), Some("👍🏽".into()));
         assert_eq!(normalize_reaction_content("🇺🇸"), Some("🇺🇸".into()));
         assert_eq!(normalize_reaction_content("1️⃣"), Some("1️⃣".into()));
+        for arrow in ["↗️", "↩️", "▶️", "◀️", "⤴️", "▪️", "◻️", "Ⓜ️", "◾"]
+        {
+            assert_eq!(normalize_reaction_content(arrow), Some(arrow.into()));
+        }
+        for text in ["→", "∞", "■", "Ω", "↗️↗️"] {
+            assert_eq!(normalize_reaction_content(text), None, "{text}");
+        }
         assert_eq!(normalize_reaction_content("🔥🔥"), None);
         assert_eq!(normalize_reaction_content("hello"), None);
         assert_eq!(normalize_reaction_content("a"), None);
@@ -964,14 +1004,14 @@ mod tests {
             1_799_990_000,
             KIND_REACTION,
             vec![
-                vec!["e".into(), a.clone()],
-                vec!["e".into(), b.clone()],
                 vec!["e".into(), "not-hex".into()],
+                vec!["e".into(), a.clone()],
+                vec!["e".into(), b],
             ],
             "🔥",
         );
         let target = parse_reaction_target(&ev).unwrap();
-        assert_eq!(target.target_event_id, b);
+        assert_eq!(target.target_event_id, a);
         assert_eq!(target.emoji, "🔥");
     }
 

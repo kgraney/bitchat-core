@@ -160,6 +160,13 @@ fn proof_relay_ssrf_ip_filtering_soundness() {
         ((c as u16) << 8) | d as u16,
     );
     assert!(is_disallowed_ipv6(nat64));
+    // Everything outside the 2000::/3 global unicast block MUST be blocked, except IPv4-mapped
+    let segs: [u16; 8] = kani::any();
+    let any_v6 = Ipv6Addr::from(segs);
+    let is_mapped = segs[..5] == [0; 5] && segs[5] == 0xffff;
+    if segs[0] & 0xe000 != 0x2000 && !is_mapped {
+        assert!(is_disallowed_ipv6(any_v6));
+    }
     // 6to4 embedding any non-global IPv4 MUST be blocked
     let six_to_four = Ipv6Addr::new(
         0x2002,

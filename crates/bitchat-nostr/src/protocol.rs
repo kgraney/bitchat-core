@@ -199,7 +199,7 @@ pub fn create_private_message_with_options(
     };
 
     let res = NostrEvent::new(
-        wrap_kp.public_key_hex,
+        wrap_kp.public_key_hex.clone(),
         wrap_created_at,
         EventKind::GiftWrap.as_u32(),
         vec![vec!["p".to_string(), wrap_target_norm]],

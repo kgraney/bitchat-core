@@ -674,6 +674,28 @@ fn noise_ik_and_x_match_independent_rev34_spec_and_session_boundaries() {
         Err(CryptoError::PeerIdentityMismatch)
     );
 
+    // IK responder with a pinned remote static accepts only that key
+    for (pinned, accepted) in [
+        (*alice.public_key_bytes(), true),
+        (*bob.public_key_bytes(), false),
+    ] {
+        let mut init = NoiseSession::new_ik(
+            NoiseRole::Initiator,
+            alice.clone(),
+            Some(*bob.public_key_bytes()),
+            None,
+            t0,
+        );
+        let mut resp =
+            NoiseSession::new_ik(NoiseRole::Responder, bob.clone(), Some(pinned), None, t0);
+        let m1 = init.start_handshake(t0).unwrap();
+        let result = resp.process_handshake_message(&m1, t0 + 1);
+        assert_eq!(resp.is_established(), accepted);
+        if !accepted {
+            assert_eq!(result, Err(CryptoError::PeerIdentityMismatch));
+        }
+    }
+
     // Exact MAX_MESSAGE_SIZE (65,535) succeeds; +1 fails; prerelease 0x09 private file succeeds
     let exact_max = vec![NoisePayloadType::PrivateMessage.as_u8(); MAX_MESSAGE_SIZE];
     let ct_exact = ik_init.encrypt(&exact_max, t0 + 10).unwrap();

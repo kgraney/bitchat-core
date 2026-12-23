@@ -732,6 +732,11 @@ pub fn validate_authenticated_peer_session(
     Some(public_key_fingerprint_hex(remote_static))
 }
 
+/// Peer IDs are validated case-insensitively, so sessions are keyed by the lowercase form.
+fn session_key(peer_id: &str) -> String {
+    peer_id.to_ascii_lowercase()
+}
+
 /// Sans-I/O generation-scoped state machine for Noise payload `0x21` authenticated peer-state
 /// exchange (`AuthenticatedPeerStateCoordinator.kt`).
 ///
@@ -765,7 +770,7 @@ impl PeerStateCoordinatorState {
         let remote_arr: [u8; 32] = remote_static.try_into().unwrap();
         let token_arr: [u8; 32] = session_token.try_into().unwrap();
 
-        if let Some(existing) = self.sessions.get(peer_id) {
+        if let Some(existing) = self.sessions.get(&session_key(peer_id)) {
             if existing.remote_static == remote_arr && existing.session_token == token_arr {
                 return PeerStateInstallOutcome::AlreadyTracked {
                     generation_seq: existing.generation_seq,
@@ -778,7 +783,7 @@ impl PeerStateCoordinatorState {
         self.next_generation_seq = self.next_generation_seq.wrapping_add(1).max(1);
         let generation_seq = self.next_generation_seq;
         self.sessions.insert(
-            peer_id.to_owned(),
+            session_key(peer_id),
             PeerStateSessionEntry {
                 remote_static: remote_arr,
                 session_token: token_arr,
@@ -797,7 +802,7 @@ impl PeerStateCoordinatorState {
     /// Transition an `Awaiting` generation to `TimedOut` when its watchdog expires.
     /// Returns `true` only if this exact `generation_seq` was still active and `Awaiting`.
     pub fn mark_timed_out(&mut self, peer_id: &str, generation_seq: u64) -> bool {
-        let Some(current) = self.sessions.get_mut(peer_id) else {
+        let Some(current) = self.sessions.get_mut(&session_key(peer_id)) else {
             return false;
         };
         if current.generation_seq != generation_seq
@@ -811,10 +816,12 @@ impl PeerStateCoordinatorState {
 
     /// Returns `true` if `peer_id`'s active generation is `generation_seq` and still `Awaiting`.
     pub fn is_generation_awaiting(&self, peer_id: &str, generation_seq: u64) -> bool {
-        self.sessions.get(peer_id).is_some_and(|entry| {
-            entry.generation_seq == generation_seq
-                && matches!(entry.status, PeerStateCoordinatorStatus::Awaiting)
-        })
+        self.sessions
+            .get(&session_key(peer_id))
+            .is_some_and(|entry| {
+                entry.generation_seq == generation_seq
+                    && matches!(entry.status, PeerStateCoordinatorStatus::Awaiting)
+            })
     }
 
     /// Side-effect-free preflight before durably persisting an incoming `0x21` peer-state proof.
@@ -836,7 +843,7 @@ impl PeerStateCoordinatorState {
         else {
             return PeerStateReceivePreflight::Reject;
         };
-        let Some(current) = self.sessions.get(peer_id) else {
+        let Some(current) = self.sessions.get(&session_key(peer_id)) else {
             return PeerStateReceivePreflight::Reject;
         };
         if current.fingerprint != fingerprint
@@ -865,7 +872,7 @@ impl PeerStateCoordinatorState {
         generation_seq: u64,
         state: AuthenticatedPeerStatePacket,
     ) -> PeerStateCommitOutcome {
-        let Some(current) = self.sessions.get_mut(peer_id) else {
+        let Some(current) = self.sessions.get_mut(&session_key(peer_id)) else {
             return PeerStateCommitOutcome::Rejected;
         };
         if current.generation_seq != generation_seq {
@@ -897,7 +904,7 @@ impl PeerStateCoordinatorState {
             return PeerStateCoordinatorStatus::Missing;
         };
         self.sessions
-            .get(peer_id)
+            .get(&session_key(peer_id))
             .filter(|entry| {
                 entry.fingerprint == fingerprint
                     && entry.remote_static.as_slice() == remote_static
@@ -909,7 +916,7 @@ impl PeerStateCoordinatorState {
 
     /// Remove tracking state for `peer_id`. Returns `true` if an entry existed.
     pub fn clear(&mut self, peer_id: &str) -> bool {
-        self.sessions.remove(peer_id).is_some()
+        self.sessions.remove(&session_key(peer_id)).is_some()
     }
 
     /// Remove all tracked peer-state sessions.
@@ -1241,6 +1248,14 @@ mod tests {
             other => panic!("expected Installed, got {other:?}"),
         };
         assert!(coord.is_generation_awaiting(&peer_id, gen1));
+
+        // Peer IDs are case-insensitive: another spelling is the same session
+        let upper = peer_id.to_uppercase();
+        assert!(coord.is_generation_awaiting(&upper, gen1));
+        assert!(matches!(
+            coord.install_or_get_session(&upper, &remote_static, &token1),
+            PeerStateInstallOutcome::AlreadyTracked { generation_seq, .. } if generation_seq == gen1
+        ));
 
         // Re-ensuring same generation does not reset or allocate a new sequence
         assert!(matches!(

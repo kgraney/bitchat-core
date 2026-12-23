@@ -78,6 +78,49 @@ fn friend_invite_cross_key_bindings_and_favorite_control_messages() {
     assert_eq!(parsed_ext.signing_public_key, Some(ed_pk));
     assert_eq!(parsed_ext.binding_signature, Some(schnorr_sig));
     assert_eq!(parsed_ext.ed25519_binding_signature, Some(ed_sig));
+
+    // A malformed, unverifiable or repeated co-signature invalidates the key bundle
+    let without = extended.split(":ed25519=").next().unwrap();
+    assert!(FavoriteControlMessage::parse(without)
+        .unwrap()
+        .binding_signature
+        .is_some());
+    let good = URL_SAFE_NO_PAD.encode(ed_sig);
+    let wrong = URL_SAFE_NO_PAD.encode([7u8; 64]);
+    for suffix in [
+        ":ed25519=".to_string(),
+        ":ed25519=AAAA".to_string(),
+        format!(":ed25519={wrong}"),
+        format!(":ed25519={good}:ed25519={good}"),
+    ] {
+        let parsed = FavoriteControlMessage::parse(&format!("{without}{suffix}")).unwrap();
+        assert!(parsed.is_favorite);
+        assert_eq!(parsed.noise_public_key, None, "{suffix}");
+        assert_eq!(parsed.signing_public_key, None, "{suffix}");
+        assert_eq!(parsed.ed25519_binding_signature, None, "{suffix}");
+    }
+
+    // Text that merely starts with the token is a message, not a control payload
+    assert!(FavoriteControlMessage::parse("[FAVORITED] is a funny word").is_none());
+    assert!(FavoriteControlMessage::parse("[UNFAVORITED]x").is_none());
+    for bare in ["[FAVORITED]", "[FAVORITED]:", " [FAVORITED] "] {
+        assert!(FavoriteControlMessage::parse(bare).unwrap().is_favorite);
+    }
+}
+
+#[test]
+fn strict_remote_media_returns_the_validated_url() {
+    let marker = |url: &str| {
+        let json = format!(
+            r#"{{"h":"{h}","k":"{k}","m":"image/jpeg","n":"p.jpg","p":"{h}","s":15,"u":"{url}","v":1}}"#,
+            h = "ab".repeat(32),
+            k = URL_SAFE_NO_PAD.encode([9u8; 32]),
+        );
+        format!("[bitchat-media:v1:{}]", URL_SAFE_NO_PAD.encode(json))
+    };
+    let desc = parse_remote_media_strict_https(&marker("https://Media.Example.com:443/a/../b.bin"));
+    assert_eq!(desc.unwrap().url, "https://media.example.com/b.bin");
+    assert!(parse_remote_media_strict_https(&marker("https://127.0.0.1/b.bin")).is_none());
 }
 
 #[test]

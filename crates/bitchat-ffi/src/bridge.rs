@@ -1050,8 +1050,11 @@ impl BridgeSession {
     }
 
     /// Decodes a `NostrCarrierPacket`, parses its `NostrEvent` JSON, verifies BIP-340 Schnorr
-    /// strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink +
-    /// Radio-Wins timeline admission.
+    /// strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink admission.
+    ///
+    /// `should_inject_message` does NOT account for a radio copy that is already present, so the
+    /// host can count the downlink first. Before adding a timeline row, the host must check
+    /// `has_observed_radio_message` for the message's `radio_message_id_hint`.
     #[allow(clippy::too_many_arguments)]
     pub fn admit_mesh_carrier_bytes(
         &self,

@@ -25,7 +25,7 @@ fn make_identity(seed_byte: u8) -> ([u8; 32], [u8; 32], [u8; 32], String, String
         noise_pk,
         ed_pk,
         ed_seed,
-        kp.private_key_hex,
+        kp.private_key_hex.clone(),
         npub,
         nostr_priv,
     )

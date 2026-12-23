@@ -2,8 +2,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use bitchat_wire::{
     compute_packet_id, gcs_build_filter, gcs_contains_id, gcs_decode_to_sorted_set, gcs_derive_p,
-    gcs_estimate_max_elements, BitchatPacket, FragmentPayload, MessageType, RequestSyncPacket,
-    SyncTypeFlags, BROADCAST_RECIPIENT_ID,
+    gcs_estimate_max_elements, BitchatPacket, FragmentPayload, MessageType, PrekeyBundle,
+    RequestSyncPacket, SyncTypeFlags, BROADCAST_RECIPIENT_ID,
 };
 
 use crate::error::ProtocolError;
@@ -38,6 +38,11 @@ pub const FRAGMENT_CAPACITY: usize = 600;
 pub const FRAGMENT_MAX_BYTES: usize = 4 * 1024 * 1024;
 pub const FILE_TRANSFER_CAPACITY: usize = 200;
 pub const FILE_TRANSFER_MAX_BYTES: usize = 4 * 1024 * 1024;
+/// Board posts have a store of their own so that no other type can evict them.
+pub const BOARD_POST_CAPACITY: usize = 200;
+/// Distinct prekey-bundle owners retained (one newest bundle each).
+pub const PREKEY_BUNDLE_CAPACITY: usize = 200;
+pub const PREKEY_BUNDLE_MAX_AGE_MS: u64 = 24 * 60 * 60 * 1_000; // 24 hours
 
 // GroupMessageEnvelope cleartext TLV tags & lengths (matches iOS & Android GroupMessagePacketPolicy).
 const GROUP_ENV_FIELD_GROUP_ID: u8 = 0x01;
@@ -84,6 +89,20 @@ pub fn is_fresh_broadcast_packet(packet: &BitchatPacket, now_ms: u64) -> bool {
     let max_future = now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS);
     let min_past = now_ms.saturating_sub(max_age);
     packet.timestamp <= max_future && packet.timestamp >= min_past
+}
+
+fn is_fresh_prekey_bundle(packet: &BitchatPacket, now_ms: u64) -> bool {
+    packet.timestamp <= now_ms.saturating_add(STANDARD_TIMESTAMP_SKEW_MS)
+        && now_ms.saturating_sub(packet.timestamp) <= PREKEY_BUNDLE_MAX_AGE_MS
+}
+
+/// Whether a stored non-announce packet may still be advertised or served.
+fn is_servable(packet: &BitchatPacket, now_ms: u64) -> bool {
+    if packet.packet_type == MessageType::PrekeyBundle.as_u8() {
+        is_fresh_prekey_bundle(packet, now_ms)
+    } else {
+        is_fresh_broadcast_packet(packet, now_ms)
+    }
 }
 
 /// Wall-clock timestamp (ms) after which a broadcast packet is no longer fresh.
@@ -528,7 +547,9 @@ pub struct GossipSyncEngine {
     group_messages: OrderedPacketStore,
     fragments: OrderedPacketStore,
     file_transfers: OrderedPacketStore,
-    other_packets: OrderedPacketStore,
+    board_posts: OrderedPacketStore,
+    /// Newest bundle per owner, keyed by the Noise static key inside the bundle.
+    prekey_bundles: HashMap<[u8; 32], StoredGossipPacket>,
     tracker: RequestSyncTracker,
     response_history: HashMap<PeerIdBytes, VecDeque<u64>>,
     unannounced_serve_order: VecDeque<(PeerIdBytes, [u8; 16])>,
@@ -546,7 +567,8 @@ impl GossipSyncEngine {
             group_messages: OrderedPacketStore::default(),
             fragments: OrderedPacketStore::default(),
             file_transfers: OrderedPacketStore::default(),
-            other_packets: OrderedPacketStore::default(),
+            board_posts: OrderedPacketStore::default(),
+            prekey_bundles: HashMap::new(),
             tracker: RequestSyncTracker::new(),
             response_history: HashMap::new(),
             unannounced_serve_order: VecDeque::new(),
@@ -569,7 +591,8 @@ impl GossipSyncEngine {
             && self.group_messages.is_empty()
             && self.fragments.is_empty()
             && self.file_transfers.is_empty()
-            && self.other_packets.is_empty()
+            && self.board_posts.is_empty()
+            && self.prekey_bundles.is_empty()
     }
 
     pub fn has_fresh_media_candidates(&self, wall_now_ms: u64) -> bool {
@@ -580,6 +603,33 @@ impl GossipSyncEngine {
                 .file_transfers
                 .iter()
                 .any(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms))
+    }
+
+    /// Stores `packet` as the newest prekey bundle of the owner named inside it.
+    ///
+    /// Keying by owner instead of the unauthenticated packet sender means one bundle re-broadcast
+    /// under many sender IDs still occupies one slot. Once `PREKEY_BUNDLE_CAPACITY` owners are
+    /// known, new owners are refused rather than evicting known ones. The caller must have
+    /// verified the bundle signature.
+    fn store_prekey_bundle(&mut self, packet_id: [u8; 16], packet: BitchatPacket) -> bool {
+        let Ok(bundle) = PrekeyBundle::decode(&packet.payload) else {
+            return false;
+        };
+        let owner = bundle.noise_static_public_key;
+        match self.prekey_bundles.get(&owner) {
+            Some(existing) if existing.packet.timestamp >= packet.timestamp => return false,
+            None if self.prekey_bundles.len() >= PREKEY_BUNDLE_CAPACITY => return false,
+            _ => {}
+        }
+        self.prekey_bundles.insert(
+            owner,
+            StoredGossipPacket {
+                packet_id,
+                packet,
+                fragment_stream_id: None,
+            },
+        );
+        true
     }
 
     /// Archive an observed public/broadcast gossip packet without wall-clock freshness filtering
@@ -595,6 +645,10 @@ impl GossipSyncEngine {
         }
 
         let packet_id = compute_packet_id(&packet);
+
+        if msg_type == MessageType::PrekeyBundle {
+            return self.store_prekey_bundle(packet_id, packet);
+        }
 
         if msg_type == MessageType::Announce {
             let Ok(sender) = PeerIdBytes::try_from(packet.sender_id.as_slice()) else {
@@ -655,8 +709,8 @@ impl GossipSyncEngine {
                 self.file_transfers.trim_oldest_timestamp(cap);
             }
             _ => {
-                self.other_packets.insert(entry);
-                self.other_packets.trim_oldest_timestamp(cap);
+                self.board_posts.insert(entry);
+                self.board_posts.trim_oldest_timestamp(BOARD_POST_CAPACITY);
             }
         }
         true
@@ -846,17 +900,33 @@ impl GossipSyncEngine {
                     GossipSeenOutcome::default()
                 }
             }
-            MessageType::BoardPost | MessageType::PrekeyBundle => {
+            MessageType::PrekeyBundle => {
+                if !is_broadcast || !is_fresh_prekey_bundle(&packet, wall_now_ms) {
+                    return GossipSeenOutcome::default();
+                }
+                self.prekey_bundles
+                    .retain(|_, e| is_fresh_prekey_bundle(&e.packet, wall_now_ms));
+                if !self.store_prekey_bundle(compute_packet_id(&packet), packet) {
+                    return GossipSeenOutcome::default();
+                }
+                GossipSeenOutcome {
+                    accepted: true,
+                    cache_invalidated: true,
+                    archive_dirty: false,
+                    wake_maintenance: true,
+                }
+            }
+            MessageType::BoardPost => {
                 if !is_broadcast {
                     return GossipSeenOutcome::default();
                 }
                 let packet_id = compute_packet_id(&packet);
-                self.other_packets.insert(StoredGossipPacket {
+                self.board_posts.insert(StoredGossipPacket {
                     packet_id,
                     packet,
                     fragment_stream_id: None,
                 });
-                self.other_packets.trim_by_count(cap);
+                self.board_posts.trim_by_count(BOARD_POST_CAPACITY);
                 GossipSeenOutcome {
                     accepted: true,
                     cache_invalidated: true,
@@ -888,6 +958,10 @@ impl GossipSyncEngine {
         let media_types = SyncTypeFlags::FRAGMENT.union(SyncTypeFlags::FILE_TRANSFER);
         let cap = if types == media_types {
             configured_cap.max(FRAGMENT_CAPACITY + FILE_TRANSFER_CAPACITY)
+        } else if types == SyncTypeFlags::PREKEY_BUNDLE {
+            PREKEY_BUNDLE_CAPACITY
+        } else if types == SyncTypeFlags::BOARD_POST {
+            BOARD_POST_CAPACITY
         } else {
             configured_cap
         };
@@ -964,6 +1038,23 @@ impl GossipSyncEngine {
             }
         }
 
+        if types.contains_type(MessageType::BoardPost) {
+            candidates.extend(self.board_posts.iter().cloned());
+        }
+        if types.contains_type(MessageType::PrekeyBundle) {
+            self.prekey_bundles
+                .retain(|_, e| is_fresh_prekey_bundle(&e.packet, wall_now_ms));
+            for entry in self.prekey_bundles.values() {
+                candidates.push(entry.clone());
+                earliest_expiry_wall_ms = earliest_expiry_wall_ms.min(
+                    entry
+                        .packet
+                        .timestamp
+                        .saturating_add(PREKEY_BUNDLE_MAX_AGE_MS),
+                );
+            }
+        }
+
         let max_future_timestamp = wall_now_ms
             .saturating_add(STANDARD_TIMESTAMP_SKEW_MS)
             .min(i64::MAX as u64);
@@ -987,19 +1078,29 @@ impl GossipSyncEngine {
         });
 
         let p = gcs_derive_p(gcs_target_fpr);
-        let limit = cap.min(gcs_estimate_max_elements(gcs_max_bytes, p)).max(1);
         let include_announces = types.contains_type(MessageType::Announce);
+        let total_non_announce = candidates
+            .iter()
+            .filter(|e| e.packet.packet_type != MessageType::Announce.as_u8())
+            .count();
+        let mut max_bytes = gcs_max_bytes;
+        let mut cap = cap;
 
-        let mut selected: Vec<StoredGossipPacket> = Vec::with_capacity(limit.min(candidates.len()));
-        let mut selected_ids: HashSet<[u8; 16]> =
-            HashSet::with_capacity(limit.min(candidates.len()));
+        let (params, encoded_count, since_timestamp) = loop {
+            let limit = cap.min(gcs_estimate_max_elements(max_bytes, p)).max(1);
 
-        for entry in &candidates {
-            if selected_ids.contains(&entry.packet_id) {
-                continue;
-            }
-            let dep_announce =
-                if entry.packet.packet_type == MessageType::Message.as_u8() && include_announces {
+            let mut selected: Vec<StoredGossipPacket> =
+                Vec::with_capacity(limit.min(candidates.len()));
+            let mut selected_ids: HashSet<[u8; 16]> =
+                HashSet::with_capacity(limit.min(candidates.len()));
+
+            for entry in &candidates {
+                if selected_ids.contains(&entry.packet_id) {
+                    continue;
+                }
+                let dep_announce = if entry.packet.packet_type == MessageType::Message.as_u8()
+                    && include_announces
+                {
                     PeerIdBytes::try_from(entry.packet.sender_id.as_slice())
                         .ok()
                         .and_then(|sender| fresh_announcements.get(&sender))
@@ -1007,47 +1108,62 @@ impl GossipSyncEngine {
                 } else {
                     None
                 };
-            let required = if dep_announce.is_some() { 2 } else { 1 };
-            if selected.len() + required > limit {
-                if selected.is_empty() && required > limit && limit >= 1 {
-                    selected_ids.insert(entry.packet_id);
-                    selected.push(entry.clone());
+                let required = if dep_announce.is_some() { 2 } else { 1 };
+                if selected.len() + required > limit {
+                    if selected.is_empty() && required > limit && limit >= 1 {
+                        selected_ids.insert(entry.packet_id);
+                        selected.push(entry.clone());
+                    }
+                    break;
                 }
-                break;
+                if let Some(ann) = dep_announce {
+                    selected_ids.insert(ann.packet_id);
+                    selected.push(ann.clone());
+                }
+                selected_ids.insert(entry.packet_id);
+                selected.push(entry.clone());
             }
-            if let Some(ann) = dep_announce {
-                selected_ids.insert(ann.packet_id);
-                selected.push(ann.clone());
+
+            let id_refs: Vec<&[u8]> = selected.iter().map(|e| e.packet_id.as_slice()).collect();
+            let params = gcs_build_filter(&id_refs, max_bytes, gcs_target_fpr);
+            let encoded_count = params.included_count.min(selected.len());
+            let included = &selected[..encoded_count];
+
+            let mut included_non_announce_count = 0usize;
+            let mut min_included_non_announce_ts: Option<u64> = None;
+            for entry in included {
+                if entry.packet.packet_type != MessageType::Announce.as_u8() {
+                    included_non_announce_count += 1;
+                    min_included_non_announce_ts = Some(match min_included_non_announce_ts {
+                        Some(prev) => prev.min(entry.packet.timestamp),
+                        None => entry.packet.timestamp,
+                    });
+                }
             }
-            selected_ids.insert(entry.packet_id);
-            selected.push(entry.clone());
-        }
 
-        let id_refs: Vec<&[u8]> = selected.iter().map(|e| e.packet_id.as_slice()).collect();
-        let params = gcs_build_filter(&id_refs, gcs_max_bytes, gcs_target_fpr);
-        let encoded_count = params.included_count.min(selected.len());
-        let included = &selected[..encoded_count];
+            let since_timestamp = if included_non_announce_count < total_non_announce {
+                min_included_non_announce_ts
+            } else {
+                None
+            };
 
-        let total_non_announce = candidates
-            .iter()
-            .filter(|e| e.packet.packet_type != MessageType::Announce.as_u8())
-            .count();
-        let mut included_non_announce_count = 0usize;
-        let mut min_included_non_announce_ts: Option<u64> = None;
-        for entry in included {
-            if entry.packet.packet_type != MessageType::Announce.as_u8() {
-                included_non_announce_count += 1;
-                min_included_non_announce_ts = Some(match min_included_non_announce_ts {
-                    Some(prev) => prev.min(entry.packet.timestamp),
-                    None => entry.packet.timestamp,
-                });
+            // All fragments of one packet share a timestamp. If the filter ends inside such a stream,
+            // `since_timestamp` cannot exclude the uncovered rest and the responder re-sends it every
+            // round, so retry once with the largest filter receivers accept.
+            let included_ids: HashSet<[u8; 16]> = included.iter().map(|e| e.packet_id).collect();
+            let splits_fragment_stream = since_timestamp.is_some_and(|since| {
+                candidates.iter().any(|e| {
+                    e.fragment_stream_id.is_some()
+                        && e.packet.timestamp >= since
+                        && !included_ids.contains(&e.packet_id)
+                })
+            });
+            if splits_fragment_stream && max_bytes < RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES {
+                max_bytes = RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES;
+                cap = cap.max(FRAGMENT_CAPACITY);
+                continue;
             }
-        }
-
-        let since_timestamp = if included_non_announce_count < total_non_announce {
-            min_included_non_announce_ts
-        } else {
-            None
+            break (params, encoded_count, since_timestamp);
         };
 
         let wire_types = (!types.is_empty()).then_some(types);
@@ -1088,22 +1204,42 @@ impl GossipSyncEngine {
 
         let all_candidates = self.select_sync_candidates(effective_types, normalized_fids, now_ms);
 
-        let gcs_cap = gcs_estimate_max_elements(
-            self.config.gcs_max_bytes,
-            gcs_derive_p(self.config.gcs_target_fpr),
-        );
-        let limit = self.config.seen_capacity.min(gcs_cap).max(1);
-        let take_n = all_candidates.len().min(limit);
-        let id_refs: Vec<&[u8]> = all_candidates[..take_n]
-            .iter()
-            .map(|c| c.packet_id.as_slice())
-            .collect();
-
-        let params = gcs_build_filter(
-            &id_refs,
-            self.config.gcs_max_bytes,
-            self.config.gcs_target_fpr,
-        );
+        let build = |max_bytes: usize, capacity: usize| {
+            let gcs_cap =
+                gcs_estimate_max_elements(max_bytes, gcs_derive_p(self.config.gcs_target_fpr));
+            let limit = capacity.min(gcs_cap).max(1);
+            let id_refs: Vec<&[u8]> = all_candidates
+                .iter()
+                .take(limit)
+                .map(|c| c.packet_id.as_slice())
+                .collect();
+            gcs_build_filter(&id_refs, max_bytes, self.config.gcs_target_fpr)
+        };
+        let capacity = if effective_types == SyncTypeFlags::PREKEY_BUNDLE {
+            PREKEY_BUNDLE_CAPACITY
+        } else if effective_types == SyncTypeFlags::BOARD_POST {
+            BOARD_POST_CAPACITY
+        } else {
+            self.config.seen_capacity
+        };
+        let mut params = build(self.config.gcs_max_bytes, capacity);
+        // All fragments of one packet share a timestamp. If the filter ends inside such a stream,
+        // `since_timestamp` cannot exclude the uncovered rest and the responder re-sends it every
+        // round, so widen the filter to the largest size receivers accept.
+        let covered = params.included_count;
+        let splits_fragment_stream = covered > 0
+            && all_candidates.get(covered).is_some_and(|next| {
+                next.fragment_stream_id.is_some()
+                    && next.packet.timestamp == all_candidates[covered - 1].packet.timestamp
+            });
+        if splits_fragment_stream {
+            params = build(
+                self.config
+                    .gcs_max_bytes
+                    .max(RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES),
+                capacity.max(FRAGMENT_CAPACITY),
+            );
+        }
         // Compare `included_count` against the UNTRUNCATED total candidate count so
         // `since_timestamp` is always emitted whenever stored candidates exceed `limit`
         // or the GCS byte budget (matching iOS `GossipSyncManager.swift:784`).
@@ -1261,13 +1397,18 @@ impl GossipSyncEngine {
             }
             non_announce_candidates.extend(self.file_transfers.iter().cloned());
         }
-        for entry in self.other_packets.iter() {
-            if let Some(mt) = MessageType::from_u8(entry.packet.packet_type) {
-                if requested_types.contains_type(mt) {
-                    non_announce_candidates.push(entry.clone());
-                }
-            }
+        if requested_types.contains_type(MessageType::BoardPost) {
+            non_announce_candidates.extend(self.board_posts.iter().cloned());
         }
+        if requested_types.contains_type(MessageType::PrekeyBundle) {
+            let before = self.prekey_bundles.len();
+            self.prekey_bundles
+                .retain(|_, e| is_fresh_prekey_bundle(&e.packet, wall_now_ms));
+            other_pruned |= self.prekey_bundles.len() != before;
+            non_announce_candidates.extend(self.prekey_bundles.values().cloned());
+        }
+        // Never echo a requester's own packets back to it.
+        non_announce_candidates.retain(|e| e.packet.sender_id != from_peer_id);
 
         let mut historical_announcements: HashMap<PeerIdBytes, StoredGossipPacket> = HashMap::new();
         if include_announces && requested_types.contains_type(MessageType::Message) {
@@ -1349,6 +1490,9 @@ impl GossipSyncEngine {
         let mut missing_announces: Vec<([u8; 16], BitchatPacket)> = Vec::new();
         if include_announces {
             for (&sender, entry) in &fresh_announcements {
+                if sender == from_peer_id {
+                    continue;
+                }
                 let within_window = since.is_none()
                     || entry.packet.timestamp >= since.unwrap()
                     || senders_with_missing_messages.contains(&sender);
@@ -1421,13 +1565,14 @@ impl GossipSyncEngine {
             .filter(|v| !v.is_empty())
             .map(|v| v.into_iter().collect());
 
+        // Never serve expired packets, or echo a requester's own packets back to it.
         let mut missing: Vec<(&[u8; 16], &BitchatPacket)> = Vec::new();
 
         // 1. Fresh announcements (exempt from `since_timestamp` and `fragment_id_filter`:
         //    announces carry Ed25519 signing keys needed to verify all other packets).
         if requested_types.contains_type(MessageType::Announce) {
-            for entry in self.latest_announcements.values() {
-                if entry.packet.timestamp > max_future_ts {
+            for (&sender, entry) in &self.latest_announcements {
+                if sender == from_peer_id || entry.packet.timestamp > max_future_ts {
                     continue;
                 }
                 if now_ms.saturating_sub(entry.packet.timestamp)
@@ -1449,7 +1594,10 @@ impl GossipSyncEngine {
             if !requested_types.contains_type(msg_type) {
                 continue;
             }
-            if entry.packet.timestamp > max_future_ts {
+            if entry.packet.timestamp > max_future_ts
+                || entry.packet.sender_id == from_peer_id
+                || !is_servable(&entry.packet, now_ms)
+            {
                 continue;
             }
 
@@ -1557,12 +1705,17 @@ impl GossipSyncEngine {
             .file_transfers
             .retain(|e| is_fresh_broadcast_packet(&e.packet, wall_now_ms));
 
+        let bundles_before = self.prekey_bundles.len();
+        self.prekey_bundles
+            .retain(|_, e| is_fresh_prekey_bundle(&e.packet, wall_now_ms));
+        let bundles_pruned = self.prekey_bundles.len() != bundles_before;
+
         self.prune_response_history(mono_now_ms);
 
         GossipPruneResult {
             stale_announcements_pruned,
             messages_pruned,
-            other_pruned: groups_pruned || frags_pruned || files_pruned,
+            other_pruned: groups_pruned || frags_pruned || files_pruned || bundles_pruned,
         }
     }
 
@@ -1634,7 +1787,8 @@ impl GossipSyncEngine {
         self.group_messages.clear();
         self.fragments.clear();
         self.file_transfers.clear();
-        self.other_packets.clear();
+        self.board_posts.clear();
+        self.prekey_bundles.clear();
         self.response_history.clear();
         self.unannounced_serve_order.clear();
         self.unannounced_serve_counts.clear();
@@ -1765,7 +1919,8 @@ impl GossipSyncEngine {
             .chain(self.group_messages.iter())
             .chain(self.fragments.iter())
             .chain(self.file_transfers.iter())
-            .chain(self.other_packets.iter())
+            .chain(self.board_posts.iter())
+            .chain(self.prekey_bundles.values())
     }
 
     fn record_historical_announcement(
@@ -1927,7 +2082,7 @@ impl GossipSyncEngine {
             if !types.contains_type(mt) {
                 continue;
             }
-            if entry.packet.timestamp > max_future_ts {
+            if entry.packet.timestamp > max_future_ts || !is_servable(&entry.packet, now_ms) {
                 continue;
             }
             if mt == MessageType::Fragment {

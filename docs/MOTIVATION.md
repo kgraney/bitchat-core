@@ -51,7 +51,7 @@ Auditing the independent `bitchat-ios` (`BitFoundation`) and `bitchat-android` i
 | **Wire padding blocks** | 256-byte stride `[256..2048]` (`dataSize <= blockSize`) | Legacy `[256, 512, 1024, 2048]` (`dataSize + 16 <= blockSize`) | Canonical 256-byte stride on encode (compatible with PKCS#7 `unpad`) |
 | **Signing preimages** | Legacy `signingBlockSize` + dual verification for iOS 2.0/2.1 wire-padded signatures | Single legacy preimage | Exposes both `encode_packet_for_signing()` and `signing_preimages_for_verification()` |
 | **Trailing bytes on decode** | Strict `offset == validCount` before unpad retry | Only checked `raw.size >= expectedSize` | Strict `offset == valid_len` before unpad retry |
-| **Media cap & deflate ratio** | `MAX_FRAMED_FILE_BYTES` (~1.18 MiB) + `32×` media deflate ratio | `10_485_760` B (10 MiB) + `1032×` media deflate ratio | Canonical strict `DecodeLimits::canonical()` default + explicit `DecodeLimits::android_compat()` profile |
+| **Media cap & deflate ratio** | `MAX_FRAMED_FILE_BYTES` (~1.18 MiB) + `32×` media deflate ratio | `10_485_760` B (10 MiB) + `32×` media deflate ratio | Canonical strict `DecodeLimits::canonical()` default + explicit `DecodeLimits::android_compat()` profile |
 | **DEFLATE decode** | Raw DEFLATE (RFC 1951) | Raw DEFLATE + RFC 1950 zlib fallback + strict EOF | Raw DEFLATE encode; strict exact-size/EOF/no-trailing-bytes decode with RFC 1950 fallback |
 | **`shouldCompress` heuristic** | 256 B entropy probe (`100..512`), full `< 231` scan (`>= 512`) | Full `< 0.9 * min(len, 256)` scan | Canonical iOS heuristic; `WirePayloadEncoding` preserves originator bytes verbatim on relay |
 
@@ -60,6 +60,6 @@ Auditing the independent `bitchat-ios` (`BitFoundation`) and `bitchat-android` i
 | Crate | Key Reconciled Behavior |
 |---|---|
 | **`bitchat-wire`** | Canonical minimal little-endian `PeerCapabilities`; `unknown_tlvs` preserved for forward compatibility; automatic prerelease `0x09` → canonical `0x20` private-file upgrade; UTF-8 byte-length framing; bounded explicit-clock fragment reassembly. |
-| **`bitchat-nostr`** | Unified NIP-44 v2 + legacy `v2:` decryption with anti-downgrade & anti-forgery checks; 22 h outbound gift-wrap backdating ceiling inside iOS's 24 h subscription lookback; fresh unlinkable random 8-byte sender IDs for recipient-less geohash DMs/acks. |
+| **`bitchat-nostr`** | Unified NIP-44 v2 + legacy `v2:` decryption with anti-downgrade & anti-forgery checks; outbound gift-wrap backdating of up to 48 h (NIP-59), matching iOS; fresh unlinkable random 8-byte sender IDs for recipient-less geohash DMs/acks. |
 | **`bitchat-crypto`** | Replaced Android's Southern Storm Java Noise stack with pure-Rust Noise Rev 34; unified 4-byte BE extracted transport nonce & 1024-packet RFC 6479 replay ring; strict `expected_remote_peer_id` verification before transport exposure; overflow-safe `i128` QR timestamp freshness; `.privateFile` size extension. |
 | **`bitchat-protocol`** | Unified 6-gate `SOURCE_ROUTING.md` §8 origination policy; strict two-way confirmed neighbor edges; `WirePayloadEncoding` byte preservation on relay; strict RSR type allowlist & sliding/hard lifetimes; monotonic `MessageRouter` outbox states. |

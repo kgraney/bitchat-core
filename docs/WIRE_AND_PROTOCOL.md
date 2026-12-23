@@ -103,7 +103,7 @@ Before allocating payload or decompression buffers, `DecodeLimits` enforces per-
 | *Other* | *Unknown future type* | Preserved as raw `u8` for forward compatibility | 128 KiB | 1032× |
 
 - **`DecodeLimits::canonical()` (default):** Enforces `MAX_FRAMED_FILE_BYTES` (~1.18 MiB) and a tight **32×** DEFLATE ratio cap on `FileTransfer` and `NoiseEncrypted`—stopping decompression-bomb amplification on incompressible media or ciphertext.
-- **`DecodeLimits::android_compat()`:** Relaxed compatibility profile (`10_485_760` B / `1032×`) for callers requiring the extended 10 MiB media payload ceiling.
+- **`DecodeLimits::android_compat()`:** Relaxed compatibility profile (`10_485_760` B, same `32×` media ratio) for callers requiring the extended 10 MiB media payload ceiling.
 - **Strict Trailing-Byte Check:** `decode` verifies `offset == valid_len` before attempting PKCS#7 unpadding retry, preventing trailing garbage from masking truncated or corrupted frames.
 
 ### Padding, Compression & Sync Packet IDs
@@ -218,9 +218,9 @@ Builds the local topology view from verified `AnnouncementPacket`s and v2 traffi
 \{A, B\} \in E_{\text{confirmed}} \iff (A \ne B) \;\land\; (B \in \text{claims}[A]) \;\land\; (A \in \text{claims}[B])
 ```
 
-- **Claim Hygiene:** Self-loops are stripped, per-peer neighbors are capped at `MAX_NEIGHBORS_PER_PEER = 10`, and older/equal `packet_timestamp_ms` updates cannot overwrite newer claims.
+- **Claim Hygiene:** Self-loops are stripped, per-peer neighbors are capped at `MAX_NEIGHBORS_PER_PEER = 10`, and older/equal `packet_timestamp_ms` updates cannot overwrite newer, unexpired claims.
 - **Deterministic BFS (`find_source_route`):** Computes the shortest intermediate-hop path (excluding `from` and `to`) over sorted confirmed adjacency lists, requiring every intermediate hop and the destination to be v2-capable, up to `DEFAULT_MAX_INTERMEDIATE_HOPS = 4`.
-- **All 6 Origination Policy Gates (`plan_source_route_for_packet`, `SOURCE_ROUTING.md` §8, proven in Kani):** locally authored, directed non-broadcast/non-self unicast, `ttl > 1`, not directly connected, confirmed v2 path, and no active 30 s route-failure cooldown.
+- **All 6 Origination Policy Gates (`plan_source_route_for_packet`, `SOURCE_ROUTING.md` §8, proven in Kani):** locally authored, directed non-broadcast/non-self unicast, `ttl > 1`, not directly connected, confirmed v2 path, and no active 60 s route-failure cooldown.
 
 ### 2. `RelayEngine` & `PacketDeduplicator`
 
@@ -233,7 +233,7 @@ Evaluates each inbound packet and returns `RelayDecision::Drop(DropReason)`, `Fo
 
 #### Adaptive Flood Throttling (`adaptive_relay_probability`)
 
-Evaluated deterministically against caller-supplied $`u \in [0, 1)`$ (forwarding iff $`u < p(\text{ttl}', n)`$):
+A pure helper for hosts that want probabilistic flooding, given a caller-supplied $`u \in [0, 1)`$ (forward iff $`u < p(\text{ttl}', n)`$). `RelayEngine` itself does not use it: like iOS, it limits floods only by clamping the TTL to the node degree.
 
 ```math
 p(\text{ttl}', n) =
@@ -251,7 +251,8 @@ p(\text{ttl}', n) =
 Implements GCS-based mesh reconciliation with strict anti-amplification and anti-injection controls (`crates/bitchat-protocol/src/sync_engine.rs`, `REQUEST_SYNC_MANAGER.md`):
 
 - **Strict Sync Allowlist:** Only `{Announce (0x01), Message (0x02), FileTransfer (0x22), BoardPost (0x23), PrekeyBundle (0x24), GroupMessage (0x25)}` are gossip-syncable (exhaustively proven over all 256 byte values in Kani). Silent Crew telemetry envelopes are excluded from gossip caching.
-- **Serving Sync Responses & Archiving:** Diffs peer GCS filters against bounded per-type stores, marks outgoing packets `is_rsr = true` and `ttl = 0`, enforces **`8` responses per `30_000 ms`** per peer, and supports archive snapshot/restore across restarts.
+- **Prekey Bundles & Board Posts:** Kept in separate stores of `200`, so neither can evict the other. Bundles are keyed by the owner's static key inside them: the newest per owner is kept, for 24 h, and a full store refuses new owners rather than evicting known ones.
+- **Serving Sync Responses & Archiving:** Diffs peer GCS filters against bounded per-type stores, marks outgoing packets `is_rsr = true` and `ttl = 0`, never serves expired packets or the requester's own, enforces **`8` responses per `30_000 ms`** per peer, and supports archive snapshot/restore across restarts.
 - **Inbound RSR Validation (`RequestSyncTracker`):** Accepts `is_rsr = true` packets only when allowlisted, non-directed, within skew bounds, and inside an active solicited window (unicast `30_000 ms` sliding / **`300_000 ms` hard lifetime**; broadcast `30_000 ms`).
 
 ### 4. `MessageRouter`
@@ -260,7 +261,10 @@ Sans-I/O private-message outbox and multi-transport failover state machine (`cra
 
 - **Transports & Content Limits:** Supports `BleMesh`, `WifiAware`, `Nostr`, `Courier`, and `BridgeCourier`. Mesh/Courier accept `<= 255` UTF-8 bytes; extended Nostr encoding (`> 255` B up to `16,000` B) is restricted to structured `[bitchat-media:v1:...]` and `[FAVORITED]:...` payloads (proven in Kani).
 - **Receipt Routing (`select_receipt_transport`):** Prioritizes directly connected/secure transports over Nostr, live Nostr over stale disconnected BLE, and strictly obeys `nostr_allowed == false` (both proven in Kani).
-- **Failover & Outbox Backoff:** Exponential mesh/Nostr/handshake backoff schedules (proven bounded in Kani), 4 s failover, Nostr `OK` courier suppression, max 3 courier deposits, and monotonic delivery states (`Sending → Carried → Sent → Delivered → Read` or `Failed`).
+- **Failover & Outbox Backoff:** Exponential mesh/Nostr/handshake backoff schedules (proven bounded in Kani), 4 s failover, max 3 courier deposits, and monotonic delivery states (`Sending → Carried → Sent → Delivered → Read` or `Failed`). A link that has just come up is tried at once; repeating an unchanged reachability snapshot retries only after the backoff.
+- **After a Nostr `OK`:** The message is never republished or given to a courier, but a live mesh link may still deliver it. Neither running out of attempts nor the TTL marks it failed.
+- **Failed Handoffs (`on_transport_failed`):** Tries another live transport, then a courier. A failed courier or bridge deposit gives its slot back.
+- **Late Receipts:** A read receipt after the delivery receipt, or a first receipt after a silent expiry, is still reported (last `1_024` messages).
 
 ### 5. Anti-Spam Engine (`SpamFilter`)
 
@@ -289,13 +293,13 @@ Sans-I/O coordination for relaying public mesh messages and Place Feed events be
 ### 8. Groups & Crews Delivery & Crew Radar (`groups_delivery.rs`)
 
 - **`GroupInboxBuffer`:** Bounded waiting queues for messages awaiting invites or epoch keys (`32` msgs / `64 KiB` per msg / `4 MiB` total), exponential key-sync retry scheduling (proven bounded in Kani), state-acceptance draining, and textless check-in dedup.
-- **`GroupOutboxQueue`:** Durable-friendly per-group (`100`) and global (`400` / `4 MiB`) outbox with per-recipient relay attempt tracking (`max 8`), 24 h pruning, and mesh-sent flags.
+- **`GroupOutboxQueue`:** Durable-friendly per-group (`100`) and global (`400` / `4 MiB`) outbox with per-recipient relay attempt tracking (`max 8`), 24 h pruning, mesh-sent flags, and one entry per message even when it is re-added or restored.
 - **`GroupKeyDeliveryTracker`:** Strictly-newer key-sync answer gating (6 answers / 60 s per recipient), 10 s mesh reconnect replay cooldown, and capped exponential retry backoff (`15 s` → `300 s`, proven in Kani).
 - **`CrewRadarState`:** In-memory Crew Mode state reducer independently merging location pins (author TTL) and check-ins (`30 min` TTL) using out-of-order monotonic timestamps (`sent_at_ms >= existing`, proven in Kani), earliest-expiry scheduling (`next_expiry_ms`), recency-sorted snapshots, and live-location sharing windows (`1h`, `3h`, `8h`, `UntilStopped`).
 - **Group Delivery Scheduler:** `group_is_valid_message_content` (non-blank, `<= 60,000` Unicode scalar values), `group_initial_delivery_status` (proven in Kani), and `GroupMeshResendTracker` (10 min window, 10 s per-message reconnect resend throttle).
 
 ### 9. IRC Slash Commands & Mention Autocomplete (`commands.rs`)
 
-- **`parse_slash_command`:** Parses `/j`/`/join`, `/m`/`/msg` (preserving internal whitespace in the body), `/pay` (with trailing `public` confirmation), `/w`, `/clear`, `/pass`, `/block`/`/ban`, `/unblock`, `/hug`, `/slap`, `/channels`, `/group`, and `Unknown`.
-- **`command_suggestions`:** Context-aware, alias-matching, alphabetically sorted command catalog that adds channel commands (`/pass`, `/save`, `/transfer`) in named channels, hides `/pay` in public geohash channels, and hides `/group` in geohash/Nostr contexts (`is_geohash_command_context`).
+- **`parse_slash_command`:** Parses `/j`/`/join`, `/m`/`/msg` (preserving internal whitespace in the body), `/pay` (with trailing `public` confirmation), `/w`/`/who`, `/clear`, `/pass`, `/block`/`/ban`, `/unblock`, `/hug`, `/slap`, `/channels`, `/group`, and `Unknown`. Block, unblock, hug and slap take the rest of the line as the nickname, so names may contain spaces.
+- **`command_suggestions`:** Context-aware, alias-matching, alphabetically sorted command catalog that adds `/pass` in named channels, hides `/pay` in public geohash channels, and hides `/group` in geohash/Nostr contexts (`is_geohash_command_context`).
 - **Mention Autocomplete:** `split_nickname_suffix`, `is_unannounced_nickname` (filters bare `anon` / `anon#xxxx` while keeping announced names like `anon1234`), `extract_mention_query`, `apply_mention_suggestion`, and case-insensitive prefix-filtered, deduplicated, sorted `filter_mention_candidates`.

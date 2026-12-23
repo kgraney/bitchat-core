@@ -162,18 +162,19 @@ pub fn pack_recognition_tag_block(
     let mut block = [0u8; ANNOUNCE_V2_TAG_BLOCK_SIZE];
     getrandom::getrandom(&mut block).map_err(|_| CryptoError::CryptographicFailure)?;
 
-    let count = tags.len().min(PEER_ROTATION_TAG_SLOTS);
-    let mut slots: Vec<[u8; PEER_ROTATION_ID_SIZE]> = tags[..count].to_vec();
-    // Fisher-Yates shuffle over the real tags using CSPRNG bytes.
+    for (idx, tag) in tags.iter().take(PEER_ROTATION_TAG_SLOTS).enumerate() {
+        let start = idx * PEER_ROTATION_ID_SIZE;
+        block[start..start + PEER_ROTATION_ID_SIZE].copy_from_slice(tag);
+    }
+    // Fisher-Yates over ALL slots: shuffling only the real tags would keep them in the leading
+    // slots, letting an observer compare blocks across announces to estimate the tag count.
     let mut rand_buf = [0u8; PEER_ROTATION_TAG_SLOTS];
     getrandom::getrandom(&mut rand_buf).map_err(|_| CryptoError::CryptographicFailure)?;
-    for i in (1..slots.len()).rev() {
+    for i in (1..PEER_ROTATION_TAG_SLOTS).rev() {
         let j = (rand_buf[i] as usize) % (i + 1);
-        slots.swap(i, j);
-    }
-    for (idx, slot) in slots.iter().enumerate() {
-        let start = idx * PEER_ROTATION_ID_SIZE;
-        block[start..start + PEER_ROTATION_ID_SIZE].copy_from_slice(slot);
+        for b in 0..PEER_ROTATION_ID_SIZE {
+            block.swap(i * PEER_ROTATION_ID_SIZE + b, j * PEER_ROTATION_ID_SIZE + b);
+        }
     }
     Ok(block)
 }

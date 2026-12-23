@@ -1212,6 +1212,24 @@ impl MessageRouter {
             .collect()
     }
 
+    /// Report that handing a message to `transport` failed. Tries another live transport, then a
+    /// courier; a failed courier or bridge deposit gives its slot back.
+    pub fn on_transport_failed(
+        &self,
+        peer_key: String,
+        message_id: String,
+        transport: TransportKind,
+        now_ms: u64,
+    ) -> Vec<RouterCommand> {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_transport_failed(&peer_key, &message_id, transport.into(), now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
     pub fn on_receipt(
         &self,
         peer_key: String,

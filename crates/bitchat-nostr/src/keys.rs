@@ -12,11 +12,27 @@ type HmacSha256 = Hmac<Sha256>;
 /// Maximum HMAC-SHA256 rejection-sampling iterations for deterministic geohash identity derivation.
 pub const GEOHASH_IDENTITY_MAX_ITERATIONS: u32 = 10;
 
-/// Generated secp256k1 Nostr keypair (lowercase hex + raw bytes).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Generated secp256k1 Nostr keypair (lowercase hex). `Debug` output omits the private key,
+/// which is wiped from memory on drop.
+#[derive(Clone, PartialEq, Eq)]
 pub struct NostrKeypair {
     pub private_key_hex: String,
     pub public_key_hex: String,
+}
+
+impl std::fmt::Debug for NostrKeypair {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NostrKeypair")
+            .field("private_key_hex", &"<redacted>")
+            .field("public_key_hex", &self.public_key_hex)
+            .finish()
+    }
+}
+
+impl Drop for NostrKeypair {
+    fn drop(&mut self) {
+        self.private_key_hex.zeroize();
+    }
 }
 
 /// Fill `buf` with cryptographically secure random bytes from the OS CSPRNG.
@@ -278,6 +294,14 @@ pub(crate) fn decode_hex_64(hex_str: &str, err: NostrError) -> Result<[u8; 64], 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keypair_debug_output_hides_the_private_key() {
+        let kp = generate_keypair().unwrap();
+        let shown = format!("{kp:?}");
+        assert!(!shown.contains(&kp.private_key_hex));
+        assert!(shown.contains(&kp.public_key_hex));
+    }
 
     #[test]
     fn geohash_identity_is_deterministic_case_insensitive_and_domain_separated() {

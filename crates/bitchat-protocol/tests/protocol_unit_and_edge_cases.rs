@@ -3,12 +3,15 @@ use bitchat_protocol::{
     select_receipt_transport, transport_can_carry_content, DeliveryState, DropReason,
     FailureReason, GossipSyncEngine, MeshTopologyGraph, MessageRouter, PacketDeduplicator,
     PeerReachability, RelayDecision, RelayEngine, RequestSyncTracker, RouterCommand, RsrValidation,
-    SyncConfig, TransportKind, DEFAULT_FAILOVER_DELAY_MS, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS,
-    DEFAULT_TOPOLOGY_ENTRY_TTL_MS, RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS,
-    RSR_MAX_RESPONSE_LIFETIME_MS, STANDARD_TIMESTAMP_SKEW_MS, SYNC_RESPONSE_MAX_PER_WINDOW,
+    SyncConfig, TransportKind, BOARD_POST_CAPACITY, DEFAULT_FAILOVER_DELAY_MS,
+    DEFAULT_MESSAGE_TTL_MS, DEFAULT_ROUTE_FAILURE_COOLDOWN_MS, DEFAULT_TOPOLOGY_ENTRY_TTL_MS,
+    PREKEY_BUNDLE_CAPACITY, PREKEY_BUNDLE_MAX_AGE_MS, PUBLIC_MESSAGE_MAX_AGE_MS,
+    RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS,
+    STANDARD_TIMESTAMP_SKEW_MS, SYNC_RESPONSE_MAX_PER_WINDOW,
 };
 use bitchat_wire::{
-    BitchatPacket, MessageType, RequestSyncPacket, SyncTypeFlags, BROADCAST_RECIPIENT_ID,
+    BitchatPacket, FragmentPayload, MessageType, PrekeyBundle, PrekeyEntry, RequestSyncPacket,
+    SyncTypeFlags, BROADCAST_RECIPIENT_ID,
 };
 
 const A: [u8; 8] = [0x0a; 8];
@@ -17,6 +20,201 @@ const C: [u8; 8] = [0x0c; 8];
 const D: [u8; 8] = [0x0d; 8];
 const E: [u8; 8] = [0x0e; 8];
 const F: [u8; 8] = [0x0f; 8];
+
+fn gossip_packet(
+    sender: [u8; 8],
+    packet_type: MessageType,
+    ts: u64,
+    payload: Vec<u8>,
+) -> BitchatPacket {
+    BitchatPacket {
+        version: 1,
+        packet_type: packet_type.as_u8(),
+        sender_id: sender.to_vec(),
+        recipient_id: None,
+        timestamp: ts,
+        payload,
+        signature: None,
+        ttl: 5,
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    }
+}
+
+/// Prekey bundle owned by the static key `[owner; 32]`, broadcast by `sender`.
+fn prekey_packet(sender: [u8; 8], owner: u8, ts: u64) -> BitchatPacket {
+    let bundle = PrekeyBundle {
+        noise_static_public_key: [owner; 32],
+        prekeys: vec![PrekeyEntry {
+            id: 1,
+            public_key: [2; 32],
+        }],
+        generated_at: ts,
+        signature: [3; 64],
+    };
+    let payload = bundle.encode().unwrap();
+    gossip_packet(sender, MessageType::PrekeyBundle, ts, payload)
+}
+
+fn request_all(types: SyncTypeFlags) -> RequestSyncPacket {
+    RequestSyncPacket {
+        p: 8,
+        m: 1,
+        data: vec![],
+        types: Some(types),
+        since_timestamp: None,
+        fragment_id_filter: None,
+    }
+}
+
+#[test]
+fn prekey_bundles_keep_one_newest_entry_per_owner_and_expire() {
+    let t0 = 1_700_000_000_000u64;
+    let req = request_all(SyncTypeFlags::PREKEY_BUNDLE);
+    let serve = |e: &mut GossipSyncEngine, now: u64| {
+        let planned = e.plan_sync_response(D, &req, now, false, now).packets;
+        assert_eq!(planned, e.handle_sync_request(D, &req, now));
+        planned
+    };
+    let mut e = GossipSyncEngine::new(A, SyncConfig::default());
+    let see = |e: &mut GossipSyncEngine, p| e.on_public_packet_seen_at(p, t0, t0, None).accepted;
+
+    // One bundle re-broadcast under many sender IDs occupies one slot.
+    for i in 0..=255u8 {
+        assert_eq!(see(&mut e, prekey_packet([i; 8], 1, t0)), i == 0);
+    }
+    assert_eq!(serve(&mut e, t0).len(), 1);
+    // Newer replaces, older is refused, and garbage is never stored.
+    assert!(see(&mut e, prekey_packet(B, 1, t0 + 5)));
+    assert!(!see(&mut e, prekey_packet(C, 1, t0 + 4)));
+    assert!(!see(
+        &mut e,
+        gossip_packet(B, MessageType::PrekeyBundle, t0, vec![1, 2])
+    ));
+    assert_eq!(serve(&mut e, t0 + 1)[0].timestamp, t0 + 5);
+
+    // A flood of owners stops at capacity without evicting the known one, which can still refresh.
+    for owner in 2..=255u8 {
+        see(&mut e, prekey_packet(C, owner, t0));
+    }
+    assert_eq!(serve(&mut e, t0 + 2).len(), PREKEY_BUNDLE_CAPACITY);
+    assert!(see(&mut e, prekey_packet(B, 1, t0 + 6)));
+
+    // Neither board posts nor bundles can evict the other.
+    for i in 0..500u64 {
+        e.on_public_packet_seen_at(
+            gossip_packet(C, MessageType::BoardPost, t0 + i, vec![7]),
+            t0 + i,
+            t0 + i,
+            None,
+        );
+    }
+    assert_eq!(serve(&mut e, t0 + 3).len(), PREKEY_BUNDLE_CAPACITY);
+    let board = request_all(SyncTypeFlags::BOARD_POST);
+    assert_eq!(
+        e.plan_sync_response(D, &board, t0 + 3, false, t0)
+            .packets
+            .len(),
+        BOARD_POST_CAPACITY
+    );
+
+    // Both request builders advertise stored bundles and posts.
+    for (types, count) in [
+        (SyncTypeFlags::PREKEY_BUNDLE, PREKEY_BUNDLE_CAPACITY),
+        (SyncTypeFlags::BOARD_POST, BOARD_POST_CAPACITY),
+    ] {
+        let snap = e
+            .build_gcs_request_payload(types, 128, 400, 0.01, t0 + 500)
+            .unwrap();
+        assert_eq!((snap.included_count, snap.since_timestamp), (count, None));
+        let pkt = e
+            .build_sync_request(Some(D), Some(types), None, t0 + 500)
+            .unwrap();
+        for payload in [snap.encoded_payload, pkt.payload] {
+            let req = RequestSyncPacket::decode(&payload).unwrap();
+            assert!(e
+                .plan_sync_response(D, &req, t0 + 500, false, t0)
+                .packets
+                .is_empty());
+        }
+    }
+
+    // Bundles expire after 24 hours, whether or not a sweep ran first.
+    let expired = t0 + 6 + PREKEY_BUNDLE_MAX_AGE_MS + 1;
+    assert!(e.handle_sync_request(D, &req, expired).is_empty());
+    assert!(e.prune_expired(expired, expired, None).other_pruned);
+    assert!(e
+        .plan_sync_response(D, &req, expired, false, expired)
+        .packets
+        .is_empty());
+    assert!(
+        !e.on_public_packet_seen_at(prekey_packet(B, 1, t0), expired, expired, None)
+            .accepted
+    );
+}
+
+#[test]
+fn sync_responses_skip_expired_packets_and_the_requesters_own() {
+    let t0 = 1_700_000_000_000u64;
+    let types = SyncTypeFlags::ANNOUNCE.union(SyncTypeFlags::MESSAGE);
+    let req = request_all(types);
+    let mut e = GossipSyncEngine::new(A, SyncConfig::default());
+    for sender in [B, C] {
+        for ty in [MessageType::Announce, MessageType::Message] {
+            assert!(e.on_public_packet_seen(gossip_packet(sender, ty, t0, vec![1])));
+        }
+    }
+    let senders = |pkts: Vec<BitchatPacket>| -> Vec<Vec<u8>> {
+        pkts.into_iter().map(|p| p.sender_id).collect()
+    };
+    assert_eq!(
+        senders(e.handle_sync_request(B, &req, t0)),
+        vec![C.to_vec(); 2]
+    );
+    assert_eq!(
+        senders(e.plan_sync_response(B, &req, t0, false, t0).packets),
+        vec![C.to_vec(); 2]
+    );
+    let limit = t0 + PUBLIC_MESSAGE_MAX_AGE_MS;
+    assert_eq!(e.handle_sync_request(D, &req, limit).len(), 2);
+    assert!(e.handle_sync_request(D, &req, limit + 1).is_empty());
+}
+
+#[test]
+fn synchronized_peers_do_not_resend_a_large_equal_timestamp_fragment_stream() {
+    let t0 = 1_700_000_000_000u64;
+    let types = SyncTypeFlags::FRAGMENT;
+    let mut e = GossipSyncEngine::new(A, SyncConfig::default());
+    for index in 0..500u16 {
+        let payload = FragmentPayload {
+            fragment_id: [9; 8],
+            index,
+            total: 500,
+            original_type: MessageType::FileTransfer.as_u8(),
+            data: vec![1],
+        }
+        .encode()
+        .unwrap();
+        let pkt = gossip_packet(C, MessageType::Fragment, t0, payload);
+        assert!(e.on_public_packet_seen_at(pkt, t0, t0, None).accepted);
+    }
+    let snap = e
+        .build_gcs_request_payload(types, 128, 400, 0.01, t0)
+        .unwrap();
+    assert_eq!(snap.included_count, 500);
+    let pkt = e
+        .build_sync_request(Some(D), Some(types), None, t0)
+        .unwrap();
+    for payload in [snap.encoded_payload, pkt.payload] {
+        let req = RequestSyncPacket::decode(&payload).unwrap();
+        assert!(req.data.len() <= RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES);
+        assert!(e
+            .plan_sync_response(D, &req, t0, false, t0)
+            .packets
+            .is_empty());
+    }
+}
 
 #[test]
 fn mesh_graph_confirmed_edges_v2_gating_origination_policy_and_expiry() {
@@ -95,18 +293,13 @@ fn mesh_graph_confirmed_edges_v2_gating_origination_policy_and_expiry() {
     // Gate 4: recipient directly connected
     assert_eq!(g.plan_source_route_for_packet(&base_pkt, A, &[D], t0), None);
     // Gate 6: recent route failure cooldown blocks origination until cooldown expires
-    g.record_route_failure(A, D, t0 + 10);
+    g.record_route_failure(A, D, t0 + 101 - DEFAULT_ROUTE_FAILURE_COOLDOWN_MS);
     assert_eq!(
         g.plan_source_route_for_packet(&base_pkt, A, &[B], t0 + 100),
         None
     );
     assert_eq!(
-        g.plan_source_route_for_packet(
-            &base_pkt,
-            A,
-            &[B],
-            t0 + 10 + DEFAULT_ROUTE_FAILURE_COOLDOWN_MS
-        ),
+        g.plan_source_route_for_packet(&base_pkt, A, &[B], t0 + 101),
         Some(vec![B, C])
     );
 
@@ -496,19 +689,19 @@ fn rsr_tracker_allowlist_windows_and_sync_rate_limit() {
         fragment_id_filter: None,
     };
     for i in 0..SYNC_RESPONSE_MAX_PER_WINDOW {
-        let out = engine.handle_sync_request(B, &empty_req, t1 + (i as u64) * 100);
+        let out = engine.handle_sync_request(D, &empty_req, t1 + (i as u64) * 100);
         assert_eq!(out.len(), 1);
         assert!(out[0].is_rsr);
         assert_eq!(out[0].ttl, 0);
     }
     // 9th request within 30s is rate-limited
     assert!(engine
-        .handle_sync_request(B, &empty_req, t1 + 5_000)
+        .handle_sync_request(D, &empty_req, t1 + 5_000)
         .is_empty());
     // After 30s window passes, responses resume
     assert_eq!(
         engine
-            .handle_sync_request(B, &empty_req, t1 + RSR_ACTIVITY_WINDOW_MS + 1_000)
+            .handle_sync_request(D, &empty_req, t1 + RSR_ACTIVITY_WINDOW_MS + 1_000)
             .len(),
         1
     );
@@ -718,6 +911,188 @@ fn message_router_failover_receipts_courier_and_ttl_expiry() {
             transport: TransportKind::BleMesh,
         }]
     );
+}
+
+fn live(transport: TransportKind) -> PeerReachability {
+    PeerReachability {
+        transport,
+        connected: transport != TransportKind::Nostr,
+        reachable: true,
+        prompt: true,
+        secure: true,
+    }
+}
+
+/// Compact view of router output: transports used, couriers asked, statuses and drops.
+fn summarize(cmds: Vec<RouterCommand>) -> Vec<String> {
+    cmds.into_iter()
+        .map(|c| match c {
+            RouterCommand::SendViaTransport { transport, .. } => format!("send {transport:?}"),
+            RouterCommand::DepositToCourier { via_bridge, .. } => format!("deposit {via_bridge}"),
+            RouterCommand::UpdateStatus { state, .. } => format!("{state:?}"),
+            RouterCommand::DropMessage { reason, .. } => format!("drop {reason:?}"),
+        })
+        .collect()
+}
+
+#[test]
+fn graph_accepts_a_reset_clock_only_after_the_old_claim_expires() {
+    let t0 = 1_000_000u64;
+    let mut g = MeshTopologyGraph::default();
+    g.update_from_announcement(B, None, Some(&[A]), true, t0, t0);
+    assert!(g.update_from_announcement(A, None, Some(&[B]), true, 900_000_000, t0));
+    let at_expiry = t0 + DEFAULT_TOPOLOGY_ENTRY_TTL_MS;
+    assert!(!g.update_from_announcement(A, None, Some(&[C]), true, t0, at_expiry));
+    assert!(g.update_from_announcement(A, None, Some(&[C]), true, t0, at_expiry + 1));
+    g.update_from_announcement(C, None, Some(&[A]), true, t0, at_expiry + 1);
+    assert!(g.has_confirmed_edge(A, C, at_expiry + 1));
+}
+
+#[test]
+fn router_refreshes_back_off_instead_of_burning_attempts() {
+    let ble = || vec![live(TransportKind::BleMesh)];
+    let mut r = MessageRouter::default();
+    r.update_peer_reachability("bob", ble(), 0);
+    assert_eq!(
+        summarize(r.send_private("bob", "m", "x", 0).unwrap()),
+        ["send BleMesh"]
+    );
+
+    // Ten minutes of unchanged snapshots every five seconds.
+    let mut sends = Vec::new();
+    for now in (5_000..=600_000).step_by(5_000) {
+        let mut out = summarize(r.tick(now));
+        out.extend(summarize(r.update_peer_reachability("bob", ble(), now)));
+        for line in out {
+            match line.as_str() {
+                "send BleMesh" => sends.push(now),
+                other => assert_eq!(other, "deposit false"),
+            }
+        }
+    }
+    assert_eq!(sends, [10_000, 40_000, 100_000, 220_000, 520_000]);
+
+    // A real reconnect is retried without waiting.
+    r.update_peer_reachability("bob", vec![], 601_000);
+    assert_eq!(
+        summarize(r.update_peer_reachability("bob", ble(), 602_000)),
+        ["send BleMesh"]
+    );
+}
+
+#[test]
+fn router_uses_mesh_but_not_nostr_or_couriers_after_nostr_accepts() {
+    let mut r = MessageRouter::default();
+    r.update_peer_reachability("bob", vec![live(TransportKind::Nostr)], 0);
+    assert_eq!(
+        summarize(r.send_private("bob", "m", "x", 0).unwrap()),
+        ["send Nostr"]
+    );
+    assert_eq!(
+        summarize(r.on_transport_sent("bob", "m", TransportKind::Nostr, Some("npub"))),
+        ["Sent"]
+    );
+    let both = vec![live(TransportKind::BleMesh), live(TransportKind::Nostr)];
+    assert_eq!(
+        summarize(r.update_peer_reachability("bob", both, 1_000)),
+        ["send BleMesh"]
+    );
+    // No acknowledgement: neither Nostr nor a courier takes over.
+    assert!(r.tick(5_000).is_empty());
+    assert!(r.update_peer_reachability("bob", vec![], 6_000).is_empty());
+
+    // Running out of attempts on a flapping link does not fail an accepted message.
+    for i in 0..50 {
+        let now = 10_000 + i * 1_000;
+        let ble = vec![live(TransportKind::BleMesh)];
+        for line in summarize(r.update_peer_reachability("bob", ble, now)) {
+            assert_eq!(line, "send BleMesh");
+        }
+        assert!(r
+            .update_peer_reachability("bob", vec![], now + 500)
+            .is_empty());
+    }
+    assert_eq!(r.pending_count(), 1);
+    // A receipt after the silent expiry still counts, as does the read receipt after it, once each.
+    assert!(r.tick(DEFAULT_MESSAGE_TTL_MS + 1).is_empty());
+    assert_eq!(r.pending_count(), 0);
+    assert_eq!(summarize(r.on_receipt("bob", "m", false)), ["Delivered"]);
+    assert!(r.on_receipt("bob", "m", false).is_empty());
+    assert_eq!(summarize(r.on_receipt("bob", "m", true)), ["Read"]);
+    assert!(r.on_receipt("bob", "m", true).is_empty());
+    assert!(r.on_receipt("bob", "unknown", true).is_empty());
+}
+
+#[test]
+fn router_recovers_from_failed_handoffs() {
+    let nostr = || vec![live(TransportKind::Nostr)];
+    let mut r = MessageRouter::default();
+    r.update_peer_reachability("bob", nostr(), 0);
+    r.send_private("bob", "m", "x", 0).unwrap();
+    // Failure reports for a transport that is not carrying the message change nothing.
+    assert!(r
+        .on_transport_failed("bob", "m", TransportKind::BleMesh, 1)
+        .is_empty());
+    assert!(r
+        .on_transport_failed("bob", "other", TransportKind::Nostr, 1)
+        .is_empty());
+    assert_eq!(
+        summarize(r.on_transport_failed("bob", "m", TransportKind::Nostr, 1)),
+        ["deposit false"]
+    );
+    // The publish is retried after the Nostr backoff, not on every refresh.
+    assert!(r
+        .update_peer_reachability("bob", nostr(), 119_999)
+        .is_empty());
+    assert_eq!(
+        summarize(r.update_peer_reachability("bob", nostr(), 120_000)),
+        ["send Nostr"]
+    );
+    // So is one that never got an answer.
+    assert!(r
+        .update_peer_reachability("bob", nostr(), 719_999)
+        .is_empty());
+    assert_eq!(
+        summarize(r.update_peer_reachability("bob", nostr(), 720_000)),
+        ["send Nostr"]
+    );
+
+    // Two transports failing in turn cannot loop.
+    let both = vec![live(TransportKind::BleMesh), live(TransportKind::Nostr)];
+    r.update_peer_reachability("carol", both, 0);
+    assert_eq!(
+        summarize(r.send_private("carol", "m", "x", 0).unwrap()),
+        ["send BleMesh"]
+    );
+    assert_eq!(
+        summarize(r.on_transport_failed("carol", "m", TransportKind::BleMesh, 1)),
+        ["send Nostr"]
+    );
+    assert_eq!(
+        summarize(r.on_transport_failed("carol", "m", TransportKind::Nostr, 2)),
+        ["deposit false"]
+    );
+
+    // Failed deposits give their slot back.
+    r.set_bridge_courier_enabled(true);
+    assert_eq!(
+        summarize(r.send_private("dave", "m", "x", 0).unwrap()),
+        ["deposit true"]
+    );
+    assert_eq!(
+        summarize(r.on_transport_failed("dave", "m", TransportKind::BridgeCourier, 1)),
+        ["deposit false"]
+    );
+    for now in 2..20 {
+        assert!(r
+            .on_transport_failed("dave", "m", TransportKind::Courier, now)
+            .is_empty());
+        r.set_bridge_courier_enabled(false);
+        assert_eq!(
+            summarize(r.update_peer_reachability("dave", vec![], now)),
+            ["deposit false"]
+        );
+    }
 }
 
 #[test]
@@ -1084,7 +1459,7 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
     //        exempts Announce & PrekeyBundle from since_timestamp, and scopes fragment_id_filter to Fragment only!
     let mut policy_sync = GossipSyncEngine::new(A, SyncConfig::default());
     let old_ann = mk_pkt(C, None, MessageType::Announce.as_u8(), 5, t0 + 10);
-    let old_prekey = mk_pkt(C, None, MessageType::PrekeyBundle.as_u8(), 5, t0 + 20);
+    let old_prekey = prekey_packet(C, 0x77, t0 + 20);
     let old_msg = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + 30);
     let new_msg = mk_pkt(C, None, MessageType::Message.as_u8(), 5, t0 + 5_000);
     let file_pkt = mk_pkt(C, None, MessageType::FileTransfer.as_u8(), 5, t0 + 5_100);

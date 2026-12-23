@@ -160,7 +160,7 @@ fn proof_decode_limits_overflow_safe_and_consistent() {
     let ratio_c = canonical.max_deflate_ratio(packet_type);
     let ratio_a = android.max_deflate_ratio(packet_type);
     assert!(ratio_c == MAX_DEFLATE_RATIO || ratio_c == MAX_MEDIA_DEFLATE_RATIO);
-    assert!(ratio_a >= ratio_c);
+    assert!(ratio_a == ratio_c);
 
     let frame_cap = canonical.max_frame_bytes(packet_type);
     assert!(frame_cap > cap_c);

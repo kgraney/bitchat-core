@@ -541,6 +541,16 @@ impl NostrPeerInteropState {
         }
         root.insert("ownOutgoingRumors".into(), Value::Object(rumors));
 
+        // JSON objects do not keep their key order, so record it (oldest first) for eviction.
+        let keys = |order: &VecDeque<String>| {
+            Value::Array(order.iter().cloned().map(Value::String).collect())
+        };
+        let mut order = Map::new();
+        order.insert("modes".into(), keys(&self.modes_by_pubkey.order));
+        order.insert("dmRelays".into(), keys(&self.dm_relays_by_pubkey.order));
+        order.insert("accountAliases".into(), keys(&self.account_aliases.order));
+        root.insert("evictionOrder".into(), Value::Object(order));
+
         serde_json::to_vec(&Value::Object(root)).unwrap_or_default()
     }
 
@@ -556,8 +566,27 @@ impl NostrPeerInteropState {
 
         self.clear();
 
-        if let Some(Value::Object(modes)) = obj.get("modes") {
-            for (k, v) in modes {
+        // Entries absent from the recorded order (e.g. older files) come first, as the oldest.
+        let in_order = |section: &str| -> Vec<(&String, &Value)> {
+            let Some(Value::Object(map)) = obj.get(section) else {
+                return Vec::new();
+            };
+            let ranks: HashMap<&str, usize> = obj
+                .get("evictionOrder")
+                .and_then(|o| o.get(section))
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .filter_map(|(i, k)| Some((k.as_str()?, i + 1)))
+                .collect();
+            let mut entries: Vec<_> = map.iter().collect();
+            entries.sort_by_key(|(k, _)| ranks.get(k.as_str()).copied().unwrap_or(0));
+            entries
+        };
+
+        {
+            for (k, v) in in_order("modes") {
                 if let (Some(pub_hex), Some(mode)) = (
                     normalize_hex64(k),
                     v.as_str().and_then(NostrPeerWireMode::from_wire_value),
@@ -567,8 +596,8 @@ impl NostrPeerInteropState {
             }
         }
 
-        if let Some(Value::Object(dm_relays)) = obj.get("dmRelays") {
-            for (k, v) in dm_relays {
+        {
+            for (k, v) in in_order("dmRelays") {
                 let Some(pub_hex) = normalize_hex64(k) else {
                     continue;
                 };
@@ -592,8 +621,8 @@ impl NostrPeerInteropState {
             }
         }
 
-        if let Some(Value::Object(aliases)) = obj.get("accountAliases") {
-            for (k, v) in aliases {
+        {
+            for (k, v) in in_order("accountAliases") {
                 if let Some(pub_hex) = v.as_str().and_then(normalize_hex64) {
                     let expected = format!("nostr_{}", &pub_hex[..16]);
                     if k == &expected {
@@ -1046,6 +1075,28 @@ mod tests {
         assert!(reloaded.record_own_outgoing_rumor(&rumor_2, expired_now));
         assert!(!reloaded.is_own_outgoing_rumor(&rumor_1));
         assert!(reloaded.is_own_outgoing_rumor(&rumor_2));
+    }
+
+    #[test]
+    fn interop_storage_keeps_eviction_order() {
+        let key = |i: usize| format!("{:064x}", (i * 7_919) % 100_003 + 1);
+        let mut state = NostrPeerInteropState::new();
+        let cap = state.modes_by_pubkey.capacity;
+        for i in 0..cap {
+            state.record_mode(NostrPeerWireMode::BitchatNip44V2, &key(i));
+        }
+        let mut reloaded = NostrPeerInteropState::new();
+        assert!(reloaded.load_storage_json(&state.encode_storage_json(), 0));
+        assert_eq!(reloaded.modes_by_pubkey.order, state.modes_by_pubkey.order);
+        reloaded.record_mode(NostrPeerWireMode::BitchatNip44V2, &key(cap));
+        assert_eq!(reloaded.mode(&key(0)), None);
+        assert!((1..=cap).all(|i| reloaded.mode(&key(i)).is_some()));
+
+        // Files written without the order still load.
+        let mut old: Value = serde_json::from_slice(&state.encode_storage_json()).unwrap();
+        old.as_object_mut().unwrap().remove("evictionOrder");
+        assert!(reloaded.load_storage_json(&serde_json::to_vec(&old).unwrap(), 0));
+        assert_eq!(reloaded.modes_by_pubkey.entries.len(), cap);
     }
 
     #[test]

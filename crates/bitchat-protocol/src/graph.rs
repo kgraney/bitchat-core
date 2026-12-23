@@ -11,7 +11,7 @@ pub const DEFAULT_MAX_INTERMEDIATE_HOPS: usize = 4;
 /// Maximum direct neighbors retained per peer announcement.
 pub const MAX_NEIGHBORS_PER_PEER: usize = 10;
 /// Cooldown after a route failure before re-attempting source routing to the same destination.
-pub const DEFAULT_ROUTE_FAILURE_COOLDOWN_MS: u64 = 30_000;
+pub const DEFAULT_ROUTE_FAILURE_COOLDOWN_MS: u64 = 60_000;
 /// Maximum tracked peers in the topology table (`MeshTopologyTracker.defaultMaxTrackedNodes = 512`).
 pub const DEFAULT_MAX_TRACKED_NODES: usize = 512;
 
@@ -89,6 +89,8 @@ impl MeshTopologyGraph {
     /// Update graph state from a verified `AnnouncementPacket`.
     ///
     /// - Ignores stale/equal `packet_timestamp_ms` neighbor updates (still refreshes nickname if changed)
+    ///   while the claim they would replace is unexpired, so a peer whose clock was set back is
+    ///   not shut out by its own expired claim
     /// - Preserves any existing neighbor claim when `neighbors` is `None` (TLV omitted);
     ///   passes `Some(&[])` to explicitly clear neighbors
     /// - Filters self-loops and caps at `MAX_NEIGHBORS_PER_PEER` (10)
@@ -103,10 +105,10 @@ impl MeshTopologyGraph {
         now_ms: u64,
     ) -> bool {
         let mut changed = false;
-        let is_stale_claim = self
-            .claims
-            .get(&origin)
-            .is_some_and(|prev| prev.packet_timestamp_ms >= packet_timestamp_ms);
+        let is_stale_claim = self.claims.get(&origin).is_some_and(|prev| {
+            prev.packet_timestamp_ms >= packet_timestamp_ms
+                && now_ms.saturating_sub(prev.observed_at_ms) <= self.entry_ttl_ms
+        });
         if let Some(nick) = nickname {
             let nick_changed = self
                 .nicknames

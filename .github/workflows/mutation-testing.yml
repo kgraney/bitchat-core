@@ -29,25 +29,33 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # A job-level `if` cannot read `matrix`, so the requested crates are selected here.
+  select:
+    name: Select crates
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.pick.outputs.include }}
+    steps:
+      - id: pick
+        env:
+          PACKAGE: ${{ inputs.package || 'all' }}
+          ALL: >-
+            [{"package": "bitchat-crypto", "min_kill_rate": 85},
+             {"package": "bitchat-nostr", "min_kill_rate": 85},
+             {"package": "bitchat-protocol", "min_kill_rate": 78},
+             {"package": "bitchat-wire", "min_kill_rate": 73}]
+        run: |
+          echo "include=$(jq -cn 'env.ALL | fromjson
+            | map(select(env.PACKAGE == "all" or .package == env.PACKAGE))')" >> "$GITHUB_OUTPUT"
+
   mutants:
     name: Mutants (${{ matrix.package }})
+    needs: select
     runs-on: ubuntu-latest
-    if: >-
-      github.event_name != 'workflow_dispatch' ||
-      inputs.package == 'all' ||
-      inputs.package == matrix.package
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - package: bitchat-crypto
-            min_kill_rate: 85
-          - package: bitchat-nostr
-            min_kill_rate: 85
-          - package: bitchat-protocol
-            min_kill_rate: 78
-          - package: bitchat-wire
-            min_kill_rate: 73
+        include: ${{ fromJSON(needs.select.outputs.include) }}
     steps:
       - uses: actions/checkout@v4
 

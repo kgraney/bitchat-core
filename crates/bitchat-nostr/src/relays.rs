@@ -236,7 +236,10 @@ pub(crate) fn is_disallowed_ipv6(ip: Ipv6Addr) -> bool {
         }
     }
 
-    ip.is_loopback()
+    // Only 2000::/3 is allocated for global unicast. The checks below keep the special-purpose
+    // ranges, inside and outside that block, explicit.
+    (seg0 & 0xe000) != 0x2000
+        || ip.is_loopback()
         || ip.is_unspecified()
         || ip.is_multicast()
         || (seg0 & 0xfe00) == 0xfc00 // Unique local (fc00::/7)
@@ -252,4 +255,5 @@ pub(crate) fn is_disallowed_ipv6(ip: Ipv6Addr) -> bool {
         || (seg0 == 0x2001 && (seg1 & 0xfff0) == 0x0010) // ORCHID (2001:10::/28)
         || (seg0 == 0x2001 && (seg1 & 0xfff0) == 0x0020) // ORCHIDv2 (2001:20::/28)
         || (seg0 == 0x2001 && seg1 == 0x0db8) // Documentation (2001:db8::/32)
+        || (seg0 == 0x3fff && (seg1 & 0xf000) == 0) // Documentation (3fff::/20)
 }

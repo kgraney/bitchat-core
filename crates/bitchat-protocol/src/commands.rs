@@ -82,6 +82,17 @@ fn split_whitespace_limit(input: &str, limit: usize) -> Vec<&str> {
     result
 }
 
+/// Everything after the command word as one nickname, which may contain spaces.
+fn nickname_argument(trimmed: &str) -> Option<String> {
+    let joined = trimmed
+        .split_whitespace()
+        .skip(1)
+        .collect::<Vec<_>>()
+        .join(" ");
+    let name = joined.strip_prefix('@').unwrap_or(&joined).trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
 /// Parses a composer input string as an IRC-style slash command.
 /// Returns `None` if `raw` does not start with `'/'`.
 pub fn parse_slash_command(raw: &str) -> Option<ParsedSlashCommand> {
@@ -138,7 +149,7 @@ pub fn parse_slash_command(raw: &str) -> Option<ParsedSlashCommand> {
                 public_confirmed,
             })
         }
-        "/w" => Some(ParsedSlashCommand::Who),
+        "/w" | "/who" => Some(ParsedSlashCommand::Who),
         "/clear" => Some(ParsedSlashCommand::Clear),
         "/pass" => {
             let parts: Vec<&str> = trimmed.split_whitespace().collect();
@@ -149,39 +160,18 @@ pub fn parse_slash_command(raw: &str) -> Option<ParsedSlashCommand> {
             };
             Some(ParsedSlashCommand::Pass { password })
         }
-        "/block" | "/ban" => {
-            let parts: Vec<&str> = trimmed.split_whitespace().collect();
-            let joined = parts[1..].join(" ");
-            let trimmed_arg = joined.trim();
-            let stripped = trimmed_arg.strip_prefix('@').unwrap_or(trimmed_arg);
-            let target = if stripped.is_empty() {
-                None
-            } else {
-                Some(stripped.to_owned())
-            };
-            Some(ParsedSlashCommand::Block { target })
-        }
-        "/unblock" => {
-            let parts: Vec<&str> = trimmed.split_whitespace().collect();
-            let target = parts
-                .get(1)
-                .map(|t| t.strip_prefix('@').unwrap_or(t).to_owned());
-            Some(ParsedSlashCommand::Unblock { target })
-        }
-        "/hug" => {
-            let parts: Vec<&str> = trimmed.split_whitespace().collect();
-            let target = parts
-                .get(1)
-                .map(|t| t.strip_prefix('@').unwrap_or(t).to_owned());
-            Some(ParsedSlashCommand::Hug { target })
-        }
-        "/slap" => {
-            let parts: Vec<&str> = trimmed.split_whitespace().collect();
-            let target = parts
-                .get(1)
-                .map(|t| t.strip_prefix('@').unwrap_or(t).to_owned());
-            Some(ParsedSlashCommand::Slap { target })
-        }
+        "/block" | "/ban" => Some(ParsedSlashCommand::Block {
+            target: nickname_argument(trimmed),
+        }),
+        "/unblock" => Some(ParsedSlashCommand::Unblock {
+            target: nickname_argument(trimmed),
+        }),
+        "/hug" => Some(ParsedSlashCommand::Hug {
+            target: nickname_argument(trimmed),
+        }),
+        "/slap" => Some(ParsedSlashCommand::Slap {
+            target: nickname_argument(trimmed),
+        }),
         "/channels" => Some(ParsedSlashCommand::Channels),
         "/group" => {
             let arguments = trimmed
@@ -269,7 +259,7 @@ fn base_command_catalog() -> Vec<CommandSuggestion> {
         },
         CommandSuggestion {
             command: "/w".into(),
-            aliases: Vec::new(),
+            aliases: vec!["/who".into()],
             syntax: None,
             description: "see who's online".into(),
         },
@@ -277,26 +267,12 @@ fn base_command_catalog() -> Vec<CommandSuggestion> {
 }
 
 fn channel_command_catalog() -> Vec<CommandSuggestion> {
-    vec![
-        CommandSuggestion {
-            command: "/pass".into(),
-            aliases: Vec::new(),
-            syntax: Some("[password]".into()),
-            description: "change channel password".into(),
-        },
-        CommandSuggestion {
-            command: "/save".into(),
-            aliases: Vec::new(),
-            syntax: None,
-            description: "save channel messages locally".into(),
-        },
-        CommandSuggestion {
-            command: "/transfer".into(),
-            aliases: Vec::new(),
-            syntax: Some("<nickname>".into()),
-            description: "transfer channel ownership".into(),
-        },
-    ]
+    vec![CommandSuggestion {
+        command: "/pass".into(),
+        aliases: Vec::new(),
+        syntax: Some("[password]".into()),
+        description: "change channel password".into(),
+    }]
 }
 
 /// Computes context-aware slash-command autocomplete suggestions sorted alphabetically.
@@ -497,11 +473,48 @@ mod tests {
         assert!(nostr_dm.iter().any(|c| c.command == "/pay"));
         assert!(nostr_dm.iter().all(|c| c.command != "/group"));
 
-        // Named channel adds /pass, /save, /transfer
+        // Named channel adds /pass, and nothing the parser does not know
         let chan = command_suggestions("/", true, false, None);
         assert!(chan.iter().any(|c| c.command == "/pass"));
-        assert!(chan.iter().any(|c| c.command == "/save"));
-        assert!(chan.iter().any(|c| c.command == "/transfer"));
+        for suggestion in &chan {
+            for name in suggestion.aliases.iter().chain([&suggestion.command]) {
+                assert!(
+                    !matches!(
+                        parse_slash_command(name),
+                        Some(ParsedSlashCommand::Unknown { .. })
+                    ),
+                    "{name}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn nickname_commands_accept_names_with_spaces() {
+        let name = || Some("Ada Lovelace".to_string());
+        assert_eq!(
+            parse_slash_command("/hug @Ada  Lovelace "),
+            Some(ParsedSlashCommand::Hug { target: name() })
+        );
+        assert_eq!(
+            parse_slash_command("/slap Ada Lovelace"),
+            Some(ParsedSlashCommand::Slap { target: name() })
+        );
+        assert_eq!(
+            parse_slash_command("/unblock @Ada Lovelace"),
+            Some(ParsedSlashCommand::Unblock { target: name() })
+        );
+        assert_eq!(
+            parse_slash_command("/ban @Ada Lovelace"),
+            Some(ParsedSlashCommand::Block { target: name() })
+        );
+        for bare in ["/hug", "/hug @", "/hug  "] {
+            assert_eq!(
+                parse_slash_command(bare),
+                Some(ParsedSlashCommand::Hug { target: None })
+            );
+        }
+        assert_eq!(parse_slash_command("/WHO"), Some(ParsedSlashCommand::Who));
     }
 
     #[test]

@@ -65,10 +65,12 @@ pub fn encrypt_legacy_v2_with_nonce(
     combined.extend_from_slice(nonce24);
     combined.extend_from_slice(&ct_and_tag);
 
-    Ok(format!(
-        "{LEGACY_V2_PREFIX}{}",
-        URL_SAFE_NO_PAD.encode(&combined)
-    ))
+    let envelope = format!("{LEGACY_V2_PREFIX}{}", URL_SAFE_NO_PAD.encode(&combined));
+    // Every recipient refuses larger envelopes, so fail here instead of sending one.
+    if envelope.len() > MAX_PRIVATE_ENVELOPE_CIPHERTEXT_BYTES {
+        return Err(NostrError::InvalidPlaintextLength);
+    }
+    Ok(envelope)
 }
 
 /// Decrypt a BitChat legacy `v2:` ciphertext, trying both even-Y (`0x02`) and odd-Y (`0x03`)

@@ -115,6 +115,15 @@ impl GroupInboxBuffer {
         inv + key
     }
 
+    /// Drops expired messages from every queue so they stop counting toward the byte budget.
+    fn purge_expired(&mut self, now_ms: u64) {
+        self.awaiting_invite.retain(|w| w.expires_at_ms > now_ms);
+        self.awaiting_key.retain(|_, queue| {
+            queue.retain(|w| w.expires_at_ms > now_ms);
+            !queue.is_empty()
+        });
+    }
+
     fn enqueue_into(
         queue: &mut VecDeque<WaitingGroupMessage>,
         total_other_bytes: usize,
@@ -153,6 +162,7 @@ impl GroupInboxBuffer {
         payload: Vec<u8>,
         now_ms: u64,
     ) -> bool {
+        self.purge_expired(now_ms);
         let other_bytes: usize = self
             .awaiting_key
             .values()
@@ -181,6 +191,7 @@ impl GroupInboxBuffer {
         payload: Vec<u8>,
         now_ms: u64,
     ) -> Option<u64> {
+        self.purge_expired(now_ms);
         let total_before = self.total_waiting_bytes();
         let own_before: usize = self
             .awaiting_key
@@ -224,10 +235,16 @@ impl GroupInboxBuffer {
         self.key_retries.remove(conversation_id);
 
         let mut ready = Vec::new();
+        let mut later = VecDeque::new();
         let mut keep_invite = VecDeque::with_capacity(self.awaiting_invite.len());
         while let Some(item) = self.awaiting_invite.pop_front() {
             if item.conversation_id == conversation_id {
-                ready.push(item);
+                // Sent after a rotation this invite predates: wait for that epoch's key.
+                if item.epoch > new_epoch {
+                    later.push_back(item);
+                } else {
+                    ready.push(item);
+                }
             } else {
                 keep_invite.push_back(item);
             }
@@ -235,7 +252,6 @@ impl GroupInboxBuffer {
         self.awaiting_invite = keep_invite;
 
         if let Some(queue) = self.awaiting_key.remove(conversation_id) {
-            let mut later = VecDeque::new();
             for item in queue {
                 if item.epoch > new_epoch {
                     later.push_back(item);
@@ -243,15 +259,20 @@ impl GroupInboxBuffer {
                     ready.push(item);
                 }
             }
-            if !later.is_empty() {
-                self.awaiting_key.insert(conversation_id.to_owned(), later);
-                self.key_retries
-                    .entry(conversation_id.to_owned())
-                    .or_insert(KeyRetrySchedule {
-                        attempt: 0,
-                        at_ms: now_ms.saturating_add(GROUP_INBOX_FIRST_KEY_RETRY_MS),
-                    });
-            }
+        }
+        later.retain(|w| w.expires_at_ms > now_ms);
+        while later.len() > GROUP_INBOX_MAX_WAITING {
+            later.pop_front();
+        }
+        if !later.is_empty() {
+            self.awaiting_key.insert(conversation_id.to_owned(), later);
+            self.key_retries.insert(
+                conversation_id.to_owned(),
+                KeyRetrySchedule {
+                    attempt: 0,
+                    at_ms: now_ms.saturating_add(GROUP_INBOX_FIRST_KEY_RETRY_MS),
+                },
+            );
         }
 
         let ready_payloads = ready
@@ -461,7 +482,9 @@ impl GroupOutboxQueue {
     }
 
     /// Prepends restored entries ahead of any entries enqueued before disk load completed.
+    /// A live entry supersedes the restored copy of the same message.
     pub fn prepend_restored(&mut self, mut restored: Vec<GroupOutboxEntry>) {
+        restored.retain(|r| self.find(&r.conversation_id, &r.message_id).is_none());
         restored.append(&mut self.entries);
         self.entries = restored;
     }
@@ -477,11 +500,14 @@ impl GroupOutboxQueue {
             .cloned()
     }
 
-    /// Appends `entry`, enforcing per-group (100), total (400), and total-byte (4 MiB) caps.
+    /// Appends `entry`, replacing any queued entry for the same message, and enforcing per-group (100), total (400), and total-byte (4 MiB) caps.
     /// Returns any dropped entries.
     pub fn add(&mut self, entry: GroupOutboxEntry) -> Vec<GroupOutboxEntry> {
         let mut kept = self.entries.clone();
         let target_cid = entry.conversation_id.clone();
+        kept.retain(|e| {
+            e.conversation_id != entry.conversation_id || e.message_id != entry.message_id
+        });
         kept.push(entry);
 
         // Enforce per-group cap: keep only the newest GROUP_OUTBOX_MAX_PER_GROUP for target_cid.
@@ -934,6 +960,9 @@ impl CrewRadarState {
 
     /// Record a member's location beacon and/or check-in sent at `timestamp_ms`.
     /// Returns `true` if radar state changed.
+    ///
+    /// A timestamp ahead of `now_ms` counts as `now_ms`, so a member with a wrong clock can
+    /// neither outlive the field's TTL nor block their own later updates.
     #[allow(clippy::too_many_arguments)]
     pub fn record(
         &mut self,
@@ -945,6 +974,7 @@ impl CrewRadarState {
         timestamp_ms: i64,
         now_ms: i64,
     ) -> bool {
+        let timestamp_ms = timestamp_ms.min(now_ms);
         let new_location = location
             .map(|loc| CrewTimedLocation {
                 value: loc,
@@ -1338,6 +1368,117 @@ mod tests {
         assert!(r2.removed_from_queue);
         assert!(r2.updated.confirmed_by_relay);
         assert!(outbox.entries().is_empty());
+    }
+
+    #[test]
+    fn invite_queue_messages_from_a_later_epoch_wait_for_that_key() {
+        let mut inbox = GroupInboxBuffer::new();
+        assert!(inbox.enqueue_awaiting_invite("g1".into(), 2, vec![2], 1_000));
+        assert!(inbox.enqueue_awaiting_invite("g1".into(), 3, vec![3], 1_000));
+        assert!(inbox.enqueue_awaiting_invite("g2".into(), 9, vec![9], 1_000));
+
+        let plan = inbox.on_state_accepted("g1", 2, 2_000);
+        assert_eq!(plan.ready_payloads, vec![vec![2]]);
+        assert_eq!(plan.next_retry_at_ms, Some(12_000));
+        assert_eq!(
+            inbox.pending_epochs_for_reconnect(2_000),
+            vec![GroupPendingEpoch {
+                conversation_id: "g1".into(),
+                newest_epoch: 3
+            }]
+        );
+        let plan = inbox.on_state_accepted("g1", 3, 3_000);
+        assert_eq!(plan.ready_payloads, vec![vec![3]]);
+        assert_eq!(plan.next_retry_at_ms, None);
+        // The unrelated group is untouched.
+        assert_eq!(
+            inbox.on_state_accepted("g2", 9, 3_000).ready_payloads,
+            vec![vec![9]]
+        );
+
+        // An expired later-epoch message schedules nothing.
+        assert!(inbox.enqueue_awaiting_invite("g1".into(), 5, vec![5], 1_000));
+        let plan = inbox.on_state_accepted("g1", 4, 1_000 + GROUP_INBOX_WAIT_MS);
+        assert_eq!(
+            (plan.ready_payloads.len(), plan.next_retry_at_ms),
+            (0, None)
+        );
+    }
+
+    #[test]
+    fn expired_inbox_messages_release_the_shared_byte_budget() {
+        let mut inbox = GroupInboxBuffer::new();
+        let per_group = GROUP_INBOX_MAX_WAITING;
+        let groups = GROUP_INBOX_MAX_TOTAL_WAITING_BYTES / GROUP_INBOX_MAX_WAITING_BYTES;
+        for i in 0..groups {
+            let mut payload = vec![0u8; GROUP_INBOX_MAX_WAITING_BYTES];
+            payload[..8].copy_from_slice(&(i as u64).to_be_bytes());
+            inbox.enqueue_awaiting_key(format!("g{}", i / per_group), 1, payload, 1_000);
+        }
+        assert_eq!(
+            inbox.total_waiting_bytes(),
+            GROUP_INBOX_MAX_TOTAL_WAITING_BYTES
+        );
+        assert!(!inbox.enqueue_awaiting_invite("new".into(), 1, vec![1], 1_001));
+        assert!(inbox.enqueue_awaiting_invite(
+            "new".into(),
+            1,
+            vec![1],
+            1_000 + GROUP_INBOX_WAIT_MS
+        ));
+        assert_eq!(inbox.total_waiting_bytes(), 1);
+    }
+
+    #[test]
+    fn re_adding_or_restoring_an_outbox_message_does_not_duplicate_it() {
+        let entry = |id: &str, payload: u8| GroupOutboxEntry {
+            conversation_id: "g1".into(),
+            message_id: id.into(),
+            epoch: 1,
+            payload: vec![payload],
+            waiting: vec![OutboxWaitingMember {
+                fingerprint: "fp".into(),
+                failed_attempts: 0,
+            }],
+            sent_over_mesh: false,
+            confirmed_by_relay: false,
+            created_at_ms: 1_000,
+        };
+        let payloads = |q: &GroupOutboxQueue| -> Vec<u8> {
+            q.entries().iter().map(|e| e.payload[0]).collect()
+        };
+        let mut outbox = GroupOutboxQueue::new();
+        outbox.add(entry("m1", 1));
+        outbox.add(entry("m2", 2));
+        assert!(outbox.add(entry("m1", 3)).is_empty());
+        assert_eq!(payloads(&outbox), vec![2, 3]);
+        outbox.prepend_restored(vec![entry("m0", 0), entry("m1", 9)]);
+        assert_eq!(payloads(&outbox), vec![0, 2, 3]);
+    }
+
+    #[test]
+    fn crew_radar_does_not_trust_timestamps_from_the_future() {
+        let mut radar = CrewRadarState::new();
+        let loc = CrewLocationBeacon::from_degrees(37.7, -122.4, 10, None, Some(80), 600).unwrap();
+        let mut record = |sent: i64, now: i64| {
+            radar.record(
+                "g".into(),
+                "fp".into(),
+                "n".into(),
+                Some(loc),
+                None,
+                sent,
+                now,
+            )
+        };
+        assert!(record(i64::MAX, 1_000));
+        // A later, correctly timestamped update still wins.
+        assert!(record(2_000, 2_000));
+        assert!(record(i64::MAX, 3_000));
+        drop(record);
+        let pin = &radar.pins["g"]["fp"];
+        assert_eq!(pin.updated_at_ms, 3_000);
+        assert_eq!(pin.location.unwrap().expires_at_ms, 3_000 + 600_000);
     }
 
     #[test]

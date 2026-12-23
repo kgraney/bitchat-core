@@ -129,6 +129,8 @@ jobs:
             --all-targets
 
       - name: Generate LCOV, HTML, and enforce >= 85% line coverage
+        # `shell: bash` turns on pipefail, so `tee` cannot hide a failed threshold.
+        shell: bash
         run: |
           cargo llvm-cov report --lcov --output-path lcov.info
           cargo llvm-cov report --html --output-dir coverage-html

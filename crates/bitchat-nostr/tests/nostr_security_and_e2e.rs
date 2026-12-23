@@ -10,12 +10,39 @@ use bitchat_nostr::{
 use bitchat_wire::{short_peer_id_bytes, NoisePayload, NoisePayloadType, PrivateMessagePacket};
 
 #[test]
+fn legacy_v2_never_produces_an_envelope_its_recipient_refuses() {
+    let alice = generate_keypair().unwrap();
+    let bob = generate_keypair().unwrap();
+    let key = |h: &str| hex::decode(h).unwrap();
+    let encrypt = |len: usize| {
+        encrypt_legacy_v2(
+            &"x".repeat(len),
+            &key(&alice.private_key_hex),
+            &key(&bob.public_key_hex),
+        )
+    };
+    // 87,472 characters: "v2:" + base64url of a 24-byte nonce, the text, and a 16-byte tag.
+    let largest = (87_472 - 3) * 3 / 4 - 40;
+    let envelope = encrypt(largest).unwrap();
+    let opened = decrypt_legacy_v2(
+        &envelope,
+        &key(&bob.private_key_hex),
+        &key(&alice.public_key_hex),
+    );
+    assert_eq!(opened.unwrap().len(), largest);
+    assert_eq!(
+        encrypt(largest + 1),
+        Err(NostrError::InvalidPlaintextLength)
+    );
+}
+
+#[test]
 fn nip17_and_legacy_v2_roundtrips_and_timestamp_bounds() {
     let alice = generate_keypair().unwrap();
     let bob = generate_keypair().unwrap();
     let now = 1_764_460_800i64;
 
-    // 20 iterations verifying outbound timestamp safety slack (22h inside iOS's 24h lookback)
+    // 20 iterations verifying outbound timestamp safety slack (at most NIP17_DEFAULT_MAX_PAST_SECONDS)
     for _ in 0..20 {
         let wrap = create_private_message(
             "hello over NIP-17",
@@ -845,6 +872,10 @@ fn ios_audit_nostr_regression_suite() {
         "wss://[2001:10::1]",
         "wss://[2001:20::1]",
         "wss://[2001:db8::1]",
+        "wss://[3fff:fff::1]",
+        "wss://[4000::1]",
+        "wss://[1000::1]",
+        "wss://[5f00::1]",
         "wss://relay%2edamus.io",
         "wss://@relay.damus.io",
     ];

@@ -707,19 +707,13 @@ fn android_payload_limits_contract_vectors_match() {
         decode(&file_transfer_131073),
         Err(WireError::DecompressionRatioExceeded { max_ratio: 32, .. })
     ));
-    assert_eq!(
-        decode_with_limits(&file_transfer_131073, &DecodeLimits::android_compat())
-            .unwrap()
-            .payload,
-        vec![0u8; 131_073]
-    );
-    assert!(matches!(
-        decode_with_limits(&file_transfer_ratio_2065, &DecodeLimits::android_compat()),
-        Err(WireError::DecompressionRatioExceeded {
-            max_ratio: 1032,
-            ..
-        })
-    ));
+    // The extended size cap does not relax the media bomb ratio.
+    for bomb in [&file_transfer_131073, &file_transfer_ratio_2065] {
+        assert!(matches!(
+            decode_with_limits(bomb, &DecodeLimits::android_compat()),
+            Err(WireError::DecompressionRatioExceeded { max_ratio: 32, .. })
+        ));
+    }
     assert_eq!(max_payload_bytes(MessageType::AnnounceV2.as_u8()), 4096);
     assert!(max_frame_bytes(MessageType::FileTransfer.as_u8()) > 1_180_000);
     assert_eq!(

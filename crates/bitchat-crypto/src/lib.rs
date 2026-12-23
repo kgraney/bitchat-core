@@ -65,8 +65,8 @@ pub use session_manager::{
     NoiseDecryptionResult, NoiseExpiryReport, NoiseHandshakeProcessingResult,
     NoiseHandshakeRecoveryRequest, NoiseSessionManager, EARLY_CIPHERTEXT_LIFETIME_MS,
     EARLY_CIPHERTEXT_MAX_BYTES, EARLY_CIPHERTEXT_MAX_GLOBAL, EARLY_CIPHERTEXT_MAX_PER_PEER,
-    HANDSHAKE_MESSAGE_1_SIZE, HANDSHAKE_TIMEOUT_MS, PREVIOUS_SESSION_LIFETIME_MS,
-    SESSION_TOKEN_SIZE,
+    HANDSHAKE_MESSAGE_1_SIZE, HANDSHAKE_TIMEOUT_MS, MAX_PENDING_RESPONDER_HANDSHAKES,
+    PREVIOUS_SESSION_LIFETIME_MS, SESSION_TOKEN_SIZE,
 };
 pub use symmetric::{sha256, NoiseSymmetricState};
 pub use verification::{

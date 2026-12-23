@@ -418,6 +418,16 @@ impl BoundedRateTracker {
         }
     }
 
+    /// Whether [`Self::allow`] would admit `key` at `now_ms`, without charging anything.
+    pub fn has_capacity(&self, key: &str, now_ms: u64) -> bool {
+        let cutoff = now_ms.saturating_sub(self.window_ms);
+        let used = self
+            .events_by_key
+            .get(key)
+            .map_or(0, |times| times.iter().filter(|&&t| t >= cutoff).count());
+        used < self.max_events_per_window
+    }
+
     pub fn allow(&mut self, key: &str, now_ms: u64) -> bool {
         let cutoff = now_ms.saturating_sub(self.window_ms);
         if let Some(times) = self.events_by_key.get_mut(key) {
@@ -726,6 +736,14 @@ impl CarrierRelayState {
     // --- Uplink queue ---
 
     pub fn enqueue_uplink(&mut self, item: QueuedUplinkItem) -> bool {
+        if self.published_event_ids.contains(&item.event_id)
+            || self
+                .queued_uplinks
+                .iter()
+                .any(|u| u.event_id == item.event_id)
+        {
+            return false;
+        }
         let from_depositor = self
             .queued_uplinks
             .iter()
@@ -741,7 +759,17 @@ impl CarrierRelayState {
         true
     }
 
-    /// Takes all queued uplinks that have not been published or seen via mesh broadcast.
+    /// Takes all queued uplinks that are still fresh at `now_ms` and have not been published or
+    /// seen via mesh broadcast. Receivers reject events outside the freshness window, so an
+    /// uplink that went stale while relays were offline is dropped.
+    pub fn take_fresh_queued_uplinks_for_drain(&mut self, now_ms: u64) -> Vec<QueuedUplinkItem> {
+        let mut items = self.take_queued_uplinks_for_drain();
+        items.retain(|item| self.is_fresh(item.created_at_secs, now_ms));
+        items
+    }
+
+    /// Takes all queued uplinks that have not been published or seen via mesh broadcast, without
+    /// checking their age.
     pub fn take_queued_uplinks_for_drain(&mut self) -> Vec<QueuedUplinkItem> {
         let mut out = Vec::with_capacity(self.queued_uplinks.len());
         while let Some(item) = self.queued_uplinks.pop_front() {
@@ -920,11 +948,12 @@ impl BridgeTimelineTracker {
         self.observed_radio_message_ids.contains(stable_message_id)
     }
 
+    /// Charges the global and per-signer budgets together, or neither: a signer over its own
+    /// limit must not use up the budget shared by everyone else.
     pub fn allow_inbound(&mut self, signer_pubkey: &str, now_ms: u64) -> bool {
-        if !self.global_inbound_rate.allow("*", now_ms) {
-            return false;
-        }
-        self.per_signer_inbound_rate.allow(signer_pubkey, now_ms)
+        self.global_inbound_rate.has_capacity("*", now_ms)
+            && self.per_signer_inbound_rate.allow(signer_pubkey, now_ms)
+            && self.global_inbound_rate.allow("*", now_ms)
     }
 
     /// Records a newly injected bridge row's untrusted radio hint.
@@ -1433,7 +1462,8 @@ impl GatewaySessionState {
     ) {
         if published {
             self.relay.mark_published(event_id);
-        } else {
+        } else if self.enabled {
+            // Disabling clears the queue; a result that arrives afterwards must not refill it.
             self.relay.enqueue_uplink(QueuedUplinkItem {
                 depositor,
                 scope,
@@ -1559,11 +1589,11 @@ impl GatewaySessionState {
         self.relay.mark_published(event_id)
     }
 
-    pub fn drain_queued_uplinks(&mut self, _now_ms: u64) -> Vec<QueuedUplinkItem> {
+    pub fn drain_queued_uplinks(&mut self, now_ms: u64) -> Vec<QueuedUplinkItem> {
         if !self.enabled {
             return Vec::new();
         }
-        self.relay.take_queued_uplinks_for_drain()
+        self.relay.take_fresh_queued_uplinks_for_drain(now_ms)
     }
 
     pub fn mark_uplink_sent(&mut self, event_id: String) {
@@ -1636,6 +1666,8 @@ impl BridgeSessionState {
         self.enabled
     }
 
+    /// Whether the user opted out of publishing. Survives `set_enabled`, so toggling the bridge
+    /// never silently resumes publication; only [`Self::wipe`] resets it.
     pub fn is_nearby_only(&self) -> bool {
         self.nearby_only
     }
@@ -1649,7 +1681,6 @@ impl BridgeSessionState {
             return;
         }
         self.enabled = enabled;
-        self.nearby_only = false;
         if !enabled {
             self.relay.clear_queues_and_rate_state();
             self.timeline.clear_on_disable();
@@ -1886,7 +1917,8 @@ impl BridgeSessionState {
     ) {
         if published {
             self.relay.mark_published(event_id);
-        } else {
+        } else if self.enabled {
+            // Disabling clears the queue; a result that arrives afterwards must not refill it.
             self.relay.enqueue_uplink(QueuedUplinkItem {
                 depositor,
                 scope,
@@ -1989,11 +2021,11 @@ impl BridgeSessionState {
         self.counters.downlinks_sent = self.counters.downlinks_sent.saturating_add(1);
     }
 
-    pub fn drain_queued_uplinks(&mut self, _now_ms: u64) -> Vec<QueuedUplinkItem> {
+    pub fn drain_queued_uplinks(&mut self, now_ms: u64) -> Vec<QueuedUplinkItem> {
         if !self.enabled {
             return Vec::new();
         }
-        self.relay.take_queued_uplinks_for_drain()
+        self.relay.take_fresh_queued_uplinks_for_drain(now_ms)
     }
 
     pub fn sorted_participants(&self) -> Vec<BridgedParticipant> {
@@ -2271,5 +2303,395 @@ mod tests {
             br.on_authenticated_radio_message(expected_hint),
             vec!["br-ev-1".to_owned()]
         );
+    }
+
+    #[test]
+    fn signer_over_its_limit_does_not_consume_the_shared_inbound_budget() {
+        let mut tracker = BridgeTimelineTracker::new();
+        for i in 0..(BRIDGE_INBOUND_EVENTS_PER_MINUTE * 3) {
+            let admitted = tracker.allow_inbound("flooder", 1_000);
+            assert_eq!(admitted, i < BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER);
+        }
+        assert!(tracker.allow_inbound("honest", 1_001));
+
+        // The shared budget still caps many signers, and a refusal there charges no signer.
+        let mut tracker = BridgeTimelineTracker::new();
+        for i in 0..BRIDGE_INBOUND_EVENTS_PER_MINUTE {
+            assert!(tracker.allow_inbound(&format!("signer-{i}"), 1_000));
+        }
+        assert!(!tracker.allow_inbound("late", 1_000));
+        assert!(!tracker
+            .per_signer_inbound_rate
+            .events_by_key
+            .contains_key("late"));
+        assert!(tracker.allow_inbound("late", 1_001 + RATE_WINDOW_MS));
+    }
+
+    #[test]
+    fn nearby_only_survives_toggling_until_wipe() {
+        let mut br = BridgeSessionState::new();
+        br.set_enabled(true);
+        br.set_nearby_only(true);
+        br.set_enabled(false);
+        br.set_enabled(true);
+        assert!(br.is_nearby_only());
+        assert!(!br
+            .outbound_policy()
+            .permits_publication(br.outbound_policy()));
+        br.wipe();
+        assert!(!br.is_nearby_only());
+    }
+
+    #[test]
+    fn failed_uplinks_requeue_once_while_enabled_and_expire_in_the_queue() {
+        let created = 1_700_000_000i64;
+        let now_ms = 1_700_000_000_000u64;
+        let stale_ms = now_ms + CARRIER_MAX_EVENT_AGE_MS + 1;
+        let mut gw = GatewaySessionState::new();
+        let mut br = BridgeSessionState::new();
+        gw.set_enabled(true);
+        br.set_enabled(true);
+
+        macro_rules! check {
+            ($session:expr) => {{
+                let s = &mut $session;
+                for _ in 0..2 {
+                    s.record_uplink_publish_result(
+                        "dep".into(),
+                        "9q8yyk".into(),
+                        "ev".into(),
+                        created,
+                        "{}".into(),
+                        false,
+                    );
+                }
+                assert_eq!(s.queued_uplink_count(), 1);
+                // Still fresh at the exact limit, then requeued by another failure.
+                assert_eq!(s.drain_queued_uplinks(stale_ms - 1).len(), 1);
+                s.record_uplink_publish_result(
+                    "dep".into(),
+                    "9q8yyk".into(),
+                    "ev".into(),
+                    created,
+                    "{}".into(),
+                    false,
+                );
+                assert!(s.drain_queued_uplinks(stale_ms).is_empty());
+                assert_eq!(s.queued_uplink_count(), 0);
+
+                // A published event is never queued again.
+                s.record_uplink_publish_result(
+                    "dep".into(),
+                    "9q8yyk".into(),
+                    "ok".into(),
+                    created,
+                    "{}".into(),
+                    true,
+                );
+                s.record_uplink_publish_result(
+                    "dep".into(),
+                    "9q8yyk".into(),
+                    "ok".into(),
+                    created,
+                    "{}".into(),
+                    false,
+                );
+                assert_eq!(s.queued_uplink_count(), 0);
+
+                // A result that arrives after opting out must not refill the queue.
+                s.set_enabled(false);
+                s.record_uplink_publish_result(
+                    "dep".into(),
+                    "9q8yyk".into(),
+                    "late".into(),
+                    created,
+                    "{}".into(),
+                    false,
+                );
+                assert_eq!(s.queued_uplink_count(), 0);
+            }};
+        }
+        check!(gw);
+        check!(br);
+    }
+
+    const CELL: &str = "9q8yyk";
+    const NOW_MS: u64 = 1_700_000_000_000;
+    const NOW_SECS: i64 = 1_700_000_000;
+
+    fn tag(name: &str) -> Vec<Vec<String>> {
+        vec![vec![name.into(), CELL.into()]]
+    }
+
+    #[test]
+    fn gateway_downlinks_verify_dedupe_pace_and_count() {
+        use bitchat_wire::NostrCarrierDirection as Dir;
+        let mut gw = GatewaySessionState::new();
+        let relay_event = |gw: &mut GatewaySessionState, id: &str, cell: &str, valid: bool| {
+            gw.enqueue_relay_downlink(
+                cell,
+                id,
+                NOSTR_KIND_EPHEMERAL_EVENT,
+                NOW_SECS,
+                "hi",
+                &tag("g"),
+                "{}",
+                Some(7),
+                NOW_MS,
+                || valid,
+            )
+        };
+        assert!(!relay_event(&mut gw, "a", CELL, true), "disabled");
+        gw.set_enabled(true);
+        assert!(gw.is_enabled());
+        assert!(!relay_event(&mut gw, "a", "not a cell", true));
+        assert!(!relay_event(&mut gw, "a", "9q8yym", true), "tag mismatch");
+        assert!(!relay_event(&mut gw, "a", CELL, false), "bad signature");
+        assert!(relay_event(&mut gw, "a", CELL, true));
+        assert!(!relay_event(&mut gw, "a", CELL, true), "already pending");
+
+        let batch = gw.drain_due_downlinks(NOW_MS);
+        assert_eq!(batch.ready.len(), 1);
+        assert_eq!(batch.ready[0].live_location_token, Some(7));
+        gw.mark_downlink_emitted("a".into(), NOW_MS);
+        // Re-emitting a relay event does not make it one of our own outbound events.
+        assert!(!gw.has_seen_outbound_event("a"));
+        assert!(!relay_event(&mut gw, "a", CELL, true), "already sent");
+        assert!(gw.pop_next_downlink(NOW_MS).is_none());
+        assert_eq!(gw.next_downlink_drain_delay_ms(NOW_MS), None);
+
+        // Passive mesh downlinks are verified even while the gateway is off.
+        gw.set_enabled(false);
+        let receive = |gw: &mut GatewaySessionState, dir, directed, valid| {
+            gw.admit_mesh_carrier(
+                dir,
+                CELL,
+                "b",
+                NOSTR_KIND_EPHEMERAL_EVENT,
+                NOW_SECS,
+                "hi",
+                &tag("g"),
+                "{}",
+                "peer",
+                directed,
+                true,
+                NOW_MS,
+                || valid,
+            )
+        };
+        let rejected = GatewayCarrierOutcome::Rejected;
+        assert_eq!(receive(&mut gw, Dir::FromGateway, true, true), rejected);
+        assert_eq!(receive(&mut gw, Dir::FromGateway, false, false), rejected);
+        assert_eq!(receive(&mut gw, Dir::FromBridge, false, true), rejected);
+        assert_eq!(receive(&mut gw, Dir::ToGateway, true, true), rejected);
+        for first in [true, false] {
+            assert_eq!(
+                receive(&mut gw, Dir::FromGateway, false, true),
+                GatewayCarrierOutcome::DeliverDownlink {
+                    geohash: CELL.into(),
+                    is_place_feed: false,
+                    should_inject: first,
+                }
+            );
+        }
+        gw.mark_uplink_sent("c".into());
+        assert!(gw.has_seen_outbound_event("b") && gw.has_seen_outbound_event("c"));
+        assert!(!gw.mark_published("c".into()));
+        let counters = gw.counters();
+        assert_eq!(
+            (
+                counters.uplinks_sent,
+                counters.downlinks_sent,
+                counters.downlinks_received
+            ),
+            (1, 1, 1)
+        );
+        gw.wipe();
+        assert_eq!(gw.counters(), GatewayCounters::default());
+        assert!(!gw.has_seen_outbound_event("c"));
+    }
+
+    #[test]
+    fn directed_relay_gates_check_direction_cell_and_signature_once() {
+        use bitchat_wire::NostrCarrierDirection as Dir;
+        let mut gw = GatewaySessionState::new();
+        let mut br = BridgeSessionState::new();
+        let mut gateway = |dir, cell: &str, valid| {
+            gw.verify_directed_carrier_for_relay(
+                dir,
+                cell,
+                "e",
+                NOSTR_KIND_EPHEMERAL_EVENT,
+                NOW_SECS,
+                "hi",
+                &tag("g"),
+                NOW_MS,
+                || valid,
+            )
+        };
+        let mut bridge = |dir, cell: &str, valid| {
+            br.verify_directed_carrier_for_relay(
+                dir,
+                cell,
+                "e",
+                "pub",
+                NOSTR_KIND_EPHEMERAL_EVENT,
+                NOW_SECS,
+                "hi",
+                &tag("r"),
+                NOW_MS,
+                || valid,
+            )
+        };
+        type Gate<'a> = &'a mut dyn FnMut(Dir, &str, bool) -> bool;
+        let gates: [(Gate, Dir, Dir); 2] = [
+            (&mut gateway, Dir::ToGateway, Dir::FromGateway),
+            (&mut bridge, Dir::ToBridge, Dir::FromBridge),
+        ];
+        for (gate, right, wrong) in gates {
+            assert!(!gate(wrong, CELL, true));
+            assert!(!gate(right, "bad cell", true));
+            assert!(!gate(right, "9Q8YYK", true), "not canonical");
+            assert!(!gate(right, "9q8yym", true), "tag mismatch");
+            assert!(!gate(right, CELL, false), "forged");
+            assert!(gate(right, CELL, true));
+            assert!(!gate(right, CELL, true), "relayed once only");
+        }
+    }
+
+    #[test]
+    fn bridge_uplinks_queue_offline_and_downlinks_inject_once() {
+        use bitchat_wire::NostrCarrierDirection as Dir;
+        let mut br = BridgeSessionState::new();
+        let receive = |br: &mut BridgeSessionState, dir, id: &str, online, blocked| {
+            br.admit_mesh_carrier(
+                dir,
+                CELL,
+                id,
+                "pub",
+                NOSTR_KIND_EPHEMERAL_EVENT,
+                NOW_SECS,
+                "hi",
+                &tag("r"),
+                "{}",
+                "peer",
+                dir == Dir::ToBridge,
+                online,
+                blocked,
+                NOW_MS,
+                || true,
+            )
+        };
+        let injected = |o: BridgeCarrierOutcome| match o {
+            BridgeCarrierOutcome::DeliverDownlink {
+                should_inject_message,
+                ..
+            } => should_inject_message,
+            other => panic!("expected a downlink, got {other:?}"),
+        };
+        let rejected = BridgeCarrierOutcome::Rejected;
+        assert_eq!(receive(&mut br, Dir::ToBridge, "u1", true, false), rejected);
+        br.set_enabled(true);
+        assert!(br.is_enabled());
+        assert_eq!(
+            receive(&mut br, Dir::ToGateway, "u1", true, false),
+            rejected
+        );
+        for (id, online) in [("u1", true), ("u2", false)] {
+            match receive(&mut br, Dir::ToBridge, id, online, false) {
+                BridgeCarrierOutcome::AcceptedUplink {
+                    should_publish_now,
+                    queued_for_later,
+                    ..
+                } => assert_eq!((should_publish_now, queued_for_later), (online, !online)),
+                other => panic!("expected an uplink, got {other:?}"),
+            }
+        }
+        assert_eq!(
+            receive(&mut br, Dir::ToBridge, "u2", false, false),
+            rejected
+        );
+        assert_eq!(br.drain_queued_uplinks(NOW_MS).len(), 1);
+        br.mark_uplink_sent("u2".into());
+        assert!(br.has_published("u2"));
+        assert!(!br.mark_injected_event("u2".into()), "own event");
+
+        assert!(injected(receive(
+            &mut br,
+            Dir::FromBridge,
+            "d1",
+            true,
+            false
+        )));
+        assert!(!injected(receive(
+            &mut br,
+            Dir::FromBridge,
+            "d1",
+            true,
+            false
+        )));
+        assert!(!injected(receive(
+            &mut br,
+            Dir::FromBridge,
+            "u2",
+            true,
+            false
+        )));
+        assert!(!injected(receive(
+            &mut br,
+            Dir::FromBridge,
+            "d2",
+            true,
+            true
+        )));
+        br.increment_rendezvous_injected();
+        assert_eq!(br.counters().uplinks_accepted, 2);
+        assert_eq!(br.counters().rendezvous_injected, 1);
+    }
+
+    #[test]
+    fn bridge_pending_downlinks_yield_to_radio_and_participants_expire() {
+        let mut br = BridgeSessionState::new();
+        br.set_enabled(true);
+        let item = |id: &str, hint: Option<&str>| PendingDownlinkItem {
+            scope: CELL.into(),
+            event_id: id.into(),
+            created_at_secs: NOW_SECS,
+            event_json: "{}".into(),
+            allow_published_event: false,
+            live_location_token: None,
+            radio_message_id_hint: hint.map(str::to_owned),
+        };
+        for (id, hint) in [("a", Some("m1")), ("b", Some("m2")), ("c", None)] {
+            assert!(br.enqueue_downlink(item(id, hint)));
+        }
+        br.on_authenticated_radio_message("m1".into());
+        br.remove_pending_downlinks_by_radio_hint("m2");
+        assert_eq!(br.pending_downlink_count(), 1);
+        assert_eq!(br.pop_next_downlink(NOW_MS).unwrap().event_id, "c");
+        br.mark_downlink_emitted("c".into(), NOW_MS);
+        assert!(!br.enqueue_downlink(item("c", None)));
+        assert!(br.enqueue_downlink(item("d", None)));
+        br.clear_pending_downlinks();
+        assert!(br.drain_due_downlinks(NOW_MS).ready.is_empty());
+
+        assert_eq!(br.next_participant_prune_delay_ms(NOW_MS), None);
+        br.record_participant("AA".into(), Some("ann".into()), NOW_MS);
+        br.record_participant("bb".into(), None, NOW_MS + 5_000);
+        let names: Vec<String> = br
+            .sorted_participants()
+            .into_iter()
+            .map(|p| p.pubkey)
+            .collect();
+        assert_eq!(names, ["bb", "AA"]);
+        assert_eq!(
+            br.next_participant_prune_delay_ms(NOW_MS),
+            Some(BRIDGE_PARTICIPANT_FRESHNESS_MS)
+        );
+        assert!(!br.prune_participants(NOW_MS + BRIDGE_PARTICIPANT_FRESHNESS_MS));
+        assert!(br.prune_participants(NOW_MS + BRIDGE_PARTICIPANT_FRESHNESS_MS + 1));
+        assert!(!br.remove_participant(" "));
+        assert!(br.remove_participant("BB"));
+        assert!(br.sorted_participants().is_empty());
     }
 }

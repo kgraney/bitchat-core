@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use bitchat_wire::PrivateMessagePacket;
 
@@ -8,6 +8,8 @@ pub const DEFAULT_MESSAGE_TTL_MS: u64 = 24 * 60 * 60 * 1000; // 24 hours
 pub const DEFAULT_FAILOVER_DELAY_MS: u64 = 4_000; // 4 seconds
 pub const DEFAULT_MAX_SEND_ATTEMPTS: u32 = 8;
 pub const DEFAULT_MAX_COURIERS_PER_MESSAGE: usize = 3;
+/// Messages already retired from the outbox whose later receipts are still reported.
+pub const MAX_RETIRED_AWAITING_RECEIPT: usize = 1_024;
 /// Largest plain NIP-17 message body, in UTF-8 bytes, keeping every NIP-44 v2 layer within 65,535 B.
 pub const MAX_STANDARD_NIP17_PLAINTEXT_BYTES: usize = 16_384;
 /// Mesh outbox retry backoff schedule (ms) across up to 8 attempts.
@@ -374,6 +376,8 @@ struct OutboxEntry {
     created_at_ms: u64,
     state: DeliveryState,
     attempts: u32,
+    /// When each transport last carried this message, for retry backoff.
+    last_attempts: Vec<(TransportKind, u64)>,
     active_transport: Option<TransportKind>,
     failover_deadline_ms: Option<u64>,
     accepted_nostr_recipient: Option<String>,
@@ -382,11 +386,28 @@ struct OutboxEntry {
     bridge_accepted: bool,
 }
 
+impl OutboxEntry {
+    /// Whether `transport` carried this message too recently to be tried again.
+    fn is_backing_off(&self, transport: TransportKind, now_ms: u64) -> bool {
+        self.last_attempts.iter().any(|&(t, at)| {
+            t == transport
+                && now_ms.saturating_sub(at)
+                    < outbox_retry_backoff_ms(self.attempts, transport == TransportKind::Nostr)
+        })
+    }
+
+    /// Accepted for store-and-forward delivery, so running out of mesh retries is not a failure.
+    fn is_accepted(&self) -> bool {
+        self.bridge_accepted || self.accepted_nostr_recipient.is_some()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DispatchTrigger {
     Initial,
     FailoverTimer,
     ReachabilityChange,
+    TransportFailed,
 }
 
 /// Sans-I/O private-message outbox & failover router (`ARCHITECTURE_V2.md`).
@@ -398,6 +419,8 @@ pub struct MessageRouter {
     max_send_attempts: u32,
     reachability: HashMap<String, Vec<PeerReachability>>,
     outbox: BTreeMap<(String, String), OutboxEntry>,
+    /// Oldest-first messages that left the outbox but may still be acknowledged.
+    retired: VecDeque<((String, String), DeliveryState)>,
 }
 
 impl Default for MessageRouter {
@@ -420,6 +443,7 @@ impl MessageRouter {
             max_send_attempts: max_send_attempts.max(1),
             reachability: HashMap::new(),
             outbox: BTreeMap::new(),
+            retired: VecDeque::new(),
         }
     }
 
@@ -435,20 +459,38 @@ impl MessageRouter {
         self.outbox.len()
     }
 
+    fn retire(&mut self, key: (String, String), state: DeliveryState) {
+        if self.retired.len() >= MAX_RETIRED_AWAITING_RECEIPT {
+            self.retired.pop_front();
+        }
+        self.retired.push_back((key, state));
+    }
+
     /// Update live transport reachability for `peer_key` and flush/failover queued messages.
+    ///
+    /// A transport that has just come up is tried at once. Repeating an unchanged snapshot
+    /// retries a transport only after its backoff, so periodic refreshes do not use up the
+    /// attempt limit.
     pub fn update_peer_reachability(
         &mut self,
         peer_key: &str,
         reachability: Vec<PeerReachability>,
         now_ms: u64,
     ) -> Vec<RouterCommand> {
-        self.reachability.insert(peer_key.to_string(), reachability);
-        let keys: Vec<(String, String)> = self
-            .outbox
-            .keys()
-            .filter(|(p, _)| p == peer_key)
-            .cloned()
-            .collect();
+        let previous = self
+            .reachability
+            .insert(peer_key.to_string(), reachability)
+            .unwrap_or_default();
+        let was_live = |t: TransportKind| {
+            previous
+                .iter()
+                .any(|r| r.transport == t && (r.connected || (r.reachable && r.prompt)))
+        };
+        let mut keys: Vec<(String, String)> = Vec::new();
+        for (key, entry) in self.outbox.iter_mut().filter(|(k, _)| k.0 == peer_key) {
+            entry.last_attempts.retain(|&(t, _)| was_live(t));
+            keys.push(key.clone());
+        }
 
         let mut cmds = Vec::new();
         for key in keys {
@@ -477,6 +519,9 @@ impl MessageRouter {
                         .is_some_and(|prev| prev != current_npub)
                 {
                     entry.accepted_nostr_recipient = None;
+                    entry
+                        .last_attempts
+                        .retain(|&(t, _)| t != TransportKind::Nostr);
                     entry.active_transport = None;
                     entry.failover_deadline_ms = None;
                     Some(k.clone())
@@ -507,6 +552,7 @@ impl MessageRouter {
             return Err(ProtocolError::ContentTooLarge);
         }
         let key = (peer_key.to_string(), message_id.to_string());
+        self.retired.retain(|(k, _)| *k != key);
         self.outbox.insert(
             key.clone(),
             OutboxEntry {
@@ -516,6 +562,7 @@ impl MessageRouter {
                 created_at_ms: now_ms,
                 state: DeliveryState::Sending,
                 attempts: 0,
+                last_attempts: Vec::new(),
                 active_transport: None,
                 failover_deadline_ms: None,
                 accepted_nostr_recipient: None,
@@ -545,11 +592,15 @@ impl MessageRouter {
             if let Some(npub) = accepted_nostr_recipient {
                 entry.accepted_nostr_recipient = Some(npub.to_string());
                 entry.failover_deadline_ms = None;
+                if entry.active_transport == Some(TransportKind::Nostr) {
+                    entry.active_transport = None;
+                }
             } else {
                 // Standard NIP-17 clients have no BitChat delivery ACK; relay OK is terminal
                 // for the outbox entry while UI status advances to `Sent` (iOS MessageRouter.swift:750-753).
                 let should_update = entry.state < DeliveryState::Sent;
                 let removed = self.outbox.remove(&key).unwrap();
+                self.retire(key, DeliveryState::Sent);
                 return if should_update {
                     vec![RouterCommand::UpdateStatus {
                         peer_key: removed.peer_key,
@@ -590,7 +641,72 @@ impl MessageRouter {
         Vec::new()
     }
 
-    /// Retire an outbox entry upon receiving a delivery or read receipt.
+    /// Notify router that handing a message to `transport` failed (e.g. a rejected Nostr publish or
+    /// a courier deposit nobody took). Without this, the message waits for the retry backoff.
+    ///
+    /// Another live transport is tried immediately, then a courier. A failed courier or bridge
+    /// deposit gives its slot back; a failed bridge deposit falls back to a mesh courier.
+    pub fn on_transport_failed(
+        &mut self,
+        peer_key: &str,
+        message_id: &str,
+        transport: TransportKind,
+        now_ms: u64,
+    ) -> Vec<RouterCommand> {
+        let key = (peer_key.to_string(), message_id.to_string());
+        let mut cmds = Vec::new();
+        let Some(entry) = self.outbox.get_mut(&key) else {
+            return cmds;
+        };
+        match transport {
+            TransportKind::Courier => {
+                entry.courier_deposits = entry.courier_deposits.saturating_sub(1);
+            }
+            TransportKind::BridgeCourier => {
+                if entry.bridge_deposit_requested && !entry.bridge_accepted {
+                    if entry.active_transport.is_none() && !entry.is_accepted() {
+                        Self::request_courier(entry, false, &mut cmds);
+                    }
+                    // Released only after the fallback so that the next retry may use the bridge.
+                    entry.bridge_deposit_requested = false;
+                }
+            }
+            _ if entry.active_transport == Some(transport) => {
+                entry.active_transport = None;
+                entry.failover_deadline_ms = None;
+                self.dispatch_or_failover(
+                    &key,
+                    now_ms,
+                    DispatchTrigger::TransportFailed,
+                    &mut cmds,
+                );
+            }
+            _ => {}
+        }
+        cmds
+    }
+
+    /// Requests one bridge or mesh-courier deposit if `entry` still has a slot for it.
+    fn request_courier(entry: &mut OutboxEntry, use_bridge: bool, cmds: &mut Vec<RouterCommand>) {
+        let via_bridge = use_bridge && !entry.bridge_deposit_requested && !entry.bridge_accepted;
+        if via_bridge {
+            entry.bridge_deposit_requested = true;
+        } else if entry.courier_deposits < DEFAULT_MAX_COURIERS_PER_MESSAGE {
+            entry.courier_deposits += 1;
+        } else {
+            return;
+        }
+        cmds.push(RouterCommand::DepositToCourier {
+            peer_key: entry.peer_key.clone(),
+            message_id: entry.message_id.clone(),
+            content: entry.content.clone(),
+            via_bridge,
+        });
+    }
+
+    /// Retire an outbox entry upon receiving a delivery or read receipt. A read receipt that
+    /// follows the delivery receipt is still reported, as is a first receipt for a message that
+    /// was already retired as sent.
     pub fn on_receipt(
         &mut self,
         peer_key: &str,
@@ -598,19 +714,29 @@ impl MessageRouter {
         is_read: bool,
     ) -> Vec<RouterCommand> {
         let key = (peer_key.to_string(), message_id.to_string());
-        if self.outbox.remove(&key).is_some() {
-            vec![RouterCommand::UpdateStatus {
-                peer_key: peer_key.to_string(),
-                message_id: message_id.to_string(),
-                state: if is_read {
-                    DeliveryState::Read
-                } else {
-                    DeliveryState::Delivered
-                },
-            }]
+        let state = if is_read {
+            DeliveryState::Read
         } else {
-            Vec::new()
+            DeliveryState::Delivered
+        };
+        if self.outbox.remove(&key).is_none() {
+            let Some(idx) = self
+                .retired
+                .iter()
+                .position(|(k, previous)| *k == key && *previous < state)
+            else {
+                return Vec::new();
+            };
+            self.retired.remove(idx);
         }
+        if !is_read {
+            self.retire(key, state);
+        }
+        vec![RouterCommand::UpdateStatus {
+            peer_key: peer_key.to_string(),
+            message_id: message_id.to_string(),
+            state,
+        }]
     }
 
     /// Drive failover deadlines, TTL expiry, and courier fallback retries at `now_ms`.
@@ -627,7 +753,9 @@ impl MessageRouter {
                 if let Some(entry) = self.outbox.remove(&key) {
                     // Expiring an optional mesh retry after Nostr relay or bridge acceptance
                     // cannot establish that delivery failed (matching iOS `MessageRouter.swift:571-577`).
-                    if !entry.bridge_accepted && entry.accepted_nostr_recipient.is_none() {
+                    if entry.is_accepted() {
+                        self.retire(key, DeliveryState::Sent);
+                    } else {
                         cmds.push(RouterCommand::DropMessage {
                             peer_key: entry.peer_key,
                             message_id: entry.message_id,
@@ -678,10 +806,9 @@ impl MessageRouter {
         let Some(entry) = self.outbox.get(key) else {
             return;
         };
-        // Already accepted by current Nostr route -> do not fail back to courier on transient disconnect
-        if entry.accepted_nostr_recipient.is_some() && trigger != DispatchTrigger::Initial {
-            return;
-        }
+        // Once a Nostr relay holds the message, only a live mesh link may still carry it: never
+        // publish it again, and never hand it to a courier on a transient disconnect.
+        let nostr_accepted = entry.accepted_nostr_recipient.is_some();
 
         // On a benign reachability refresh, leave a healthy in-flight attempt alone so we do
         // not prematurely leak a BLE send onto Nostr before its 4 s ACK window expires.
@@ -689,24 +816,48 @@ impl MessageRouter {
             if let Some(active) = entry.active_transport {
                 let active_still_live =
                     self.is_transport_live_for(&entry.peer_key, &entry.content, active);
-                let within_window = active == TransportKind::Nostr
-                    || entry.failover_deadline_ms.is_some_and(|d| now_ms < d);
+                let within_window = if active == TransportKind::Nostr {
+                    entry.is_backing_off(active, now_ms)
+                } else {
+                    entry.failover_deadline_ms.is_some_and(|d| now_ms < d)
+                };
                 if active_still_live && within_window {
                     return;
                 }
             }
         }
 
-        let exclude = match trigger {
-            DispatchTrigger::Initial => None,
-            DispatchTrigger::FailoverTimer => entry.active_transport,
-            DispatchTrigger::ReachabilityChange => None,
-        };
-        let selected = self.select_transport(&entry.peer_key, &entry.content, exclude);
+        let respects_backoff = matches!(
+            trigger,
+            DispatchTrigger::ReachabilityChange | DispatchTrigger::TransportFailed
+        );
+        let selected = self.select_transport(&entry.peer_key, &entry.content, |t| {
+            !(nostr_accepted && t == TransportKind::Nostr
+                || trigger == DispatchTrigger::FailoverTimer && entry.active_transport == Some(t)
+                || respects_backoff && entry.is_backing_off(t, now_ms))
+        });
+        // A refresh found only links that are waiting out their backoff: nothing changed, so
+        // leave the message to the failover timer or a later refresh.
+        if selected.is_none()
+            && trigger == DispatchTrigger::ReachabilityChange
+            && self
+                .select_transport(&entry.peer_key, &entry.content, |t| {
+                    !(nostr_accepted && t == TransportKind::Nostr)
+                })
+                .is_some()
+        {
+            return;
+        }
 
         if let Some(transport) = selected {
             let entry = self.outbox.get_mut(key).unwrap();
             if entry.attempts >= self.max_send_attempts {
+                if entry.is_accepted() {
+                    // Keep waiting for the receipt until the TTL.
+                    entry.active_transport = None;
+                    entry.failover_deadline_ms = None;
+                    return;
+                }
                 let dropped = self.outbox.remove(key).unwrap();
                 cmds.push(RouterCommand::DropMessage {
                     peer_key: dropped.peer_key,
@@ -716,6 +867,8 @@ impl MessageRouter {
                 return;
             }
             entry.attempts += 1;
+            entry.last_attempts.retain(|&(t, _)| t != transport);
+            entry.last_attempts.push((transport, now_ms));
             entry.active_transport = Some(transport);
             // NEVER arm the 4 s connected-transport failover timer on Nostr (prevents
             // Nostr <-> dead-BLE ping-pong over Tor; matching iOS `MessageRouter.swift:1056`).
@@ -738,28 +891,9 @@ impl MessageRouter {
         let entry = self.outbox.get_mut(key).unwrap();
         entry.active_transport = None;
         entry.failover_deadline_ms = None;
-        if transport_can_carry_content(TransportKind::Courier, &entry.content) {
-            if self.bridge_courier_enabled
-                && self.nostr_allowed
-                && !entry.bridge_deposit_requested
-                && !entry.bridge_accepted
-            {
-                entry.bridge_deposit_requested = true;
-                cmds.push(RouterCommand::DepositToCourier {
-                    peer_key: entry.peer_key.clone(),
-                    message_id: entry.message_id.clone(),
-                    content: entry.content.clone(),
-                    via_bridge: true,
-                });
-            } else if entry.courier_deposits < DEFAULT_MAX_COURIERS_PER_MESSAGE {
-                entry.courier_deposits += 1;
-                cmds.push(RouterCommand::DepositToCourier {
-                    peer_key: entry.peer_key.clone(),
-                    message_id: entry.message_id.clone(),
-                    content: entry.content.clone(),
-                    via_bridge: false,
-                });
-            }
+        if !nostr_accepted && transport_can_carry_content(TransportKind::Courier, &entry.content) {
+            let use_bridge = self.bridge_courier_enabled && self.nostr_allowed;
+            Self::request_courier(entry, use_bridge, cmds);
         }
     }
 
@@ -767,11 +901,11 @@ impl MessageRouter {
         &self,
         peer_key: &str,
         content: &str,
-        excluding: Option<TransportKind>,
+        allowed: impl Fn(TransportKind) -> bool,
     ) -> Option<TransportKind> {
         let list = self.reachability.get(peer_key)?;
         let eligible = |r: &&PeerReachability| {
-            Some(r.transport) != excluding
+            allowed(r.transport)
                 && (self.nostr_allowed || r.transport != TransportKind::Nostr)
                 && transport_can_carry_content(r.transport, content)
         };

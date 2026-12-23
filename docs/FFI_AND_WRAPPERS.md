@@ -5,7 +5,7 @@
 ## Contents
 
 - [1. How the UniFFI Boundary Works](#1-how-the-uniffi-boundary-works)
-- [2. Exported API Surface (6 Modules, 28 Stateful Objects)](#2-exported-api-surface-6-modules-28-stateful-objects)
+- [2. Exported API Surface (7 Modules, 38 Stateful Objects)](#2-exported-api-surface-7-modules-38-stateful-objects)
 - [3. Android Wrapper & Integration (`bitchat-android`)](#3-android-wrapper--integration-bitchat-android)
 - [4. iOS & macOS Wrapper & Integration (`bitchat-ios`)](#4-ios--macos-wrapper--integration-bitchat-ios)
 - [5. Adding or Updating an FFI API](#5-adding-or-updating-an-ffi-api)
@@ -32,16 +32,17 @@
 
 ---
 
-## 2. Exported API Surface (6 Modules, 28 Stateful Objects)
+## 2. Exported API Surface (7 Modules, 38 Stateful Objects)
 
 | FFI Source Module | Domain | Stateful `uniffi::Object` Handles | Key Stateless Functions & Value Types |
 |---|---|---|---|
 | [`crates/bitchat-ffi/src/lib.rs`](../crates/bitchat-ffi/src/lib.rs) | Wire Framing & Codecs | `FragmentReassembler`, `VoiceBurstPacketizer` (2) | `encode_packet`, `decode_packet*`, `expected_frame_length`, signing preimages, `compute_packet_id`, padding, `DecodeLimits`, `PeerCapabilities`, `PeerID`/fingerprint helpers, inner TLV codecs, GCS filters, `MeshPing`, `VoiceBurst`, `CourierEnvelope`, `PrekeyBundle`, `AnnounceV2`, `NostrCarrier`, reactions/stable IDs/remote media descriptors, Cashu V3/V4 decoder (`cashu_decode_token`, `cashu_bare_token`) |
-| [`crates/bitchat-ffi/src/crypto.rs`](../crates/bitchat-ffi/src/crypto.rs) | Noise, Signatures, Media & Channels | `NoiseSession`, `ChannelEncryptionStore` (2) | One-way Noise `X` (`crypto_noise_seal_one_way_x` / `open`), X25519 & Ed25519 keygen/derive/sign/verify, `crypto_sign_packet`, `crypto_verify_packet_signature`, `crypto_verify_announcement_binding`, QR & challenge/response verification, Blossom AES-256-GCM remote media (`crypto_seal_remote_media` / `open`), courier tags, peer ID rotation & recognition tag blocks, prekey verification, channel key packet codec |
+| [`crates/bitchat-ffi/src/crypto.rs`](../crates/bitchat-ffi/src/crypto.rs) | Noise, Signatures, Media & Channels | `NoiseSession`, `NoiseSessionManager`, `EarlyCiphertextBuffer`, `QrVerificationSession`, `ChannelEncryptionStore` (5) | One-way Noise `X` (`crypto_noise_seal_one_way_x` / `open`), X25519 & Ed25519 keygen/derive/sign/verify, `crypto_sign_packet`, `crypto_verify_packet_signature`, `crypto_verify_announcement_binding`, QR & challenge/response verification, Blossom AES-256-GCM remote media (`crypto_seal_remote_media` / `open`), courier tags, peer ID rotation & recognition tag blocks, prekey verification, channel key packet codec |
 | [`crates/bitchat-ffi/src/nostr.rs`](../crates/bitchat-ffi/src/nostr.rs) | Nostr, Place Feed, Blossom & Interop | `VerifiedEventFilter`, `PlaceFeedDeletionTracker`, `NostrEventDeduplicator`, `NostrPeerInteropState`, `DmRelayListRetrySchedule`, `DmRelayListResolverState` (6) | secp256k1/BIP-340 Schnorr, Bech32, NIP-01/13/17/44/59, legacy `v2:`, `bitchat1:` embedded packets, geohash math, relay/HTTPS URL hardening, Place Feed NIP-10/13/25/40/92 parsing & organizer, Blossom BUD-01/02/11 auth & media validation, Friend Invites, DM timestamp/reconnect policies, `nostr_missed_inbox_relays` |
-| [`crates/bitchat-ffi/src/protocol.rs`](../crates/bitchat-ffi/src/protocol.rs) | Mesh Routing, Spam, Security & Commands | `MeshTopologyGraph`, `RelayEngine`, `GossipSyncEngine`, `MessageRouter`, `SpamFilter`, `LinkAuthState`, `NoiseRateLimiter`, `PeerStateCoordinatorState` (8) | Skew/TTL/relay/sync/receipt/outbox helpers, spam text normalization/trigrams/alignment, packet & announcement security preflight, HSTS private-media send policy & transfer framing, IRC slash-command parser, context-aware command suggestions, and mention autocomplete |
+| [`crates/bitchat-ffi/src/protocol.rs`](../crates/bitchat-ffi/src/protocol.rs) | Mesh Routing, Spam, Security & Commands | `MeshTopologyGraph`, `RelayEngine`, `PacketDeduplicator`, `GossipSyncEngine`, `MessageRouter`, `SpamFilter`, `LinkAuthState`, `NoiseRateLimiter`, `PeerStateCoordinatorState`, `MeshPeerRegistry` (10) | Skew/TTL/relay/sync/receipt/outbox helpers, spam text normalization/trigrams/alignment, packet & announcement security preflight, HSTS private-media send policy & transfer framing, IRC slash-command parser, context-aware command suggestions, and mention autocomplete |
 | [`crates/bitchat-ffi/src/groups.rs`](../crates/bitchat-ffi/src/groups.rs) | Groups & Crews | `GroupInboxBuffer`, `GroupOutboxQueue`, `GroupKeyDeliveryTracker`, `CrewRadarState`, `GroupMeshResendTracker` (5) | Group TLV/roster/envelope codecs, Crew location & check-in codecs, `crew_relative_vector`, group message sealing/opening/preimages, Nostr binding, state signing/verification/epoch transition evaluation, key-sync signing/verification, delivery content validation & initial status |
-| [`crates/bitchat-ffi/src/bridge.rs`](../crates/bitchat-ffi/src/bridge.rs) | Internet Bridge & Gateway | `BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`, `CarrierRelayState`, `BridgeTimelineTracker` (5) | Geohash/bridge cell canonicalization, `BridgeOutboundPolicy`, carrier/gateway freshness & NIP-40 expiration, gateway structure validation, bridge event classification |
+| [`crates/bitchat-ffi/src/bridge.rs`](../crates/bitchat-ffi/src/bridge.rs) | Internet Bridge & Gateway | `BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`, `CarrierRelayState`, `BridgeTimelineTracker`, `GatewaySession`, `BridgeSession` (7) | Geohash/bridge cell canonicalization, `BridgeOutboundPolicy`, carrier/gateway freshness & NIP-40 expiration, gateway structure validation, bridge event classification |
+| [`crates/bitchat-ffi/src/favorites.rs`](../crates/bitchat-ffi/src/favorites.rs) | Favorites & Friend Invites | `FavoritesStore`, `NostrPeerRouteStore`, `FavoriteNotificationQueue` (3) | Signed friend-invite creation, URLs & parsing, `[FAVORITED]` / `[UNFAVORITED]` control encoding, Ed25519 binding signatures, inbound favorite-control admission (`nostr_evaluate_inbound_favorite_control`), route-exchange evaluation |
 
 ---
 

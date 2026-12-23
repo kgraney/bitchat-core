@@ -10,12 +10,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 use bitchat_protocol::{
-    is_gossip_syncable_type, DeliveryState, DropReason, FailureReason, GossipSyncEngine,
-    MeshTopologyGraph, MessageRouter, PeerIdBytes, PeerReachability, RelayDecision, RelayEngine,
-    RequestSyncTracker, RouterCommand, RsrValidation, SyncConfig, TransportKind,
-    DEFAULT_FAILOVER_DELAY_MS, DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS,
-    DEFAULT_MESSAGE_TTL_MS, RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS,
-    RSR_MAX_RESPONSE_LIFETIME_MS, STANDARD_TIMESTAMP_SKEW_MS,
+    is_gossip_syncable_type, DeliveryState, DropReason, GossipSyncEngine, MeshTopologyGraph,
+    MessageRouter, PeerIdBytes, PeerReachability, RelayDecision, RelayEngine, RequestSyncTracker,
+    RouterCommand, RsrValidation, SyncConfig, TransportKind, DEFAULT_FAILOVER_DELAY_MS,
+    DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS, DEFAULT_MESSAGE_TTL_MS,
+    RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS,
+    STANDARD_TIMESTAMP_SKEW_MS,
 };
 use bitchat_wire::{
     compute_packet_id, gcs_contains_id, gcs_decode_to_sorted_set, BitchatPacket, MessageType,
@@ -156,6 +156,7 @@ enum RouterAction {
         nostr_allowed: bool,
         bridge: bool,
     },
+    OnTransportFailed(u8),
     OnTransportSent(u8),
     OnReceipt(bool),
     Tick(u64),
@@ -172,6 +173,7 @@ fn arb_router_action() -> impl Strategy<Value = RouterAction> {
             }
         ),
         (0u8..4).prop_map(RouterAction::OnTransportSent),
+        (0u8..4).prop_map(RouterAction::OnTransportFailed),
         any::<bool>().prop_map(RouterAction::OnReceipt),
         (500u64..10_000_000u64).prop_map(RouterAction::Tick),
     ]
@@ -513,7 +515,9 @@ proptest! {
                           attempts: &mut u32| -> Result<(), TestCaseError> {
             for cmd in cmds {
                 match cmd {
-                    RouterCommand::SendViaTransport { .. } => {
+                    RouterCommand::SendViaTransport { transport, .. } => {
+                        // InvNostrOkSuppressesRepublish
+                        prop_assert!(!nostr_ok || *transport != TransportKind::Nostr);
                         *attempts += 1;
                         prop_assert!(*attempts <= DEFAULT_MAX_SEND_ATTEMPTS);
                     }
@@ -531,10 +535,8 @@ proptest! {
                         *peak = *state;
                     }
                     RouterCommand::DropMessage { reason, .. } => {
-                        if *reason == FailureReason::TtlExpired {
-                            // InvAcceptedMessageNeverExpiresAsFailed
-                            prop_assert!(!nostr_ok && !bridge_ok, "accepted message dropped on TTL expiry!");
-                        }
+                        // InvAcceptedMessageNeverExpiresAsFailed
+                        prop_assert!(!nostr_ok && !bridge_ok, "accepted message dropped: {:?}", reason);
                     }
                 }
             }
@@ -566,6 +568,19 @@ proptest! {
                         router.on_transport_sent("bob", "m1", TransportKind::BridgeCourier, None)
                     }
                 },
+                RouterAction::OnTransportFailed(kind) => {
+                    let transport = [
+                        TransportKind::BleMesh,
+                        TransportKind::Nostr,
+                        TransportKind::Courier,
+                        TransportKind::BridgeCourier,
+                    ][kind as usize];
+                    if transport == TransportKind::Courier && router.pending_count() > 0 {
+                        // A failed deposit gives its slot back.
+                        courier_deposits = courier_deposits.saturating_sub(1);
+                    }
+                    router.on_transport_failed("bob", "m1", transport, now)
+                }
                 RouterAction::OnReceipt(is_read) => router.on_receipt("bob", "m1", is_read),
                 RouterAction::Tick(dt) => {
                     now = now.saturating_add(dt);

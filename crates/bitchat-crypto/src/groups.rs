@@ -628,7 +628,7 @@ pub fn verify_group_key_sync_request(
 /// Pure transition validator for accepting an already-signature-verified group state.
 ///
 /// Mirrors `GroupCoordinator.applyState` and refines `formal/tla/GroupEpochSafety.tla`:
-/// 1. If the group is already known:
+/// 1. If the group is already known (`existing_epoch` is `Some`, with or without its key):
 ///    - Founder fingerprint & founder signing key MUST remain identical (`RejectWrongCreator`).
 ///    - `incoming_epoch` MUST lie in `existing_epoch ..= existing_epoch + MAX_EPOCH_STEP` (`RejectEpochOutOfRange`).
 ///    - For concurrent rotations at the same epoch (`step == 0`), the strictly smaller unsigned
@@ -645,7 +645,7 @@ pub fn evaluate_group_state_transition(
     departed_epoch: Option<u32>,
     is_invite: bool,
 ) -> GroupStateTransitionDecision {
-    if let (Some(cur_epoch), Some(cur_key)) = (existing_epoch, existing_key) {
+    if let Some(cur_epoch) = existing_epoch {
         if !same_creator {
             return GroupStateTransitionDecision::RejectWrongCreator;
         }
@@ -656,7 +656,9 @@ pub fn evaluate_group_state_transition(
         if step > GROUP_MAX_EPOCH_STEP {
             return GroupStateTransitionDecision::RejectEpochOutOfRange;
         }
-        if step == 0 && incoming_key > cur_key {
+        // A known group whose key is unavailable has nothing to lose the tie-break to, but founder
+        // pinning and the epoch window above still apply.
+        if step == 0 && existing_key.is_some_and(|cur_key| incoming_key > cur_key) {
             return GroupStateTransitionDecision::RejectLosingTieBreak;
         }
         GroupStateTransitionDecision::Accept

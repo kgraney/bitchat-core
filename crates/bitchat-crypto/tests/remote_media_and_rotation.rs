@@ -148,6 +148,14 @@ fn courier_tags_prekey_bundle_verify_and_peer_id_rotation() {
     assert_ne!(tag_a_to_b, tag_b_to_a);
 
     let block = pack_recognition_tag_block(&[tag_a_to_b]).unwrap();
+    // A lone tag must be able to land in any slot, not only the first.
+    let slots_used: std::collections::HashSet<usize> = (0..200)
+        .map(|_| {
+            let block = pack_recognition_tag_block(&[tag_a_to_b]).unwrap();
+            block.chunks(8).position(|slot| slot == tag_a_to_b).unwrap()
+        })
+        .collect();
+    assert!(slots_used.len() > 4, "{slots_used:?}");
     assert!(recognition_block_matches(
         &block,
         &rkey,

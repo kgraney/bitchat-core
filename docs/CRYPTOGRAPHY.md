@@ -112,6 +112,12 @@ flowchart LR
 3. **Payload Size Ceilings & `.privateFile` Extension:** Handshake messages capped at `2_048` B; standard transport plaintext capped at `65_535` B; `.privateFile` extension allows up to `MAX_PRIVATE_FILE_PLAINTEXT_SIZE` (~1.18 MiB minus outer/transport overhead) **only** when plaintext begins with `NoisePayloadType::PrivateFile (0x20)` or its prerelease alias `0x09`.
 4. **Expiry & Proactive Renegotiation:** Hard expiry at `SESSION_TIMEOUT_MS = 86_400_000 ms` (24 hours) or `1_000_000_000` messages; `needs_renegotiation(now_ms)` triggers at `>= 90%` message quota, `> 90%` session age, or `> 24 h` idle.
 
+`NoiseSessionManager` (`session_manager.rs`) owns one session per peer and adds these rules:
+
+- **Peer binding:** a peer is named by its 16-hex short ID or its 64-hex static key. Any other name fails with `PeerIdentityMismatch`, so an unbound session cannot be established.
+- **Retirement:** an expired or nonce-exhausted session is dropped when it is next used or swept, and an in-flight replacement handshake takes its place.
+- **Handshake admission:** only a 32-byte first message starts a responder handshake. A forged or malformed message leaves the handshake in progress untouched, and at most `MAX_PENDING_RESPONDER_HANDSHAKES = 64` unfinished responder handshakes are kept, oldest evicted first.
+
 ---
 
 ## 3. Ed25519 Mesh Signatures & Peer Verification
@@ -173,7 +179,7 @@ Used for legacy password-protected mesh channels:
 
 - Pure-Rust `k256` (`arithmetic`, `ecdh`, `schnorr`) — avoiding `secp256k1-sys` C symbol collisions with iOS.
 - **NIP-01 & BIP-340:** Computes canonical event IDs (`SHA-256([0, pubkey, created_at, kind, tags, content])`), signs/verifies BIP-340 Schnorr signatures, and enforces strict lowercase-hex pubkeys/signatures.
-- **Inbound Tag Safety Bounds:** Caps inbound event parsing at `MAX_EVENT_TAGS = 256`, `MAX_EVENT_TAG_VALUES = 32`, and `MAX_EVENT_TAG_VALUE_BYTES = 4_096`.
+- **Inbound Tag Safety Bounds:** Caps inbound event parsing at `MAX_EVENT_TAGS = 64`, `MAX_EVENT_TAG_VALUES = 16`, and `MAX_EVENT_TAG_VALUE_BYTES = 1_024`.
 - **BIP-173 Bech32 (`bech32.rs`):** Strict `npub`/`nsec` encoding and decoding with canonical zero-padding validation and extended Nostr payload support.
 - **NIP-13 Proof-of-Work (`pow.rs`):** Leading zero-bit difficulty calculation (bounded in Kani), `nonce` tag commitment validation, and event mining.
 
@@ -221,12 +227,12 @@ k = \text{HKDF-SHA256}\!\left(\text{salt} = \varepsilon,\; \text{ikm} = P_{\text
 \text{output} = \texttt{"v2:"} \parallel \text{Base64URL}_{\text{nopad}}\!\left(\text{nonce}_{24} \parallel \text{XChaCha20-Poly1305}_k(\text{nonce}_{24}, \text{pt})\right)
 ```
 
-Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y (`0x02`) and odd-Y (`0x03`) SEC1 point lifts when deriving the shared point.
+Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y (`0x02`) and odd-Y (`0x03`) SEC1 point lifts when deriving the shared point. Encryption fails if the envelope would exceed the 87,472-byte limit that decryption enforces.
 
 ### NIP-17 / NIP-59 Gift-Wrapping & `bitchat1:` Embedded Packets
 
 - **3-Layer Privacy Envelope (`protocol.rs`):** `Rumor (unsigned kind 14)` → `Seal (kind 13, signed by real sender, empty tags)` → `Gift Wrap (kind 1059, signed by ephemeral keypair)`.
-- **Timestamp Obfuscation:** NIP-17 / NIP-44 v2 gift-wraps randomize `created_at` backward by up to `NIP17_DEFAULT_MAX_PAST_SECONDS = 79_200` (22 h); legacy `v2:` envelopes apply `±900 s`.
+- **Timestamp Obfuscation:** NIP-17 / NIP-44 v2 gift-wraps randomize `created_at` backward by up to `NIP17_DEFAULT_MAX_PAST_SECONDS = 172_800` (48 h); legacy `v2:` envelopes apply `±900 s`.
 - **Linked-Device Sync:** `create_nip17_self_copy` wraps a copy addressed to the sender's own pubkey carrying a `bitchat-mid` tag.
 - **Strict 5-Step Decryption (`decrypt_private_message`):** Verifies outer size/kind/recipient `p`-tag/Schnorr signature, inner seal kind/empty-tags/Schnorr signature, **anti-downgrade** `inner_format == outer_format`, unsigned kind-14 rumor, and **anti-forgery** `seal.pubkey == rumor.pubkey`.
 - **Unlinkable Geohash DMs (`embedded.rs`):** `bitchat1:` base64url embedded packets generate fresh random 8-byte `sender_id`s for recipient-less geohash DMs/acks.
@@ -236,7 +242,7 @@ Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y 
 - **SSRF-Hardened URLs (`relays.rs`):** Validates public `wss://` (and valid v3 `.onion` `ws://`) relay URLs and public `https://` remote URLs, blocking loopback, RFC 1918, CGNAT, link-local, documentation/multicast/reserved IPv4/IPv6 ranges, trailing-dot DNS bypasses, percent-encoded hosts, and credentials (proven in Kani & Proptest).
 - **Place Feed (`place_feed.rs`):** NIP-10 thread parsing, NIP-13 PoW validation, NIP-25 single-emoji reaction normalization & target extraction, NIP-40 expiration parsing & `created_at` skew clamping (proven in Kani), NIP-92 `imeta` encoding & fail-closed parsing, post organizer/scoring, and bounded author-scoped NIP-09 `PlaceFeedDeletionTracker`.
 - **Blossom Media (`blossom.rs`):** BUD-01/02/11 upload/delete authorization event builders (`kind 24242`), HTTP `Authorization: Nostr ...` header encoding, and MIME/size/URL validation.
-- **Friend Invites (`friend_invite.rs`):** Signed `bitchat://friend?...` invite URI and event builder/verifier binding Noise static, Ed25519 signing, and Nostr pubkeys.
+- **Friend Invites (`friend_invite.rs`):** Signed `bitchat://invite?...` and `https://bitchat.free/invite#...` links and builder/verifier binding Noise static, Ed25519 signing, and Nostr pubkeys.
 - **Event Filtering & Interop (`policy.rs`, `interop.rs`):** `VerifiedEventFilter`, DM timestamp clamping & reconnect backoff schedules (proven in Kani), O(1) LRU `NostrEventDeduplicator`, bounded v1-JSON `NostrPeerInteropState` (modes, DM relays, `nostr_<16hex>` aliases, 72 h own-outgoing rumors), `DmRelayListRetrySchedule` (proven in Kani), and `DmRelayListResolverState` (concurrency/pending caps, cooldowns, kind-10050 Schnorr verification, and strict version monotonicity).
 
 ---

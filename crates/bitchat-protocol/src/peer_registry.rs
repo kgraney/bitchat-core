@@ -1131,4 +1131,97 @@ mod tests {
             AnnounceTrustDecision::RejectSigningKeyMismatch
         );
     }
+
+    #[test]
+    fn announce_response_greets_direct_peers_on_arrival_only() {
+        let plan = plan_announce_response(true, true, false, false);
+        assert!(plan.should_notify_peer_connected && plan.should_schedule_initial_sync);
+        assert!(plan.should_send_announce_back && plan.should_schedule_afterglow);
+        let plan = plan_announce_response(false, true, false, false);
+        assert!(!plan.should_notify_peer_connected && !plan.should_send_announce_back);
+        let plan = plan_announce_response(true, false, false, true);
+        assert!(!plan.should_schedule_initial_sync && plan.should_send_announce_back);
+    }
+
+    #[test]
+    fn legacy_peers_replace_stale_duplicates_and_expire() {
+        let mut reg = MeshPeerRegistry::default();
+        assert!(reg.is_empty());
+        for id in ["", "unknown"] {
+            assert!(
+                !reg.add_or_update_legacy_peer(id, "x".into(), 0, 0)
+                    .is_first_announce
+            );
+        }
+        assert!(
+            reg.add_or_update_legacy_peer("a", "ann".into(), 1_000, 0)
+                .is_first_announce
+        );
+        assert!(
+            !reg.add_or_update_legacy_peer("a", "ann".into(), 1_000, 0)
+                .is_first_announce
+        );
+        let stale = 1_000 + LEGACY_DUPLICATE_NICKNAME_STALE_MS;
+        let early = reg.add_or_update_legacy_peer("b", "ann".into(), stale - 1, 0);
+        assert!(early.evicted_stale_peer_ids.is_empty());
+        let late = reg.add_or_update_legacy_peer("c", "ann".into(), stale, 0);
+        assert_eq!(late.evicted_stale_peer_ids, ["a"]);
+        assert_eq!(reg.active_peer_ids(), ["b", "c"]);
+
+        reg.update_rssi("b", -40);
+        reg.mark_announced_to("b");
+        assert!(reg.has_announced_to("b"));
+        assert_eq!(reg.get_peer("b").unwrap().rssi, Some(-40));
+        assert!(reg.verified_peers().is_empty());
+        let end = stale + STALE_PEER_TIMEOUT_MS + 1;
+        reg.update_last_seen("b", end);
+        assert_eq!(reg.cleanup_stale_peers(end, 0), ["c"]);
+        assert_eq!(reg.all_peers().len(), 1);
+        reg.clear();
+        assert!(reg.is_empty() && !reg.has_announced_to("b"));
+    }
+
+    #[test]
+    fn historical_peers_pin_keys_and_evict_unreferenced_entries_first() {
+        let mut reg = MeshPeerRegistry::default();
+        let now = 1_700_000_000_000u64;
+        let record = |reg: &mut MeshPeerRegistry, id: &str, sign: u8, at: u64, live, force| {
+            reg.record_historical_peer(
+                id,
+                "n".into(),
+                vec![1; 32],
+                vec![sign; 32],
+                at,
+                live,
+                force,
+                now,
+                0,
+            )
+        };
+        assert!(!record(&mut reg, "unknown", 2, now, true, false));
+        let too_old = now - HISTORICAL_PEER_MAX_AGE_MS - 1;
+        assert!(!record(&mut reg, "p", 2, too_old, true, false));
+        let future = now + ANNOUNCE_MAX_CLOCK_SKEW_MS + 1;
+        assert!(!record(&mut reg, "p", 2, future, true, false));
+        assert!(record(&mut reg, "p", 2, now, false, false));
+        assert!(!record(&mut reg, "p", 3, now, false, false), "key pinned");
+        assert!(record(&mut reg, "p", 3, now, false, true), "forced");
+        // An older sighting from a live peer keeps the newer record but protects it.
+        assert!(record(&mut reg, "p", 3, now - 1, true, false));
+
+        for i in 0..=MAX_UNREFERENCED_HISTORICAL_PEERS {
+            record(&mut reg, &format!("u{i}"), 2, now, false, false);
+        }
+        assert!(reg.get_historical_peer("u0", now, 0).is_none(), "evicted");
+        assert!(reg.get_historical_peer("u1", now, 0).is_some());
+        reg.promote_historical_peer("u1", 0);
+        let later = UNREFERENCED_HISTORICAL_PEER_GRACE_MS + 1;
+        assert!(reg.get_historical_peer("u2", now, later).is_none());
+        for id in ["p", "u1"] {
+            let seen = reg.get_historical_peer(id, now, later).unwrap();
+            assert_eq!(seen.last_seen_ms, now);
+        }
+        reg.cleanup_stale_peers(now + HISTORICAL_PEER_MAX_AGE_MS + 1, later);
+        assert!(reg.is_empty());
+    }
 }

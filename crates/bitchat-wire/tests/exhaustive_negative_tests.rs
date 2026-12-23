@@ -999,6 +999,27 @@ fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
         }
     }
 
+    // Fragments of a solicited sync response keep the RSR flag; receivers drop TTL-0
+    // fragments without it.
+    for is_rsr in [false, true] {
+        let response = BitchatPacket {
+            ttl: 0,
+            is_rsr,
+            ..big_pkt.clone()
+        };
+        let frags = plan_outbound_fragments(&response, [0x43; 8], 256, None).unwrap();
+        assert!(frags.len() > 2);
+        let mut reasm = FragmentReassembler::android_compat();
+        let mut recovered = None;
+        for frag in &frags {
+            assert_eq!((frag.ttl, frag.is_rsr), (0, is_rsr));
+            recovered = reasm.insert_packet(frag, 1_000).unwrap();
+        }
+        let recovered = recovered.expect("reassembled");
+        assert_eq!(recovered.payload, response.payload);
+        assert_eq!(recovered.is_rsr, is_rsr);
+    }
+
     // 2. Differing duplicate at held index is rejected without destroying active stream
     let f0 = FragmentPayload {
         fragment_id: [0x55; 8],

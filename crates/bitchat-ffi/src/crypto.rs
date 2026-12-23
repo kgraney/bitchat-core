@@ -233,6 +233,10 @@ impl NoiseSession {
     pub fn needs_renegotiation(&self, now_ms: u64) -> bool {
         self.inner.lock().unwrap().needs_renegotiation(now_ms)
     }
+
+    pub fn reset(&self, now_ms: u64) {
+        self.inner.lock().unwrap().reset(now_ms);
+    }
 }
 
 fn parse_optional_peer_id(id: Option<Vec<u8>>) -> Result<Option<[u8; 8]>, CryptoError> {

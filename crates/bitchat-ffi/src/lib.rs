@@ -589,6 +589,38 @@ impl FragmentReassembler {
             .map_err(Into::into)
     }
 
+    pub fn insert_scoped(
+        &self,
+        sender_id: Vec<u8>,
+        fragment: FragmentPayload,
+        is_broadcast: bool,
+        is_rsr: bool,
+        now_ms: u64,
+    ) -> Result<ReassemblyStatus, WireError> {
+        let sender: [u8; wire::SENDER_ID_SIZE] = sender_id
+            .try_into()
+            .map_err(|_| WireError::InvalidFragment)?;
+        let inner_frag: wire::FragmentPayload = fragment.try_into()?;
+        let mut guard = self.inner.lock().unwrap();
+        guard
+            .insert_scoped(sender, inner_frag, is_broadcast, is_rsr, now_ms)
+            .map(Into::into)
+            .map_err(Into::into)
+    }
+
+    pub fn insert_packet(
+        &self,
+        outer_packet: BitchatPacket,
+        now_ms: u64,
+    ) -> Result<Option<BitchatPacket>, WireError> {
+        let inner_outer: wire::BitchatPacket = outer_packet.into();
+        let mut guard = self.inner.lock().unwrap();
+        guard
+            .insert_packet(&inner_outer, now_ms)
+            .map(|opt| opt.map(Into::into))
+            .map_err(Into::into)
+    }
+
     pub fn prune_expired(&self, now_ms: u64) -> u64 {
         let mut guard = self.inner.lock().unwrap();
         guard.prune_expired(now_ms) as u64
@@ -597,6 +629,11 @@ impl FragmentReassembler {
     pub fn active_stream_count(&self) -> u64 {
         let guard = self.inner.lock().unwrap();
         guard.active_stream_count() as u64
+    }
+
+    pub fn total_buffered_bytes(&self) -> u64 {
+        let guard = self.inner.lock().unwrap();
+        guard.total_buffered_bytes() as u64
     }
 
     pub fn active_fragment_ids(&self) -> Vec<Vec<u8>> {

@@ -77,27 +77,58 @@ WORK_DIR="$ROOT_DIR/target/xcframework-staging"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/ios-device" "$WORK_DIR/ios-sim" "$WORK_DIR/macos"
 
-# Strip debug/local symbols from static archives (removes ~35 MiB of rustup std DWARF per arch)
-# and normalize archive metadata deterministically (-D) before lipo/xcframework packaging.
+IOS_SDK_VER="$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo 17.0)"
+IOSSIM_SDK_VER="$(xcrun --sdk iphonesimulator --show-sdk-version 2>/dev/null || echo 17.0)"
+MACOS_SDK_VER="$(xcrun --sdk macosx --show-sdk-version 2>/dev/null || echo 14.0)"
+
+# Relink each per-arch static archive into a single relocatable object exporting ONLY
+# BitChatCore's UniFFI C ABI symbols (`_uniffi_bitchat_core_*` and `_ffi_bitchat_core_*`).
+# This localizes internal Rust runtime symbols (`_rust_eh_personality`, allocator hooks, etc.)
+# so libbitchat_core.a can link alongside other Rust static libraries (e.g., libarti_bitchat.a)
+# without duplicate-symbol errors, strips ~35 MiB of std DWARF, and normalizes archive metadata (-D).
 strip_and_normalize() {
     local src="$1"
     local dst="$2"
-    cp "$src" "$dst.raw"
-    xcrun strip -S -x "$dst.raw"
-    xcrun libtool -static -D -no_warning_for_no_symbols -o "$dst" "$dst.raw"
-    rm -f "$dst.raw"
+    local arch="$3"
+    local platform="$4"
+    local min_ver="$5"
+    local sdk_ver="$6"
+    local reloc="${dst%.a}.reloc.o"
+
+    xcrun ld -r \
+        -arch "$arch" \
+        -platform_version "$platform" "$min_ver" "$sdk_ver" \
+        -exported_symbol '_uniffi_bitchat_core_*' \
+        -exported_symbol '_ffi_bitchat_core_*' \
+        -all_load "$src" \
+        -o "$reloc"
+    xcrun strip -S -x "$reloc"
+    xcrun libtool -static -D -no_warning_for_no_symbols -o "$dst" "$reloc"
+    rm -f "$reloc"
+
+    # Fail fast if any non-UniFFI Rust runtime symbol leaked globally (e.g. _rust_eh_personality).
+    local leaked
+    leaked="$(nm -gU "$dst" | awk '$2 ~ /^[A-Z]$/ {print $3}' | grep -Ev '^(_uniffi_bitchat_core_|_ffi_bitchat_core_)' || true)"
+    if [[ -n "$leaked" ]]; then
+        echo "ERROR: non-FFI global symbol(s) leaked in ${dst}:" >&2
+        echo "$leaked" | head -n 20 >&2
+        exit 1
+    fi
 }
 
 strip_and_normalize \
     "$ROOT_DIR/target/aarch64-apple-ios/release/libbitchat_core.a" \
-    "$WORK_DIR/ios-device/libbitchat_core.a"
+    "$WORK_DIR/ios-device/libbitchat_core.a" \
+    arm64 ios 17.0 "$IOS_SDK_VER"
 
 strip_and_normalize \
     "$ROOT_DIR/target/aarch64-apple-ios-sim/release/libbitchat_core.a" \
-    "$WORK_DIR/ios-sim/libbitchat_core_arm64.a"
+    "$WORK_DIR/ios-sim/libbitchat_core_arm64.a" \
+    arm64 ios-simulator 17.0 "$IOSSIM_SDK_VER"
 strip_and_normalize \
     "$ROOT_DIR/target/x86_64-apple-ios/release/libbitchat_core.a" \
-    "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a"
+    "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a" \
+    x86_64 ios-simulator 17.0 "$IOSSIM_SDK_VER"
 lipo -create \
     "$WORK_DIR/ios-sim/libbitchat_core_arm64.a" \
     "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a" \
@@ -109,10 +140,12 @@ rm -f "$WORK_DIR/ios-sim/libbitchat_core.raw.a"
 
 strip_and_normalize \
     "$ROOT_DIR/target/aarch64-apple-darwin/release/libbitchat_core.a" \
-    "$WORK_DIR/macos/libbitchat_core_arm64.a"
+    "$WORK_DIR/macos/libbitchat_core_arm64.a" \
+    arm64 macos 14.0 "$MACOS_SDK_VER"
 strip_and_normalize \
     "$ROOT_DIR/target/x86_64-apple-darwin/release/libbitchat_core.a" \
-    "$WORK_DIR/macos/libbitchat_core_x86_64.a"
+    "$WORK_DIR/macos/libbitchat_core_x86_64.a" \
+    x86_64 macos 14.0 "$MACOS_SDK_VER"
 lipo -create \
     "$WORK_DIR/macos/libbitchat_core_arm64.a" \
     "$WORK_DIR/macos/libbitchat_core_x86_64.a" \

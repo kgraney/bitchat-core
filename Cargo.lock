@@ -155,6 +155,7 @@ dependencies = [
  "hex",
  "thiserror",
  "uniffi",
+ "zeroize",
 ]
 
 [[package]]

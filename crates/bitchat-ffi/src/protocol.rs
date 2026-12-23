@@ -35,6 +35,10 @@ fn to_peer_id_list(list: &[Vec<u8>]) -> Result<Vec<protocol::PeerIdBytes>, Proto
     list.iter().map(|b| to_peer_id(b)).collect()
 }
 
+fn sanitize_peer_id_list(list: &[Vec<u8>]) -> Vec<protocol::PeerIdBytes> {
+    list.iter().filter_map(|b| to_peer_id(b).ok()).collect()
+}
+
 // ---------------------------------------------------------------------------
 // Mesh Topology Graph & Source Routing
 // ---------------------------------------------------------------------------
@@ -125,10 +129,9 @@ impl MeshTopologyGraph {
         now_ms: u64,
     ) -> Result<bool, ProtocolError> {
         let origin_id = to_peer_id(&origin)?;
-        let neighbor_ids = match neighbors {
-            Some(list) => Some(to_peer_id_list(&list)?),
-            None => None,
-        };
+        // Sanitize each neighbor entry individually (matching iOS MeshTopologyTracker)
+        // so one malformed entry does not reject the entire peer announcement.
+        let neighbor_ids = neighbors.map(|list| sanitize_peer_id_list(&list));
         let mut guard = self.inner.lock().unwrap();
         Ok(guard.update_from_announcement(
             origin_id,
@@ -138,6 +141,21 @@ impl MeshTopologyGraph {
             packet_timestamp_ms,
             now_ms,
         ))
+    }
+
+    pub fn update_local_neighbors(
+        &self,
+        local_peer_id: Vec<u8>,
+        neighbors: Vec<Vec<u8>>,
+        now_ms: u64,
+    ) -> Result<bool, ProtocolError> {
+        let local_id = to_peer_id(&local_peer_id)?;
+        let neighbor_ids = sanitize_peer_id_list(&neighbors);
+        Ok(self
+            .inner
+            .lock()
+            .unwrap()
+            .update_local_neighbors(local_id, &neighbor_ids, now_ms))
     }
 
     pub fn mark_v2_capable(&self, peer: Vec<u8>, now_ms: u64) -> Result<(), ProtocolError> {
@@ -469,10 +487,11 @@ impl GossipSyncEngine {
             Some(bytes) => Some(to_peer_id(&bytes)?),
             None => None,
         };
-        let fids = match fragment_id_filter {
-            Some(list) => Some(to_peer_id_list(&list)?),
-            None => None,
-        };
+        // Silently skip non-8-byte fragment IDs and map empty filter to None
+        // (matching `encode_fragment_id_filter` and iOS `RequestSyncPacket`).
+        let fids: Option<Vec<[u8; 8]>> = fragment_id_filter
+            .map(|list| sanitize_peer_id_list(&list))
+            .filter(|v| !v.is_empty());
         let types = types_raw.map(wire::SyncTypeFlags::from_raw);
         self.inner
             .lock()
@@ -778,6 +797,21 @@ impl MessageRouter {
             .collect()
     }
 
+    pub fn on_nostr_recipient_npub_changed(
+        &self,
+        peer_key: String,
+        current_npub: String,
+        now_ms: u64,
+    ) -> Vec<RouterCommand> {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_nostr_recipient_npub_changed(&peer_key, &current_npub, now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
     pub fn send_private(
         &self,
         peer_key: String,
@@ -860,8 +894,29 @@ pub fn protocol_adaptive_relay_probability(decremented_ttl: u8, network_size: u3
 }
 
 #[uniffi::export]
+pub fn protocol_compute_relay_ttl(
+    packet_type: u8,
+    incoming_ttl: u8,
+    has_directed_recipient: bool,
+    network_size: u32,
+) -> Option<u8> {
+    let msg_type = wire::MessageType::from_u8(packet_type)?;
+    protocol::compute_relay_ttl(
+        msg_type,
+        incoming_ttl,
+        has_directed_recipient,
+        network_size as usize,
+    )
+}
+
+#[uniffi::export]
 pub fn protocol_is_gossip_syncable_type(packet_type: u8) -> bool {
     protocol::is_gossip_syncable_type(packet_type)
+}
+
+#[uniffi::export]
+pub fn protocol_allows_extended_encoding_over_nostr(content: String) -> bool {
+    protocol::allows_extended_encoding_over_nostr(&content)
 }
 
 #[uniffi::export]

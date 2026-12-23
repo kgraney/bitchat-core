@@ -133,6 +133,14 @@ else
         "$XCF/ios-arm64_x86_64-simulator/libbitchat_core.a" \
         "$XCF/macos-arm64_x86_64/libbitchat_core.a"; do
         check_no_host_paths "$lib"
+        if [[ "$(uname -s)" == "Darwin" ]] && command -v nm >/dev/null 2>&1; then
+            leaked="$(nm -gU "$lib" | awk '$2 ~ /^[A-Z]$/ {print $3}' | grep -Ev '^(_uniffi_bitchat_core_|_ffi_bitchat_core_)' || true)"
+            if [[ -n "$leaked" ]]; then
+                echo "ERROR: non-FFI global symbol(s) leaked in ${lib}:" >&2
+                echo "$leaked" | head -n 20 >&2
+                exit 1
+            fi
+        fi
         bytes="$(stat -f%z "$lib" 2>/dev/null || stat -c%s "$lib")"
         echo "    OK: ${lib#$XCF/} (${bytes} bytes, no host paths)"
     done

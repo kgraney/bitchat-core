@@ -590,7 +590,13 @@ public protocol FragmentReassemblerProtocol: AnyObject, Sendable {
     
     func insert(fragment: FragmentPayload, nowMs: UInt64) throws  -> ReassemblyStatus
     
+    func insertPacket(outerPacket: BitchatPacket, nowMs: UInt64) throws  -> BitchatPacket?
+    
+    func insertScoped(senderId: Data, fragment: FragmentPayload, isBroadcast: Bool, isRsr: Bool, nowMs: UInt64) throws  -> ReassemblyStatus
+    
     func pruneExpired(nowMs: UInt64)  -> UInt64
+    
+    func totalBufferedBytes()  -> UInt64
     
 }
 /**
@@ -688,10 +694,38 @@ open func insert(fragment: FragmentPayload, nowMs: UInt64)throws  -> ReassemblyS
 })
 }
     
+open func insertPacket(outerPacket: BitchatPacket, nowMs: UInt64)throws  -> BitchatPacket?  {
+    return try  FfiConverterOptionTypeBitchatPacket.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_insert_packet(self.uniffiClonePointer(),
+        FfiConverterTypeBitchatPacket_lower(outerPacket),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func insertScoped(senderId: Data, fragment: FragmentPayload, isBroadcast: Bool, isRsr: Bool, nowMs: UInt64)throws  -> ReassemblyStatus  {
+    return try  FfiConverterTypeReassemblyStatus_lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_insert_scoped(self.uniffiClonePointer(),
+        FfiConverterData.lower(senderId),
+        FfiConverterTypeFragmentPayload_lower(fragment),
+        FfiConverterBool.lower(isBroadcast),
+        FfiConverterBool.lower(isRsr),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
 open func pruneExpired(nowMs: UInt64) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_bitchat_core_fn_method_fragmentreassembler_prune_expired(self.uniffiClonePointer(),
         FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func totalBufferedBytes() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_fragmentreassembler_total_buffered_bytes(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -993,6 +1027,8 @@ public protocol MeshTopologyGraphProtocol: AnyObject, Sendable {
     
     func updateFromAnnouncement(origin: Data, nickname: String?, neighbors: [Data]?, hasCapabilitiesTlv: Bool, packetTimestampMs: UInt64, nowMs: UInt64) throws  -> Bool
     
+    func updateLocalNeighbors(localPeerId: Data, neighbors: [Data], nowMs: UInt64) throws  -> Bool
+    
 }
 /**
  * Thread-safe Sans-I/O mesh topology graph exported via UniFFI.
@@ -1169,6 +1205,16 @@ open func updateFromAnnouncement(origin: Data, nickname: String?, neighbors: [Da
 })
 }
     
+open func updateLocalNeighbors(localPeerId: Data, neighbors: [Data], nowMs: UInt64)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_bitchat_core_fn_method_meshtopologygraph_update_local_neighbors(self.uniffiClonePointer(),
+        FfiConverterData.lower(localPeerId),
+        FfiConverterSequenceData.lower(neighbors),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
 
 }
 
@@ -1231,6 +1277,8 @@ public func FfiConverterTypeMeshTopologyGraph_lower(_ value: MeshTopologyGraph) 
  * Thread-safe Sans-I/O private-message outbox & failover router exported via UniFFI.
  */
 public protocol MessageRouterProtocol: AnyObject, Sendable {
+    
+    func onNostrRecipientNpubChanged(peerKey: String, currentNpub: String, nowMs: UInt64)  -> [RouterCommand]
     
     func onReceipt(peerKey: String, messageId: String, isRead: Bool)  -> [RouterCommand]
     
@@ -1320,6 +1368,16 @@ public static func withDefaults() -> MessageRouter  {
 }
     
 
+    
+open func onNostrRecipientNpubChanged(peerKey: String, currentNpub: String, nowMs: UInt64) -> [RouterCommand]  {
+    return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_messagerouter_on_nostr_recipient_npub_changed(self.uniffiClonePointer(),
+        FfiConverterString.lower(peerKey),
+        FfiConverterString.lower(currentNpub),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
     
 open func onReceipt(peerKey: String, messageId: String, isRead: Bool) -> [RouterCommand]  {
     return try!  FfiConverterSequenceTypeRouterCommand.lift(try! rustCall() {
@@ -1471,6 +1529,8 @@ public protocol NoiseSessionProtocol: AnyObject, Sendable {
     
     func remoteStaticPublicKey()  -> Data?
     
+    func reset(nowMs: UInt64) 
+    
     func startHandshake(nowMs: UInt64) throws  -> Data
     
     func state()  -> NoiseSessionState
@@ -1615,6 +1675,13 @@ open func remoteStaticPublicKey() -> Data?  {
     uniffi_bitchat_core_fn_method_noisesession_remote_static_public_key(self.uniffiClonePointer(),$0
     )
 })
+}
+    
+open func reset(nowMs: UInt64)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_noisesession_reset(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
 }
     
 open func startHandshake(nowMs: UInt64)throws  -> Data  {
@@ -6077,6 +6144,30 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeBitchatPacket: FfiConverterRustBuffer {
+    typealias SwiftType = BitchatPacket?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeBitchatPacket.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeBitchatPacket.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeNostrEvent: FfiConverterRustBuffer {
     typealias SwiftType = NostrEvent?
 
@@ -7207,6 +7298,23 @@ public func protocolAdaptiveRelayProbability(decrementedTtl: UInt8, networkSize:
     )
 })
 }
+public func protocolAllowsExtendedEncodingOverNostr(content: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_allows_extended_encoding_over_nostr(
+        FfiConverterString.lower(content),$0
+    )
+})
+}
+public func protocolComputeRelayTtl(packetType: UInt8, incomingTtl: UInt8, hasDirectedRecipient: Bool, networkSize: UInt32) -> UInt8?  {
+    return try!  FfiConverterOptionUInt8.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_protocol_compute_relay_ttl(
+        FfiConverterUInt8.lower(packetType),
+        FfiConverterUInt8.lower(incomingTtl),
+        FfiConverterBool.lower(hasDirectedRecipient),
+        FfiConverterUInt32.lower(networkSize),$0
+    )
+})
+}
 public func protocolDefaultSyncConfig() -> SyncConfig  {
     return try!  FfiConverterTypeSyncConfig_lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_protocol_default_sync_config($0
@@ -7614,6 +7722,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_protocol_adaptive_relay_probability() != 10449) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_protocol_allows_extended_encoding_over_nostr() != 34474) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_compute_relay_ttl() != 62210) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_protocol_default_sync_config() != 3788) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -7665,7 +7779,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_fragmentreassembler_insert() != 6603) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_insert_packet() != 16121) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_insert_scoped() != 48934) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired() != 8496) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_fragmentreassembler_total_buffered_bytes() != 48101) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_gossipsyncengine_build_sync_request() != 41141) {
@@ -7722,6 +7845,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_meshtopologygraph_update_from_announcement() != 31369) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_meshtopologygraph_update_local_neighbors() != 38636) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_messagerouter_on_nostr_recipient_npub_changed() != 41217) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_messagerouter_on_receipt() != 1907) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -7768,6 +7897,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_noisesession_remote_static_public_key() != 25981) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_noisesession_reset() != 59967) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_noisesession_start_handshake() != 41640) {

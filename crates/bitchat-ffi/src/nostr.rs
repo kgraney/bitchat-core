@@ -1,4 +1,5 @@
 use bitchat_nostr as nostr;
+use zeroize::Zeroize;
 
 use crate::{BitchatPacket, NoisePayloadType};
 
@@ -256,9 +257,12 @@ pub fn nostr_sign_event(
     event: NostrEvent,
     private_key_hex: String,
 ) -> Result<NostrEvent, NostrError> {
-    let priv_bytes = hex::decode(&private_key_hex).map_err(|_| NostrError::InvalidPrivateKey)?;
+    let mut priv_bytes =
+        hex::decode(&private_key_hex).map_err(|_| NostrError::InvalidPrivateKey)?;
     let inner: nostr::NostrEvent = event.into();
-    inner.sign(&priv_bytes).map(Into::into).map_err(Into::into)
+    let result = inner.sign(&priv_bytes).map(Into::into).map_err(Into::into);
+    priv_bytes.zeroize();
+    result
 }
 
 #[uniffi::export]
@@ -323,10 +327,12 @@ pub fn nostr_nip44_encrypt(
     plaintext: String,
     conversation_key: Vec<u8>,
 ) -> Result<String, NostrError> {
-    let key: [u8; 32] = conversation_key
+    let mut key: [u8; 32] = conversation_key
         .try_into()
         .map_err(|_| NostrError::InvalidPrivateKey)?;
-    nostr::nip44_encrypt(&plaintext, &key).map_err(Into::into)
+    let result = nostr::nip44_encrypt(&plaintext, &key).map_err(Into::into);
+    key.zeroize();
+    result
 }
 
 #[uniffi::export]
@@ -335,13 +341,15 @@ pub fn nostr_nip44_encrypt_with_nonce(
     conversation_key: Vec<u8>,
     nonce: Vec<u8>,
 ) -> Result<String, NostrError> {
-    let key: [u8; 32] = conversation_key
+    let mut key: [u8; 32] = conversation_key
         .try_into()
         .map_err(|_| NostrError::InvalidPrivateKey)?;
     let n: [u8; 32] = nonce
         .try_into()
         .map_err(|_| NostrError::InvalidNonceLength)?;
-    nostr::nip44_encrypt_with_nonce(&plaintext, &key, &n).map_err(Into::into)
+    let result = nostr::nip44_encrypt_with_nonce(&plaintext, &key, &n).map_err(Into::into);
+    key.zeroize();
+    result
 }
 
 #[uniffi::export]
@@ -349,10 +357,12 @@ pub fn nostr_nip44_decrypt(
     payload: String,
     conversation_key: Vec<u8>,
 ) -> Result<String, NostrError> {
-    let key: [u8; 32] = conversation_key
+    let mut key: [u8; 32] = conversation_key
         .try_into()
         .map_err(|_| NostrError::InvalidPrivateKey)?;
-    nostr::nip44_decrypt(&payload, &key).map_err(Into::into)
+    let result = nostr::nip44_decrypt(&payload, &key).map_err(Into::into);
+    key.zeroize();
+    result
 }
 
 #[uniffi::export]

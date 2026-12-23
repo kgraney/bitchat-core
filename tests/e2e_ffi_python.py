@@ -188,6 +188,52 @@ def test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi():
     for known_id in ids[:20]:
         assert core.gcs_contains_id(decoded_set, rx_req.m, known_id)
 
+    # Empty message_id rejected on encode_private_message; empty SyncTypeFlags(0) omits TLV 0x04
+    try:
+        core.encode_private_message(
+            core.PrivateMessagePacket(message_id="", content="hello"), False
+        )
+        raise AssertionError("expected WireError.MissingRequiredField for empty message_id")
+    except core.WireError.MissingRequiredField as err:
+        assert err.field == "message_id"
+
+    zero_types_req = core.encode_request_sync(
+        core.RequestSyncPacket(
+            p=params.p,
+            m=params.m,
+            data=params.data,
+            types_raw=0,
+            since_timestamp=None,
+            fragment_id_filter=None,
+        )
+    )
+    assert core.decode_request_sync(zero_types_req).types_raw is None
+
+    # Sender-scoped insert_packet prevents inner-RSR smuggling & verifies inner type
+    pkt_reassembler = core.FragmentReassembler.canonical()
+    for idx, frag in enumerate(frags):
+        outer_frag_pkt = core.BitchatPacket(
+            version=1,
+            packet_type=0x20,
+            sender_id=b"\x11" * 8,
+            recipient_id=b"\x22" * 8,
+            timestamp=1_764_460_800_000 + idx,
+            payload=core.encode_fragment_payload(frag),
+            signature=None,
+            ttl=5,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        )
+        maybe_inner = pkt_reassembler.insert_packet(outer_frag_pkt, 2000 + idx * 10)
+        if idx < len(frags) - 1:
+            assert maybe_inner is None
+        else:
+            assert maybe_inner is not None
+            assert maybe_inner.packet_type == 0x11
+            assert maybe_inner.is_rsr is False
+    assert pkt_reassembler.total_buffered_bytes() == 0
+
     # Error propagation across FFI boundary
     try:
         core.decode_packet(b"\x99" * 30)
@@ -290,6 +336,10 @@ def test_nostr_slice3_fixtures_and_e2e_across_ffi():
         "wss://offchain.pub",
     ]
     assert core.nostr_normalize_relay_url("ws://relay.damus.io", None) is None
+    assert core.nostr_normalize_relay_url("wss://localhost./", None) is None
+    assert core.nostr_normalize_relay_url("wss://192.0.2.1", None) is None
+    assert core.nostr_normalize_relay_url("wss://[64:ff9b::10.0.0.1]", None) is None
+    assert core.nostr_normalize_relay_url("ws://.onion", None) is None
     assert (
         core.nostr_normalize_relay_url("ws://abc.onion:80/", None) == "ws://abc.onion"
     )
@@ -375,7 +425,7 @@ def test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi():
     except core.CryptoError.ReplayDetected:
         pass
 
-    # 4. Impersonation rejected by peer-ID binding across FFI
+    # 4. Impersonation rejected by peer-ID binding across FFI, and NoiseSession.reset restores UNINITIALIZED
     victim = core.NoiseSession.new_xx(
         core.NoiseRole.INITIATOR, alice_noise.private_key, bob_id, t0
     )
@@ -389,6 +439,11 @@ def test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi():
         raise AssertionError("expected CryptoError.PeerIdentityMismatch")
     except core.CryptoError.PeerIdentityMismatch:
         assert not victim.is_established()
+        assert victim.state() == core.NoiseSessionState.UNINITIALIZED
+
+    alice_sess.reset(t0 + 100)
+    assert alice_sess.state() == core.NoiseSessionState.UNINITIALIZED
+    assert not alice_sess.is_established()
 
     # 5. One-way Noise_X + QR freshness vectors across FFI
     sealed = core.crypto_noise_seal_one_way_x(
@@ -448,6 +503,11 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
     assert graph.has_recent_route_failure(alice, dave, t0 + 5_000)
     assert graph.plan_source_route_for_packet(dm_pkt, alice, [bob], t0 + 5_000) is None
 
+    # Malformed neighbor IDs are sanitized individually rather than rejecting the whole announcement,
+    # and update_local_neighbors allows same-ms local refreshes
+    assert graph.update_from_announcement(alice, "alice", [bob, b"\x99\x99"], True, t0 + 1, t0 + 1) is False
+    assert graph.update_local_neighbors(alice, [bob], t0 + 1) is False
+
     # Invalid peer ID surfaces typed ProtocolError across FFI
     try:
         graph.mark_v2_capable(b"\x01\x02", t0)
@@ -503,6 +563,9 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
     assert core.protocol_is_timestamp_within_standard_skew(t0, t0 + 120_000)
     assert not core.protocol_is_timestamp_within_standard_skew(t0, t0 + 120_001)
     assert core.protocol_adaptive_relay_probability(2, 120) == 0.40
+    assert core.protocol_compute_relay_ttl(0x02, 1, False, 2) is None
+    assert core.protocol_compute_relay_ttl(0x02, 255, False, 6) == 4
+    assert core.protocol_compute_relay_ttl(0x10, 7, True, 50) == 6
 
     # 3. GossipSyncEngine: full sync diff + RSR validation + targeted fragment resync
     sync_a = core.GossipSyncEngine.with_defaults(alice)
@@ -577,9 +640,20 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
         if i == 0:
             assert sync_b.on_public_packet_seen(fpkt)
 
-    req_pkt = sync_b.build_sync_request(alice, None, None, t0 + 1_000)
+    # Legacy types=None defaults strictly to PUBLIC_MESSAGES (Announce | Message)
+    legacy_req_pkt = sync_b.build_sync_request(alice, None, None, t0 + 1_000)
+    assert legacy_req_pkt.ttl == 0
+    legacy_served = sync_a.handle_sync_request(
+        bob, core.decode_request_sync(legacy_req_pkt.payload), t0 + 1_010
+    )
+    assert len(legacy_served) == 2
+    assert legacy_served[0].packet_type == 0x01
+    assert legacy_served[1].packet_type == 0x02
+
+    # Requesting ANNOUNCE (0x01) | MESSAGE (0x02) | FRAGMENT (0x20) = 0x23 returns all 4 missing packets
+    req_pkt = sync_b.build_sync_request(alice, 0x23, None, t0 + 1_500)
     assert req_pkt.ttl == 0
-    served = sync_a.handle_sync_request(bob, core.decode_request_sync(req_pkt.payload), t0 + 1_010)
+    served = sync_a.handle_sync_request(bob, core.decode_request_sync(req_pkt.payload), t0 + 1_510)
     # Expect ann_pkt, msg2, and fragments 1 & 2 (4 missing packets)
     assert len(served) == 4
     assert served[0].packet_type == 0x01
@@ -592,22 +666,28 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
             else None
         )
         assert (
-            sync_b.validate_rsr(alice, s, orig_type, t0 + 1_020)
+            sync_b.validate_rsr(alice, s, orig_type, t0 + 1_520)
             == core.RsrValidation.ACCEPTED
         )
 
-    # Unsolicited responder & disallowed type rejected
+    # Unsolicited responder, non-RSR packet, & disallowed type rejected
     assert (
-        sync_b.validate_rsr(charlie, msg2, None, t0 + 1_020)
+        sync_b.validate_rsr(charlie, msg2, None, t0 + 1_520)
         == core.RsrValidation.UNSOLICITED
     )
     assert (
-        sync_b.validate_rsr(alice, dm_pkt, None, t0 + 1_020)
+        sync_b.validate_rsr(alice, msg2, None, t0 + 1_520)
+        == core.RsrValidation.UNSOLICITED
+    )
+    assert (
+        sync_b.validate_rsr(alice, dm_pkt, None, t0 + 1_520)
         == core.RsrValidation.DISALLOWED_TYPE
     )
 
-    # Targeted fragment resync returns only missing fragments [1, 2]
-    frag_req_pkt = sync_b.build_sync_request(alice, None, [stream_id], t0 + 2_000)
+    # Targeted fragment resync (types=FRAGMENT=0x20) skips invalid fragment IDs and returns [1, 2]
+    frag_req_pkt = sync_b.build_sync_request(
+        alice, 0x20, [stream_id, b"\x01\x02"], t0 + 2_000
+    )
     frag_served = sync_a.handle_sync_request(
         bob, core.decode_request_sync(frag_req_pkt.payload), t0 + 2_010
     )
@@ -635,9 +715,18 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
         core.protocol_select_receipt_transport(ble_and_nostr, True)
         == core.TransportKind.BLE_MESH
     )
-    assert core.protocol_transport_can_carry_content(core.TransportKind.NOSTR, "a" * 1000)
+    # Plain text >255B rejected on ALL transports; structured media marker accepted on Nostr only
+    assert not core.protocol_allows_extended_encoding_over_nostr("a" * 1000)
     assert not core.protocol_transport_can_carry_content(
-        core.TransportKind.BLE_MESH, "a" * 1000
+        core.TransportKind.NOSTR, "a" * 1000
+    )
+    media_marker = "[bitchat-media:v1:" + ("a" * 981) + "]"
+    assert core.protocol_allows_extended_encoding_over_nostr(media_marker)
+    assert core.protocol_transport_can_carry_content(
+        core.TransportKind.NOSTR, media_marker
+    )
+    assert not core.protocol_transport_can_carry_content(
+        core.TransportKind.BLE_MESH, media_marker
     )
 
     router.update_peer_reachability("bob-key", ble_and_nostr, t0)

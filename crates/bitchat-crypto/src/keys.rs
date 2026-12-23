@@ -82,6 +82,21 @@ pub fn x25519_derive_public_key(private_key: &[u8]) -> Result<[u8; 32], CryptoEr
     Ok(*X25519Keypair::from_private_key(private_key)?.public_key_bytes())
 }
 
+/// Validate a 32-byte X25519 public key, rejecting wrong lengths, all-`0xFF`,
+/// and all RFC 7748 low-order / non-contributory points (order 1, 2, 4, 8).
+pub fn validate_x25519_public_key(public_key: &[u8]) -> bool {
+    let Ok(pk_arr): Result<[u8; 32], _> = public_key.try_into() else {
+        return false;
+    };
+    if bool::from(pk_arr.ct_eq(&[0xFF; 32])) {
+        return false;
+    }
+    // Multiplying by any clamped scalar (a multiple of 8, not a multiple of the
+    // prime subgroup or twist order) maps every low-order point to all-zero.
+    const PROBE_SCALAR: [u8; 32] = [0x42; 32];
+    x25519_dh(&PROBE_SCALAR, &pk_arr).is_ok()
+}
+
 /// Ed25519 signing keypair used for mesh packet authentication (announcements, leaves, etc.).
 #[derive(Clone)]
 pub struct Ed25519Keypair {
@@ -206,4 +221,60 @@ pub fn is_qr_timestamp_fresh(qr_timestamp_secs: i64, now_secs: i64, max_skew_sec
         return false;
     }
     qr_timestamp_secs.abs_diff(now_secs) <= (max_skew_secs as u64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_x25519_public_key_rejects_low_order_and_all_ff() {
+        let valid = X25519Keypair::generate().unwrap();
+        assert!(validate_x25519_public_key(valid.public_key_bytes()));
+
+        assert!(!validate_x25519_public_key(&[]));
+        assert!(!validate_x25519_public_key(&[1u8; 31]));
+        assert!(!validate_x25519_public_key(&[1u8; 33]));
+        assert!(!validate_x25519_public_key(&[0xFF; 32]));
+
+        // RFC 7748 low-order points (plus bit-255 cleared/set variants)
+        let low_order: [[u8; 32]; 7] = [
+            [0x00; 32],
+            {
+                let mut k = [0x00; 32];
+                k[0] = 0x01;
+                k
+            },
+            [
+                0xe0, 0xeb, 0x7a, 0x7c, 0x3b, 0x41, 0xb8, 0xae, 0x16, 0x56, 0xe3, 0xfa, 0xf1, 0x9f,
+                0xc4, 0x6a, 0xda, 0x09, 0x8d, 0xeb, 0x9c, 0x32, 0xb1, 0xfd, 0x86, 0x62, 0x05, 0x16,
+                0x5f, 0x49, 0xb8, 0x00,
+            ],
+            [
+                0x5f, 0x9c, 0x95, 0xbc, 0xa3, 0x50, 0x8c, 0x24, 0xb1, 0xd0, 0xb1, 0x55, 0x9c, 0x83,
+                0xef, 0x5b, 0x04, 0x44, 0x5c, 0xc4, 0x58, 0x1c, 0x8e, 0x86, 0xd8, 0x22, 0x4e, 0xdd,
+                0xd0, 0x9f, 0x11, 0x57,
+            ],
+            [
+                0xec, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0x7f,
+            ],
+            [
+                0xed, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0x7f,
+            ],
+            [
+                0xee, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0x7f,
+            ],
+        ];
+        for mut pt in low_order {
+            assert!(!validate_x25519_public_key(&pt));
+            pt[31] ^= 0x80;
+            assert!(!validate_x25519_public_key(&pt));
+        }
+    }
 }

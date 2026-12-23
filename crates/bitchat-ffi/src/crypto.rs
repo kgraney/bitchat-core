@@ -266,6 +266,11 @@ pub fn crypto_x25519_derive_public_key(private_key: Vec<u8>) -> Result<Vec<u8>, 
 }
 
 #[uniffi::export]
+pub fn crypto_validate_x25519_public_key(public_key: Vec<u8>) -> bool {
+    crypto::validate_x25519_public_key(&public_key)
+}
+
+#[uniffi::export]
 pub fn crypto_generate_ed25519_keypair() -> Result<KeypairBytes, CryptoError> {
     let kp = crypto::Ed25519Keypair::generate()?;
     Ok(KeypairBytes {

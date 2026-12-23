@@ -6565,6 +6565,13 @@ public func cryptoSignPacket(packet: BitchatPacket, ed25519Seed: Data)throws  ->
     )
 })
 }
+public func cryptoValidateX25519PublicKey(publicKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_crypto_validate_x25519_public_key(
+        FfiConverterData.lower(publicKey),$0
+    )
+})
+}
 public func cryptoVerifyAnnouncementBinding(packet: BitchatPacket, announcement: AnnouncementPacket) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
     uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(
@@ -6967,6 +6974,15 @@ public func nostrDecodeNsec(nsec: String)throws  -> Data  {
     )
 })
 }
+public func nostrDecryptLegacyV2(ciphertext: String, recipientPrivateKey: Data, senderXonlyPubkey: Data)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2(
+        FfiConverterString.lower(ciphertext),
+        FfiConverterData.lower(recipientPrivateKey),
+        FfiConverterData.lower(senderXonlyPubkey),$0
+    )
+})
+}
 public func nostrDecryptPrivateMessage(giftWrap: NostrEvent, recipientPrivateKeyHex: String)throws  -> DecryptedPrivateMessage  {
     return try  FfiConverterTypeDecryptedPrivateMessage_lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
     uniffi_bitchat_core_fn_func_nostr_decrypt_private_message(
@@ -7041,6 +7057,15 @@ public func nostrEncodePmEmbeddedNoRecipient(content: String, messageId: String,
         FfiConverterString.lower(messageId),
         FfiConverterUInt64.lower(timestampMillis),
         FfiConverterBool.lower(allowExtendedContent),$0
+    )
+})
+}
+public func nostrEncryptLegacyV2(plaintext: String, senderPrivateKey: Data, recipientXonlyPubkey: Data)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+    uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(
+        FfiConverterString.lower(plaintext),
+        FfiConverterData.lower(senderPrivateKey),
+        FfiConverterData.lower(recipientXonlyPubkey),$0
     )
 })
 }
@@ -7340,6 +7365,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_crypto_sign_packet() != 34593) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_crypto_validate_x25519_public_key() != 36838) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding() != 27837) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -7499,6 +7527,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_decode_nsec() != 2114) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2() != 17749) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message() != 46495) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -7524,6 +7555,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded_no_recipient() != 4127) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2() != 44341) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_nostr_event_from_json() != 52658) {

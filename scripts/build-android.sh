@@ -35,11 +35,12 @@ CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
 
 # Strip host paths and GNU build-id for bit-for-bit reproducibility + enforce 16 KiB ELF page alignment.
+# Note: rustc applies the LAST matching --remap-path-prefix rule, so put broader prefixes first.
 export RUSTFLAGS="\
+--remap-path-prefix=${HOME}=/userhome \
 --remap-path-prefix=${ROOT_DIR}=/bitchat-core \
 --remap-path-prefix=${CARGO_HOME_DIR}=/cargo \
 --remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup \
---remap-path-prefix=${HOME}=/home \
 --remap-path-prefix=/usr/local/cargo=/cargo \
 --remap-path-prefix=/usr/local/rustup=/rustup \
 -C link-arg=-Wl,-z,max-page-size=16384 \

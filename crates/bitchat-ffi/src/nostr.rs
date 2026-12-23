@@ -356,6 +356,26 @@ pub fn nostr_nip44_decrypt(
 }
 
 #[uniffi::export]
+pub fn nostr_encrypt_legacy_v2(
+    plaintext: String,
+    sender_private_key: Vec<u8>,
+    recipient_xonly_pubkey: Vec<u8>,
+) -> Result<String, NostrError> {
+    nostr::encrypt_legacy_v2(&plaintext, &sender_private_key, &recipient_xonly_pubkey)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_decrypt_legacy_v2(
+    ciphertext: String,
+    recipient_private_key: Vec<u8>,
+    sender_xonly_pubkey: Vec<u8>,
+) -> Result<String, NostrError> {
+    nostr::decrypt_legacy_v2(&ciphertext, &recipient_private_key, &sender_xonly_pubkey)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
 pub fn nostr_create_private_message(
     content: String,
     recipient_pubkey_hex: String,

@@ -35,15 +35,23 @@ export ZERO_AR_DATE=1
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
 
+# Note: rustc applies the LAST matching --remap-path-prefix rule, so put broader prefixes first.
 export RUSTFLAGS="\
+--remap-path-prefix=${HOME}=/userhome \
 --remap-path-prefix=${ROOT_DIR}=/bitchat-core \
 --remap-path-prefix=${CARGO_HOME_DIR}=/cargo \
---remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup \
---remap-path-prefix=${HOME}=/home"
+--remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup"
 
 for target in "${TARGETS[@]}"; do
     echo "==> Building bitchat-ffi for ${target}..."
-    cargo build --locked --release -p bitchat-ffi --target "$target"
+    case "$target" in
+        *-apple-ios*)
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked --release -p bitchat-ffi --target "$target"
+            ;;
+        *-apple-darwin*)
+            MACOSX_DEPLOYMENT_TARGET=14.0 cargo build --locked --release -p bitchat-ffi --target "$target"
+            ;;
+    esac
 done
 
 echo "==> Verifying generated Swift bindings & headers match golden snapshots..."
@@ -69,32 +77,50 @@ WORK_DIR="$ROOT_DIR/target/xcframework-staging"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/ios-device" "$WORK_DIR/ios-sim" "$WORK_DIR/macos"
 
-# Normalize static archive metadata deterministically (-D) before lipo/xcframework packaging
-xcrun libtool -static -D \
-    -o "$WORK_DIR/ios-device/libbitchat_core.a" \
-    "$ROOT_DIR/target/aarch64-apple-ios/release/libbitchat_core.a"
+# Strip debug/local symbols from static archives (removes ~35 MiB of rustup std DWARF per arch)
+# and normalize archive metadata deterministically (-D) before lipo/xcframework packaging.
+strip_and_normalize() {
+    local src="$1"
+    local dst="$2"
+    cp "$src" "$dst.raw"
+    xcrun strip -S -x "$dst.raw"
+    xcrun libtool -static -D -no_warning_for_no_symbols -o "$dst" "$dst.raw"
+    rm -f "$dst.raw"
+}
 
-xcrun libtool -static -D \
-    -o "$WORK_DIR/ios-sim/libbitchat_core_arm64.a" \
-    "$ROOT_DIR/target/aarch64-apple-ios-sim/release/libbitchat_core.a"
-xcrun libtool -static -D \
-    -o "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a" \
-    "$ROOT_DIR/target/x86_64-apple-ios/release/libbitchat_core.a"
+strip_and_normalize \
+    "$ROOT_DIR/target/aarch64-apple-ios/release/libbitchat_core.a" \
+    "$WORK_DIR/ios-device/libbitchat_core.a"
+
+strip_and_normalize \
+    "$ROOT_DIR/target/aarch64-apple-ios-sim/release/libbitchat_core.a" \
+    "$WORK_DIR/ios-sim/libbitchat_core_arm64.a"
+strip_and_normalize \
+    "$ROOT_DIR/target/x86_64-apple-ios/release/libbitchat_core.a" \
+    "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a"
 lipo -create \
     "$WORK_DIR/ios-sim/libbitchat_core_arm64.a" \
     "$WORK_DIR/ios-sim/libbitchat_core_x86_64.a" \
-    -output "$WORK_DIR/ios-sim/libbitchat_core.a"
+    -output "$WORK_DIR/ios-sim/libbitchat_core.raw.a"
+xcrun libtool -static -D -no_warning_for_no_symbols \
+    -o "$WORK_DIR/ios-sim/libbitchat_core.a" \
+    "$WORK_DIR/ios-sim/libbitchat_core.raw.a"
+rm -f "$WORK_DIR/ios-sim/libbitchat_core.raw.a"
 
-xcrun libtool -static -D \
-    -o "$WORK_DIR/macos/libbitchat_core_arm64.a" \
-    "$ROOT_DIR/target/aarch64-apple-darwin/release/libbitchat_core.a"
-xcrun libtool -static -D \
-    -o "$WORK_DIR/macos/libbitchat_core_x86_64.a" \
-    "$ROOT_DIR/target/x86_64-apple-darwin/release/libbitchat_core.a"
+strip_and_normalize \
+    "$ROOT_DIR/target/aarch64-apple-darwin/release/libbitchat_core.a" \
+    "$WORK_DIR/macos/libbitchat_core_arm64.a"
+strip_and_normalize \
+    "$ROOT_DIR/target/x86_64-apple-darwin/release/libbitchat_core.a" \
+    "$WORK_DIR/macos/libbitchat_core_x86_64.a"
 lipo -create \
     "$WORK_DIR/macos/libbitchat_core_arm64.a" \
     "$WORK_DIR/macos/libbitchat_core_x86_64.a" \
-    -output "$WORK_DIR/macos/libbitchat_core.a"
+    -output "$WORK_DIR/macos/libbitchat_core.raw.a"
+xcrun libtool -static -D -no_warning_for_no_symbols \
+    -o "$WORK_DIR/macos/libbitchat_core.a" \
+    "$WORK_DIR/macos/libbitchat_core.raw.a"
+rm -f "$WORK_DIR/macos/libbitchat_core.raw.a"
 
 DIST_DIR="$ROOT_DIR/dist/apple"
 PKG_DIR="$DIST_DIR/BitChatCore"

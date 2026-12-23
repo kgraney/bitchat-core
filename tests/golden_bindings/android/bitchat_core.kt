@@ -1050,6 +1050,12 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1090,6 +1096,8 @@ fun uniffi_bitchat_core_checksum_func_crypto_noise_open_one_way_x(
 fun uniffi_bitchat_core_checksum_func_crypto_noise_seal_one_way_x(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_sign_packet(
+): Short
+fun uniffi_bitchat_core_checksum_func_crypto_validate_x25519_public_key(
 ): Short
 fun uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding(
 ): Short
@@ -1197,6 +1205,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_decode_npub(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_decode_nsec(
 ): Short
+fun uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2(
+): Short
 fun uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_default_dm_relays(
@@ -1214,6 +1224,8 @@ fun uniffi_bitchat_core_checksum_func_nostr_encode_nsec(
 fun uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded_no_recipient(
+): Short
+fun uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2(
 ): Short
 fun uniffi_bitchat_core_checksum_func_nostr_event_from_json(
 ): Short
@@ -1602,6 +1614,8 @@ fun uniffi_bitchat_core_fn_func_crypto_noise_seal_one_way_x(`senderStaticPrivate
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_crypto_sign_packet(`packet`: RustBuffer.ByValue,`ed25519Seed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_crypto_validate_x25519_public_key(`publicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_func_crypto_verify_announcement_binding(`packet`: RustBuffer.ByValue,`announcement`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_bitchat_core_fn_func_crypto_verify_packet_signature(`packet`: RustBuffer.ByValue,`ed25519PublicKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1708,6 +1722,8 @@ fun uniffi_bitchat_core_fn_func_nostr_decode_npub(`npub`: RustBuffer.ByValue,uni
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_decode_nsec(`nsec`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2(`ciphertext`: RustBuffer.ByValue,`recipientPrivateKey`: RustBuffer.ByValue,`senderXonlyPubkey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_decrypt_private_message(`giftWrap`: RustBuffer.ByValue,`recipientPrivateKeyHex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_default_dm_relays(uniffi_out_err: UniffiRustCallStatus, 
@@ -1725,6 +1741,8 @@ fun uniffi_bitchat_core_fn_func_nostr_encode_nsec(`privkeyBytes`: RustBuffer.ByV
 fun uniffi_bitchat_core_fn_func_nostr_encode_pm_embedded(`content`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`recipientPeerIdHex`: RustBuffer.ByValue,`senderPeerIdHex`: RustBuffer.ByValue,`timestampMillis`: Long,`allowExtendedContent`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_encode_pm_embedded_no_recipient(`content`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`timestampMillis`: Long,`allowExtendedContent`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(`plaintext`: RustBuffer.ByValue,`senderPrivateKey`: RustBuffer.ByValue,`recipientXonlyPubkey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_nostr_event_from_json(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1955,6 +1973,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_crypto_sign_packet() != 34593.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_crypto_validate_x25519_public_key() != 36838.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_crypto_verify_announcement_binding() != 27837.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2114,6 +2135,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_nostr_decode_nsec() != 2114.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_decrypt_legacy_v2() != 17749.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_decrypt_private_message() != 46495.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2139,6 +2163,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded_no_recipient() != 4127.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2() != 44341.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_func_nostr_event_from_json() != 52658.toShort()) {
@@ -8459,6 +8486,15 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     )
     }
     
+ fun `cryptoValidateX25519PublicKey`(`publicKey`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_crypto_validate_x25519_public_key(
+        FfiConverterByteArray.lower(`publicKey`),_status)
+}
+    )
+    }
+    
  fun `cryptoVerifyAnnouncementBinding`(`packet`: BitchatPacket, `announcement`: AnnouncementPacket): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCall() { _status ->
@@ -8967,6 +9003,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     }
     
 
+    @Throws(NostrException::class) fun `nostrDecryptLegacyV2`(`ciphertext`: kotlin.String, `recipientPrivateKey`: kotlin.ByteArray, `senderXonlyPubkey`: kotlin.ByteArray): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_decrypt_legacy_v2(
+        FfiConverterString.lower(`ciphertext`),FfiConverterByteArray.lower(`recipientPrivateKey`),FfiConverterByteArray.lower(`senderXonlyPubkey`),_status)
+}
+    )
+    }
+    
+
     @Throws(NostrException::class) fun `nostrDecryptPrivateMessage`(`giftWrap`: NostrEvent, `recipientPrivateKeyHex`: kotlin.String): DecryptedPrivateMessage {
             return FfiConverterTypeDecryptedPrivateMessage.lift(
     uniffiRustCallWithError(NostrException) { _status ->
@@ -9051,6 +9097,16 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(NostrException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_encode_pm_embedded_no_recipient(
         FfiConverterString.lower(`content`),FfiConverterString.lower(`messageId`),FfiConverterULong.lower(`timestampMillis`),FfiConverterBoolean.lower(`allowExtendedContent`),_status)
+}
+    )
+    }
+    
+
+    @Throws(NostrException::class) fun `nostrEncryptLegacyV2`(`plaintext`: kotlin.String, `senderPrivateKey`: kotlin.ByteArray, `recipientXonlyPubkey`: kotlin.ByteArray): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(NostrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(
+        FfiConverterString.lower(`plaintext`),FfiConverterByteArray.lower(`senderPrivateKey`),FfiConverterByteArray.lower(`recipientXonlyPubkey`),_status)
 }
     )
     }

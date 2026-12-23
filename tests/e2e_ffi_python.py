@@ -695,6 +695,28 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
     except core.ProtocolError.ContentTooLarge:
         pass
 
+    # Standalone legacy v2 encrypt/decrypt and X25519 public-key validation across FFI
+    alice_nostr = core.nostr_generate_keypair()
+    bob_nostr = core.nostr_generate_keypair()
+    ct_v2 = core.nostr_encrypt_legacy_v2(
+        "legacy-v2-ffi-roundtrip",
+        bytes.fromhex(alice_nostr.private_key_hex),
+        bytes.fromhex(bob_nostr.public_key_hex),
+    )
+    assert ct_v2.startswith("v2:")
+    pt_v2 = core.nostr_decrypt_legacy_v2(
+        ct_v2,
+        bytes.fromhex(bob_nostr.private_key_hex),
+        bytes.fromhex(alice_nostr.public_key_hex),
+    )
+    assert pt_v2 == "legacy-v2-ffi-roundtrip"
+
+    x_kp = core.crypto_generate_x25519_keypair()
+    assert core.crypto_validate_x25519_public_key(x_kp.public_key) is True
+    assert core.crypto_validate_x25519_public_key(b"\x00" * 32) is False
+    assert core.crypto_validate_x25519_public_key(b"\xff" * 32) is False
+    assert core.crypto_validate_x25519_public_key(b"\x01" * 31) is False
+
 
 if __name__ == "__main__":
     test_golden_vectors_across_real_ffi()

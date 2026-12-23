@@ -14,6 +14,7 @@ pub mod place_feed;
 pub mod policy;
 pub mod pow;
 pub mod protocol;
+pub mod relay_admission;
 pub mod relays;
 
 #[cfg(kani)]
@@ -122,6 +123,14 @@ pub use protocol::{
     decrypt_private_message, is_gift_wrap_addressed_to, parse_dm_relay_list,
     DecryptedPrivateMessage, EnvelopeFormat, LEGACY_V2_JITTER_SECONDS,
     NIP17_DEFAULT_MAX_PAST_SECONDS,
+};
+pub use relay_admission::{
+    closed_should_keep_subscription, encode_client_close, encode_client_event, encode_client_req,
+    parse_relay_message, NostrFilter, RelayEventAdmission, RelayInboundAdmissionGate,
+    RelayInboundMessage, RelayQuarantineConfig, RelayQuarantineTracker, RelayStrikeOutcome,
+    DEFAULT_INVALID_SIG_COOLDOWN_LADDER_MS, DEFAULT_INVALID_SIG_HEALTHY_RESET_MS,
+    DEFAULT_INVALID_SIG_STRIKE_THRESHOLD, DEFAULT_INVALID_SIG_STRIKE_WINDOW_MS,
+    DEFAULT_MAX_INBOUND_RELAY_MESSAGE_BYTES,
 };
 pub use relays::{
     default_dm_relays, normalize_relay_url, validate_remote_https_url, BUILT_IN_DM_RELAYS,

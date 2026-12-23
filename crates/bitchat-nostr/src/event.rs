@@ -189,7 +189,11 @@ impl NostrEvent {
     }
 
     pub fn from_json(json: &str) -> Result<Self, NostrError> {
-        if json.len() > MAX_INBOUND_EVENT_JSON_BYTES {
+        Self::from_json_with_max_bytes(json, MAX_INBOUND_EVENT_JSON_BYTES)
+    }
+
+    pub fn from_json_with_max_bytes(json: &str, max_bytes: usize) -> Result<Self, NostrError> {
+        if json.len() > max_bytes {
             return Err(NostrError::InvalidEvent(
                 "event JSON exceeds inbound byte limit",
             ));

@@ -725,6 +725,62 @@ void uniffi_bitchat_core_fn_method_relayengine_prune_dedup_expired(void*_Nonnull
 void uniffi_bitchat_core_fn_method_relayengine_set_relay_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_SPAMFILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_SPAMFILTER
+void*_Nonnull uniffi_bitchat_core_fn_clone_spamfilter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_SPAMFILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_SPAMFILTER
+void uniffi_bitchat_core_fn_free_spamfilter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_NEW
+void*_Nonnull uniffi_bitchat_core_fn_constructor_spamfilter_new(RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
+void*_Nonnull uniffi_bitchat_core_fn_constructor_spamfilter_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CHECK
+RustBuffer uniffi_bitchat_core_fn_method_spamfilter_check(void*_Nonnull ptr, RustBuffer sender_key, RustBuffer message_id, RustBuffer content, int64_t timestamp_ms, int64_t now_ms, int8_t is_text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CONFIG
+RustBuffer uniffi_bitchat_core_fn_method_spamfilter_config(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_IS_ENABLED
+int8_t uniffi_bitchat_core_fn_method_spamfilter_is_enabled(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_RESET
+void uniffi_bitchat_core_fn_method_spamfilter_reset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_CONFIG
+void uniffi_bitchat_core_fn_method_spamfilter_set_config(void*_Nonnull ptr, RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_ENABLED
+void uniffi_bitchat_core_fn_method_spamfilter_set_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_WAS_HIDDEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_WAS_HIDDEN
+int8_t uniffi_bitchat_core_fn_method_spamfilter_was_hidden(void*_Nonnull ptr, RustBuffer message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOICEBURSTPACKETIZER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOICEBURSTPACKETIZER
 void*_Nonnull uniffi_bitchat_core_fn_clone_voiceburstpacketizer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -1681,6 +1737,57 @@ uint64_t uniffi_bitchat_core_fn_func_signing_block_size(uint64_t data_size, Rust
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
 RustBuffer uniffi_bitchat_core_fn_func_signing_preimages_for_verification(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_ALIGN_TEXTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_ALIGN_TEXTS
+RustBuffer uniffi_bitchat_core_fn_func_spam_align_texts(RustBuffer a, RustBuffer b, uint32_t max_peaks, uint32_t min_run, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_COUNT_LINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_COUNT_LINKS
+uint32_t uniffi_bitchat_core_fn_func_spam_count_links(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_CROSS_SIMILARITY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_CROSS_SIMILARITY
+double uniffi_bitchat_core_fn_func_spam_cross_similarity(RustBuffer a, RustBuffer b, uint32_t max_peaks, uint32_t min_run, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_DEFAULT_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_DEFAULT_CONFIG
+RustBuffer uniffi_bitchat_core_fn_func_spam_default_config(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_IS_REACTION_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_IS_REACTION_CONTROL
+int8_t uniffi_bitchat_core_fn_func_spam_is_reaction_control(RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_NORMALIZE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_NORMALIZE_TEXT
+RustBuffer uniffi_bitchat_core_fn_func_spam_normalize_text(RustBuffer text, uint32_t max_length, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_SELF_SIMILARITY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_SELF_SIMILARITY
+double uniffi_bitchat_core_fn_func_spam_self_similarity(RustBuffer code_points, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_SELF_SIMILARITY_REACHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_SELF_SIMILARITY_REACHES
+int8_t uniffi_bitchat_core_fn_func_spam_self_similarity_reaches(RustBuffer code_points, double threshold, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_TRIGRAM_OVERLAP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_TRIGRAM_OVERLAP
+double uniffi_bitchat_core_fn_func_spam_trigram_overlap(RustBuffer a, RustBuffer b, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_TRIGRAMS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_TRIGRAMS
+RustBuffer uniffi_bitchat_core_fn_func_spam_trigrams(RustBuffer code_points, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
@@ -3065,6 +3172,66 @@ uint16_t uniffi_bitchat_core_checksum_func_signing_preimages_for_verification(vo
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_ALIGN_TEXTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_ALIGN_TEXTS
+uint16_t uniffi_bitchat_core_checksum_func_spam_align_texts(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_COUNT_LINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_COUNT_LINKS
+uint16_t uniffi_bitchat_core_checksum_func_spam_count_links(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_CROSS_SIMILARITY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_CROSS_SIMILARITY
+uint16_t uniffi_bitchat_core_checksum_func_spam_cross_similarity(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_DEFAULT_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_DEFAULT_CONFIG
+uint16_t uniffi_bitchat_core_checksum_func_spam_default_config(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_IS_REACTION_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_IS_REACTION_CONTROL
+uint16_t uniffi_bitchat_core_checksum_func_spam_is_reaction_control(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_NORMALIZE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_NORMALIZE_TEXT
+uint16_t uniffi_bitchat_core_checksum_func_spam_normalize_text(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_SELF_SIMILARITY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_SELF_SIMILARITY
+uint16_t uniffi_bitchat_core_checksum_func_spam_self_similarity(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_SELF_SIMILARITY_REACHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_SELF_SIMILARITY_REACHES
+uint16_t uniffi_bitchat_core_checksum_func_spam_self_similarity_reaches(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_TRIGRAM_OVERLAP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_TRIGRAM_OVERLAP
+uint16_t uniffi_bitchat_core_checksum_func_spam_trigram_overlap(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_TRIGRAMS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_TRIGRAMS
+uint16_t uniffi_bitchat_core_checksum_func_spam_trigrams(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
 uint16_t uniffi_bitchat_core_checksum_func_split_frame_into_fragments(void
@@ -3491,6 +3658,48 @@ uint16_t uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CHECK
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_check(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CONFIG
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_config(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_IS_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_is_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_RESET
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_reset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_CONFIG
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_set_config(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_set_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_WAS_HIDDEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_WAS_HIDDEN
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_was_hidden(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
 uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame(void
@@ -3596,6 +3805,18 @@ uint16_t uniffi_bitchat_core_checksum_constructor_noisesession_new_xx(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYENGINE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYENGINE_NEW
 uint16_t uniffi_bitchat_core_checksum_constructor_relayengine_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_SPAMFILTER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_SPAMFILTER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_spamfilter_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults(void
     
 );
 #endif

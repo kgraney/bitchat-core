@@ -1270,6 +1270,46 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1649,6 +1689,26 @@ fun uniffi_bitchat_core_checksum_func_signing_block_size(
 ): Short
 fun uniffi_bitchat_core_checksum_func_signing_preimages_for_verification(
 ): Short
+fun uniffi_bitchat_core_checksum_func_spam_align_texts(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_count_links(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_cross_similarity(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_default_config(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_is_reaction_control(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_normalize_text(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_self_similarity(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_self_similarity_reaches(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_trigram_overlap(
+): Short
+fun uniffi_bitchat_core_checksum_func_spam_trigrams(
+): Short
 fun uniffi_bitchat_core_checksum_func_split_frame_into_fragments(
 ): Short
 fun uniffi_bitchat_core_checksum_func_unpad_pkcs7(
@@ -1791,6 +1851,20 @@ fun uniffi_bitchat_core_checksum_method_relayengine_prune_dedup_expired(
 ): Short
 fun uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled(
 ): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_check(
+): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_config(
+): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_is_enabled(
+): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_reset(
+): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_set_config(
+): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_set_enabled(
+): Short
+fun uniffi_bitchat_core_checksum_method_spamfilter_was_hidden(
+): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame(
 ): Short
 fun uniffi_bitchat_core_checksum_method_voiceburstpacketizer_data_packet_count(
@@ -1826,6 +1900,10 @@ fun uniffi_bitchat_core_checksum_constructor_noisesession_new_ik(
 fun uniffi_bitchat_core_checksum_constructor_noisesession_new_xx(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_relayengine_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_spamfilter_new(
+): Short
+fun uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults(
 ): Short
 fun uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new(
 ): Short
@@ -2066,6 +2144,28 @@ fun uniffi_bitchat_core_fn_method_relayengine_prune_dedup_expired(`ptr`: Pointer
 ): Unit
 fun uniffi_bitchat_core_fn_method_relayengine_set_relay_enabled(`ptr`: Pointer,`enabled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_bitchat_core_fn_clone_spamfilter(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_free_spamfilter(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_constructor_spamfilter_new(`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_constructor_spamfilter_with_defaults(uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_bitchat_core_fn_method_spamfilter_check(`ptr`: Pointer,`senderKey`: RustBuffer.ByValue,`messageId`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`timestampMs`: Long,`nowMs`: Long,`isText`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_spamfilter_config(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_method_spamfilter_is_enabled(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_method_spamfilter_reset(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_spamfilter_set_config(`ptr`: Pointer,`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_spamfilter_set_enabled(`ptr`: Pointer,`enabled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_bitchat_core_fn_method_spamfilter_was_hidden(`ptr`: Pointer,`messageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_bitchat_core_fn_clone_voiceburstpacketizer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_bitchat_core_fn_free_voiceburstpacketizer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -2445,6 +2545,26 @@ fun uniffi_bitchat_core_fn_func_short_peer_id_hex(`publicKey`: RustBuffer.ByValu
 fun uniffi_bitchat_core_fn_func_signing_block_size(`dataSize`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_bitchat_core_fn_func_signing_preimages_for_verification(`packet`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_spam_align_texts(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,`maxPeaks`: Int,`minRun`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_spam_count_links(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_bitchat_core_fn_func_spam_cross_similarity(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,`maxPeaks`: Int,`minRun`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Double
+fun uniffi_bitchat_core_fn_func_spam_default_config(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_spam_is_reaction_control(`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_spam_normalize_text(`text`: RustBuffer.ByValue,`maxLength`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_bitchat_core_fn_func_spam_self_similarity(`codePoints`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Double
+fun uniffi_bitchat_core_fn_func_spam_self_similarity_reaches(`codePoints`: RustBuffer.ByValue,`threshold`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_bitchat_core_fn_func_spam_trigram_overlap(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Double
+fun uniffi_bitchat_core_fn_func_spam_trigrams(`codePoints`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_bitchat_core_fn_func_split_frame_into_fragments(`frameBytes`: RustBuffer.ByValue,`originalType`: Byte,`fragmentId`: RustBuffer.ByValue,`chunkSize`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3122,6 +3242,36 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_func_signing_preimages_for_verification() != 13172.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_align_texts() != 42198.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_count_links() != 1268.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_cross_similarity() != 51793.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_default_config() != 12414.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_is_reaction_control() != 61599.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_normalize_text() != 7089.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_self_similarity() != 51141.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_self_similarity_reaches() != 43973.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_trigram_overlap() != 42310.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_func_spam_trigrams() != 13717.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_func_split_frame_into_fragments() != 45780.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3335,6 +3485,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled() != 59404.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_check() != 39177.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_config() != 28624.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_is_enabled() != 29897.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_reset() != 3107.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_set_config() != 14915.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_set_enabled() != 21087.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_method_spamfilter_was_hidden() != 26666.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame() != 42120.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3387,6 +3558,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_relayengine_new() != 27105.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_spamfilter_new() != 12685.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults() != 431.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new() != 58712.toShort()) {
@@ -3601,6 +3778,29 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterInt: FfiConverter<Int, Int> {
+    override fun lift(value: Int): Int {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Int {
+        return buf.getInt()
+    }
+
+    override fun lower(value: Int): Int {
+        return value
+    }
+
+    override fun allocationSize(value: Int) = 4UL
+
+    override fun write(value: Int, buf: ByteBuffer) {
+        buf.putInt(value)
     }
 }
 
@@ -6343,6 +6543,347 @@ public object FfiConverterTypeRelayEngine: FfiConverter<RelayEngine, Pointer> {
 //
 
 
+/**
+ * Thread-safe stateful anti-spam filter exported via UniFFI.
+ */
+public interface SpamFilterInterface {
+    
+    fun `check`(`senderKey`: kotlin.String, `messageId`: kotlin.String, `content`: kotlin.String, `timestampMs`: kotlin.Long, `nowMs`: kotlin.Long, `isText`: kotlin.Boolean): SpamVerdict
+    
+    fun `config`(): SpamFilterConfig
+    
+    fun `isEnabled`(): kotlin.Boolean
+    
+    fun `reset`()
+    
+    fun `setConfig`(`config`: SpamFilterConfig)
+    
+    fun `setEnabled`(`enabled`: kotlin.Boolean)
+    
+    fun `wasHidden`(`messageId`: kotlin.String): kotlin.Boolean
+    
+    companion object
+}
+
+/**
+ * Thread-safe stateful anti-spam filter exported via UniFFI.
+ */
+open class SpamFilter: Disposable, AutoCloseable, SpamFilterInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`config`: SpamFilterConfig) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_spamfilter_new(
+        FfiConverterTypeSpamFilterConfig.lower(`config`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_free_spamfilter(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_bitchat_core_fn_clone_spamfilter(pointer!!, status)
+        }
+    }
+
+    override fun `check`(`senderKey`: kotlin.String, `messageId`: kotlin.String, `content`: kotlin.String, `timestampMs`: kotlin.Long, `nowMs`: kotlin.Long, `isText`: kotlin.Boolean): SpamVerdict {
+            return FfiConverterTypeSpamVerdict.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_check(
+        it, FfiConverterString.lower(`senderKey`),FfiConverterString.lower(`messageId`),FfiConverterString.lower(`content`),FfiConverterLong.lower(`timestampMs`),FfiConverterLong.lower(`nowMs`),FfiConverterBoolean.lower(`isText`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `config`(): SpamFilterConfig {
+            return FfiConverterTypeSpamFilterConfig.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_config(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `isEnabled`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_is_enabled(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `reset`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_reset(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `setConfig`(`config`: SpamFilterConfig)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_set_config(
+        it, FfiConverterTypeSpamFilterConfig.lower(`config`),_status)
+}
+    }
+    
+    
+
+    override fun `setEnabled`(`enabled`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_set_enabled(
+        it, FfiConverterBoolean.lower(`enabled`),_status)
+}
+    }
+    
+    
+
+    override fun `wasHidden`(`messageId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_method_spamfilter_was_hidden(
+        it, FfiConverterString.lower(`messageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    companion object {
+         fun `withDefaults`(): SpamFilter {
+            return FfiConverterTypeSpamFilter.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_constructor_spamfilter_with_defaults(
+        _status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpamFilter: FfiConverter<SpamFilter, Pointer> {
+
+    override fun lower(value: SpamFilter): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): SpamFilter {
+        return SpamFilter(value)
+    }
+
+    override fun read(buf: ByteBuffer): SpamFilter {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: SpamFilter) = 8UL
+
+    override fun write(value: SpamFilter, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 public interface VoiceBurstPacketizerInterface {
     
     fun `addFrame`(`frame`: kotlin.ByteArray): List<kotlin.ByteArray>
@@ -8173,6 +8714,98 @@ public object FfiConverterTypeRemoteMediaDescriptor: FfiConverterRustBuffer<Remo
 
 
 
+data class RepetitionConfig (
+    var `minRepeatedCharactersLength`: kotlin.UInt, 
+    var `repeatedCharactersThreshold`: kotlin.Double, 
+    var `minRepeatedMessageLength`: kotlin.UInt, 
+    var `repeatedMessageSimilarity`: kotlin.Double, 
+    var `allowedRepeats`: kotlin.UInt, 
+    var `crossUserAllowedRepeats`: kotlin.UInt, 
+    var `crossUserMinLength`: kotlin.UInt, 
+    var `crossUserHistorySize`: kotlin.UInt, 
+    var `crossUserMaxComparisons`: kotlin.UInt, 
+    var `crossUserMaxAlignments`: kotlin.UInt, 
+    var `historySize`: kotlin.UInt, 
+    var `historyWindowMs`: kotlin.Long, 
+    var `maxAnalyzedLength`: kotlin.UInt, 
+    var `maxComparedLength`: kotlin.UInt, 
+    var `maxAlignmentPeaks`: kotlin.UInt, 
+    var `minPeakRun`: kotlin.UInt, 
+    var `minSharedTrigrams`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRepetitionConfig: FfiConverterRustBuffer<RepetitionConfig> {
+    override fun read(buf: ByteBuffer): RepetitionConfig {
+        return RepetitionConfig(
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RepetitionConfig) = (
+            FfiConverterUInt.allocationSize(value.`minRepeatedCharactersLength`) +
+            FfiConverterDouble.allocationSize(value.`repeatedCharactersThreshold`) +
+            FfiConverterUInt.allocationSize(value.`minRepeatedMessageLength`) +
+            FfiConverterDouble.allocationSize(value.`repeatedMessageSimilarity`) +
+            FfiConverterUInt.allocationSize(value.`allowedRepeats`) +
+            FfiConverterUInt.allocationSize(value.`crossUserAllowedRepeats`) +
+            FfiConverterUInt.allocationSize(value.`crossUserMinLength`) +
+            FfiConverterUInt.allocationSize(value.`crossUserHistorySize`) +
+            FfiConverterUInt.allocationSize(value.`crossUserMaxComparisons`) +
+            FfiConverterUInt.allocationSize(value.`crossUserMaxAlignments`) +
+            FfiConverterUInt.allocationSize(value.`historySize`) +
+            FfiConverterLong.allocationSize(value.`historyWindowMs`) +
+            FfiConverterUInt.allocationSize(value.`maxAnalyzedLength`) +
+            FfiConverterUInt.allocationSize(value.`maxComparedLength`) +
+            FfiConverterUInt.allocationSize(value.`maxAlignmentPeaks`) +
+            FfiConverterUInt.allocationSize(value.`minPeakRun`) +
+            FfiConverterDouble.allocationSize(value.`minSharedTrigrams`)
+    )
+
+    override fun write(value: RepetitionConfig, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`minRepeatedCharactersLength`, buf)
+            FfiConverterDouble.write(value.`repeatedCharactersThreshold`, buf)
+            FfiConverterUInt.write(value.`minRepeatedMessageLength`, buf)
+            FfiConverterDouble.write(value.`repeatedMessageSimilarity`, buf)
+            FfiConverterUInt.write(value.`allowedRepeats`, buf)
+            FfiConverterUInt.write(value.`crossUserAllowedRepeats`, buf)
+            FfiConverterUInt.write(value.`crossUserMinLength`, buf)
+            FfiConverterUInt.write(value.`crossUserHistorySize`, buf)
+            FfiConverterUInt.write(value.`crossUserMaxComparisons`, buf)
+            FfiConverterUInt.write(value.`crossUserMaxAlignments`, buf)
+            FfiConverterUInt.write(value.`historySize`, buf)
+            FfiConverterLong.write(value.`historyWindowMs`, buf)
+            FfiConverterUInt.write(value.`maxAnalyzedLength`, buf)
+            FfiConverterUInt.write(value.`maxComparedLength`, buf)
+            FfiConverterUInt.write(value.`maxAlignmentPeaks`, buf)
+            FfiConverterUInt.write(value.`minPeakRun`, buf)
+            FfiConverterDouble.write(value.`minSharedTrigrams`, buf)
+    }
+}
+
+
+
 data class RequestSyncPacket (
     var `p`: kotlin.UByte, 
     var `m`: kotlin.UInt, 
@@ -8265,6 +8898,126 @@ public object FfiConverterTypeSealedRemoteMedia: FfiConverterRustBuffer<SealedRe
 
 
 
+data class SpamAlignmentPeak (
+    var `shift`: kotlin.Int, 
+    var `matches`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpamAlignmentPeak: FfiConverterRustBuffer<SpamAlignmentPeak> {
+    override fun read(buf: ByteBuffer): SpamAlignmentPeak {
+        return SpamAlignmentPeak(
+            FfiConverterInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpamAlignmentPeak) = (
+            FfiConverterInt.allocationSize(value.`shift`) +
+            FfiConverterUInt.allocationSize(value.`matches`)
+    )
+
+    override fun write(value: SpamAlignmentPeak, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`shift`, buf)
+            FfiConverterUInt.write(value.`matches`, buf)
+    }
+}
+
+
+
+data class SpamFilterConfig (
+    var `messageBucket`: TokenBucketConfig, 
+    var `characterBucket`: TokenBucketConfig, 
+    var `linkBucket`: TokenBucketConfig, 
+    var `repetition`: RepetitionConfig, 
+    var `maxBackdateMs`: kotlin.Long, 
+    var `maxTrackedSenders`: kotlin.UInt, 
+    var `maxRememberedVerdicts`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpamFilterConfig: FfiConverterRustBuffer<SpamFilterConfig> {
+    override fun read(buf: ByteBuffer): SpamFilterConfig {
+        return SpamFilterConfig(
+            FfiConverterTypeTokenBucketConfig.read(buf),
+            FfiConverterTypeTokenBucketConfig.read(buf),
+            FfiConverterTypeTokenBucketConfig.read(buf),
+            FfiConverterTypeRepetitionConfig.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpamFilterConfig) = (
+            FfiConverterTypeTokenBucketConfig.allocationSize(value.`messageBucket`) +
+            FfiConverterTypeTokenBucketConfig.allocationSize(value.`characterBucket`) +
+            FfiConverterTypeTokenBucketConfig.allocationSize(value.`linkBucket`) +
+            FfiConverterTypeRepetitionConfig.allocationSize(value.`repetition`) +
+            FfiConverterLong.allocationSize(value.`maxBackdateMs`) +
+            FfiConverterUInt.allocationSize(value.`maxTrackedSenders`) +
+            FfiConverterUInt.allocationSize(value.`maxRememberedVerdicts`)
+    )
+
+    override fun write(value: SpamFilterConfig, buf: ByteBuffer) {
+            FfiConverterTypeTokenBucketConfig.write(value.`messageBucket`, buf)
+            FfiConverterTypeTokenBucketConfig.write(value.`characterBucket`, buf)
+            FfiConverterTypeTokenBucketConfig.write(value.`linkBucket`, buf)
+            FfiConverterTypeRepetitionConfig.write(value.`repetition`, buf)
+            FfiConverterLong.write(value.`maxBackdateMs`, buf)
+            FfiConverterUInt.write(value.`maxTrackedSenders`, buf)
+            FfiConverterUInt.write(value.`maxRememberedVerdicts`, buf)
+    }
+}
+
+
+
+data class SpamTextAlignment (
+    var `peaks`: List<SpamAlignmentPeak>, 
+    var `matches`: kotlin.UInt, 
+    var `score`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpamTextAlignment: FfiConverterRustBuffer<SpamTextAlignment> {
+    override fun read(buf: ByteBuffer): SpamTextAlignment {
+        return SpamTextAlignment(
+            FfiConverterSequenceTypeSpamAlignmentPeak.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpamTextAlignment) = (
+            FfiConverterSequenceTypeSpamAlignmentPeak.allocationSize(value.`peaks`) +
+            FfiConverterUInt.allocationSize(value.`matches`) +
+            FfiConverterDouble.allocationSize(value.`score`)
+    )
+
+    override fun write(value: SpamTextAlignment, buf: ByteBuffer) {
+            FfiConverterSequenceTypeSpamAlignmentPeak.write(value.`peaks`, buf)
+            FfiConverterUInt.write(value.`matches`, buf)
+            FfiConverterDouble.write(value.`score`, buf)
+    }
+}
+
+
+
 data class SyncConfig (
     var `seenCapacity`: kotlin.UInt, 
     var `gcsMaxBytes`: kotlin.UInt, 
@@ -8300,6 +9053,38 @@ public object FfiConverterTypeSyncConfig: FfiConverterRustBuffer<SyncConfig> {
             FfiConverterUInt.write(value.`gcsMaxBytes`, buf)
             FfiConverterDouble.write(value.`gcsTargetFpr`, buf)
             FfiConverterULong.write(value.`maxAnnouncementAgeMs`, buf)
+    }
+}
+
+
+
+data class TokenBucketConfig (
+    var `capacity`: kotlin.Double, 
+    var `refillPerSecond`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTokenBucketConfig: FfiConverterRustBuffer<TokenBucketConfig> {
+    override fun read(buf: ByteBuffer): TokenBucketConfig {
+        return TokenBucketConfig(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TokenBucketConfig) = (
+            FfiConverterDouble.allocationSize(value.`capacity`) +
+            FfiConverterDouble.allocationSize(value.`refillPerSecond`)
+    )
+
+    override fun write(value: TokenBucketConfig, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`capacity`, buf)
+            FfiConverterDouble.write(value.`refillPerSecond`, buf)
     }
 }
 
@@ -10061,6 +10846,41 @@ public object FfiConverterTypeRsrValidation: FfiConverterRustBuffer<RsrValidatio
 
 
 
+enum class SpamVerdict {
+    
+    ALLOWED,
+    MESSAGE_RATE,
+    CHARACTER_RATE,
+    LINK_RATE,
+    REPEATED_MESSAGE,
+    REPEATED_ACROSS_USERS,
+    REPEATED_CHARACTERS;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpamVerdict: FfiConverterRustBuffer<SpamVerdict> {
+    override fun read(buf: ByteBuffer) = try {
+        SpamVerdict.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SpamVerdict) = 4UL
+
+    override fun write(value: SpamVerdict, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class TransportKind {
     
     BLE_MESH,
@@ -11172,6 +11992,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
 /**
  * @suppress
  */
+public object FfiConverterSequenceInt: FfiConverterRustBuffer<List<kotlin.Int>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Int> {
+        val len = buf.getInt()
+        return List<kotlin.Int>(len) {
+            FfiConverterInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Int>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Int>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceULong: FfiConverterRustBuffer<List<kotlin.ULong>> {
     override fun read(buf: ByteBuffer): List<kotlin.ULong> {
         val len = buf.getInt()
@@ -11442,6 +12290,34 @@ public object FfiConverterSequenceTypePrekeyEntry: FfiConverterRustBuffer<List<P
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypePrekeyEntry.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSpamAlignmentPeak: FfiConverterRustBuffer<List<SpamAlignmentPeak>> {
+    override fun read(buf: ByteBuffer): List<SpamAlignmentPeak> {
+        val len = buf.getInt()
+        return List<SpamAlignmentPeak>(len) {
+            FfiConverterTypeSpamAlignmentPeak.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SpamAlignmentPeak>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSpamAlignmentPeak.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SpamAlignmentPeak>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSpamAlignmentPeak.write(it, buf)
         }
     }
 }
@@ -13240,6 +14116,96 @@ public object FfiConverterSequenceSequenceString: FfiConverterRustBuffer<List<Li
     uniffiRustCallWithError(WireException) { _status ->
     UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_signing_preimages_for_verification(
         FfiConverterTypeBitchatPacket.lower(`packet`),_status)
+}
+    )
+    }
+    
+ fun `spamAlignTexts`(`a`: List<kotlin.UInt>, `b`: List<kotlin.UInt>, `maxPeaks`: kotlin.UInt, `minRun`: kotlin.UInt): SpamTextAlignment {
+            return FfiConverterTypeSpamTextAlignment.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_align_texts(
+        FfiConverterSequenceUInt.lower(`a`),FfiConverterSequenceUInt.lower(`b`),FfiConverterUInt.lower(`maxPeaks`),FfiConverterUInt.lower(`minRun`),_status)
+}
+    )
+    }
+    
+ fun `spamCountLinks`(`text`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_count_links(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+ fun `spamCrossSimilarity`(`a`: List<kotlin.UInt>, `b`: List<kotlin.UInt>, `maxPeaks`: kotlin.UInt, `minRun`: kotlin.UInt): kotlin.Double {
+            return FfiConverterDouble.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_cross_similarity(
+        FfiConverterSequenceUInt.lower(`a`),FfiConverterSequenceUInt.lower(`b`),FfiConverterUInt.lower(`maxPeaks`),FfiConverterUInt.lower(`minRun`),_status)
+}
+    )
+    }
+    
+ fun `spamDefaultConfig`(): SpamFilterConfig {
+            return FfiConverterTypeSpamFilterConfig.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_default_config(
+        _status)
+}
+    )
+    }
+    
+ fun `spamIsReactionControl`(`content`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_is_reaction_control(
+        FfiConverterString.lower(`content`),_status)
+}
+    )
+    }
+    
+ fun `spamNormalizeText`(`text`: kotlin.String, `maxLength`: kotlin.UInt): List<kotlin.UInt> {
+            return FfiConverterSequenceUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_normalize_text(
+        FfiConverterString.lower(`text`),FfiConverterUInt.lower(`maxLength`),_status)
+}
+    )
+    }
+    
+ fun `spamSelfSimilarity`(`codePoints`: List<kotlin.UInt>): kotlin.Double {
+            return FfiConverterDouble.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_self_similarity(
+        FfiConverterSequenceUInt.lower(`codePoints`),_status)
+}
+    )
+    }
+    
+ fun `spamSelfSimilarityReaches`(`codePoints`: List<kotlin.UInt>, `threshold`: kotlin.Double): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_self_similarity_reaches(
+        FfiConverterSequenceUInt.lower(`codePoints`),FfiConverterDouble.lower(`threshold`),_status)
+}
+    )
+    }
+    
+ fun `spamTrigramOverlap`(`a`: List<kotlin.Int>, `b`: List<kotlin.Int>): kotlin.Double {
+            return FfiConverterDouble.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_trigram_overlap(
+        FfiConverterSequenceInt.lower(`a`),FfiConverterSequenceInt.lower(`b`),_status)
+}
+    )
+    }
+    
+ fun `spamTrigrams`(`codePoints`: List<kotlin.UInt>): List<kotlin.Int> {
+            return FfiConverterSequenceInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_bitchat_core_fn_func_spam_trigrams(
+        FfiConverterSequenceUInt.lower(`codePoints`),_status)
 }
     )
     }

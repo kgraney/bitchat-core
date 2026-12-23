@@ -2,6 +2,7 @@ pub mod error;
 pub mod graph;
 pub mod relay;
 pub mod router;
+pub mod spam;
 pub mod sync_engine;
 
 #[cfg(kani)]
@@ -27,6 +28,12 @@ pub use router::{
     DEFAULT_FAILOVER_DELAY_MS, DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS,
     DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS, MAX_STANDARD_NIP17_PLAINTEXT_BYTES,
     NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
+};
+pub use spam::{
+    align_texts, alignment_upper_bound, char_positions, count_links, cross_similarity,
+    is_reaction_control, normalize_text, self_similarity, self_similarity_reaches,
+    trigram_overlap, trigrams, AlignmentPeak, RepetitionConfig, SpamFilter, SpamFilterConfig,
+    SpamVerdict, TextAlignment, TokenBucketConfig, TokenBucketSchedule,
 };
 pub use sync_engine::{
     broadcast_max_age_ms, broadcast_packet_expires_at_ms, group_message_has_envelope_shape,

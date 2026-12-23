@@ -448,6 +448,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
+    typealias FfiType = Int32
+    typealias SwiftType = Int32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int32, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -2133,6 +2149,209 @@ public func FfiConverterTypeRelayEngine_lift(_ pointer: UnsafeMutableRawPointer)
 #endif
 public func FfiConverterTypeRelayEngine_lower(_ value: RelayEngine) -> UnsafeMutableRawPointer {
     return FfiConverterTypeRelayEngine.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Thread-safe stateful anti-spam filter exported via UniFFI.
+ */
+public protocol SpamFilterProtocol: AnyObject, Sendable {
+    
+    func check(senderKey: String, messageId: String, content: String, timestampMs: Int64, nowMs: Int64, isText: Bool)  -> SpamVerdict
+    
+    func config()  -> SpamFilterConfig
+    
+    func isEnabled()  -> Bool
+    
+    func reset() 
+    
+    func setConfig(config: SpamFilterConfig) 
+    
+    func setEnabled(enabled: Bool) 
+    
+    func wasHidden(messageId: String)  -> Bool
+    
+}
+/**
+ * Thread-safe stateful anti-spam filter exported via UniFFI.
+ */
+open class SpamFilter: SpamFilterProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_spamfilter(self.pointer, $0) }
+    }
+public convenience init(config: SpamFilterConfig) {
+    let pointer =
+        try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_spamfilter_new(
+        FfiConverterTypeSpamFilterConfig_lower(config),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_spamfilter(pointer, $0) }
+    }
+
+    
+public static func withDefaults() -> SpamFilter  {
+    return try!  FfiConverterTypeSpamFilter_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_constructor_spamfilter_with_defaults($0
+    )
+})
+}
+    
+
+    
+open func check(senderKey: String, messageId: String, content: String, timestampMs: Int64, nowMs: Int64, isText: Bool) -> SpamVerdict  {
+    return try!  FfiConverterTypeSpamVerdict_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_check(self.uniffiClonePointer(),
+        FfiConverterString.lower(senderKey),
+        FfiConverterString.lower(messageId),
+        FfiConverterString.lower(content),
+        FfiConverterInt64.lower(timestampMs),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterBool.lower(isText),$0
+    )
+})
+}
+    
+open func config() -> SpamFilterConfig  {
+    return try!  FfiConverterTypeSpamFilterConfig_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_config(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func isEnabled() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_is_enabled(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+open func reset()  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_reset(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+open func setConfig(config: SpamFilterConfig)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_set_config(self.uniffiClonePointer(),
+        FfiConverterTypeSpamFilterConfig_lower(config),$0
+    )
+}
+}
+    
+open func setEnabled(enabled: Bool)  {try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_set_enabled(self.uniffiClonePointer(),
+        FfiConverterBool.lower(enabled),$0
+    )
+}
+}
+    
+open func wasHidden(messageId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_method_spamfilter_was_hidden(self.uniffiClonePointer(),
+        FfiConverterString.lower(messageId),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpamFilter: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = SpamFilter
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> SpamFilter {
+        return SpamFilter(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: SpamFilter) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpamFilter {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: SpamFilter, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamFilter_lift(_ pointer: UnsafeMutableRawPointer) throws -> SpamFilter {
+    return try FfiConverterTypeSpamFilter.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamFilter_lower(_ value: SpamFilter) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeSpamFilter.lower(value)
 }
 
 
@@ -5803,6 +6022,196 @@ public func FfiConverterTypeRemoteMediaDescriptor_lower(_ value: RemoteMediaDesc
 }
 
 
+public struct RepetitionConfig {
+    public var minRepeatedCharactersLength: UInt32
+    public var repeatedCharactersThreshold: Double
+    public var minRepeatedMessageLength: UInt32
+    public var repeatedMessageSimilarity: Double
+    public var allowedRepeats: UInt32
+    public var crossUserAllowedRepeats: UInt32
+    public var crossUserMinLength: UInt32
+    public var crossUserHistorySize: UInt32
+    public var crossUserMaxComparisons: UInt32
+    public var crossUserMaxAlignments: UInt32
+    public var historySize: UInt32
+    public var historyWindowMs: Int64
+    public var maxAnalyzedLength: UInt32
+    public var maxComparedLength: UInt32
+    public var maxAlignmentPeaks: UInt32
+    public var minPeakRun: UInt32
+    public var minSharedTrigrams: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(minRepeatedCharactersLength: UInt32, repeatedCharactersThreshold: Double, minRepeatedMessageLength: UInt32, repeatedMessageSimilarity: Double, allowedRepeats: UInt32, crossUserAllowedRepeats: UInt32, crossUserMinLength: UInt32, crossUserHistorySize: UInt32, crossUserMaxComparisons: UInt32, crossUserMaxAlignments: UInt32, historySize: UInt32, historyWindowMs: Int64, maxAnalyzedLength: UInt32, maxComparedLength: UInt32, maxAlignmentPeaks: UInt32, minPeakRun: UInt32, minSharedTrigrams: Double) {
+        self.minRepeatedCharactersLength = minRepeatedCharactersLength
+        self.repeatedCharactersThreshold = repeatedCharactersThreshold
+        self.minRepeatedMessageLength = minRepeatedMessageLength
+        self.repeatedMessageSimilarity = repeatedMessageSimilarity
+        self.allowedRepeats = allowedRepeats
+        self.crossUserAllowedRepeats = crossUserAllowedRepeats
+        self.crossUserMinLength = crossUserMinLength
+        self.crossUserHistorySize = crossUserHistorySize
+        self.crossUserMaxComparisons = crossUserMaxComparisons
+        self.crossUserMaxAlignments = crossUserMaxAlignments
+        self.historySize = historySize
+        self.historyWindowMs = historyWindowMs
+        self.maxAnalyzedLength = maxAnalyzedLength
+        self.maxComparedLength = maxComparedLength
+        self.maxAlignmentPeaks = maxAlignmentPeaks
+        self.minPeakRun = minPeakRun
+        self.minSharedTrigrams = minSharedTrigrams
+    }
+}
+
+#if compiler(>=6)
+extension RepetitionConfig: Sendable {}
+#endif
+
+
+extension RepetitionConfig: Equatable, Hashable {
+    public static func ==(lhs: RepetitionConfig, rhs: RepetitionConfig) -> Bool {
+        if lhs.minRepeatedCharactersLength != rhs.minRepeatedCharactersLength {
+            return false
+        }
+        if lhs.repeatedCharactersThreshold != rhs.repeatedCharactersThreshold {
+            return false
+        }
+        if lhs.minRepeatedMessageLength != rhs.minRepeatedMessageLength {
+            return false
+        }
+        if lhs.repeatedMessageSimilarity != rhs.repeatedMessageSimilarity {
+            return false
+        }
+        if lhs.allowedRepeats != rhs.allowedRepeats {
+            return false
+        }
+        if lhs.crossUserAllowedRepeats != rhs.crossUserAllowedRepeats {
+            return false
+        }
+        if lhs.crossUserMinLength != rhs.crossUserMinLength {
+            return false
+        }
+        if lhs.crossUserHistorySize != rhs.crossUserHistorySize {
+            return false
+        }
+        if lhs.crossUserMaxComparisons != rhs.crossUserMaxComparisons {
+            return false
+        }
+        if lhs.crossUserMaxAlignments != rhs.crossUserMaxAlignments {
+            return false
+        }
+        if lhs.historySize != rhs.historySize {
+            return false
+        }
+        if lhs.historyWindowMs != rhs.historyWindowMs {
+            return false
+        }
+        if lhs.maxAnalyzedLength != rhs.maxAnalyzedLength {
+            return false
+        }
+        if lhs.maxComparedLength != rhs.maxComparedLength {
+            return false
+        }
+        if lhs.maxAlignmentPeaks != rhs.maxAlignmentPeaks {
+            return false
+        }
+        if lhs.minPeakRun != rhs.minPeakRun {
+            return false
+        }
+        if lhs.minSharedTrigrams != rhs.minSharedTrigrams {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(minRepeatedCharactersLength)
+        hasher.combine(repeatedCharactersThreshold)
+        hasher.combine(minRepeatedMessageLength)
+        hasher.combine(repeatedMessageSimilarity)
+        hasher.combine(allowedRepeats)
+        hasher.combine(crossUserAllowedRepeats)
+        hasher.combine(crossUserMinLength)
+        hasher.combine(crossUserHistorySize)
+        hasher.combine(crossUserMaxComparisons)
+        hasher.combine(crossUserMaxAlignments)
+        hasher.combine(historySize)
+        hasher.combine(historyWindowMs)
+        hasher.combine(maxAnalyzedLength)
+        hasher.combine(maxComparedLength)
+        hasher.combine(maxAlignmentPeaks)
+        hasher.combine(minPeakRun)
+        hasher.combine(minSharedTrigrams)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRepetitionConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RepetitionConfig {
+        return
+            try RepetitionConfig(
+                minRepeatedCharactersLength: FfiConverterUInt32.read(from: &buf), 
+                repeatedCharactersThreshold: FfiConverterDouble.read(from: &buf), 
+                minRepeatedMessageLength: FfiConverterUInt32.read(from: &buf), 
+                repeatedMessageSimilarity: FfiConverterDouble.read(from: &buf), 
+                allowedRepeats: FfiConverterUInt32.read(from: &buf), 
+                crossUserAllowedRepeats: FfiConverterUInt32.read(from: &buf), 
+                crossUserMinLength: FfiConverterUInt32.read(from: &buf), 
+                crossUserHistorySize: FfiConverterUInt32.read(from: &buf), 
+                crossUserMaxComparisons: FfiConverterUInt32.read(from: &buf), 
+                crossUserMaxAlignments: FfiConverterUInt32.read(from: &buf), 
+                historySize: FfiConverterUInt32.read(from: &buf), 
+                historyWindowMs: FfiConverterInt64.read(from: &buf), 
+                maxAnalyzedLength: FfiConverterUInt32.read(from: &buf), 
+                maxComparedLength: FfiConverterUInt32.read(from: &buf), 
+                maxAlignmentPeaks: FfiConverterUInt32.read(from: &buf), 
+                minPeakRun: FfiConverterUInt32.read(from: &buf), 
+                minSharedTrigrams: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RepetitionConfig, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.minRepeatedCharactersLength, into: &buf)
+        FfiConverterDouble.write(value.repeatedCharactersThreshold, into: &buf)
+        FfiConverterUInt32.write(value.minRepeatedMessageLength, into: &buf)
+        FfiConverterDouble.write(value.repeatedMessageSimilarity, into: &buf)
+        FfiConverterUInt32.write(value.allowedRepeats, into: &buf)
+        FfiConverterUInt32.write(value.crossUserAllowedRepeats, into: &buf)
+        FfiConverterUInt32.write(value.crossUserMinLength, into: &buf)
+        FfiConverterUInt32.write(value.crossUserHistorySize, into: &buf)
+        FfiConverterUInt32.write(value.crossUserMaxComparisons, into: &buf)
+        FfiConverterUInt32.write(value.crossUserMaxAlignments, into: &buf)
+        FfiConverterUInt32.write(value.historySize, into: &buf)
+        FfiConverterInt64.write(value.historyWindowMs, into: &buf)
+        FfiConverterUInt32.write(value.maxAnalyzedLength, into: &buf)
+        FfiConverterUInt32.write(value.maxComparedLength, into: &buf)
+        FfiConverterUInt32.write(value.maxAlignmentPeaks, into: &buf)
+        FfiConverterUInt32.write(value.minPeakRun, into: &buf)
+        FfiConverterDouble.write(value.minSharedTrigrams, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRepetitionConfig_lift(_ buf: RustBuffer) throws -> RepetitionConfig {
+    return try FfiConverterTypeRepetitionConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRepetitionConfig_lower(_ value: RepetitionConfig) -> RustBuffer {
+    return FfiConverterTypeRepetitionConfig.lower(value)
+}
+
+
 public struct RequestSyncPacket {
     public var p: UInt8
     public var m: UInt32
@@ -5999,6 +6408,264 @@ public func FfiConverterTypeSealedRemoteMedia_lower(_ value: SealedRemoteMedia) 
 }
 
 
+public struct SpamAlignmentPeak {
+    public var shift: Int32
+    public var matches: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(shift: Int32, matches: UInt32) {
+        self.shift = shift
+        self.matches = matches
+    }
+}
+
+#if compiler(>=6)
+extension SpamAlignmentPeak: Sendable {}
+#endif
+
+
+extension SpamAlignmentPeak: Equatable, Hashable {
+    public static func ==(lhs: SpamAlignmentPeak, rhs: SpamAlignmentPeak) -> Bool {
+        if lhs.shift != rhs.shift {
+            return false
+        }
+        if lhs.matches != rhs.matches {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(shift)
+        hasher.combine(matches)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpamAlignmentPeak: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpamAlignmentPeak {
+        return
+            try SpamAlignmentPeak(
+                shift: FfiConverterInt32.read(from: &buf), 
+                matches: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SpamAlignmentPeak, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.shift, into: &buf)
+        FfiConverterUInt32.write(value.matches, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamAlignmentPeak_lift(_ buf: RustBuffer) throws -> SpamAlignmentPeak {
+    return try FfiConverterTypeSpamAlignmentPeak.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamAlignmentPeak_lower(_ value: SpamAlignmentPeak) -> RustBuffer {
+    return FfiConverterTypeSpamAlignmentPeak.lower(value)
+}
+
+
+public struct SpamFilterConfig {
+    public var messageBucket: TokenBucketConfig
+    public var characterBucket: TokenBucketConfig
+    public var linkBucket: TokenBucketConfig
+    public var repetition: RepetitionConfig
+    public var maxBackdateMs: Int64
+    public var maxTrackedSenders: UInt32
+    public var maxRememberedVerdicts: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(messageBucket: TokenBucketConfig, characterBucket: TokenBucketConfig, linkBucket: TokenBucketConfig, repetition: RepetitionConfig, maxBackdateMs: Int64, maxTrackedSenders: UInt32, maxRememberedVerdicts: UInt32) {
+        self.messageBucket = messageBucket
+        self.characterBucket = characterBucket
+        self.linkBucket = linkBucket
+        self.repetition = repetition
+        self.maxBackdateMs = maxBackdateMs
+        self.maxTrackedSenders = maxTrackedSenders
+        self.maxRememberedVerdicts = maxRememberedVerdicts
+    }
+}
+
+#if compiler(>=6)
+extension SpamFilterConfig: Sendable {}
+#endif
+
+
+extension SpamFilterConfig: Equatable, Hashable {
+    public static func ==(lhs: SpamFilterConfig, rhs: SpamFilterConfig) -> Bool {
+        if lhs.messageBucket != rhs.messageBucket {
+            return false
+        }
+        if lhs.characterBucket != rhs.characterBucket {
+            return false
+        }
+        if lhs.linkBucket != rhs.linkBucket {
+            return false
+        }
+        if lhs.repetition != rhs.repetition {
+            return false
+        }
+        if lhs.maxBackdateMs != rhs.maxBackdateMs {
+            return false
+        }
+        if lhs.maxTrackedSenders != rhs.maxTrackedSenders {
+            return false
+        }
+        if lhs.maxRememberedVerdicts != rhs.maxRememberedVerdicts {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(messageBucket)
+        hasher.combine(characterBucket)
+        hasher.combine(linkBucket)
+        hasher.combine(repetition)
+        hasher.combine(maxBackdateMs)
+        hasher.combine(maxTrackedSenders)
+        hasher.combine(maxRememberedVerdicts)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpamFilterConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpamFilterConfig {
+        return
+            try SpamFilterConfig(
+                messageBucket: FfiConverterTypeTokenBucketConfig.read(from: &buf), 
+                characterBucket: FfiConverterTypeTokenBucketConfig.read(from: &buf), 
+                linkBucket: FfiConverterTypeTokenBucketConfig.read(from: &buf), 
+                repetition: FfiConverterTypeRepetitionConfig.read(from: &buf), 
+                maxBackdateMs: FfiConverterInt64.read(from: &buf), 
+                maxTrackedSenders: FfiConverterUInt32.read(from: &buf), 
+                maxRememberedVerdicts: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SpamFilterConfig, into buf: inout [UInt8]) {
+        FfiConverterTypeTokenBucketConfig.write(value.messageBucket, into: &buf)
+        FfiConverterTypeTokenBucketConfig.write(value.characterBucket, into: &buf)
+        FfiConverterTypeTokenBucketConfig.write(value.linkBucket, into: &buf)
+        FfiConverterTypeRepetitionConfig.write(value.repetition, into: &buf)
+        FfiConverterInt64.write(value.maxBackdateMs, into: &buf)
+        FfiConverterUInt32.write(value.maxTrackedSenders, into: &buf)
+        FfiConverterUInt32.write(value.maxRememberedVerdicts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamFilterConfig_lift(_ buf: RustBuffer) throws -> SpamFilterConfig {
+    return try FfiConverterTypeSpamFilterConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamFilterConfig_lower(_ value: SpamFilterConfig) -> RustBuffer {
+    return FfiConverterTypeSpamFilterConfig.lower(value)
+}
+
+
+public struct SpamTextAlignment {
+    public var peaks: [SpamAlignmentPeak]
+    public var matches: UInt32
+    public var score: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peaks: [SpamAlignmentPeak], matches: UInt32, score: Double) {
+        self.peaks = peaks
+        self.matches = matches
+        self.score = score
+    }
+}
+
+#if compiler(>=6)
+extension SpamTextAlignment: Sendable {}
+#endif
+
+
+extension SpamTextAlignment: Equatable, Hashable {
+    public static func ==(lhs: SpamTextAlignment, rhs: SpamTextAlignment) -> Bool {
+        if lhs.peaks != rhs.peaks {
+            return false
+        }
+        if lhs.matches != rhs.matches {
+            return false
+        }
+        if lhs.score != rhs.score {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(peaks)
+        hasher.combine(matches)
+        hasher.combine(score)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpamTextAlignment: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpamTextAlignment {
+        return
+            try SpamTextAlignment(
+                peaks: FfiConverterSequenceTypeSpamAlignmentPeak.read(from: &buf), 
+                matches: FfiConverterUInt32.read(from: &buf), 
+                score: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SpamTextAlignment, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeSpamAlignmentPeak.write(value.peaks, into: &buf)
+        FfiConverterUInt32.write(value.matches, into: &buf)
+        FfiConverterDouble.write(value.score, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamTextAlignment_lift(_ buf: RustBuffer) throws -> SpamTextAlignment {
+    return try FfiConverterTypeSpamTextAlignment.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamTextAlignment_lower(_ value: SpamTextAlignment) -> RustBuffer {
+    return FfiConverterTypeSpamTextAlignment.lower(value)
+}
+
+
 public struct SyncConfig {
     public var seenCapacity: UInt32
     public var gcsMaxBytes: UInt32
@@ -6082,6 +6749,76 @@ public func FfiConverterTypeSyncConfig_lift(_ buf: RustBuffer) throws -> SyncCon
 #endif
 public func FfiConverterTypeSyncConfig_lower(_ value: SyncConfig) -> RustBuffer {
     return FfiConverterTypeSyncConfig.lower(value)
+}
+
+
+public struct TokenBucketConfig {
+    public var capacity: Double
+    public var refillPerSecond: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(capacity: Double, refillPerSecond: Double) {
+        self.capacity = capacity
+        self.refillPerSecond = refillPerSecond
+    }
+}
+
+#if compiler(>=6)
+extension TokenBucketConfig: Sendable {}
+#endif
+
+
+extension TokenBucketConfig: Equatable, Hashable {
+    public static func ==(lhs: TokenBucketConfig, rhs: TokenBucketConfig) -> Bool {
+        if lhs.capacity != rhs.capacity {
+            return false
+        }
+        if lhs.refillPerSecond != rhs.refillPerSecond {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(capacity)
+        hasher.combine(refillPerSecond)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTokenBucketConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TokenBucketConfig {
+        return
+            try TokenBucketConfig(
+                capacity: FfiConverterDouble.read(from: &buf), 
+                refillPerSecond: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TokenBucketConfig, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.capacity, into: &buf)
+        FfiConverterDouble.write(value.refillPerSecond, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTokenBucketConfig_lift(_ buf: RustBuffer) throws -> TokenBucketConfig {
+    return try FfiConverterTypeTokenBucketConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTokenBucketConfig_lower(_ value: TokenBucketConfig) -> RustBuffer {
+    return FfiConverterTypeTokenBucketConfig.lower(value)
 }
 
 
@@ -8262,6 +8999,111 @@ extension RsrValidation: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum SpamVerdict {
+    
+    case allowed
+    case messageRate
+    case characterRate
+    case linkRate
+    case repeatedMessage
+    case repeatedAcrossUsers
+    case repeatedCharacters
+}
+
+
+#if compiler(>=6)
+extension SpamVerdict: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpamVerdict: FfiConverterRustBuffer {
+    typealias SwiftType = SpamVerdict
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpamVerdict {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .allowed
+        
+        case 2: return .messageRate
+        
+        case 3: return .characterRate
+        
+        case 4: return .linkRate
+        
+        case 5: return .repeatedMessage
+        
+        case 6: return .repeatedAcrossUsers
+        
+        case 7: return .repeatedCharacters
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SpamVerdict, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .allowed:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .messageRate:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .characterRate:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .linkRate:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .repeatedMessage:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .repeatedAcrossUsers:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .repeatedCharacters:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamVerdict_lift(_ buf: RustBuffer) throws -> SpamVerdict {
+    return try FfiConverterTypeSpamVerdict.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpamVerdict_lower(_ value: SpamVerdict) -> RustBuffer {
+    return FfiConverterTypeSpamVerdict.lower(value)
+}
+
+
+extension SpamVerdict: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum TransportKind {
     
     case bleMesh
@@ -9191,6 +10033,31 @@ fileprivate struct FfiConverterSequenceUInt32: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceInt32: FfiConverterRustBuffer {
+    typealias SwiftType = [Int32]
+
+    public static func write(_ value: [Int32], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterInt32.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Int32] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Int32]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterInt32.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceUInt64: FfiConverterRustBuffer {
     typealias SwiftType = [UInt64]
 
@@ -9433,6 +10300,31 @@ fileprivate struct FfiConverterSequenceTypePrekeyEntry: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypePrekeyEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSpamAlignmentPeak: FfiConverterRustBuffer {
+    typealias SwiftType = [SpamAlignmentPeak]
+
+    public static func write(_ value: [SpamAlignmentPeak], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSpamAlignmentPeak.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SpamAlignmentPeak] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SpamAlignmentPeak]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSpamAlignmentPeak.read(from: &buf))
         }
         return seq
     }
@@ -10920,6 +11812,84 @@ public func signingPreimagesForVerification(packet: BitchatPacket)throws  -> [Da
     )
 })
 }
+public func spamAlignTexts(a: [UInt32], b: [UInt32], maxPeaks: UInt32, minRun: UInt32) -> SpamTextAlignment  {
+    return try!  FfiConverterTypeSpamTextAlignment_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_align_texts(
+        FfiConverterSequenceUInt32.lower(a),
+        FfiConverterSequenceUInt32.lower(b),
+        FfiConverterUInt32.lower(maxPeaks),
+        FfiConverterUInt32.lower(minRun),$0
+    )
+})
+}
+public func spamCountLinks(text: String) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_count_links(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+public func spamCrossSimilarity(a: [UInt32], b: [UInt32], maxPeaks: UInt32, minRun: UInt32) -> Double  {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_cross_similarity(
+        FfiConverterSequenceUInt32.lower(a),
+        FfiConverterSequenceUInt32.lower(b),
+        FfiConverterUInt32.lower(maxPeaks),
+        FfiConverterUInt32.lower(minRun),$0
+    )
+})
+}
+public func spamDefaultConfig() -> SpamFilterConfig  {
+    return try!  FfiConverterTypeSpamFilterConfig_lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_default_config($0
+    )
+})
+}
+public func spamIsReactionControl(content: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_is_reaction_control(
+        FfiConverterString.lower(content),$0
+    )
+})
+}
+public func spamNormalizeText(text: String, maxLength: UInt32) -> [UInt32]  {
+    return try!  FfiConverterSequenceUInt32.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_normalize_text(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(maxLength),$0
+    )
+})
+}
+public func spamSelfSimilarity(codePoints: [UInt32]) -> Double  {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_self_similarity(
+        FfiConverterSequenceUInt32.lower(codePoints),$0
+    )
+})
+}
+public func spamSelfSimilarityReaches(codePoints: [UInt32], threshold: Double) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_self_similarity_reaches(
+        FfiConverterSequenceUInt32.lower(codePoints),
+        FfiConverterDouble.lower(threshold),$0
+    )
+})
+}
+public func spamTrigramOverlap(a: [Int32], b: [Int32]) -> Double  {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_trigram_overlap(
+        FfiConverterSequenceInt32.lower(a),
+        FfiConverterSequenceInt32.lower(b),$0
+    )
+})
+}
+public func spamTrigrams(codePoints: [UInt32]) -> [Int32]  {
+    return try!  FfiConverterSequenceInt32.lift(try! rustCall() {
+    uniffi_bitchat_core_fn_func_spam_trigrams(
+        FfiConverterSequenceUInt32.lower(codePoints),$0
+    )
+})
+}
 public func splitFrameIntoFragments(frameBytes: Data, originalType: UInt8, fragmentId: Data, chunkSize: UInt32)throws  -> [FragmentPayload]  {
     return try  FfiConverterSequenceTypeFragmentPayload.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
     uniffi_bitchat_core_fn_func_split_frame_into_fragments(
@@ -11499,6 +12469,36 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_signing_preimages_for_verification() != 13172) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_spam_align_texts() != 42198) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_count_links() != 1268) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_cross_similarity() != 51793) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_default_config() != 12414) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_is_reaction_control() != 61599) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_normalize_text() != 7089) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_self_similarity() != 51141) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_self_similarity_reaches() != 43973) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_trigram_overlap() != 42310) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_spam_trigrams() != 13717) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_split_frame_into_fragments() != 45780) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11712,6 +12712,27 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled() != 59404) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_check() != 39177) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_config() != 28624) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_is_enabled() != 29897) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_reset() != 3107) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_set_config() != 14915) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_set_enabled() != 21087) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_spamfilter_was_hidden() != 26666) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame() != 42120) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11764,6 +12785,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_relayengine_new() != 27105) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_spamfilter_new() != 12685) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults() != 431) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new() != 58712) {

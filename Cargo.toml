@@ -25,6 +25,8 @@ getrandom = "0.2"
 hex = "0.4"
 hkdf = "0.12"
 hmac = "0.12"
+icu_normalizer = "2.4"
+icu_properties = "2.4"
 k256 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh", "schnorr", "std"] }
 proptest = "1.5"
 serde = { version = "1.0", features = ["derive"] }

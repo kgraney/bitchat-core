@@ -1367,3 +1367,307 @@ pub fn protocol_group_message_is_acceptable(packet: BitchatPacket, now_ms: u64) 
     let inner: wire::BitchatPacket = packet.into();
     protocol::group_message_is_acceptable(&inner, now_ms)
 }
+
+// ---------------------------------------------------------------------------
+// Anti-Spam Filter (Rate Limiting + Repetition Detection)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum SpamVerdict {
+    Allowed,
+    MessageRate,
+    CharacterRate,
+    LinkRate,
+    RepeatedMessage,
+    RepeatedAcrossUsers,
+    RepeatedCharacters,
+}
+
+impl From<protocol::SpamVerdict> for SpamVerdict {
+    fn from(v: protocol::SpamVerdict) -> Self {
+        match v {
+            protocol::SpamVerdict::Allowed => Self::Allowed,
+            protocol::SpamVerdict::MessageRate => Self::MessageRate,
+            protocol::SpamVerdict::CharacterRate => Self::CharacterRate,
+            protocol::SpamVerdict::LinkRate => Self::LinkRate,
+            protocol::SpamVerdict::RepeatedMessage => Self::RepeatedMessage,
+            protocol::SpamVerdict::RepeatedAcrossUsers => Self::RepeatedAcrossUsers,
+            protocol::SpamVerdict::RepeatedCharacters => Self::RepeatedCharacters,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct TokenBucketConfig {
+    pub capacity: f64,
+    pub refill_per_second: f64,
+}
+
+impl From<protocol::TokenBucketConfig> for TokenBucketConfig {
+    fn from(c: protocol::TokenBucketConfig) -> Self {
+        Self {
+            capacity: c.capacity,
+            refill_per_second: c.refill_per_second,
+        }
+    }
+}
+
+impl From<TokenBucketConfig> for protocol::TokenBucketConfig {
+    fn from(c: TokenBucketConfig) -> Self {
+        Self {
+            capacity: c.capacity,
+            refill_per_second: c.refill_per_second,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct RepetitionConfig {
+    pub min_repeated_characters_length: u32,
+    pub repeated_characters_threshold: f64,
+    pub min_repeated_message_length: u32,
+    pub repeated_message_similarity: f64,
+    pub allowed_repeats: u32,
+    pub cross_user_allowed_repeats: u32,
+    pub cross_user_min_length: u32,
+    pub cross_user_history_size: u32,
+    pub cross_user_max_comparisons: u32,
+    pub cross_user_max_alignments: u32,
+    pub history_size: u32,
+    pub history_window_ms: i64,
+    pub max_analyzed_length: u32,
+    pub max_compared_length: u32,
+    pub max_alignment_peaks: u32,
+    pub min_peak_run: u32,
+    pub min_shared_trigrams: f64,
+}
+
+impl From<protocol::RepetitionConfig> for RepetitionConfig {
+    fn from(r: protocol::RepetitionConfig) -> Self {
+        Self {
+            min_repeated_characters_length: r.min_repeated_characters_length as u32,
+            repeated_characters_threshold: r.repeated_characters_threshold,
+            min_repeated_message_length: r.min_repeated_message_length as u32,
+            repeated_message_similarity: r.repeated_message_similarity,
+            allowed_repeats: r.allowed_repeats as u32,
+            cross_user_allowed_repeats: r.cross_user_allowed_repeats as u32,
+            cross_user_min_length: r.cross_user_min_length as u32,
+            cross_user_history_size: r.cross_user_history_size as u32,
+            cross_user_max_comparisons: r.cross_user_max_comparisons as u32,
+            cross_user_max_alignments: r.cross_user_max_alignments as u32,
+            history_size: r.history_size as u32,
+            history_window_ms: r.history_window_ms,
+            max_analyzed_length: r.max_analyzed_length as u32,
+            max_compared_length: r.max_compared_length as u32,
+            max_alignment_peaks: r.max_alignment_peaks as u32,
+            min_peak_run: r.min_peak_run as u32,
+            min_shared_trigrams: r.min_shared_trigrams,
+        }
+    }
+}
+
+impl From<RepetitionConfig> for protocol::RepetitionConfig {
+    fn from(r: RepetitionConfig) -> Self {
+        Self {
+            min_repeated_characters_length: r.min_repeated_characters_length as usize,
+            repeated_characters_threshold: r.repeated_characters_threshold,
+            min_repeated_message_length: r.min_repeated_message_length as usize,
+            repeated_message_similarity: r.repeated_message_similarity,
+            allowed_repeats: r.allowed_repeats as usize,
+            cross_user_allowed_repeats: r.cross_user_allowed_repeats as usize,
+            cross_user_min_length: r.cross_user_min_length as usize,
+            cross_user_history_size: r.cross_user_history_size as usize,
+            cross_user_max_comparisons: r.cross_user_max_comparisons as usize,
+            cross_user_max_alignments: r.cross_user_max_alignments as usize,
+            history_size: r.history_size as usize,
+            history_window_ms: r.history_window_ms,
+            max_analyzed_length: r.max_analyzed_length as usize,
+            max_compared_length: r.max_compared_length as usize,
+            max_alignment_peaks: r.max_alignment_peaks as usize,
+            min_peak_run: r.min_peak_run as usize,
+            min_shared_trigrams: r.min_shared_trigrams,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct SpamFilterConfig {
+    pub message_bucket: TokenBucketConfig,
+    pub character_bucket: TokenBucketConfig,
+    pub link_bucket: TokenBucketConfig,
+    pub repetition: RepetitionConfig,
+    pub max_backdate_ms: i64,
+    pub max_tracked_senders: u32,
+    pub max_remembered_verdicts: u32,
+}
+
+impl From<protocol::SpamFilterConfig> for SpamFilterConfig {
+    fn from(c: protocol::SpamFilterConfig) -> Self {
+        Self {
+            message_bucket: c.message_bucket.into(),
+            character_bucket: c.character_bucket.into(),
+            link_bucket: c.link_bucket.into(),
+            repetition: c.repetition.into(),
+            max_backdate_ms: c.max_backdate_ms,
+            max_tracked_senders: c.max_tracked_senders as u32,
+            max_remembered_verdicts: c.max_remembered_verdicts as u32,
+        }
+    }
+}
+
+impl From<SpamFilterConfig> for protocol::SpamFilterConfig {
+    fn from(c: SpamFilterConfig) -> Self {
+        Self {
+            message_bucket: c.message_bucket.into(),
+            character_bucket: c.character_bucket.into(),
+            link_bucket: c.link_bucket.into(),
+            repetition: c.repetition.into(),
+            max_backdate_ms: c.max_backdate_ms,
+            max_tracked_senders: c.max_tracked_senders as usize,
+            max_remembered_verdicts: c.max_remembered_verdicts as usize,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct SpamAlignmentPeak {
+    pub shift: i32,
+    pub matches: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct SpamTextAlignment {
+    pub peaks: Vec<SpamAlignmentPeak>,
+    pub matches: u32,
+    pub score: f64,
+}
+
+/// Thread-safe stateful anti-spam filter exported via UniFFI.
+#[derive(uniffi::Object)]
+pub struct SpamFilter {
+    inner: Mutex<protocol::SpamFilter>,
+}
+
+#[uniffi::export]
+impl SpamFilter {
+    #[uniffi::constructor]
+    pub fn new(config: SpamFilterConfig) -> Self {
+        Self {
+            inner: Mutex::new(protocol::SpamFilter::new(config.into())),
+        }
+    }
+
+    #[uniffi::constructor]
+    pub fn with_defaults() -> Self {
+        Self {
+            inner: Mutex::new(protocol::SpamFilter::default()),
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.inner.lock().unwrap().is_enabled()
+    }
+
+    pub fn set_enabled(&self, enabled: bool) {
+        self.inner.lock().unwrap().set_enabled(enabled);
+    }
+
+    pub fn config(&self) -> SpamFilterConfig {
+        self.inner.lock().unwrap().config().into()
+    }
+
+    pub fn set_config(&self, config: SpamFilterConfig) {
+        self.inner.lock().unwrap().set_config(config.into());
+    }
+
+    pub fn reset(&self) {
+        self.inner.lock().unwrap().reset();
+    }
+
+    pub fn was_hidden(&self, message_id: String) -> bool {
+        self.inner.lock().unwrap().was_hidden(&message_id)
+    }
+
+    pub fn check(
+        &self,
+        sender_key: String,
+        message_id: String,
+        content: String,
+        timestamp_ms: i64,
+        now_ms: i64,
+        is_text: bool,
+    ) -> SpamVerdict {
+        self.inner
+            .lock()
+            .unwrap()
+            .check(&sender_key, &message_id, &content, timestamp_ms, now_ms, is_text)
+            .into()
+    }
+}
+
+#[uniffi::export]
+pub fn spam_default_config() -> SpamFilterConfig {
+    protocol::SpamFilterConfig::default().into()
+}
+
+#[uniffi::export]
+pub fn spam_count_links(text: String) -> u32 {
+    protocol::count_links(&text) as u32
+}
+
+#[uniffi::export]
+pub fn spam_normalize_text(text: String, max_length: u32) -> Vec<u32> {
+    protocol::normalize_text(&text, max_length as usize)
+}
+
+#[uniffi::export]
+pub fn spam_self_similarity(code_points: Vec<u32>) -> f64 {
+    protocol::self_similarity(&code_points)
+}
+
+#[uniffi::export]
+pub fn spam_self_similarity_reaches(code_points: Vec<u32>, threshold: f64) -> bool {
+    protocol::self_similarity_reaches(&code_points, threshold)
+}
+
+#[uniffi::export]
+pub fn spam_align_texts(
+    a: Vec<u32>,
+    b: Vec<u32>,
+    max_peaks: u32,
+    min_run: u32,
+) -> SpamTextAlignment {
+    let aligned = protocol::align_texts(&a, &b, max_peaks as usize, min_run as usize);
+    SpamTextAlignment {
+        peaks: aligned
+            .peaks
+            .into_iter()
+            .map(|p| SpamAlignmentPeak {
+                shift: p.shift,
+                matches: p.matches,
+            })
+            .collect(),
+        matches: aligned.matches,
+        score: aligned.score,
+    }
+}
+
+#[uniffi::export]
+pub fn spam_cross_similarity(a: Vec<u32>, b: Vec<u32>, max_peaks: u32, min_run: u32) -> f64 {
+    protocol::cross_similarity(&a, &b, max_peaks as usize, min_run as usize)
+}
+
+#[uniffi::export]
+pub fn spam_trigrams(code_points: Vec<u32>) -> Vec<i32> {
+    protocol::trigrams(&code_points)
+}
+
+#[uniffi::export]
+pub fn spam_trigram_overlap(a: Vec<i32>, b: Vec<i32>) -> f64 {
+    protocol::trigram_overlap(&a, &b)
+}
+
+#[uniffi::export]
+pub fn spam_is_reaction_control(content: String) -> bool {
+    protocol::is_reaction_control(&content)
+}

@@ -6,6 +6,8 @@ license.workspace = true
 
 [dependencies]
 bitchat-wire = { path = "../bitchat-wire" }
+icu_normalizer.workspace = true
+icu_properties.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

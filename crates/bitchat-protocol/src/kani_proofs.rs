@@ -17,6 +17,10 @@ use crate::router::{
     TransportKind, DEFAULT_MAX_SEND_ATTEMPTS, DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS,
     NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
 };
+use crate::spam::{
+    self_similarity, self_similarity_reaches, trigram_overlap, TokenBucketConfig,
+    TokenBucketSchedule,
+};
 use crate::sync_engine::{
     group_message_has_envelope_shape, group_message_is_silent_telemetry, is_gossip_syncable_type,
 };
@@ -427,4 +431,86 @@ fn proof_outbox_backoff_due_and_expiry_invariants() {
         select_dm_route(true, nostr_ready, route, "hello"),
         DirectMessageDecision::SendMesh
     );
+}
+
+/// Proves `trigram_overlap` is symmetric and strictly bounded in `[0.0, 1.0]` for all
+/// sorted trigram sets (including empty sets and arbitrary signed 32-bit trigram hashes).
+#[kani::proof]
+#[kani::unwind(8)]
+fn proof_trigram_overlap_symmetry_and_unit_bounds() {
+    let a: [i32; 3] = kani::any();
+    let b: [i32; 3] = kani::any();
+    let la: usize = kani::any();
+    let lb: usize = kani::any();
+    kani::assume(la <= a.len() && lb <= b.len());
+    // Assume sorted strictly-increasing trigram hashes (postcondition of `trigrams()`).
+    for i in 1..la {
+        kani::assume(a[i - 1] < a[i]);
+    }
+    for i in 1..lb {
+        kani::assume(b[i - 1] < b[i]);
+    }
+    let ab = trigram_overlap(&a[..la], &b[..lb]);
+    let ba = trigram_overlap(&b[..lb], &a[..la]);
+    assert_eq!(ab, ba);
+    assert!(ab >= 0.0 && ab <= 1.0);
+    if la == 0 || lb == 0 {
+        assert_eq!(ab, 1.0);
+    }
+}
+
+/// Proves the fast early-exit `self_similarity_reaches(text, 0.85)` matches
+/// `self_similarity(text) >= 0.85` identically across all bounded sequences.
+#[kani::proof]
+#[kani::unwind(7)]
+fn proof_self_similarity_reaches_exact_equivalence() {
+    let buf: [u8; 4] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= buf.len());
+    let mut seq = [0u32; 4];
+    for i in 0..len {
+        kani::assume(buf[i] < 4);
+        seq[i] = u32::from(buf[i]);
+    }
+    let threshold = 0.85;
+
+    let actual = self_similarity_reaches(&seq[..len], threshold);
+    let expected = self_similarity(&seq[..len]) >= threshold;
+    assert_eq!(actual, expected);
+}
+
+/// Proves `TokenBucketSchedule` never lets tokens exceed capacity, never allows overdraw on
+/// rejected admissions, and leaves state untouched on rejection.
+#[kani::proof]
+#[kani::unwind(6)]
+fn proof_token_bucket_schedule_capacity_and_rejection_invariants() {
+    let cap: u8 = kani::any();
+    kani::assume((1..=3).contains(&cap));
+    let cfg = TokenBucketConfig {
+        capacity: f64::from(cap),
+        refill_per_second: 1.0,
+    };
+    let mut sched = TokenBucketSchedule::new([cfg, cfg, cfg]);
+
+    let t0: i64 = 10_000;
+    let c0: u8 = kani::any();
+    kani::assume(c0 <= 4);
+    let res0 = sched.try_admit(t0, [f64::from(c0), 0.0, 0.0]);
+    if c0 > cap {
+        assert_eq!(res0, Some(0));
+        assert_eq!(sched.entry_count(), 0);
+        assert_eq!(sched.tail_tokens()[0], f64::from(cap));
+    } else {
+        assert_eq!(res0, None);
+        assert_eq!(sched.entry_count(), 1);
+        assert!(sched.tail_tokens()[0] >= -1e-9);
+        assert!(sched.tail_tokens()[0] <= f64::from(cap));
+
+        // Immediate overdraw at same timestamp must fail and preserve state.
+        let before_tokens = sched.tail_tokens();
+        let over = f64::from(cap) + 1.0;
+        assert_eq!(sched.try_admit(t0, [over, 0.0, 0.0]), Some(0));
+        assert_eq!(sched.entry_count(), 1);
+        assert_eq!(sched.tail_tokens(), before_tokens);
+    }
 }

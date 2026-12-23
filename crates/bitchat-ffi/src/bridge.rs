@@ -638,3 +638,537 @@ impl Default for BridgeTimelineTracker {
         Self::new()
     }
 }
+
+// --- Full Gateway & Bridge Session State Machines (with Rust BIP-340 Schnorr verification) ---
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DownlinkDrainBatch {
+    pub ready: Vec<PendingDownlinkItem>,
+    pub next_retry_delay_ms: Option<u64>,
+}
+
+impl From<protocol::DownlinkDrainBatch> for DownlinkDrainBatch {
+    fn from(b: protocol::DownlinkDrainBatch) -> Self {
+        Self {
+            ready: b.ready.into_iter().map(Into::into).collect(),
+            next_retry_delay_ms: b.next_retry_delay_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct GatewayCounters {
+    pub uplinks_sent: u64,
+    pub uplinks_accepted: u64,
+    pub downlinks_sent: u64,
+    pub downlinks_received: u64,
+}
+
+impl From<protocol::GatewayCounters> for GatewayCounters {
+    fn from(c: protocol::GatewayCounters) -> Self {
+        Self {
+            uplinks_sent: c.uplinks_sent,
+            uplinks_accepted: c.uplinks_accepted,
+            downlinks_sent: c.downlinks_sent,
+            downlinks_received: c.downlinks_received,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum GatewayCarrierOutcome {
+    Rejected,
+    AcceptedUplink {
+        geohash: String,
+        event_id: String,
+        event_json: String,
+        is_place_feed: bool,
+        should_publish_now: bool,
+        queued_for_later: bool,
+        offline_island_fanout_enqueued: bool,
+    },
+    DeliverDownlink {
+        geohash: String,
+        event_id: String,
+        event_json: String,
+        is_place_feed: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCounters {
+    pub uplinks_sent: u64,
+    pub uplinks_accepted: u64,
+    pub downlinks_sent: u64,
+    pub downlinks_received: u64,
+    pub rendezvous_injected: u64,
+}
+
+impl From<protocol::BridgeCounters> for BridgeCounters {
+    fn from(c: protocol::BridgeCounters) -> Self {
+        Self {
+            uplinks_sent: c.uplinks_sent,
+            uplinks_accepted: c.uplinks_accepted,
+            downlinks_sent: c.downlinks_sent,
+            downlinks_received: c.downlinks_received,
+            rendezvous_injected: c.rendezvous_injected,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCarrierOutcome {
+    Rejected,
+    AcceptedUplink {
+        cell: String,
+        event_id: String,
+        event_json: String,
+        classified: BridgeClassifiedEvent,
+        should_publish_now: bool,
+        queued_for_later: bool,
+    },
+    DeliverDownlink {
+        cell: String,
+        event_id: String,
+        event_json: String,
+        classified: BridgeClassifiedEvent,
+        should_inject_message: bool,
+    },
+}
+
+#[derive(uniffi::Object)]
+pub struct GatewaySession {
+    inner: Mutex<protocol::GatewaySessionState>,
+}
+
+#[uniffi::export]
+impl GatewaySession {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::GatewaySessionState::new()),
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.inner.lock().unwrap().is_enabled()
+    }
+
+    pub fn set_enabled(&self, enabled: bool) {
+        self.inner.lock().unwrap().set_enabled(enabled);
+    }
+
+    pub fn counters(&self) -> GatewayCounters {
+        self.inner.lock().unwrap().counters().into()
+    }
+
+    pub fn queued_uplink_count(&self) -> u32 {
+        self.inner.lock().unwrap().queued_uplink_count() as u32
+    }
+
+    pub fn pending_downlink_count(&self) -> u32 {
+        self.inner.lock().unwrap().pending_downlink_count() as u32
+    }
+
+    pub fn wipe(&self) {
+        self.inner.lock().unwrap().wipe();
+    }
+
+    /// Decodes a `NostrCarrierPacket`, parses its embedded `NostrEvent` JSON, verifies BIP-340
+    /// Schnorr strictly BEFORE charging depositor quotas, and applies Gateway uplink/downlink
+    /// policy (including offline-island `FROM_GATEWAY` fanout and NIP-09 kind-5 support).
+    pub fn admit_mesh_carrier_bytes(
+        &self,
+        carrier_bytes: Vec<u8>,
+        from_peer_id: String,
+        directed_to_us: bool,
+        relays_connected: bool,
+        now_ms: u64,
+    ) -> GatewayCarrierOutcome {
+        let Ok(carrier) = bitchat_wire::NostrCarrierPacket::decode(&carrier_bytes) else {
+            return GatewayCarrierOutcome::Rejected;
+        };
+        let Ok(event_json) = String::from_utf8(carrier.event_json) else {
+            return GatewayCarrierOutcome::Rejected;
+        };
+        let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
+            return GatewayCarrierOutcome::Rejected;
+        };
+        let event_id = event.id.clone();
+        let outcome = self.inner.lock().unwrap().admit_mesh_carrier(
+            carrier.direction,
+            &carrier.geohash,
+            &event.id,
+            event.kind,
+            event.created_at,
+            &event.content,
+            &event.tags,
+            &event_json,
+            &from_peer_id,
+            directed_to_us,
+            relays_connected,
+            now_ms,
+            || event.verify_signature(),
+        );
+        match outcome {
+            protocol::GatewayCarrierOutcome::Rejected => GatewayCarrierOutcome::Rejected,
+            protocol::GatewayCarrierOutcome::AcceptedUplink {
+                geohash,
+                is_place_feed,
+                should_publish_now,
+                queued_for_later,
+                offline_island_fanout_enqueued,
+            } => GatewayCarrierOutcome::AcceptedUplink {
+                geohash,
+                event_id,
+                event_json,
+                is_place_feed,
+                should_publish_now,
+                queued_for_later,
+                offline_island_fanout_enqueued,
+            },
+            protocol::GatewayCarrierOutcome::DeliverDownlink {
+                geohash,
+                is_place_feed,
+            } => GatewayCarrierOutcome::DeliverDownlink {
+                geohash,
+                event_id,
+                event_json,
+                is_place_feed,
+            },
+        }
+    }
+
+    /// Verified-first directed relay gate for `TO_GATEWAY` carriers addressed to another peer.
+    pub fn verify_directed_carrier_bytes_for_relay(
+        &self,
+        carrier_bytes: Vec<u8>,
+        now_ms: u64,
+    ) -> bool {
+        let Ok(carrier) = bitchat_wire::NostrCarrierPacket::decode(&carrier_bytes) else {
+            return false;
+        };
+        let Ok(event_json) = String::from_utf8(carrier.event_json) else {
+            return false;
+        };
+        let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
+            return false;
+        };
+        self.inner.lock().unwrap().verify_directed_carrier_for_relay(
+            carrier.direction,
+            &carrier.geohash,
+            &event.id,
+            event.kind,
+            event.created_at,
+            &event.content,
+            &event.tags,
+            now_ms,
+            || event.verify_signature(),
+        )
+    }
+
+    pub fn record_uplink_publish_result(
+        &self,
+        depositor: String,
+        scope: String,
+        event_id: String,
+        created_at_secs: i64,
+        event_json: String,
+        published: bool,
+    ) {
+        self.inner.lock().unwrap().record_uplink_publish_result(
+            depositor,
+            scope,
+            event_id,
+            created_at_secs,
+            event_json,
+            published,
+        );
+    }
+
+    pub fn enqueue_relay_downlink_json(
+        &self,
+        geohash: String,
+        event_json: String,
+        signature_already_verified: bool,
+        live_location_token: Option<i64>,
+        now_ms: u64,
+    ) -> bool {
+        let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
+            return false;
+        };
+        self.inner.lock().unwrap().enqueue_relay_downlink(
+            &geohash,
+            &event.id,
+            event.kind,
+            event.created_at,
+            &event.content,
+            &event.tags,
+            &event_json,
+            live_location_token,
+            now_ms,
+            || signature_already_verified || event.verify_signature(),
+        )
+    }
+
+    pub fn drain_due_downlinks(&self, now_ms: u64) -> DownlinkDrainBatch {
+        self.inner
+            .lock()
+            .unwrap()
+            .drain_due_downlinks(now_ms)
+            .into()
+    }
+
+    pub fn mark_downlink_emitted(&self, event_id: String, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap()
+            .mark_downlink_emitted(event_id, now_ms);
+    }
+
+    pub fn drain_queued_uplinks(&self, now_ms: u64) -> Vec<QueuedUplinkItem> {
+        self.inner
+            .lock()
+            .unwrap()
+            .drain_queued_uplinks(now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn mark_uplink_sent(&self, event_id: String) {
+        self.inner.lock().unwrap().mark_uplink_sent(event_id);
+    }
+
+    pub fn has_seen_outbound_event(&self, event_id: String) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .has_seen_outbound_event(&event_id)
+    }
+}
+
+impl Default for GatewaySession {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(uniffi::Object)]
+pub struct BridgeSession {
+    inner: Mutex<protocol::BridgeSessionState>,
+}
+
+#[uniffi::export]
+impl BridgeSession {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(protocol::BridgeSessionState::new()),
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.inner.lock().unwrap().is_enabled()
+    }
+
+    pub fn is_nearby_only(&self) -> bool {
+        self.inner.lock().unwrap().is_nearby_only()
+    }
+
+    pub fn set_enabled(&self, enabled: bool) {
+        self.inner.lock().unwrap().set_enabled(enabled);
+    }
+
+    pub fn set_nearby_only(&self, nearby_only: bool) {
+        self.inner.lock().unwrap().set_nearby_only(nearby_only);
+    }
+
+    pub fn counters(&self) -> BridgeCounters {
+        self.inner.lock().unwrap().counters().into()
+    }
+
+    pub fn queued_uplink_count(&self) -> u32 {
+        self.inner.lock().unwrap().queued_uplink_count() as u32
+    }
+
+    pub fn pending_downlink_count(&self) -> u32 {
+        self.inner.lock().unwrap().pending_downlink_count() as u32
+    }
+
+    pub fn wipe(&self) {
+        self.inner.lock().unwrap().wipe();
+    }
+
+    /// Decodes a `NostrCarrierPacket`, parses its `NostrEvent` JSON, verifies BIP-340 Schnorr
+    /// strictly BEFORE charging depositor quotas, and applies Bridge uplink/downlink +
+    /// Radio-Wins timeline admission.
+    #[allow(clippy::too_many_arguments)]
+    pub fn admit_mesh_carrier_bytes(
+        &self,
+        carrier_bytes: Vec<u8>,
+        from_peer_id: String,
+        directed_to_us: bool,
+        relays_connected: bool,
+        sender_is_blocked: bool,
+        now_ms: u64,
+    ) -> BridgeCarrierOutcome {
+        let Ok(carrier) = bitchat_wire::NostrCarrierPacket::decode(&carrier_bytes) else {
+            return BridgeCarrierOutcome::Rejected;
+        };
+        let Ok(event_json) = String::from_utf8(carrier.event_json) else {
+            return BridgeCarrierOutcome::Rejected;
+        };
+        let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
+            return BridgeCarrierOutcome::Rejected;
+        };
+        let event_id = event.id.clone();
+        let outcome = self.inner.lock().unwrap().admit_mesh_carrier(
+            carrier.direction,
+            &carrier.geohash,
+            &event.id,
+            &event.pubkey,
+            event.kind,
+            event.created_at,
+            &event.content,
+            &event.tags,
+            &event_json,
+            &from_peer_id,
+            directed_to_us,
+            relays_connected,
+            sender_is_blocked,
+            now_ms,
+            || event.verify_signature(),
+        );
+        match outcome {
+            protocol::BridgeCarrierOutcome::Rejected => BridgeCarrierOutcome::Rejected,
+            protocol::BridgeCarrierOutcome::AcceptedUplink {
+                cell,
+                classified,
+                should_publish_now,
+                queued_for_later,
+            } => BridgeCarrierOutcome::AcceptedUplink {
+                cell,
+                event_id,
+                event_json,
+                classified: classified.into(),
+                should_publish_now,
+                queued_for_later,
+            },
+            protocol::BridgeCarrierOutcome::DeliverDownlink {
+                cell,
+                classified,
+                should_inject_message,
+            } => BridgeCarrierOutcome::DeliverDownlink {
+                cell,
+                event_id,
+                event_json,
+                classified: classified.into(),
+                should_inject_message,
+            },
+        }
+    }
+
+    pub fn verify_directed_carrier_bytes_for_relay(
+        &self,
+        carrier_bytes: Vec<u8>,
+        now_ms: u64,
+    ) -> bool {
+        let Ok(carrier) = bitchat_wire::NostrCarrierPacket::decode(&carrier_bytes) else {
+            return false;
+        };
+        let Ok(event_json) = String::from_utf8(carrier.event_json) else {
+            return false;
+        };
+        let Ok(event) = bitchat_nostr::NostrEvent::from_json(&event_json) else {
+            return false;
+        };
+        self.inner.lock().unwrap().verify_directed_carrier_for_relay(
+            carrier.direction,
+            &carrier.geohash,
+            &event.id,
+            &event.pubkey,
+            event.kind,
+            event.created_at,
+            &event.content,
+            &event.tags,
+            now_ms,
+            || event.verify_signature(),
+        )
+    }
+
+    pub fn on_authenticated_radio_message(&self, stable_message_id: String) -> Vec<String> {
+        self.inner
+            .lock()
+            .unwrap()
+            .on_authenticated_radio_message(stable_message_id)
+    }
+
+    pub fn record_uplink_publish_result(
+        &self,
+        depositor: String,
+        scope: String,
+        event_id: String,
+        created_at_secs: i64,
+        event_json: String,
+        published: bool,
+    ) {
+        self.inner.lock().unwrap().record_uplink_publish_result(
+            depositor,
+            scope,
+            event_id,
+            created_at_secs,
+            event_json,
+            published,
+        );
+    }
+
+    pub fn drain_due_downlinks(&self, now_ms: u64) -> DownlinkDrainBatch {
+        self.inner
+            .lock()
+            .unwrap()
+            .drain_due_downlinks(now_ms)
+            .into()
+    }
+
+    pub fn mark_downlink_emitted(&self, event_id: String, now_ms: u64) {
+        self.inner
+            .lock()
+            .unwrap()
+            .mark_downlink_emitted(event_id, now_ms);
+    }
+
+    pub fn drain_queued_uplinks(&self, now_ms: u64) -> Vec<QueuedUplinkItem> {
+        self.inner
+            .lock()
+            .unwrap()
+            .drain_queued_uplinks(now_ms)
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn sorted_participants(&self) -> Vec<BridgedParticipant> {
+        self.inner
+            .lock()
+            .unwrap()
+            .sorted_participants()
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn prune_participants(&self, now_ms: u64) -> bool {
+        self.inner.lock().unwrap().prune_participants(now_ms)
+    }
+
+    pub fn remove_participant(&self, pubkey_hex: String) -> bool {
+        self.inner.lock().unwrap().remove_participant(&pubkey_hex)
+    }
+}
+
+impl Default for BridgeSession {
+    fn default() -> Self {
+        Self::new()
+    }
+}

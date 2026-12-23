@@ -5,8 +5,9 @@
 use bitchat_wire::{BitchatPacket, MessageType, BROADCAST_RECIPIENT_ID};
 
 use crate::bridge::{
-    is_carrier_event_fresh, is_gateway_event_fresh, is_place_feed_carried_kind,
-    BridgeOutboundPolicy, CARRIER_MAX_EVENT_AGE_MS, GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS,
+    evaluate_verified_first_uplink, is_carrier_event_fresh, is_gateway_event_fresh,
+    is_place_feed_carried_kind, BridgeOutboundPolicy, CarrierUplinkAdmission,
+    CARRIER_MAX_EVENT_AGE_MS, GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS,
 };
 use crate::graph::MeshTopologyGraph;
 use crate::groups_delivery::{
@@ -917,4 +918,39 @@ fn proof_announce_trust_policy_tofu_and_auth_supremacy() {
         want_back || resp.should_notify_peer_connected
     );
     assert_eq!(resp.should_schedule_afterglow, is_new);
+}
+
+/// Exhaustive symbolic proof over ALL 2^5 combinations of uplink admission gates verifying
+/// that forged/invalid/stale/duplicate/sig-rate-limited uplinks NEVER touch depositor quota,
+/// and depositor quota is ONLY charged after signature verification succeeds.
+#[kani::proof]
+fn proof_carrier_uplink_forged_signature_never_charges_depositor_quota() {
+    let is_fresh: bool = kani::any();
+    let is_dup: bool = kani::any();
+    let sig_budget_ok: bool = kani::any();
+    let sig_valid: bool = kani::any();
+    let dep_quota_ok: bool = kani::any();
+
+    let (decision, charged_depositor_quota) = evaluate_verified_first_uplink(
+        is_fresh,
+        is_dup,
+        sig_budget_ok,
+        sig_valid,
+        dep_quota_ok,
+    );
+
+    if !is_fresh || is_dup || !sig_budget_ok || !sig_valid {
+        assert!(!charged_depositor_quota);
+        assert!(!decision.is_accepted());
+    } else {
+        assert!(charged_depositor_quota);
+        if dep_quota_ok {
+            assert_eq!(decision, CarrierUplinkAdmission::Accepted);
+        } else {
+            assert_eq!(
+                decision,
+                CarrierUplinkAdmission::RejectedDepositorRateLimited
+            );
+        }
+    }
 }

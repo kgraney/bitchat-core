@@ -15,15 +15,18 @@ mod kani_proofs;
 
 pub use bridge::{
     canonicalize_bridge_cell, canonicalize_geohash, classify_bridge_event,
-    earliest_nip40_expiration_secs, is_carrier_event_fresh, is_gateway_event_fresh,
-    is_gateway_supported_kind, is_place_feed_carried_kind, parse_nip40_expiration_secs,
-    validate_gateway_event_structure, BoundedIdSet, BoundedRateTracker, BridgeClassifiedEvent,
-    BridgeOutboundPolicy, BridgeTimelineTracker, BridgedParticipant, CarrierRelayConfig,
-    CarrierRelayState, DownlinkDrainBatch, InboundBridgeMessage, PendingDownlinkItem,
-    QueuedUplinkItem, TokenBucketLimiter, BRIDGE_CELL_PRECISION, BRIDGE_INBOUND_EVENTS_PER_MINUTE,
-    BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER, BRIDGE_MAX_CONTENT_BYTES, BRIDGE_MAX_PARTICIPANTS,
-    BRIDGE_MAX_RADIO_ALIASES, BRIDGE_MAX_TRACKED_IDS, BRIDGE_PARTICIPANT_FRESHNESS_MS,
-    CARRIER_MAX_EVENT_AGE_MS, CARRIER_MAX_GEOHASH_LEN, GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
+    earliest_nip40_expiration_secs, evaluate_verified_first_uplink, is_carrier_event_fresh,
+    is_gateway_event_fresh, is_gateway_supported_kind, is_place_feed_carried_kind,
+    parse_nip40_expiration_secs, validate_gateway_event_structure, BoundedIdSet,
+    BoundedRateTracker, BridgeCarrierOutcome, BridgeClassifiedEvent, BridgeCounters,
+    BridgeOutboundPolicy, BridgeSessionState, BridgeTimelineTracker, BridgedParticipant,
+    CarrierRelayConfig, CarrierRelayState, CarrierUplinkAdmission, DownlinkDrainBatch,
+    GatewayCarrierOutcome, GatewayCounters, GatewaySessionState, InboundBridgeMessage,
+    PendingDownlinkItem, QueuedUplinkItem, TokenBucketLimiter, BRIDGE_CELL_PRECISION,
+    BRIDGE_INBOUND_EVENTS_PER_MINUTE, BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER,
+    BRIDGE_MAX_CONTENT_BYTES, BRIDGE_MAX_PARTICIPANTS, BRIDGE_MAX_RADIO_ALIASES,
+    BRIDGE_MAX_TRACKED_IDS, BRIDGE_PARTICIPANT_FRESHNESS_MS, CARRIER_MAX_EVENT_AGE_MS,
+    CARRIER_MAX_GEOHASH_LEN, GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
     GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
 };
 pub use commands::{

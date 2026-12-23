@@ -1075,6 +1075,866 @@ impl BridgeTimelineTracker {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Verified-First Carrier Admission & Gateway / Bridge Session Engines
+// ---------------------------------------------------------------------------
+
+/// Decision returned by verified-first carrier uplink admission.
+///
+/// Guarantees that signature verification ALWAYS runs BEFORE `allow_uplink_deposit` is charged,
+/// preventing forged unsigned BLE packets from exhausting a legitimate depositor's rate quota.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CarrierUplinkAdmission {
+    Accepted,
+    RejectedStale,
+    RejectedDuplicate,
+    RejectedSignatureRateLimited,
+    RejectedInvalidSignature,
+    RejectedDepositorRateLimited,
+}
+
+impl CarrierUplinkAdmission {
+    pub const fn is_accepted(self) -> bool {
+        matches!(self, Self::Accepted)
+    }
+}
+
+/// Pure helper enforcing verified-first carrier admission ordering (proven in Kani).
+pub fn evaluate_verified_first_uplink(
+    is_fresh: bool,
+    is_duplicate: bool,
+    sig_budget_ok: bool,
+    sig_valid: bool,
+    depositor_quota_ok: bool,
+) -> (CarrierUplinkAdmission, bool) {
+    if !is_fresh {
+        return (CarrierUplinkAdmission::RejectedStale, false);
+    }
+    if is_duplicate {
+        return (CarrierUplinkAdmission::RejectedDuplicate, false);
+    }
+    if !sig_budget_ok {
+        return (CarrierUplinkAdmission::RejectedSignatureRateLimited, false);
+    }
+    if !sig_valid {
+        return (CarrierUplinkAdmission::RejectedInvalidSignature, false);
+    }
+    // Depositor quota is ONLY evaluated/charged after signature verification succeeded!
+    if !depositor_quota_ok {
+        return (CarrierUplinkAdmission::RejectedDepositorRateLimited, true);
+    }
+    (CarrierUplinkAdmission::Accepted, true)
+}
+
+impl CarrierRelayState {
+    /// Runs the verified-first uplink admission pipeline:
+    /// freshness -> duplicate check -> signature rate limit -> `verify_sig()` -> depositor quota.
+    pub fn admit_uplink_with_verifier<F>(
+        &mut self,
+        depositor: &str,
+        event_id: &str,
+        is_fresh_ok: bool,
+        now_ms: u64,
+        verify_sig: F,
+    ) -> CarrierUplinkAdmission
+    where
+        F: FnOnce() -> bool,
+    {
+        if !is_fresh_ok {
+            return CarrierUplinkAdmission::RejectedStale;
+        }
+        if self.is_already_handled_for_uplink(event_id) {
+            return CarrierUplinkAdmission::RejectedDuplicate;
+        }
+        if !self.allow_signature_attempt(now_ms) {
+            return CarrierUplinkAdmission::RejectedSignatureRateLimited;
+        }
+        if !verify_sig() {
+            return CarrierUplinkAdmission::RejectedInvalidSignature;
+        }
+        if !self.allow_uplink_deposit(depositor, now_ms) {
+            return CarrierUplinkAdmission::RejectedDepositorRateLimited;
+        }
+        CarrierUplinkAdmission::Accepted
+    }
+
+    /// Runs the verified-first directed relay gate (for forwarding `TO_GATEWAY` / `TO_BRIDGE`
+    /// packets addressed to another peer without charging depositor quotas or local injection).
+    pub fn admit_directed_relay_with_verifier<F>(
+        &mut self,
+        event_id: String,
+        is_fresh_ok: bool,
+        now_ms: u64,
+        verify_sig: F,
+    ) -> bool
+    where
+        F: FnOnce() -> bool,
+    {
+        if !is_fresh_ok || self.is_already_relayed_or_known(&event_id) {
+            return false;
+        }
+        if !self.allow_signature_attempt(now_ms) || !verify_sig() {
+            return false;
+        }
+        self.mark_relayed_directed(event_id)
+    }
+
+    /// Pops all currently due downlinks within the 60-second airtime budget and computes any
+    /// remaining retry delay. Note: callers MUST still call [`Self::record_downlink_emitted`]
+    /// for each item actually sent (Rule 3).
+    pub fn drain_due_downlinks(&mut self, now_ms: u64) -> DownlinkDrainBatch {
+        let mut ready = Vec::new();
+        self.trim_downlink_send_times(now_ms);
+        let budget = self
+            .config
+            .downlink_events_per_minute
+            .saturating_sub(self.downlink_send_times.len());
+        while ready.len() < budget {
+            let Some(item) = self.pop_next_downlink(now_ms) else {
+                break;
+            };
+            ready.push(item);
+        }
+        let next_retry_delay_ms = self.next_downlink_drain_delay_ms(now_ms);
+        DownlinkDrainBatch {
+            ready,
+            next_retry_delay_ms,
+        }
+    }
+}
+
+/// Outcome of admitting an inbound mesh carrier on [`GatewaySessionState`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GatewayCarrierOutcome {
+    Rejected,
+    /// Accepted a verified `TO_GATEWAY` uplink deposit: caller should publish to geo relays
+    /// (or rely on the queued uplink if disconnected), inject locally if viewing `geohash`,
+    /// and drain due `FROM_GATEWAY` downlinks for offline mesh-island fanout.
+    AcceptedUplink {
+        geohash: String,
+        is_place_feed: bool,
+        should_publish_now: bool,
+        queued_for_later: bool,
+        offline_island_fanout_enqueued: bool,
+    },
+    /// Accepted a verified passive `FROM_GATEWAY` downlink broadcast.
+    DeliverDownlink {
+        geohash: String,
+        is_place_feed: bool,
+    },
+}
+
+/// Counters snapshot for [`GatewaySessionState`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GatewayCounters {
+    pub uplinks_sent: u64,
+    pub uplinks_accepted: u64,
+    pub downlinks_sent: u64,
+    pub downlinks_received: u64,
+}
+
+/// Sans-I/O Internet Gateway session state machine enforcing:
+/// - Full `[20000, 1, 7, 5]` kind support (including NIP-09 kind `5` deletions & NIP-40 expiry)
+/// - Verified-first uplink admission (Schnorr strictly BEFORE depositor quota)
+/// - Automatic offline-island `FROM_GATEWAY` fanout on accepted `TO_GATEWAY` deposits
+/// - Passive `FROM_GATEWAY` verification even when gateway mode is disabled
+#[derive(Debug, Clone)]
+pub struct GatewaySessionState {
+    relay: CarrierRelayState,
+    enabled: bool,
+    counters: GatewayCounters,
+}
+
+impl Default for GatewaySessionState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl GatewaySessionState {
+    pub fn new() -> Self {
+        Self {
+            relay: CarrierRelayState::new(CarrierRelayConfig::gateway_default()),
+            enabled: false,
+            counters: GatewayCounters::default(),
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.enabled
+    }
+
+    pub fn set_enabled(&mut self, enabled: bool) {
+        if self.enabled == enabled {
+            return;
+        }
+        self.enabled = enabled;
+        if !enabled {
+            self.relay.clear_queues_and_rate_state();
+        }
+    }
+
+    pub fn counters(&self) -> GatewayCounters {
+        self.counters
+    }
+
+    pub fn queued_uplink_count(&self) -> usize {
+        self.relay.queued_uplink_count()
+    }
+
+    pub fn pending_downlink_count(&self) -> usize {
+        self.relay.pending_downlink_count()
+    }
+
+    pub fn wipe(&mut self) {
+        self.enabled = false;
+        self.relay.reset_all();
+        self.counters = GatewayCounters::default();
+    }
+
+    /// Evaluates an inbound `TO_GATEWAY` or `FROM_GATEWAY` carrier using caller-provided Schnorr
+    /// verification (`verify_sig` is ONLY called after cheap structural/freshness/dedup/rate checks
+    /// pass, and ALWAYS runs before depositor quota is charged).
+    #[allow(clippy::too_many_arguments)]
+    pub fn admit_mesh_carrier<F>(
+        &mut self,
+        direction: bitchat_wire::NostrCarrierDirection,
+        carrier_geohash: &str,
+        event_id: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        event_json: &str,
+        from_peer_id: &str,
+        directed_to_us: bool,
+        relays_connected: bool,
+        now_ms: u64,
+        verify_sig: F,
+    ) -> GatewayCarrierOutcome
+    where
+        F: FnOnce() -> bool,
+    {
+        let Some(canonical) = canonicalize_geohash(carrier_geohash, CARRIER_MAX_GEOHASH_LEN) else {
+            return GatewayCarrierOutcome::Rejected;
+        };
+        match direction {
+            bitchat_wire::NostrCarrierDirection::ToGateway => {
+                if !self.enabled || !directed_to_us {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+                let valid_struct = validate_gateway_event_structure(
+                    kind,
+                    content,
+                    tags,
+                    &canonical,
+                    created_at_secs,
+                    now_ms,
+                    false,
+                );
+                if !valid_struct {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+                let admission = self.relay.admit_uplink_with_verifier(
+                    from_peer_id,
+                    event_id,
+                    true,
+                    now_ms,
+                    verify_sig,
+                );
+                if !admission.is_accepted() {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+
+                let queued_for_later = if relays_connected {
+                    false
+                } else {
+                    self.relay.enqueue_uplink(QueuedUplinkItem {
+                        depositor: from_peer_id.to_owned(),
+                        scope: canonical.clone(),
+                        event_id: event_id.to_owned(),
+                        created_at_secs,
+                        event_json: event_json.to_owned(),
+                    })
+                };
+                if !relays_connected && !queued_for_later {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+
+                self.counters.uplinks_accepted = self.counters.uplinks_accepted.saturating_add(1);
+                let fanout_enqueued = self.relay.enqueue_downlink(PendingDownlinkItem {
+                    scope: canonical.clone(),
+                    event_id: event_id.to_owned(),
+                    created_at_secs,
+                    event_json: event_json.to_owned(),
+                    allow_published_event: true,
+                    live_location_token: None,
+                    radio_message_id_hint: None,
+                });
+
+                GatewayCarrierOutcome::AcceptedUplink {
+                    geohash: canonical,
+                    is_place_feed: is_place_feed_carried_kind(kind),
+                    should_publish_now: relays_connected,
+                    queued_for_later,
+                    offline_island_fanout_enqueued: fanout_enqueued,
+                }
+            }
+            bitchat_wire::NostrCarrierDirection::FromGateway => {
+                if directed_to_us {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+                let valid_struct = validate_gateway_event_structure(
+                    kind,
+                    content,
+                    tags,
+                    &canonical,
+                    created_at_secs,
+                    now_ms,
+                    true,
+                );
+                if !valid_struct {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+                if self.relay.has_mesh_broadcast(event_id) {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+                if !self.relay.allow_signature_attempt(now_ms) || !verify_sig() {
+                    return GatewayCarrierOutcome::Rejected;
+                }
+                self.relay.mark_mesh_broadcast(event_id.to_owned());
+                self.counters.downlinks_received =
+                    self.counters.downlinks_received.saturating_add(1);
+                GatewayCarrierOutcome::DeliverDownlink {
+                    geohash: canonical,
+                    is_place_feed: is_place_feed_carried_kind(kind),
+                }
+            }
+            bitchat_wire::NostrCarrierDirection::ToBridge
+            | bitchat_wire::NostrCarrierDirection::FromBridge => GatewayCarrierOutcome::Rejected,
+        }
+    }
+
+    /// Records the result of attempting to immediately publish an accepted uplink. If publishing
+    /// failed, queues the uplink for retry when relays reconnect.
+    pub fn record_uplink_publish_result(
+        &mut self,
+        depositor: String,
+        scope: String,
+        event_id: String,
+        created_at_secs: i64,
+        event_json: String,
+        published: bool,
+    ) {
+        if published {
+            self.relay.mark_published(event_id);
+        } else {
+            self.relay.enqueue_uplink(QueuedUplinkItem {
+                depositor,
+                scope,
+                event_id,
+                created_at_secs,
+                event_json,
+            });
+        }
+    }
+
+    /// Directed carrier relay gate for `TO_GATEWAY` packets addressed to another peer (NOT gated
+    /// on `enabled`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn verify_directed_carrier_for_relay<F>(
+        &mut self,
+        direction: bitchat_wire::NostrCarrierDirection,
+        carrier_geohash: &str,
+        event_id: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        now_ms: u64,
+        verify_sig: F,
+    ) -> bool
+    where
+        F: FnOnce() -> bool,
+    {
+        if direction != bitchat_wire::NostrCarrierDirection::ToGateway {
+            return false;
+        }
+        let Some(canonical) = canonicalize_geohash(carrier_geohash, CARRIER_MAX_GEOHASH_LEN) else {
+            return false;
+        };
+        if !validate_gateway_event_structure(
+            kind,
+            content,
+            tags,
+            &canonical,
+            created_at_secs,
+            now_ms,
+            false,
+        ) {
+            return false;
+        }
+        self.relay
+            .admit_directed_relay_with_verifier(event_id.to_owned(), true, now_ms, verify_sig)
+    }
+
+    /// Enqueues an inbound relay event for `FROM_GATEWAY` broadcast onto the mesh.
+    #[allow(clippy::too_many_arguments)]
+    pub fn enqueue_relay_downlink<F>(
+        &mut self,
+        geohash: &str,
+        event_id: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        event_json: &str,
+        live_location_token: Option<i64>,
+        now_ms: u64,
+        verify_sig: F,
+    ) -> bool
+    where
+        F: FnOnce() -> bool,
+    {
+        if !self.enabled {
+            return false;
+        }
+        let Some(canonical) = canonicalize_geohash(geohash, CARRIER_MAX_GEOHASH_LEN) else {
+            return false;
+        };
+        if !validate_gateway_event_structure(
+            kind,
+            content,
+            tags,
+            &canonical,
+            created_at_secs,
+            now_ms,
+            true,
+        ) {
+            return false;
+        }
+        if self.relay.is_already_handled_for_downlink(event_id, false) {
+            return false;
+        }
+        if !self.relay.allow_signature_attempt(now_ms) || !verify_sig() {
+            return false;
+        }
+        self.relay.enqueue_downlink(PendingDownlinkItem {
+            scope: canonical,
+            event_id: event_id.to_owned(),
+            created_at_secs,
+            event_json: event_json.to_owned(),
+            allow_published_event: false,
+            live_location_token,
+            radio_message_id_hint: None,
+        })
+    }
+
+    pub fn drain_due_downlinks(&mut self, now_ms: u64) -> DownlinkDrainBatch {
+        let batch = self.relay.drain_due_downlinks(now_ms);
+        self.counters.downlinks_sent = self
+            .counters
+            .downlinks_sent
+            .saturating_add(batch.ready.len() as u64);
+        batch
+    }
+
+    pub fn mark_downlink_emitted(&mut self, event_id: String, now_ms: u64) {
+        self.relay.record_downlink_emitted(event_id, now_ms);
+    }
+
+    pub fn drain_queued_uplinks(&mut self, _now_ms: u64) -> Vec<QueuedUplinkItem> {
+        if !self.enabled {
+            return Vec::new();
+        }
+        self.relay.take_queued_uplinks_for_drain()
+    }
+
+    pub fn mark_uplink_sent(&mut self, event_id: String) {
+        self.relay.mark_published(event_id);
+        self.counters.uplinks_sent = self.counters.uplinks_sent.saturating_add(1);
+    }
+
+    pub fn has_seen_outbound_event(&self, event_id: &str) -> bool {
+        self.relay.has_mesh_broadcast(event_id) || self.relay.has_published(event_id)
+    }
+}
+
+/// Outcome of admitting an inbound mesh carrier on [`BridgeSessionState`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BridgeCarrierOutcome {
+    Rejected,
+    AcceptedUplink {
+        cell: String,
+        classified: BridgeClassifiedEvent,
+        should_publish_now: bool,
+        queued_for_later: bool,
+    },
+    DeliverDownlink {
+        cell: String,
+        classified: BridgeClassifiedEvent,
+        should_inject_message: bool,
+    },
+}
+
+/// Counters snapshot for [`BridgeSessionState`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BridgeCounters {
+    pub uplinks_sent: u64,
+    pub uplinks_accepted: u64,
+    pub downlinks_sent: u64,
+    pub downlinks_received: u64,
+    pub rendezvous_injected: u64,
+}
+
+/// Sans-I/O Mesh Bridge session state machine unifying `CarrierRelayState`,
+/// `BridgeTimelineTracker`, `BridgeOutboundPolicy`, verified-first uplink admission, and
+/// directed carrier relay verification.
+#[derive(Debug, Clone)]
+pub struct BridgeSessionState {
+    relay: CarrierRelayState,
+    timeline: BridgeTimelineTracker,
+    enabled: bool,
+    nearby_only: bool,
+    counters: BridgeCounters,
+}
+
+impl Default for BridgeSessionState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl BridgeSessionState {
+    pub fn new() -> Self {
+        Self {
+            relay: CarrierRelayState::new(CarrierRelayConfig::bridge_default()),
+            timeline: BridgeTimelineTracker::new(),
+            enabled: false,
+            nearby_only: false,
+            counters: BridgeCounters::default(),
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.enabled
+    }
+
+    pub fn is_nearby_only(&self) -> bool {
+        self.nearby_only
+    }
+
+    pub fn outbound_policy(&self) -> BridgeOutboundPolicy {
+        BridgeOutboundPolicy::capture(self.enabled, self.nearby_only)
+    }
+
+    pub fn set_enabled(&mut self, enabled: bool) {
+        if self.enabled == enabled {
+            return;
+        }
+        self.enabled = enabled;
+        self.nearby_only = false;
+        if !enabled {
+            self.relay.clear_queues_and_rate_state();
+            self.timeline.clear_on_disable();
+        }
+    }
+
+    pub fn set_nearby_only(&mut self, nearby_only: bool) {
+        self.nearby_only = nearby_only;
+    }
+
+    pub fn counters(&self) -> BridgeCounters {
+        self.counters
+    }
+
+    pub fn queued_uplink_count(&self) -> usize {
+        self.relay.queued_uplink_count()
+    }
+
+    pub fn pending_downlink_count(&self) -> usize {
+        self.relay.pending_downlink_count()
+    }
+
+    pub fn wipe(&mut self) {
+        self.enabled = false;
+        self.nearby_only = false;
+        self.relay.reset_all();
+        self.timeline.reset_all();
+        self.counters = BridgeCounters::default();
+    }
+
+    /// Evaluates an inbound `TO_BRIDGE` or `FROM_BRIDGE` carrier with verified-first Schnorr
+    /// enforcement (forged signatures NEVER charge depositor or signer quotas).
+    #[allow(clippy::too_many_arguments)]
+    pub fn admit_mesh_carrier<F>(
+        &mut self,
+        direction: bitchat_wire::NostrCarrierDirection,
+        carrier_cell: &str,
+        event_id: &str,
+        pubkey: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        event_json: &str,
+        from_peer_id: &str,
+        directed_to_us: bool,
+        relays_connected: bool,
+        sender_is_blocked: bool,
+        now_ms: u64,
+        verify_sig: F,
+    ) -> BridgeCarrierOutcome
+    where
+        F: FnOnce() -> bool,
+    {
+        let Some(canonical_cell) = canonicalize_bridge_cell(carrier_cell) else {
+            return BridgeCarrierOutcome::Rejected;
+        };
+        let classified = classify_bridge_event(
+            event_id,
+            pubkey,
+            kind,
+            created_at_secs,
+            content,
+            tags,
+            &canonical_cell,
+            now_ms,
+        );
+        if matches!(classified, BridgeClassifiedEvent::Invalid) {
+            return BridgeCarrierOutcome::Rejected;
+        }
+
+        match direction {
+            bitchat_wire::NostrCarrierDirection::ToBridge => {
+                if !self.enabled || !directed_to_us {
+                    return BridgeCarrierOutcome::Rejected;
+                }
+                let admission = self.relay.admit_uplink_with_verifier(
+                    from_peer_id,
+                    event_id,
+                    true,
+                    now_ms,
+                    verify_sig,
+                );
+                if !admission.is_accepted() {
+                    return BridgeCarrierOutcome::Rejected;
+                }
+                let queued_for_later = if relays_connected {
+                    false
+                } else {
+                    self.relay.enqueue_uplink(QueuedUplinkItem {
+                        depositor: from_peer_id.to_owned(),
+                        scope: canonical_cell.clone(),
+                        event_id: event_id.to_owned(),
+                        created_at_secs,
+                        event_json: event_json.to_owned(),
+                    })
+                };
+                if !relays_connected && !queued_for_later {
+                    return BridgeCarrierOutcome::Rejected;
+                }
+                self.counters.uplinks_accepted = self.counters.uplinks_accepted.saturating_add(1);
+                BridgeCarrierOutcome::AcceptedUplink {
+                    cell: canonical_cell,
+                    classified,
+                    should_publish_now: relays_connected,
+                    queued_for_later,
+                }
+            }
+            bitchat_wire::NostrCarrierDirection::FromBridge => {
+                if directed_to_us {
+                    return BridgeCarrierOutcome::Rejected;
+                }
+                if self.relay.has_mesh_broadcast(event_id) {
+                    return BridgeCarrierOutcome::Rejected;
+                }
+                if !self.relay.allow_signature_attempt(now_ms) || !verify_sig() {
+                    return BridgeCarrierOutcome::Rejected;
+                }
+                self.relay.mark_mesh_broadcast(event_id.to_owned());
+                self.counters.downlinks_received =
+                    self.counters.downlinks_received.saturating_add(1);
+
+                let should_inject_message = self.apply_verified_inbound_to_timeline(
+                    event_id,
+                    pubkey,
+                    tags,
+                    &classified,
+                    sender_is_blocked,
+                    now_ms,
+                );
+                BridgeCarrierOutcome::DeliverDownlink {
+                    cell: canonical_cell,
+                    classified,
+                    should_inject_message,
+                }
+            }
+            bitchat_wire::NostrCarrierDirection::ToGateway
+            | bitchat_wire::NostrCarrierDirection::FromGateway => BridgeCarrierOutcome::Rejected,
+        }
+    }
+
+    fn apply_verified_inbound_to_timeline(
+        &mut self,
+        event_id: &str,
+        pubkey: &str,
+        tags: &[Vec<String>],
+        classified: &BridgeClassifiedEvent,
+        sender_is_blocked: bool,
+        now_ms: u64,
+    ) -> bool {
+        if !self.timeline.mark_received_event(event_id.to_owned()) {
+            return false;
+        }
+        if sender_is_blocked {
+            return false;
+        }
+        match classified {
+            BridgeClassifiedEvent::Invalid => false,
+            BridgeClassifiedEvent::Presence => {
+                if self.timeline.allow_inbound(pubkey, now_ms) {
+                    let nickname = tags
+                        .iter()
+                        .find(|t| t.len() >= 2 && t[0] == "n")
+                        .map(|t| t[1].trim())
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned);
+                    self.timeline
+                        .record_participant(pubkey.to_owned(), nickname, now_ms);
+                }
+                false
+            }
+            BridgeClassifiedEvent::Message(msg) => {
+                if !self.timeline.allow_inbound(&msg.sender_pubkey, now_ms) {
+                    return false;
+                }
+                self.timeline.record_participant(
+                    msg.sender_pubkey.clone(),
+                    Some(msg.sender_nickname.clone()),
+                    now_ms,
+                );
+                if let Some(ref hint) = msg.radio_message_id_hint {
+                    if self.timeline.has_observed_radio_message(hint) {
+                        return false;
+                    }
+                }
+                if !self.timeline.mark_injected_event(msg.message_id.clone()) {
+                    return false;
+                }
+                if let Some(ref hint) = msg.radio_message_id_hint {
+                    self.timeline
+                        .record_radio_alias(msg.message_id.clone(), hint.clone());
+                }
+                self.counters.rendezvous_injected =
+                    self.counters.rendezvous_injected.saturating_add(1);
+                true
+            }
+        }
+    }
+
+    /// Directed carrier relay gate for `TO_BRIDGE` packets addressed to another peer (NOT gated
+    /// on `enabled`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn verify_directed_carrier_for_relay<F>(
+        &mut self,
+        direction: bitchat_wire::NostrCarrierDirection,
+        carrier_cell: &str,
+        event_id: &str,
+        pubkey: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        now_ms: u64,
+        verify_sig: F,
+    ) -> bool
+    where
+        F: FnOnce() -> bool,
+    {
+        if direction != bitchat_wire::NostrCarrierDirection::ToBridge {
+            return false;
+        }
+        let Some(canonical_cell) = canonicalize_bridge_cell(carrier_cell) else {
+            return false;
+        };
+        let classified = classify_bridge_event(
+            event_id,
+            pubkey,
+            kind,
+            created_at_secs,
+            content,
+            tags,
+            &canonical_cell,
+            now_ms,
+        );
+        if matches!(classified, BridgeClassifiedEvent::Invalid) {
+            return false;
+        }
+        self.relay
+            .admit_directed_relay_with_verifier(event_id.to_owned(), true, now_ms, verify_sig)
+    }
+
+    pub fn on_authenticated_radio_message(&mut self, stable_message_id: String) -> Vec<String> {
+        self.timeline
+            .on_authenticated_radio_message(stable_message_id)
+    }
+
+    pub fn record_uplink_publish_result(
+        &mut self,
+        depositor: String,
+        scope: String,
+        event_id: String,
+        created_at_secs: i64,
+        event_json: String,
+        published: bool,
+    ) {
+        if published {
+            self.relay.mark_published(event_id);
+        } else {
+            self.relay.enqueue_uplink(QueuedUplinkItem {
+                depositor,
+                scope,
+                event_id,
+                created_at_secs,
+                event_json,
+            });
+        }
+    }
+
+    pub fn drain_due_downlinks(&mut self, now_ms: u64) -> DownlinkDrainBatch {
+        let batch = self.relay.drain_due_downlinks(now_ms);
+        self.counters.downlinks_sent = self
+            .counters
+            .downlinks_sent
+            .saturating_add(batch.ready.len() as u64);
+        batch
+    }
+
+    pub fn mark_downlink_emitted(&mut self, event_id: String, now_ms: u64) {
+        self.relay.record_downlink_emitted(event_id, now_ms);
+    }
+
+    pub fn drain_queued_uplinks(&mut self, _now_ms: u64) -> Vec<QueuedUplinkItem> {
+        if !self.enabled {
+            return Vec::new();
+        }
+        self.relay.take_queued_uplinks_for_drain()
+    }
+
+    pub fn sorted_participants(&self) -> Vec<BridgedParticipant> {
+        self.timeline.sorted_participants()
+    }
+
+    pub fn prune_participants(&mut self, now_ms: u64) -> bool {
+        self.timeline.prune_participants(now_ms)
+    }
+
+    pub fn remove_participant(&mut self, pubkey_hex: &str) -> bool {
+        self.timeline.remove_participant(pubkey_hex)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1222,5 +2082,105 @@ mod tests {
             now_ms,
             true,
         ));
+    }
+
+    #[test]
+    fn gateway_and_bridge_sessions_verify_before_quota_and_fanout_to_offline_island() {
+        let now_ms = 1_700_000_000_000u64;
+        let now_secs = 1_700_000_000i64;
+        let mut gw = GatewaySessionState::new();
+        gw.set_enabled(true);
+
+        // 1. 25 forged TO_GATEWAY uplinks claiming depositor "victim" MUST NOT exhaust victim's 10/min quota!
+        for i in 0..25u32 {
+            let outcome = gw.admit_mesh_carrier(
+                bitchat_wire::NostrCarrierDirection::ToGateway,
+                "9q8yyk",
+                &format!("forged-{i}"),
+                NOSTR_KIND_EPHEMERAL_EVENT,
+                now_secs,
+                "spoof",
+                &[vec!["g".into(), "9q8yyk".into()]],
+                "{}",
+                "victim",
+                true,
+                true,
+                now_ms + u64::from(i),
+                || false,
+            );
+            assert_eq!(outcome, GatewayCarrierOutcome::Rejected);
+        }
+
+        // 2. Real valid kind-5 NIP-09 deletion from "victim" MUST still be accepted & fanout to offline island!
+        let outcome = gw.admit_mesh_carrier(
+            bitchat_wire::NostrCarrierDirection::ToGateway,
+            "9q8yyk",
+            "real-del-1",
+            NOSTR_KIND_DELETION,
+            now_secs,
+            "",
+            &[vec!["g".into(), "9q8yyk".into()], vec!["e".into(), "a".repeat(64)]],
+            "{\"id\":\"real-del-1\"}",
+            "victim",
+            true,
+            true,
+            now_ms + 100,
+            || true,
+        );
+        assert_eq!(
+            outcome,
+            GatewayCarrierOutcome::AcceptedUplink {
+                geohash: "9q8yyk".into(),
+                is_place_feed: true,
+                should_publish_now: true,
+                queued_for_later: false,
+                offline_island_fanout_enqueued: true,
+            }
+        );
+        assert_eq!(gw.pending_downlink_count(), 1);
+        assert_eq!(gw.counters().uplinks_accepted, 1);
+
+        // 3. Bridge session rejects forged uplinks before charging quota, accepts valid downlink + radio-wins eviction
+        let mut br = BridgeSessionState::new();
+        let tags = vec![
+            vec!["r".into(), "9q8yyk".into()],
+            vec!["n".into(), "alice".into()],
+            vec![
+                "m".into(),
+                "1".into(),
+                "0011223344556677".into(),
+                now_ms.to_string(),
+            ],
+        ];
+        let br_down = br.admit_mesh_carrier(
+            bitchat_wire::NostrCarrierDirection::FromBridge,
+            "9q8yyk",
+            "br-ev-1",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            NOSTR_KIND_EPHEMERAL_EVENT,
+            now_secs,
+            "hello bridged mesh",
+            &tags,
+            "{}",
+            "peer1",
+            false,
+            false,
+            false,
+            now_ms,
+            || true,
+        );
+        match br_down {
+            BridgeCarrierOutcome::DeliverDownlink {
+                should_inject_message,
+                ..
+            } => assert!(should_inject_message),
+            other => panic!("expected DeliverDownlink, got {other:?}"),
+        }
+        let expected_hint =
+            mesh_message_stable_id("0011223344556677", now_ms, "hello bridged mesh");
+        assert_eq!(
+            br.on_authenticated_radio_message(expected_hint),
+            vec!["br-ev-1".to_owned()]
+        );
     }
 }

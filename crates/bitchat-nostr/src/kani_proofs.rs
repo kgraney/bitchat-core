@@ -330,3 +330,73 @@ fn proof_pow_iteration_budget_bounds_and_monotonicity() {
         assert!(pow_iteration_budget(d + 1) >= budget);
     }
 }
+
+/// Prove 3-day anti-eclipse hold elapsed check is overflow-free across ALL `i64` inputs,
+/// rejects clock setbacks (`since > now`), and matches exact `i128` difference arithmetic.
+#[kani::proof]
+fn proof_relay_directory_hold_elapsed_exact() {
+    use crate::relay_directory::relay_directory_hold_elapsed;
+
+    let since: i64 = kani::any();
+    let now: i64 = kani::any();
+    let hold: i64 = kani::any();
+
+    let res = relay_directory_hold_elapsed(since, now, hold);
+    if since > now {
+        assert!(!res);
+    } else {
+        let req = if hold < 0 { 0i128 } else { i128::from(hold) };
+        assert_eq!(res, i128::from(now) - i128::from(since) >= req);
+    }
+}
+
+/// Prove outbound DM & control policy invariants: StandardNip17Plaintext ALWAYS suppresses
+/// BitChat controls/media/reactions, Geohash DMs ALWAYS use LegacyV2 with anonymous sender ID,
+/// and unknown account peers NEVER upgrade to NIP-44 v2 without evidence.
+#[kani::proof]
+fn proof_dm_outbound_policy_invariants() {
+    use crate::dm_pipeline::{
+        allows_bitchat_controls_over_nostr, allows_private_media_over_nostr,
+        allows_reaction_over_nostr, envelope_format_for_account_peer, plan_outbound_control,
+        plan_outbound_dm, OutboundDmChannel, OutboundDmPlan,
+    };
+    use crate::interop::NostrPeerWireMode;
+    use crate::protocol::EnvelopeFormat;
+
+    assert!(!allows_bitchat_controls_over_nostr(Some(
+        NostrPeerWireMode::StandardNip17Plaintext
+    )));
+    assert!(!allows_private_media_over_nostr(Some(
+        NostrPeerWireMode::StandardNip17Plaintext
+    )));
+    assert!(!allows_reaction_over_nostr(Some(
+        NostrPeerWireMode::StandardNip17Plaintext
+    )));
+    assert_eq!(
+        envelope_format_for_account_peer(None),
+        EnvelopeFormat::LegacyV2
+    );
+
+    let has_fav: bool = kani::any();
+    assert_eq!(
+        plan_outbound_control(
+            OutboundDmChannel::Account,
+            Some(NostrPeerWireMode::StandardNip17Plaintext),
+            has_fav
+        ),
+        OutboundDmPlan::SuppressForStandardNip17
+    );
+    assert_eq!(
+        plan_outbound_dm(
+            OutboundDmChannel::Geohash,
+            Some(NostrPeerWireMode::BitchatNip44V2),
+            "hello",
+            has_fav
+        ),
+        OutboundDmPlan::SendBitChatEmbedded {
+            format: EnvelopeFormat::LegacyV2,
+            use_anonymous_sender_id: true,
+            lookup_inbox_relays: false,
+        }
+    );
+}

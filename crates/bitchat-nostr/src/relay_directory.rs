@@ -306,33 +306,246 @@ pub fn validate_relay_directory_csv(
     });
 
     if let Some(base) = baseline {
-        if !base.is_empty() && policy.min_retained_fraction > 0.0 {
-            let base_set: HashSet<(&str, u64, u64)> = base
-                .iter()
-                .map(|e| {
-                    (
-                        e.url.as_str(),
-                        canonical_coord_bits(e.latitude),
-                        canonical_coord_bits(e.longitude),
-                    )
-                })
-                .collect();
-            let required = ((base_set.len() as f64) * policy.min_retained_fraction).ceil() as usize;
-            let overlap = parsed
-                .iter()
-                .filter(|e| {
-                    base_set.contains(&(
-                        e.url.as_str(),
-                        canonical_coord_bits(e.latitude),
-                        canonical_coord_bits(e.longitude),
-                    ))
-                })
-                .count();
-            if overlap < required {
-                return Err(RelayDirectoryError::RetentionBelowThreshold);
-            }
+        if !meets_retention_threshold(&parsed, base, policy.min_retained_fraction) {
+            return Err(RelayDirectoryError::RetentionBelowThreshold);
         }
     }
 
     Ok(parsed)
+}
+
+/// Default 3-day anti-eclipse hold window before adopting a completely disjoint remote relay list.
+pub const RELAY_DIRECTORY_HOLD_PERIOD_MS: i64 = 3 * 24 * 60 * 60 * 1_000;
+
+/// Previously observed remote relay directory held pending anti-eclipse stabilization.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldRelayDirectory {
+    pub relays: Vec<GeoRelayEntry>,
+    pub since_ms: i64,
+}
+
+/// Decision for a newly fetched remote relay directory CSV under the 3-day anti-eclipse hold rule.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RemoteRelayDirectoryDecision {
+    Accept(Vec<GeoRelayEntry>),
+    Hold {
+        relays: Vec<GeoRelayEntry>,
+        since_ms: i64,
+    },
+    Reject,
+}
+
+/// Returns `true` iff `parsed` retains at least `ceil(baseline_unique * min_retained_fraction)`
+/// exact `(url, lat, lon)` entries from `baseline` (empty baseline or `<= 0.0` always passes).
+pub fn meets_retention_threshold(
+    parsed: &[GeoRelayEntry],
+    baseline: &[GeoRelayEntry],
+    min_retained_fraction: f64,
+) -> bool {
+    if baseline.is_empty() || min_retained_fraction <= 0.0 {
+        return true;
+    }
+    let base_set: HashSet<(&str, u64, u64)> = baseline
+        .iter()
+        .map(|e| {
+            (
+                e.url.as_str(),
+                canonical_coord_bits(e.latitude),
+                canonical_coord_bits(e.longitude),
+            )
+        })
+        .collect();
+    let required = ((base_set.len() as f64) * min_retained_fraction).ceil() as usize;
+    let overlap = parsed
+        .iter()
+        .filter(|e| {
+            base_set.contains(&(
+                e.url.as_str(),
+                canonical_coord_bits(e.latitude),
+                canonical_coord_bits(e.longitude),
+            ))
+        })
+        .count();
+    overlap >= required
+}
+
+/// Pure clock/elapsed helper for the anti-eclipse hold window:
+/// returns `true` iff `since_ms <= now_ms` and `now_ms - since_ms >= hold_period_ms.max(0)`.
+pub const fn relay_directory_hold_elapsed(since_ms: i64, now_ms: i64, hold_period_ms: i64) -> bool {
+    if since_ms > now_ms {
+        return false;
+    }
+    let required = if hold_period_ms < 0 {
+        0i128
+    } else {
+        hold_period_ms as i128
+    };
+    (now_ms as i128) - (since_ms as i128) >= required
+}
+
+/// Decides whether a fetched remote relay directory CSV should be immediately accepted, held for
+/// the anti-eclipse hold period (default 3 days), or rejected.
+///
+/// - Invalid CSVs are always `Reject` (never held).
+/// - If `trusted_baselines` has no non-empty lists or ANY baseline meets retention -> `Accept`.
+/// - Otherwise checks `held`: if `held.since_ms <= now_ms`, `!held.relays.is_empty()`, and
+///   `parsed` meets retention against `held.relays`:
+///   - If elapsed `>= hold_period_ms` -> `Accept`.
+///   - Else -> `Hold { relays: parsed, since_ms: held.since_ms }`.
+/// - Otherwise (no held list, clock setback, or unrelated list) -> `Hold { relays: parsed, since_ms: now_ms }`.
+pub fn decide_remote_relay_directory_csv(
+    csv_bytes: &[u8],
+    policy: &RelayDirectoryValidationPolicy,
+    trusted_baselines: &[Vec<GeoRelayEntry>],
+    held: Option<&HeldRelayDirectory>,
+    now_ms: i64,
+    hold_period_ms: i64,
+) -> RemoteRelayDirectoryDecision {
+    let Ok(parsed) = validate_relay_directory_csv(csv_bytes, policy, None) else {
+        return RemoteRelayDirectoryDecision::Reject;
+    };
+
+    let non_empty_baselines: Vec<&[GeoRelayEntry]> = trusted_baselines
+        .iter()
+        .filter(|b| !b.is_empty())
+        .map(Vec::as_slice)
+        .collect();
+    if non_empty_baselines.is_empty()
+        || non_empty_baselines
+            .iter()
+            .any(|b| meets_retention_threshold(&parsed, b, policy.min_retained_fraction))
+    {
+        return RemoteRelayDirectoryDecision::Accept(parsed);
+    }
+
+    if let Some(h) = held {
+        if h.since_ms <= now_ms
+            && !h.relays.is_empty()
+            && meets_retention_threshold(&parsed, &h.relays, policy.min_retained_fraction)
+        {
+            if relay_directory_hold_elapsed(h.since_ms, now_ms, hold_period_ms) {
+                return RemoteRelayDirectoryDecision::Accept(parsed);
+            }
+            return RemoteRelayDirectoryDecision::Hold {
+                relays: parsed,
+                since_ms: h.since_ms,
+            };
+        }
+    }
+
+    RemoteRelayDirectoryDecision::Hold {
+        relays: parsed,
+        since_ms: now_ms,
+    }
+}
+
+#[cfg(test)]
+mod hold_tests {
+    use super::*;
+
+    fn csv_for(prefix: &str, count: usize) -> Vec<u8> {
+        let mut s = String::from("Relay URL,Latitude,Longitude\n");
+        for i in 0..count {
+            s.push_str(&format!(
+                "{prefix}-{i}.example.org,{}.0,{}.0\n",
+                i % 60,
+                i % 120
+            ));
+        }
+        s.into_bytes()
+    }
+
+    #[test]
+    fn anti_eclipse_hold_accepts_after_3_days_and_resets_on_clock_setback_or_unrelated() {
+        let policy = RelayDirectoryValidationPolicy::live_remote();
+        let count = RELAY_DIRECTORY_MIN_REMOTE_ENTRIES;
+        let baseline = validate_relay_directory_csv(&csv_for("old", count), &policy, None).unwrap();
+        let disjoint_csv = csv_for("new", count);
+        let t0 = 1_700_000_000_000i64;
+
+        // First sight of disjoint list -> Hold starting at t0.
+        let d1 = decide_remote_relay_directory_csv(
+            &disjoint_csv,
+            &policy,
+            std::slice::from_ref(&baseline),
+            None,
+            t0,
+            RELAY_DIRECTORY_HOLD_PERIOD_MS,
+        );
+        let held = match d1 {
+            RemoteRelayDirectoryDecision::Hold { relays, since_ms } => {
+                assert_eq!(since_ms, t0);
+                HeldRelayDirectory { relays, since_ms }
+            }
+            other => panic!("expected Hold, got {other:?}"),
+        };
+
+        // 1 ms before 3 days -> still Hold with original since_ms.
+        let d2 = decide_remote_relay_directory_csv(
+            &disjoint_csv,
+            &policy,
+            std::slice::from_ref(&baseline),
+            Some(&held),
+            t0 + RELAY_DIRECTORY_HOLD_PERIOD_MS - 1,
+            RELAY_DIRECTORY_HOLD_PERIOD_MS,
+        );
+        assert!(matches!(
+            d2,
+            RemoteRelayDirectoryDecision::Hold { since_ms, .. } if since_ms == t0
+        ));
+
+        // Clock setback restarts wait at now_ms.
+        let d_back = decide_remote_relay_directory_csv(
+            &disjoint_csv,
+            &policy,
+            std::slice::from_ref(&baseline),
+            Some(&held),
+            t0 - 1_000,
+            RELAY_DIRECTORY_HOLD_PERIOD_MS,
+        );
+        assert!(matches!(
+            d_back,
+            RemoteRelayDirectoryDecision::Hold { since_ms, .. } if since_ms == t0 - 1_000
+        ));
+
+        // Unrelated candidate replaces held list and restarts timer at now_ms.
+        let unrelated_csv = csv_for("other", count);
+        let d_unrelated = decide_remote_relay_directory_csv(
+            &unrelated_csv,
+            &policy,
+            std::slice::from_ref(&baseline),
+            Some(&held),
+            t0 + RELAY_DIRECTORY_HOLD_PERIOD_MS,
+            RELAY_DIRECTORY_HOLD_PERIOD_MS,
+        );
+        assert!(matches!(
+            d_unrelated,
+            RemoteRelayDirectoryDecision::Hold { since_ms, .. }
+                if since_ms == t0 + RELAY_DIRECTORY_HOLD_PERIOD_MS
+        ));
+
+        // Exactly 3 days elapsed -> Accept!
+        let d3 = decide_remote_relay_directory_csv(
+            &disjoint_csv,
+            &policy,
+            std::slice::from_ref(&baseline),
+            Some(&held),
+            t0 + RELAY_DIRECTORY_HOLD_PERIOD_MS,
+            RELAY_DIRECTORY_HOLD_PERIOD_MS,
+        );
+        assert!(matches!(d3, RemoteRelayDirectoryDecision::Accept(ref r) if r.len() == count));
+
+        // Invalid CSV is ALWAYS Rejected, never held.
+        assert_eq!(
+            decide_remote_relay_directory_csv(
+                b"not a valid csv",
+                &policy,
+                std::slice::from_ref(&baseline),
+                Some(&held),
+                t0 + RELAY_DIRECTORY_HOLD_PERIOD_MS,
+                RELAY_DIRECTORY_HOLD_PERIOD_MS,
+            ),
+            RemoteRelayDirectoryDecision::Reject
+        );
+    }
 }

@@ -1,6 +1,8 @@
 pub mod bech32;
 pub mod blossom;
+pub mod contacts;
 pub mod crew_invite;
+pub mod dm_pipeline;
 pub mod embedded;
 pub mod error;
 pub mod event;
@@ -37,12 +39,31 @@ pub use blossom::{
     BLOSSOM_MAX_UPLOAD_RESPONSE_BYTES, DEFAULT_BLOSSOM_SERVERS,
     DEFAULT_PUBLIC_MEDIA_BLOSSOM_SERVERS,
 };
+pub use contacts::{
+    canonical_conversation_id, contact_conversation_id_for_fingerprint,
+    contact_conversation_id_for_noise_key, fingerprint_from_contact_conversation_id,
+    is_contact_conversation_id, is_mesh_peer_id, is_noise_key_hex, is_nostr_alias,
+    nostr_alias_for_pubkey, nostr_pubkey_hex_strict, npub_from_hex,
+    order_private_message_ids_by_arrival, peer_id_for_noise_key_hex, resolve_contact,
+    resolve_contact_display_name, ContactFavoriteBinding, ContactLivePeer,
+    ContactResolutionSnapshot, ResolvedContact, CONTACT_CONVERSATION_PREFIX,
+};
 pub use crew_invite::{
     crew_invite_binding_digest, crew_invite_ed25519_binding_digest, crew_invite_sign_binding,
     crew_invite_sign_ed25519_binding, crew_invite_verify_binding,
     crew_invite_verify_ed25519_binding, CrewInvite, CREW_INVITE_BINDING_DOMAIN,
     CREW_INVITE_ED25519_BINDING_DOMAIN, CREW_INVITE_PATH, CREW_INVITE_TOKEN_LENGTH,
     CREW_INVITE_UNIVERSAL_HOST, CREW_INVITE_VERSION,
+};
+pub use dm_pipeline::{
+    allows_bitchat_controls_over_nostr, allows_private_media_over_nostr,
+    allows_reaction_over_nostr, classify_decrypted_dm, derive_standard_nip17_message_id,
+    envelope_format_for_account_peer, is_acceptable_plain_nip17_content,
+    is_dm_recent_for_notification, is_plausible_rumor_timestamp_with_lookback,
+    plan_outbound_control, plan_outbound_dm, preflight_and_decrypt_dm_gift_wrap, short_npub,
+    NostrDmDropReason, NostrDmInboundAction, NostrDmInboundContext, OutboundDmChannel,
+    OutboundDmPlan, StandardRumorClock, DM_NOTIFICATION_WINDOW_SECS, DM_OUTBOX_MESSAGE_TTL_MS,
+    DM_READ_ACK_INTERVAL_MS, MAX_STANDARD_NIP17_PLAINTEXT_BYTES, MAX_TRACKED_RUMOR_TIMES,
 };
 pub use embedded::{
     decode_embedded_bitchat, encode_ack_for_nostr, encode_ack_for_nostr_no_recipient,
@@ -173,8 +194,10 @@ pub use relay_admission::{
     DEFAULT_MAX_INBOUND_RELAY_MESSAGE_BYTES,
 };
 pub use relay_directory::{
-    validate_directory_relay_address, validate_relay_directory_csv, RelayDirectoryError,
-    RelayDirectoryValidationPolicy, RELAY_DIRECTORY_MAX_BYTES, RELAY_DIRECTORY_MAX_ENTRIES,
+    decide_remote_relay_directory_csv, meets_retention_threshold, relay_directory_hold_elapsed,
+    validate_directory_relay_address, validate_relay_directory_csv, HeldRelayDirectory,
+    RelayDirectoryError, RelayDirectoryValidationPolicy, RemoteRelayDirectoryDecision,
+    RELAY_DIRECTORY_HOLD_PERIOD_MS, RELAY_DIRECTORY_MAX_BYTES, RELAY_DIRECTORY_MAX_ENTRIES,
     RELAY_DIRECTORY_MAX_ROWS, RELAY_DIRECTORY_MIN_LOCAL_ENTRIES,
     RELAY_DIRECTORY_MIN_REMOTE_ENTRIES, RELAY_DIRECTORY_MIN_RETAINED_FRACTION,
 };

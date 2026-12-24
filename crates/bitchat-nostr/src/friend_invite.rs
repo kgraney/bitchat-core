@@ -37,8 +37,8 @@ pub fn normalize_nostr_pubkey(input: &str) -> Option<(String, String)> {
         let npub = bech32_encode("npub", &raw).ok()?;
         return Some((lower, npub));
     }
-    if lower.starts_with("npub1") {
-        let (hrp, data) = bech32_decode(&lower).ok()?;
+    if trimmed.len() >= 5 && trimmed.as_bytes()[..5].eq_ignore_ascii_case(b"npub1") {
+        let (hrp, data) = bech32_decode(trimmed).ok()?;
         if hrp != "npub" || data.len() != 32 {
             return None;
         }

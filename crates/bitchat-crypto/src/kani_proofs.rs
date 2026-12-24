@@ -447,3 +447,30 @@ fn proof_scrypt_backup_params_memory_and_work_bounds_no_overflow() {
     }
     assert!(ScryptBackupParameters::STANDARD.is_valid_for_backup());
 }
+
+/// Exhaustive symbolic proof over ALL 16-bit Cashu amounts (`0..=65535`):
+/// `cashu_split_amount_stack(amount)` emits strictly ascending powers of 2
+/// whose exact sum equals `amount` with zero overflow or out-of-bounds writes.
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_cashu_split_amount_conservation_and_powers_of_two() {
+    use crate::cashu::cashu_split_amount_stack;
+
+    let raw: u16 = kani::any();
+    let amount = u64::from(raw);
+    let (denoms, len) = cashu_split_amount_stack(amount);
+    assert!(len <= 16);
+
+    let mut sum: u64 = 0;
+    let mut prev: u64 = 0;
+    let mut i = 0;
+    while i < len {
+        let d = denoms[i];
+        assert!(d > prev);
+        assert!(d > 0 && (d & (d - 1)) == 0);
+        sum += d;
+        prev = d;
+        i += 1;
+    }
+    assert_eq!(sum, amount);
+}

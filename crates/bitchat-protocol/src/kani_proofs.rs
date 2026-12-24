@@ -1495,3 +1495,68 @@ fn proof_triband_stealth_disable_and_lora_admission_ttl_clamp() {
         assert_eq!(admitted.is_some(), ttl > 0 && expected_eligible);
     }
 }
+
+/// Exhaustive symbolic proof of Cashu Pocket Wallet NUT-02 fee ceiling math, fail-closed NUT-07
+/// `/v1/checkstate` duplicate conflict resolution, swap recovery backoff bounds, and strict HTTP
+/// rejection classification across ALL symbolic inputs.
+#[kani::proof]
+fn proof_cashu_fee_ceiling_and_checkstate_conflict_fail_closed() {
+    use crate::cashu_wallet::{
+        cashu_fee_from_total_ppk, cashu_is_definitive_mint_rejection, cashu_merge_check_state,
+        cashu_swap_recovery_backoff_secs, CashuProofState, CASHU_SWAP_BACKOFF_BASE_SECS,
+        CASHU_SWAP_BACKOFF_MAX_SECS,
+    };
+
+    // 1. NUT-02 fee ceiling: exact ceil(ppk / 1000), monotonic, overflow-free.
+    let ppk: u32 = kani::any();
+    let fee = cashu_fee_from_total_ppk(u128::from(ppk));
+    if ppk == 0 {
+        assert_eq!(fee, 0);
+    } else {
+        assert!(u128::from(fee) * 1000 >= u128::from(ppk));
+        assert!(u128::from(fee - 1) * 1000 < u128::from(ppk));
+    }
+    let ppk2: u32 = kani::any();
+    if ppk2 >= ppk {
+        assert!(cashu_fee_from_total_ppk(u128::from(ppk2)) >= fee);
+    }
+    assert_eq!(
+        cashu_fee_from_total_ppk(u128::from(u64::MAX)),
+        18_446_744_073_709_552
+    );
+    assert_eq!(cashu_fee_from_total_ppk(u128::MAX), u64::MAX);
+
+    // 2. NUT-07 duplicate checkstate merge: ANY conflicting pair MUST collapse to Pending!
+    let decode_state = |v: u8| match v % 3 {
+        0 => CashuProofState::Unspent,
+        1 => CashuProofState::Pending,
+        _ => CashuProofState::Spent,
+    };
+    let s1 = decode_state(kani::any());
+    let s2 = decode_state(kani::any());
+    let merged = cashu_merge_check_state(s1, s2);
+    assert_eq!(merged, cashu_merge_check_state(s2, s1)); // Commutative
+    if s1 == s2 {
+        assert_eq!(merged, s1); // Idempotent
+    } else {
+        assert_eq!(merged, CashuProofState::Pending); // Fail-closed on conflict
+    }
+
+    // 3. Recovery backoff strictly bounded in [60, 86_400] and monotonic.
+    let attempts: u32 = kani::any();
+    let delay = cashu_swap_recovery_backoff_secs(attempts);
+    assert!(delay >= CASHU_SWAP_BACKOFF_BASE_SECS);
+    assert!(delay <= CASHU_SWAP_BACKOFF_MAX_SECS);
+    if attempts < u32::MAX {
+        assert!(cashu_swap_recovery_backoff_secs(attempts + 1) >= delay);
+    }
+
+    // 4. HTTP rejection classification: ONLY 400/422 with non-empty detail; NEVER 403/404/429/5xx.
+    let status: u16 = kani::any();
+    assert!(!cashu_is_definitive_mint_rejection(status, None));
+    assert!(!cashu_is_definitive_mint_rejection(status, Some("   ")));
+    assert_eq!(
+        cashu_is_definitive_mint_rejection(status, Some("err")),
+        matches!(status, 400 | 422)
+    );
+}

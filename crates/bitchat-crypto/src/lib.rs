@@ -1,4 +1,5 @@
 pub mod board;
+pub mod cashu;
 pub mod channel_encryption;
 pub mod cipher;
 pub mod error;
@@ -22,6 +23,13 @@ mod kani_proofs;
 pub use board::{
     sign_board_post, sign_board_tombstone, verify_board_post, verify_board_tombstone,
     verify_board_wire,
+};
+pub use cashu::{
+    cashu_blind_message, cashu_create_dleq_proof, cashu_hash_to_curve, cashu_secret_point_y_hex,
+    cashu_sign_blinded_message, cashu_split_amount_to_denominations, cashu_unblind_signature,
+    cashu_unblind_verified_proof, cashu_verify_blind_signature_dleq, cashu_verify_dleq,
+    cashu_verify_proof_with_mint_key, CashuBlindedDraft, CashuCryptoError,
+    CASHU_HASH_TO_CURVE_DOMAIN, CASHU_HASH_TO_CURVE_MAX_ATTEMPTS,
 };
 pub use channel_encryption::{
     channel_key_commitment, constant_time_ascii_eq_ignore_case, create_channel_key_packet,

@@ -1,5 +1,6 @@
 pub mod board;
 pub mod bridge;
+pub mod cashu_wallet;
 pub mod commands;
 pub mod device_linking;
 pub mod error;
@@ -48,6 +49,20 @@ pub use bridge::{
     BRIDGE_MAX_RADIO_ALIASES, BRIDGE_MAX_TRACKED_IDS, BRIDGE_PARTICIPANT_FRESHNESS_MS,
     CARRIER_MAX_EVENT_AGE_MS, CARRIER_MAX_GEOHASH_LEN, GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
     GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
+};
+pub use cashu_wallet::{
+    cashu_compute_input_fee, cashu_encode_checkstate_request_body,
+    cashu_encode_restore_request_body, cashu_encode_swap_request_body, cashu_fee_from_total_ppk,
+    cashu_is_definitive_mint_rejection, cashu_merge_check_state,
+    cashu_parse_and_normalize_checkstates, cashu_parse_keys_response, cashu_parse_keysets_response,
+    cashu_parse_restore_response, cashu_parse_swap_response, cashu_select_exact_subset,
+    cashu_select_minimal_cover_with_fees, cashu_swap_recovery_backoff_secs,
+    cashu_validated_mint_base_url, CashuKeysetInfo, CashuMintCodecError, CashuMintSelection,
+    CashuProofState, CashuSwapOrigin, CashuTxDirection, CashuTxState, CashuWalletSnapshot,
+    CashuWalletState, CashuWalletTransaction, PendingSwapIntent, PendingSwapOutput,
+    StoredCashuProof, StoredProofStatus, CASHU_SWAP_BACKOFF_BASE_SECS, CASHU_SWAP_BACKOFF_MAX_SECS,
+    CASHU_WALLET_DP_TARGET_CAP, CASHU_WALLET_MAX_CLAIMED_INPUT_IDS, CASHU_WALLET_MAX_TRANSACTIONS,
+    CASHU_WALLET_MIN_PROTECTED_RECENT_TXS, CASHU_WALLET_SNAPSHOT_VERSION,
 };
 pub use commands::{
     append_mention_utf16, apply_mention_suggestion, command_suggestions, complete_mention_utf16,

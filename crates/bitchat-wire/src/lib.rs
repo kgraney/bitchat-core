@@ -43,10 +43,15 @@ pub use board::{
     BOARD_SIGNING_KEY_LEN, BOARD_TOMBSTONE_SIGNING_CONTEXT, BOARD_URGENT_FLAG,
 };
 pub use cashu::{
-    cashu_bare_token, cashu_bare_token_with_max_len, cashu_decode_token,
-    cashu_decode_token_with_max_len, cashu_extract_tokens, cashu_wallet_uri, cashu_web_redeem_uri,
-    CashuTokenInfo, CASHU_MAX_AMOUNT, CASHU_MAX_CBOR_CONTAINER_LEN, CASHU_MAX_CBOR_ITEMS,
-    CASHU_MAX_NESTING_DEPTH, CASHU_MAX_TOKEN_LENGTH,
+    canonical_mint_url, cashu_bare_token, cashu_bare_token_with_max_len, cashu_decode_full_tokens,
+    cashu_decode_token, cashu_decode_token_with_max_len, cashu_derive_nut02_v1_keyset_id,
+    cashu_derive_nut02_v2_keyset_id, cashu_encode_v3_token, cashu_encode_v4_respecting_limit,
+    cashu_encode_v4_token, cashu_extract_tokens, cashu_verify_keyset_id_commitment,
+    cashu_wallet_uri, cashu_web_redeem_uri, CashuBlindSignature, CashuBlindedMessage, CashuDleq,
+    CashuProof, CashuToken, CashuTokenInfo, CASHU_MAX_AMOUNT, CASHU_MAX_CBOR_CONTAINER_LEN,
+    CASHU_MAX_CBOR_ITEMS, CASHU_MAX_INPUT_FEE_PPK, CASHU_MAX_NESTING_DEPTH, CASHU_MAX_TOKEN_LENGTH,
+    CASHU_WALLET_MAX_CBOR_CONTAINER_LEN, CASHU_WALLET_MAX_CBOR_DEPTH, CASHU_WALLET_MAX_CBOR_ITEMS,
+    CASHU_WALLET_MAX_PROOFS_PER_TOKEN,
 };
 pub use chat_message::ChatMessagePayload;
 pub use courier::{

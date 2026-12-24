@@ -7,8 +7,12 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use base64::engine::general_purpose::STANDARD;
+use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::error::WireError;
 
 /// Default maximum accepted token length in characters (Android `MAX_TOKEN_LENGTH = 60_000`).
 pub const CASHU_MAX_TOKEN_LENGTH: usize = 60_000;
@@ -20,6 +24,65 @@ pub const CASHU_MAX_NESTING_DEPTH: usize = 16;
 pub const CASHU_MAX_CBOR_ITEMS: usize = 50_000;
 /// Maximum array/map entries in a single CBOR container.
 pub const CASHU_MAX_CBOR_CONTAINER_LEN: usize = 10_000;
+/// Maximum proofs accepted in a single full wallet token decode (iOS `maxProofsPerToken = 256`).
+pub const CASHU_WALLET_MAX_PROOFS_PER_TOKEN: usize = 256;
+/// Stricter CBOR limits applied by the full wallet token decoder.
+pub const CASHU_WALLET_MAX_CBOR_ITEMS: usize = 8_192;
+pub const CASHU_WALLET_MAX_CBOR_DEPTH: usize = 12;
+pub const CASHU_WALLET_MAX_CBOR_CONTAINER_LEN: usize = 2_048;
+/// Maximum accepted keyset input fee in parts-per-thousand (`1_000_000` = 1000 sats/proof).
+pub const CASHU_MAX_INPUT_FEE_PPK: u64 = 1_000_000;
+
+/// NUT-12 offline DLEQ proof attached to a Cashu proof or blind signature.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CashuDleq {
+    pub e: String,
+    pub s: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r: Option<String>,
+}
+
+/// Complete Cashu bearer proof (NUT-00 / NUT-12).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CashuProof {
+    pub id: String,
+    pub amount: u64,
+    pub secret: String,
+    #[serde(rename = "C")]
+    pub c: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dleq: Option<CashuDleq>,
+}
+
+/// Decoded single-mint Cashu token carrying complete cryptographic proofs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CashuToken {
+    pub mint_url: String,
+    pub unit: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memo: Option<String>,
+    pub proofs: Vec<CashuProof>,
+}
+
+/// NUT-00 blinded output sent to a Cashu mint (`POST /v1/swap` or `/v1/restore`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CashuBlindedMessage {
+    pub amount: u64,
+    pub id: String,
+    #[serde(rename = "B_")]
+    pub b_: String,
+}
+
+/// NUT-00 / NUT-12 blind signature returned by a Cashu mint.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CashuBlindSignature {
+    pub amount: u64,
+    pub id: String,
+    #[serde(rename = "C_")]
+    pub c_: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dleq: Option<CashuDleq>,
+}
 
 /// Decoded Cashu token summary for chat chip rendering or strict `/pay` gating.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -735,6 +798,7 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
 #[derive(Debug)]
 pub(crate) enum CborValue {
     Unsigned(i64),
+    Bytes(Vec<u8>),
     Text(String),
     Array(Vec<CborValue>),
     Map(Vec<(CborValue, CborValue)>),
@@ -758,6 +822,9 @@ pub(crate) struct CborReader<'a> {
     bytes: &'a [u8],
     index: usize,
     item_budget: usize,
+    max_depth: usize,
+    max_container: usize,
+    capture_bytes: bool,
 }
 
 impl<'a> CborReader<'a> {
@@ -766,6 +833,20 @@ impl<'a> CborReader<'a> {
             bytes,
             index: 0,
             item_budget: CASHU_MAX_CBOR_ITEMS,
+            max_depth: CASHU_MAX_NESTING_DEPTH,
+            max_container: CASHU_MAX_CBOR_CONTAINER_LEN,
+            capture_bytes: false,
+        }
+    }
+
+    pub(crate) fn new_wallet(bytes: &'a [u8]) -> Self {
+        Self {
+            bytes,
+            index: 0,
+            item_budget: CASHU_WALLET_MAX_CBOR_ITEMS,
+            max_depth: CASHU_WALLET_MAX_CBOR_DEPTH,
+            max_container: CASHU_WALLET_MAX_CBOR_CONTAINER_LEN,
+            capture_bytes: true,
         }
     }
 
@@ -775,7 +856,7 @@ impl<'a> CborReader<'a> {
     }
 
     fn parse_value(&mut self, depth: usize) -> Option<CborValue> {
-        if depth >= CASHU_MAX_NESTING_DEPTH || self.item_budget == 0 {
+        if depth >= self.max_depth || self.item_budget == 0 {
             return None;
         }
         self.item_budget -= 1;
@@ -787,8 +868,12 @@ impl<'a> CborReader<'a> {
             }
             1 => Some(CborValue::Opaque),
             2 => {
-                self.read_bytes(argument)?;
-                Some(CborValue::Opaque)
+                let raw = self.read_bytes(argument)?;
+                if self.capture_bytes {
+                    Some(CborValue::Bytes(raw.to_vec()))
+                } else {
+                    Some(CborValue::Opaque)
+                }
             }
             3 => {
                 let raw = self.read_bytes(argument)?;
@@ -797,7 +882,7 @@ impl<'a> CborReader<'a> {
             }
             4 => {
                 let count = usize::try_from(argument).ok()?;
-                if count > CASHU_MAX_CBOR_CONTAINER_LEN || count > self.item_budget {
+                if count > self.max_container || count > self.item_budget {
                     return None;
                 }
                 let mut values = Vec::with_capacity(count.min(64));
@@ -808,7 +893,7 @@ impl<'a> CborReader<'a> {
             }
             5 => {
                 let count = usize::try_from(argument).ok()?;
-                if count > CASHU_MAX_CBOR_CONTAINER_LEN || count > self.item_budget / 2 {
+                if count > self.max_container || count > self.item_budget / 2 {
                     return None;
                 }
                 let mut pairs = Vec::with_capacity(count.min(64));
@@ -989,6 +1074,730 @@ fn decode_v4(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
         mint_host,
         memo,
     })
+}
+
+// ---------------------------------------------------------------------------
+// Full Cryptographic Wallet Token Codec (NUT-00 / NUT-02 / V3 JSON / V4 CBOR)
+// ---------------------------------------------------------------------------
+
+/// Canonicalizes a Cashu mint URL: trims whitespace, lowercases scheme and host, strips default
+/// ports (`:443` for `https`, `:80` for `http`), strips trailing slashes, and preserves path case.
+pub fn canonical_mint_url(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let Some((scheme_raw, rest)) = trimmed.split_once("://") else {
+        return trimmed.trim_end_matches('/').to_string();
+    };
+    let scheme = scheme_raw.to_ascii_lowercase();
+    let (authority, tail) = match rest.find(['/', '?', '#']) {
+        Some(idx) => (&rest[..idx], &rest[idx..]),
+        None => (rest, ""),
+    };
+    let (userinfo, host_port) = match authority.rsplit_once('@') {
+        Some((u, hp)) => (Some(u), hp),
+        None => (None, authority),
+    };
+    let normalized_hp = if host_port.starts_with('[') {
+        if let Some(close) = host_port.find(']') {
+            let host = host_port[..=close].to_ascii_lowercase();
+            let port_part = &host_port[close + 1..];
+            strip_default_port(&scheme, &host, port_part)
+        } else {
+            host_port.to_ascii_lowercase()
+        }
+    } else if let Some((h, p)) = host_port.rsplit_once(':') {
+        strip_default_port(&scheme, &h.to_ascii_lowercase(), &format!(":{p}"))
+    } else {
+        host_port.to_ascii_lowercase()
+    };
+
+    let (path, suffix) = match tail.find(['?', '#']) {
+        Some(idx) => (&tail[..idx], &tail[idx..]),
+        None => (tail, ""),
+    };
+    let clean_path = path.trim_end_matches('/');
+
+    let mut out = String::with_capacity(trimmed.len());
+    out.push_str(&scheme);
+    out.push_str("://");
+    if let Some(u) = userinfo {
+        out.push_str(u);
+        out.push('@');
+    }
+    out.push_str(&normalized_hp);
+    out.push_str(clean_path);
+    out.push_str(suffix);
+    out
+}
+
+fn strip_default_port(scheme: &str, host_lower: &str, port_with_colon: &str) -> String {
+    let is_default = (scheme == "https" && port_with_colon == ":443")
+        || (scheme == "http" && port_with_colon == ":80");
+    if is_default || port_with_colon.is_empty() {
+        host_lower.to_string()
+    } else {
+        format!("{host_lower}{port_with_colon}")
+    }
+}
+
+/// Derives a NUT-02 v1 keyset ID (`"00"` + 14 lowercase hex chars = 16 chars) from
+/// `(amount, compressed_33b_pubkey_hex)` pairs sorted ascending by amount.
+pub fn cashu_derive_nut02_v1_keyset_id(keys: &[(u64, String)]) -> Result<String, WireError> {
+    if keys.is_empty() {
+        return Err(WireError::InvalidPayload("empty keyset"));
+    }
+    let mut sorted: Vec<(u64, Vec<u8>)> = Vec::with_capacity(keys.len());
+    for (amt, pk_hex) in keys {
+        if *amt == 0 {
+            return Err(WireError::InvalidPayload("zero amount in keyset"));
+        }
+        let raw = decode_fixed_hex(pk_hex, 33)?;
+        sorted.push((*amt, raw));
+    }
+    sorted.sort_by_key(|(a, _)| *a);
+    for w in sorted.windows(2) {
+        if w[0].0 == w[1].0 {
+            return Err(WireError::InvalidPayload("duplicate amount in keyset"));
+        }
+    }
+    let mut hasher = Sha256::new();
+    for (_, raw) in &sorted {
+        hasher.update(raw);
+    }
+    let digest = hasher.finalize();
+    Ok(format!("00{}", hex::encode(&digest[..7])))
+}
+
+/// Derives a NUT-02 v2 keyset ID (`"01"` + 64 lowercase hex chars = 66 chars) from
+/// amount/pubkey pairs, unit, optional non-zero `input_fee_ppk`, and optional `final_expiry`.
+pub fn cashu_derive_nut02_v2_keyset_id(
+    keys: &[(u64, String)],
+    unit: &str,
+    input_fee_ppk: u64,
+    final_expiry: Option<u64>,
+) -> Result<String, WireError> {
+    if keys.is_empty() || unit.trim().is_empty() {
+        return Err(WireError::InvalidPayload("empty keyset or unit"));
+    }
+    if input_fee_ppk > CASHU_MAX_INPUT_FEE_PPK {
+        return Err(WireError::InvalidPayload("input_fee_ppk exceeds cap"));
+    }
+    let mut sorted: Vec<(u64, String)> = Vec::with_capacity(keys.len());
+    for (amt, pk_hex) in keys {
+        if *amt == 0 {
+            return Err(WireError::InvalidPayload("zero amount in keyset"));
+        }
+        let raw = decode_fixed_hex(pk_hex, 33)?;
+        sorted.push((*amt, hex::encode(raw)));
+    }
+    sorted.sort_by_key(|(a, _)| *a);
+    for w in sorted.windows(2) {
+        if w[0].0 == w[1].0 {
+            return Err(WireError::InvalidPayload("duplicate amount in keyset"));
+        }
+    }
+    let mut preimage = String::new();
+    for (idx, (amt, pk_lower)) in sorted.iter().enumerate() {
+        if idx > 0 {
+            preimage.push(',');
+        }
+        preimage.push_str(&amt.to_string());
+        preimage.push(':');
+        preimage.push_str(pk_lower);
+    }
+    preimage.push_str("|unit:");
+    preimage.push_str(&unit.trim().to_ascii_lowercase());
+    if input_fee_ppk > 0 {
+        preimage.push_str("|input_fee_ppk:");
+        preimage.push_str(&input_fee_ppk.to_string());
+    }
+    if let Some(exp) = final_expiry {
+        preimage.push_str("|final_expiry:");
+        preimage.push_str(&exp.to_string());
+    }
+    let digest = Sha256::digest(preimage.as_bytes());
+    Ok(format!("01{}", hex::encode(digest)))
+}
+
+/// Verifies that a mint-advertised `keyset_id` cryptographically commits to the returned keys
+/// under NUT-02 v1 (`"00"` + 14 hex) or v2 (`"01"` + 64 hex).
+pub fn cashu_verify_keyset_id_commitment(
+    advertised_id: &str,
+    keys: &[(u64, String)],
+    unit: &str,
+    input_fee_ppk: u64,
+    final_expiry: Option<u64>,
+) -> bool {
+    let lower = advertised_id.trim().to_ascii_lowercase();
+    if lower.len() == 16 && lower.starts_with("00") {
+        cashu_derive_nut02_v1_keyset_id(keys).is_ok_and(|derived| derived == lower)
+    } else if lower.len() == 66 && lower.starts_with("01") {
+        cashu_derive_nut02_v2_keyset_id(keys, unit, input_fee_ppk, final_expiry)
+            .is_ok_and(|derived| derived == lower)
+    } else {
+        false
+    }
+}
+
+fn decode_fixed_hex(s: &str, expected_bytes: usize) -> Result<Vec<u8>, WireError> {
+    let trimmed = s.trim();
+    if trimmed.len() != expected_bytes * 2 {
+        return Err(WireError::InvalidPayload("invalid hex field length"));
+    }
+    hex::decode(trimmed).map_err(|_| WireError::InvalidPayload("invalid hex field"))
+}
+
+fn validate_keyset_id(id: &str) -> Result<String, WireError> {
+    let trimmed = id.trim();
+    if trimmed.is_empty() || trimmed.len() > 128 {
+        return Err(WireError::InvalidPayload("invalid Cashu keyset id"));
+    }
+    Ok(trimmed.to_string())
+}
+
+fn validate_dleq(dleq: &CashuDleq) -> Result<CashuDleq, WireError> {
+    let e = hex::encode(decode_fixed_hex(&dleq.e, 32)?);
+    let s = hex::encode(decode_fixed_hex(&dleq.s, 32)?);
+    let r = match &dleq.r {
+        Some(raw) => Some(hex::encode(decode_fixed_hex(raw, 32)?)),
+        None => None,
+    };
+    Ok(CashuDleq { e, s, r })
+}
+
+fn validate_proof(proof: &CashuProof) -> Result<CashuProof, WireError> {
+    let id = validate_keyset_id(&proof.id)?;
+    if proof.amount == 0 || proof.amount > CASHU_MAX_AMOUNT as u64 {
+        return Err(WireError::InvalidPayload("invalid Cashu proof amount"));
+    }
+    if proof.secret.is_empty() || proof.secret.len() > 2048 {
+        return Err(WireError::InvalidPayload("invalid Cashu proof secret"));
+    }
+    let c = hex::encode(decode_fixed_hex(&proof.c, 33)?);
+    let dleq = match &proof.dleq {
+        Some(d) => Some(validate_dleq(d)?),
+        None => None,
+    };
+    Ok(CashuProof {
+        id,
+        amount: proof.amount,
+        secret: proof.secret.clone(),
+        c,
+        dleq,
+    })
+}
+
+/// Decodes a Cashu V3 (`cashuA`) or V4 (`cashuB`) token (or `cashu:` / `cashu://` URI) into
+/// complete, validated cryptographic `CashuToken`s (one per distinct canonical mint URL).
+///
+/// Enforces wallet-mode security limits: `<= 256` proofs, aggregate amount `<= 2.1 * 10^15`,
+/// duplicate key rejection, duplicate `(mint, keyset_id, secret)` rejection, 33-byte SEC1 `C`
+/// validation, and 32-byte DLEQ scalar validation.
+pub fn cashu_decode_full_tokens(raw: &str) -> Result<Vec<CashuToken>, WireError> {
+    let bare = cashu_bare_token(raw).ok_or(WireError::InvalidPayload("invalid Cashu token"))?;
+    let version = bare.as_bytes()[5];
+    let payload = decode_base64_url(&bare[6..])
+        .ok_or(WireError::InvalidPayload("invalid Cashu base64url payload"))?;
+    match version {
+        b'A' => decode_full_v3(&payload),
+        b'B' => decode_full_v4(&payload).map(|tok| vec![tok]),
+        _ => Err(WireError::InvalidPayload("unsupported Cashu token version")),
+    }
+}
+
+fn decode_full_v3(payload: &[u8]) -> Result<Vec<CashuToken>, WireError> {
+    let json_str =
+        core::str::from_utf8(payload).map_err(|_| WireError::InvalidPayload("invalid UTF-8"))?;
+    let root = JsonScanner::new(json_str, true)
+        .parse_complete()
+        .ok_or(WireError::InvalidPayload("malformed V3 Cashu JSON"))?;
+    let entries = root
+        .get("token")
+        .and_then(JsonVal::as_array)
+        .filter(|a| !a.is_empty())
+        .ok_or(WireError::MissingRequiredField("token"))?;
+
+    let unit = match root.get("unit") {
+        None | Some(JsonVal::Null) => "sat".to_string(),
+        Some(JsonVal::Str(s)) => match ParsedUnit::parse(s) {
+            ParsedUnit::Valid(u) => u,
+            ParsedUnit::Omitted => "sat".to_string(),
+            ParsedUnit::Invalid => return Err(WireError::InvalidPayload("invalid Cashu unit")),
+        },
+        Some(_) => return Err(WireError::InvalidPayload("invalid Cashu unit")),
+    };
+    let memo = match root.get("memo") {
+        None | Some(JsonVal::Null) => None,
+        Some(JsonVal::Str(s)) => {
+            if s.is_empty() {
+                None
+            } else {
+                Some(s.clone())
+            }
+        }
+        Some(_) => return Err(WireError::InvalidPayload("invalid Cashu memo")),
+    };
+
+    let mut mint_order: Vec<String> = Vec::new();
+    let mut proofs_by_mint: Vec<(String, Vec<CashuProof>)> = Vec::new();
+    let mut seen: HashSet<(String, String, String)> = HashSet::new();
+    let mut total_proofs = 0usize;
+    let mut total_amount = 0u64;
+
+    for entry in entries {
+        let mint_raw = entry
+            .get("mint")
+            .and_then(JsonVal::as_str)
+            .ok_or(WireError::MissingRequiredField("mint"))?;
+        let mint_url = canonical_mint_url(mint_raw);
+        if mint_url.is_empty() || !mint_url.contains("://") {
+            return Err(WireError::InvalidPayload("invalid Cashu mint URL"));
+        }
+        let proofs = entry
+            .get("proofs")
+            .and_then(JsonVal::as_array)
+            .filter(|a| !a.is_empty())
+            .ok_or(WireError::MissingRequiredField("proofs"))?;
+
+        let mut parsed_proofs = Vec::with_capacity(proofs.len());
+        for p in proofs {
+            total_proofs += 1;
+            if total_proofs > CASHU_WALLET_MAX_PROOFS_PER_TOKEN {
+                return Err(WireError::InvalidPayload("too many Cashu proofs"));
+            }
+            let id = p
+                .get("id")
+                .and_then(JsonVal::as_str)
+                .ok_or(WireError::MissingRequiredField("proof.id"))?;
+            let amount_i64 = match p.get("amount") {
+                Some(JsonVal::Int(v)) if *v > 0 && *v <= CASHU_MAX_AMOUNT => *v,
+                _ => return Err(WireError::InvalidPayload("invalid proof amount")),
+            };
+            let secret = p
+                .get("secret")
+                .and_then(JsonVal::as_str)
+                .ok_or(WireError::MissingRequiredField("proof.secret"))?;
+            let c_hex = p
+                .get("C")
+                .and_then(JsonVal::as_str)
+                .ok_or(WireError::MissingRequiredField("proof.C"))?;
+            let dleq = match p.get("dleq") {
+                None | Some(JsonVal::Null) => None,
+                Some(d) => {
+                    let e = d
+                        .get("e")
+                        .and_then(JsonVal::as_str)
+                        .ok_or(WireError::MissingRequiredField("dleq.e"))?;
+                    let s = d
+                        .get("s")
+                        .and_then(JsonVal::as_str)
+                        .ok_or(WireError::MissingRequiredField("dleq.s"))?;
+                    let r = match d.get("r") {
+                        None | Some(JsonVal::Null) => None,
+                        Some(JsonVal::Str(rs)) => Some(rs.clone()),
+                        Some(_) => return Err(WireError::InvalidPayload("invalid dleq.r")),
+                    };
+                    Some(CashuDleq {
+                        e: e.to_string(),
+                        s: s.to_string(),
+                        r,
+                    })
+                }
+            };
+            let validated = validate_proof(&CashuProof {
+                id: id.to_string(),
+                amount: amount_i64 as u64,
+                secret: secret.to_string(),
+                c: c_hex.to_string(),
+                dleq,
+            })?;
+            if !seen.insert((
+                mint_url.clone(),
+                validated.id.clone(),
+                validated.secret.clone(),
+            )) {
+                return Err(WireError::InvalidPayload("duplicate Cashu proof in token"));
+            }
+            total_amount = total_amount
+                .checked_add(validated.amount)
+                .filter(|&sum| sum <= CASHU_MAX_AMOUNT as u64)
+                .ok_or(WireError::InvalidPayload("Cashu token amount overflow"))?;
+            parsed_proofs.push(validated);
+        }
+
+        if let Some((_, existing)) = proofs_by_mint.iter_mut().find(|(m, _)| m == &mint_url) {
+            existing.extend(parsed_proofs);
+        } else {
+            mint_order.push(mint_url.clone());
+            proofs_by_mint.push((mint_url, parsed_proofs));
+        }
+    }
+
+    Ok(proofs_by_mint
+        .into_iter()
+        .map(|(mint_url, proofs)| CashuToken {
+            mint_url,
+            unit: unit.clone(),
+            memo: memo.clone(),
+            proofs,
+        })
+        .collect())
+}
+
+fn cbor_bytes_or_hex(val: &CborValue, expected_len: Option<usize>) -> Result<String, WireError> {
+    match val {
+        CborValue::Bytes(b) => {
+            if let Some(exp) = expected_len {
+                if b.len() != exp {
+                    return Err(WireError::InvalidPayload("invalid CBOR byte length"));
+                }
+            }
+            if b.is_empty() {
+                return Err(WireError::InvalidPayload("empty CBOR byte field"));
+            }
+            Ok(hex::encode(b))
+        }
+        CborValue::Text(s) => {
+            if let Some(exp) = expected_len {
+                Ok(hex::encode(decode_fixed_hex(s, exp)?))
+            } else {
+                validate_keyset_id(s)
+            }
+        }
+        _ => Err(WireError::InvalidPayload("expected CBOR bytes or text")),
+    }
+}
+
+fn decode_full_v4(payload: &[u8]) -> Result<CashuToken, WireError> {
+    let root = CborReader::new_wallet(payload)
+        .parse_complete()
+        .ok_or(WireError::InvalidPayload("malformed V4 Cashu CBOR"))?;
+    let CborValue::Map(_) = root else {
+        return Err(WireError::InvalidPayload("V4 Cashu root must be CBOR map"));
+    };
+
+    let mint_raw = match root.text_key("m") {
+        Some(CborValue::Text(s)) => s.as_str(),
+        _ => return Err(WireError::MissingRequiredField("m")),
+    };
+    let mint_url = canonical_mint_url(mint_raw);
+    if mint_url.is_empty() || !mint_url.contains("://") {
+        return Err(WireError::InvalidPayload("invalid Cashu mint URL"));
+    }
+
+    let unit = match root.text_key("u") {
+        None => "sat".to_string(),
+        Some(CborValue::Text(s)) => match ParsedUnit::parse(s) {
+            ParsedUnit::Valid(u) => u,
+            ParsedUnit::Omitted => "sat".to_string(),
+            ParsedUnit::Invalid => return Err(WireError::InvalidPayload("invalid Cashu unit")),
+        },
+        Some(_) => return Err(WireError::InvalidPayload("invalid Cashu unit")),
+    };
+
+    let memo = match root.text_key("d") {
+        None => None,
+        Some(CborValue::Text(s)) => (!s.is_empty()).then(|| s.clone()),
+        Some(_) => return Err(WireError::InvalidPayload("invalid Cashu memo")),
+    };
+
+    let groups = match root.text_key("t") {
+        Some(CborValue::Array(g)) if !g.is_empty() => g,
+        _ => return Err(WireError::MissingRequiredField("t")),
+    };
+
+    let mut proofs_out: Vec<CashuProof> = Vec::new();
+    let mut seen: HashSet<(String, String)> = HashSet::new();
+    let mut total_amount = 0u64;
+
+    for group in groups {
+        let CborValue::Map(_) = group else {
+            return Err(WireError::InvalidPayload("V4 proof group must be map"));
+        };
+        let keyset_val = group
+            .text_key("i")
+            .ok_or(WireError::MissingRequiredField("t[].i"))?;
+        let keyset_id = cbor_bytes_or_hex(keyset_val, None)?;
+        let proof_arr = match group.text_key("p") {
+            Some(CborValue::Array(p)) if !p.is_empty() => p,
+            _ => return Err(WireError::MissingRequiredField("t[].p")),
+        };
+
+        for proof in proof_arr {
+            if proofs_out.len() >= CASHU_WALLET_MAX_PROOFS_PER_TOKEN {
+                return Err(WireError::InvalidPayload("too many Cashu proofs"));
+            }
+            let amount_i64 = match proof.text_key("a") {
+                Some(&CborValue::Unsigned(a)) if a > 0 && a <= CASHU_MAX_AMOUNT => a,
+                _ => return Err(WireError::InvalidPayload("invalid V4 proof amount")),
+            };
+            let secret = match proof.text_key("s") {
+                Some(CborValue::Text(s)) if !s.is_empty() => s.clone(),
+                _ => return Err(WireError::MissingRequiredField("p[].s")),
+            };
+            let c_val = proof
+                .text_key("c")
+                .ok_or(WireError::MissingRequiredField("p[].c"))?;
+            let c_hex = cbor_bytes_or_hex(c_val, Some(33))?;
+            let dleq = match proof.text_key("d") {
+                None => None,
+                Some(d_map @ CborValue::Map(_)) => {
+                    let e = cbor_bytes_or_hex(
+                        d_map
+                            .text_key("e")
+                            .ok_or(WireError::MissingRequiredField("d.e"))?,
+                        Some(32),
+                    )?;
+                    let s = cbor_bytes_or_hex(
+                        d_map
+                            .text_key("s")
+                            .ok_or(WireError::MissingRequiredField("d.s"))?,
+                        Some(32),
+                    )?;
+                    let r = match d_map.text_key("r") {
+                        None => None,
+                        Some(rv) => Some(cbor_bytes_or_hex(rv, Some(32))?),
+                    };
+                    Some(CashuDleq { e, s, r })
+                }
+                Some(_) => return Err(WireError::InvalidPayload("invalid V4 dleq")),
+            };
+
+            let validated = validate_proof(&CashuProof {
+                id: keyset_id.clone(),
+                amount: amount_i64 as u64,
+                secret,
+                c: c_hex,
+                dleq,
+            })?;
+            if !seen.insert((validated.id.clone(), validated.secret.clone())) {
+                return Err(WireError::InvalidPayload("duplicate Cashu proof in token"));
+            }
+            total_amount = total_amount
+                .checked_add(validated.amount)
+                .filter(|&sum| sum <= CASHU_MAX_AMOUNT as u64)
+                .ok_or(WireError::InvalidPayload("Cashu token amount overflow"))?;
+            proofs_out.push(validated);
+        }
+    }
+
+    if proofs_out.is_empty() {
+        return Err(WireError::MissingRequiredField("proofs"));
+    }
+
+    Ok(CashuToken {
+        mint_url,
+        unit,
+        memo,
+        proofs: proofs_out,
+    })
+}
+
+fn cbor_write_head(major: u8, value: u64, out: &mut Vec<u8>) {
+    let prefix = major << 5;
+    if value <= 23 {
+        out.push(prefix | (value as u8));
+    } else if value <= u64::from(u8::MAX) {
+        out.push(prefix | 24);
+        out.push(value as u8);
+    } else if value <= u64::from(u16::MAX) {
+        out.push(prefix | 25);
+        out.extend_from_slice(&(value as u16).to_be_bytes());
+    } else if value <= u64::from(u32::MAX) {
+        out.push(prefix | 26);
+        out.extend_from_slice(&(value as u32).to_be_bytes());
+    } else {
+        out.push(prefix | 27);
+        out.extend_from_slice(&value.to_be_bytes());
+    }
+}
+
+fn cbor_write_bytes(data: &[u8], out: &mut Vec<u8>) {
+    cbor_write_head(2, data.len() as u64, out);
+    out.extend_from_slice(data);
+}
+
+fn cbor_write_text(text: &str, out: &mut Vec<u8>) {
+    cbor_write_head(3, text.len() as u64, out);
+    out.extend_from_slice(text.as_bytes());
+}
+
+/// Encodes a `CashuToken` into a compact NUT-00 V4 (`cashuB`) definite-length CBOR token string.
+pub fn cashu_encode_v4_token(token: &CashuToken) -> Result<String, WireError> {
+    let mint_url = canonical_mint_url(&token.mint_url);
+    if mint_url.is_empty() || !mint_url.contains("://") {
+        return Err(WireError::InvalidPayload("invalid Cashu mint URL"));
+    }
+    if token.proofs.is_empty() || token.proofs.len() > CASHU_WALLET_MAX_PROOFS_PER_TOKEN {
+        return Err(WireError::InvalidPayload("invalid Cashu proof count"));
+    }
+    let unit = if token.unit.trim().is_empty() {
+        "sat"
+    } else {
+        token.unit.trim()
+    };
+
+    // Group validated proofs by keyset ID preserving insertion order.
+    let mut groups: Vec<(String, Vec<CashuProof>)> = Vec::new();
+    for p in &token.proofs {
+        let vp = validate_proof(p)?;
+        if let Some((_, list)) = groups.iter_mut().find(|(id, _)| id == &vp.id) {
+            list.push(vp);
+        } else {
+            groups.push((vp.id.clone(), vec![vp]));
+        }
+    }
+
+    let memo_opt = token.memo.as_deref().filter(|m| !m.is_empty());
+    let root_entries: u64 = 3 + u64::from(memo_opt.is_some());
+
+    let mut cbor = Vec::with_capacity(256);
+    cbor_write_head(5, root_entries, &mut cbor);
+    cbor_write_text("m", &mut cbor);
+    cbor_write_text(&mint_url, &mut cbor);
+    cbor_write_text("u", &mut cbor);
+    cbor_write_text(unit, &mut cbor);
+    if let Some(m) = memo_opt {
+        cbor_write_text("d", &mut cbor);
+        cbor_write_text(m, &mut cbor);
+    }
+    cbor_write_text("t", &mut cbor);
+    cbor_write_head(4, groups.len() as u64, &mut cbor);
+
+    for (keyset_id, proofs) in &groups {
+        cbor_write_head(5, 2, &mut cbor);
+        cbor_write_text("i", &mut cbor);
+        if keyset_id.len().is_multiple_of(2) {
+            if let Ok(raw_id) = hex::decode(keyset_id) {
+                cbor_write_bytes(&raw_id, &mut cbor);
+            } else {
+                cbor_write_text(keyset_id, &mut cbor);
+            }
+        } else {
+            cbor_write_text(keyset_id, &mut cbor);
+        }
+
+        cbor_write_text("p", &mut cbor);
+        cbor_write_head(4, proofs.len() as u64, &mut cbor);
+        for p in proofs {
+            let c_bytes = decode_fixed_hex(&p.c, 33)?;
+            struct EncodedDleq {
+                e: Vec<u8>,
+                s: Vec<u8>,
+                r: Option<Vec<u8>>,
+            }
+            // Pre-validate DLEQ before emitting proof map length so map count is always exact.
+            let encoded_dleq: Option<EncodedDleq> = match &p.dleq {
+                Some(d) => {
+                    let e = decode_fixed_hex(&d.e, 32)?;
+                    let s = decode_fixed_hex(&d.s, 32)?;
+                    let r = match &d.r {
+                        Some(rs) => Some(decode_fixed_hex(rs, 32)?),
+                        None => None,
+                    };
+                    Some(EncodedDleq { e, s, r })
+                }
+                None => None,
+            };
+            let field_count = 3 + u64::from(encoded_dleq.is_some());
+            cbor_write_head(5, field_count, &mut cbor);
+            cbor_write_text("a", &mut cbor);
+            cbor_write_head(0, p.amount, &mut cbor);
+            cbor_write_text("s", &mut cbor);
+            cbor_write_text(&p.secret, &mut cbor);
+            cbor_write_text("c", &mut cbor);
+            cbor_write_bytes(&c_bytes, &mut cbor);
+            if let Some(dleq) = encoded_dleq {
+                cbor_write_text("d", &mut cbor);
+                cbor_write_head(5, 2 + u64::from(dleq.r.is_some()), &mut cbor);
+                cbor_write_text("e", &mut cbor);
+                cbor_write_bytes(&dleq.e, &mut cbor);
+                cbor_write_text("s", &mut cbor);
+                cbor_write_bytes(&dleq.s, &mut cbor);
+                if let Some(rb) = dleq.r {
+                    cbor_write_text("r", &mut cbor);
+                    cbor_write_bytes(&rb, &mut cbor);
+                }
+            }
+        }
+    }
+
+    Ok(format!("cashuB{}", URL_SAFE_NO_PAD.encode(&cbor)))
+}
+
+/// Encodes a V4 (`cashuB`) token respecting `max_utf8_bytes`, automatically stripping optional
+/// DLEQ attachments if the full token exceeds the transport message budget.
+pub fn cashu_encode_v4_respecting_limit(
+    token: &CashuToken,
+    max_utf8_bytes: usize,
+) -> Result<String, WireError> {
+    let full = cashu_encode_v4_token(token)?;
+    if full.len() <= max_utf8_bytes {
+        return Ok(full);
+    }
+    if token.proofs.iter().any(|p| p.dleq.is_some()) {
+        let mut stripped = token.clone();
+        for p in &mut stripped.proofs {
+            p.dleq = None;
+        }
+        let compact = cashu_encode_v4_token(&stripped)?;
+        if compact.len() <= max_utf8_bytes {
+            return Ok(compact);
+        }
+        return Err(WireError::PayloadTooLarge {
+            actual: compact.len(),
+            limit: max_utf8_bytes,
+        });
+    }
+    Err(WireError::PayloadTooLarge {
+        actual: full.len(),
+        limit: max_utf8_bytes,
+    })
+}
+
+/// Encodes a `CashuToken` into a legacy NUT-00 V3 (`cashuA`) JSON token string.
+pub fn cashu_encode_v3_token(token: &CashuToken) -> Result<String, WireError> {
+    let mint_url = canonical_mint_url(&token.mint_url);
+    if mint_url.is_empty() || !mint_url.contains("://") {
+        return Err(WireError::InvalidPayload("invalid Cashu mint URL"));
+    }
+    if token.proofs.is_empty() || token.proofs.len() > CASHU_WALLET_MAX_PROOFS_PER_TOKEN {
+        return Err(WireError::InvalidPayload("invalid Cashu proof count"));
+    }
+    let proofs: Vec<CashuProof> = token
+        .proofs
+        .iter()
+        .map(validate_proof)
+        .collect::<Result<_, _>>()?;
+    let unit = if token.unit.trim().is_empty() {
+        "sat".to_string()
+    } else {
+        token.unit.trim().to_string()
+    };
+
+    #[derive(Serialize)]
+    struct V3Entry<'a> {
+        mint: &'a str,
+        proofs: &'a [CashuProof],
+    }
+    #[derive(Serialize)]
+    struct V3Root<'a> {
+        token: [V3Entry<'a>; 1],
+        unit: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        memo: Option<&'a str>,
+    }
+
+    let root = V3Root {
+        token: [V3Entry {
+            mint: &mint_url,
+            proofs: &proofs,
+        }],
+        unit: &unit,
+        memo: token.memo.as_deref().filter(|m| !m.is_empty()),
+    };
+    let json = serde_json::to_vec(&root)
+        .map_err(|_| WireError::InvalidPayload("failed to serialize V3 Cashu JSON"))?;
+    Ok(format!("cashuA{}", URL_SAFE_NO_PAD.encode(json)))
 }
 
 #[cfg(test)]
@@ -1214,5 +2023,83 @@ mod tests {
         assert_eq!(cashu_extract_tokens(&text, 2), vec![t1.clone(), t2]);
         assert_eq!(cashu_bare_token(&format!("cashu%3A{t1}")), Some(t1.clone()));
         assert!(cashu_bare_token(&format!("{t1}.")).is_none());
+    }
+
+    #[test]
+    fn full_v4_and_v3_wallet_token_roundtrip_dleq_limit_and_nut02_keysets() {
+        let token = CashuToken {
+            mint_url: "HTTPS://Mint.Example.COM:443/SubPath/".into(),
+            unit: "sat".into(),
+            memo: Some("coffee".into()),
+            proofs: vec![
+                CashuProof {
+                    id: "00ad268c4d1f5826".into(),
+                    amount: 8,
+                    secret: "secret-one".into(),
+                    c: format!("02{}", "11".repeat(32)),
+                    dleq: Some(CashuDleq {
+                        e: "aa".repeat(32),
+                        s: "bb".repeat(32),
+                        r: Some("cc".repeat(32)),
+                    }),
+                },
+                CashuProof {
+                    id: "00ad268c4d1f5826".into(),
+                    amount: 16,
+                    secret: "secret-two".into(),
+                    c: format!("03{}", "22".repeat(32)),
+                    dleq: None,
+                },
+            ],
+        };
+
+        let v4 = cashu_encode_v4_token(&token).unwrap();
+        assert!(v4.starts_with("cashuB"));
+        let decoded_v4 = cashu_decode_full_tokens(&v4).unwrap();
+        assert_eq!(decoded_v4.len(), 1);
+        assert_eq!(decoded_v4[0].mint_url, "https://mint.example.com/SubPath");
+        assert_eq!(decoded_v4[0].unit, "sat");
+        assert_eq!(decoded_v4[0].memo.as_deref(), Some("coffee"));
+        assert_eq!(decoded_v4[0].proofs, token.proofs);
+
+        // Tight limit forces DLEQ stripping while keeping valid V4 token
+        let compact = cashu_encode_v4_respecting_limit(&token, v4.len() - 10).unwrap();
+        assert!(compact.len() < v4.len());
+        let decoded_compact = cashu_decode_full_tokens(&compact).unwrap();
+        assert!(decoded_compact[0].proofs[0].dleq.is_none());
+
+        // V3 roundtrip
+        let v3_str = cashu_encode_v3_token(&token).unwrap();
+        assert!(v3_str.starts_with("cashuA"));
+        let decoded_v3 = cashu_decode_full_tokens(&v3_str).unwrap();
+        assert_eq!(decoded_v3[0].proofs, token.proofs);
+
+        // NUT-02 v1 & v2 keyset ID commitment verification
+        let keys = vec![
+            (2u64, format!("02{}", "22".repeat(32))),
+            (1u64, format!("02{}", "11".repeat(32))),
+        ];
+        let v1_id = cashu_derive_nut02_v1_keyset_id(&keys).unwrap();
+        assert_eq!(v1_id.len(), 16);
+        assert!(v1_id.starts_with("00"));
+        assert!(cashu_verify_keyset_id_commitment(
+            &v1_id, &keys, "sat", 0, None
+        ));
+
+        let v2_id =
+            cashu_derive_nut02_v2_keyset_id(&keys, "sat", 100, Some(1_900_000_000)).unwrap();
+        assert_eq!(v2_id.len(), 66);
+        assert!(v2_id.starts_with("01"));
+        assert!(cashu_verify_keyset_id_commitment(
+            &v2_id,
+            &keys,
+            "SAT",
+            100,
+            Some(1_900_000_000)
+        ));
+        // Wrong fee or expiry breaks v2 commitment
+        assert!(!cashu_verify_keyset_id_commitment(
+            &v2_id, &keys, "sat", 0, None
+        ));
     }
 }

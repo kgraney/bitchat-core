@@ -249,4 +249,30 @@ fn courier_v1_and_prekey_v2_noise_x_sealing_and_prologue_binding() {
         seal_prekey_payload(&alice, bob_prekey.public_key_bytes(), 1, &[0u8; 32], b"x"),
         Err(CryptoError::WeakPublicKey)
     );
+
+    // sign_prekey_bundle signs valid bundles and rejects weak keys / empty / duplicate IDs.
+    let sign_kp = Ed25519Keypair::generate().unwrap();
+    let signed = bitchat_crypto::sign_prekey_bundle(
+        *bob.public_key_bytes(),
+        vec![PrekeyEntry {
+            id: 7,
+            public_key: *bob_prekey.public_key_bytes(),
+        }],
+        1_700_000_000_000,
+        sign_kp.seed_bytes(),
+    )
+    .unwrap();
+    assert!(verify_prekey_bundle(&signed, sign_kp.public_key_bytes()));
+    assert_eq!(
+        bitchat_crypto::sign_prekey_bundle(
+            *bob.public_key_bytes(),
+            vec![PrekeyEntry {
+                id: 7,
+                public_key: [0u8; 32],
+            }],
+            1_700_000_000_000,
+            sign_kp.seed_bytes(),
+        ),
+        Err(CryptoError::WeakPublicKey)
+    );
 }

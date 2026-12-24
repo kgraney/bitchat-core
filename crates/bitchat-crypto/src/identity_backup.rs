@@ -155,7 +155,83 @@ pub fn validate_identity_backup_json(json_bytes: &[u8]) -> Result<(), IdentityBa
         ),
         Some(_) => return Err(IdentityBackupError::CorruptedKeyMaterial),
     };
-    validate_identity_key_material(&noise, &ed, &nostr, seed.as_deref())
+    validate_identity_key_material(&noise, &ed, &nostr, seed.as_deref())?;
+    if let Some(prekeys_val) = obj.get("prekeysV1") {
+        if !prekeys_val.is_null() {
+            validate_backup_prekeys_v1(prekeys_val)?;
+        }
+    }
+    Ok(())
+}
+
+const BACKUP_PREKEYS_MAX_BYTES: usize = 65_536;
+const BACKUP_PREKEYS_MAX_RECORDS: usize = 256;
+
+fn validate_backup_prekeys_v1(val: &serde_json::Value) -> Result<(), IdentityBackupError> {
+    let owned_obj;
+    let obj = match val {
+        serde_json::Value::Object(map) => map,
+        serde_json::Value::String(b64) => {
+            if b64.len() > BACKUP_PREKEYS_MAX_BYTES * 2 {
+                return Err(IdentityBackupError::CorruptedKeyMaterial);
+            }
+            let raw = STANDARD
+                .decode(b64)
+                .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
+            if raw.len() > BACKUP_PREKEYS_MAX_BYTES {
+                return Err(IdentityBackupError::CorruptedKeyMaterial);
+            }
+            let parsed: serde_json::Value = serde_json::from_slice(&raw)
+                .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
+            owned_obj = parsed
+                .as_object()
+                .cloned()
+                .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
+            &owned_obj
+        }
+        _ => return Err(IdentityBackupError::CorruptedKeyMaterial),
+    };
+
+    let records = obj
+        .get("records")
+        .and_then(|v| v.as_array())
+        .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
+    if records.len() > BACKUP_PREKEYS_MAX_RECORDS {
+        return Err(IdentityBackupError::CorruptedKeyMaterial);
+    }
+    let mut seen_ids = std::collections::HashSet::with_capacity(records.len());
+    for rec in records {
+        let rec_obj = rec
+            .as_object()
+            .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
+        let id = rec_obj
+            .get("id")
+            .and_then(|v| v.as_u64())
+            .and_then(|v| u32::try_from(v).ok())
+            .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
+        if !seen_ids.insert(id) {
+            return Err(IdentityBackupError::CorruptedKeyMaterial);
+        }
+        let priv_b64 = rec_obj
+            .get("privateKey")
+            .and_then(|v| v.as_str())
+            .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
+        let priv_bytes = STANDARD
+            .decode(priv_b64)
+            .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
+        let priv_arr: [u8; 32] = priv_bytes
+            .try_into()
+            .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
+        if priv_arr == [0u8; 32] {
+            return Err(IdentityBackupError::CorruptedKeyMaterial);
+        }
+        let secret = x25519_dalek::StaticSecret::from(priv_arr);
+        let pub_key = x25519_dalek::PublicKey::from(&secret);
+        if !validate_x25519_public_key(pub_key.as_bytes()) {
+            return Err(IdentityBackupError::CorruptedKeyMaterial);
+        }
+    }
+    Ok(())
 }
 
 fn backup_aad_v2(salt: &[u8; BACKUP_SALT_LEN], params: ScryptBackupParameters) -> Vec<u8> {

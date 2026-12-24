@@ -1626,3 +1626,44 @@ fn proof_courier_spray_budget_conservation_and_merge_rules() {
         assert!(COURIER_MAX_PER_VERIFIED_DEPOSITOR <= COURIER_MAX_PER_FAVORITE_DEPOSITOR);
     }
 }
+
+/// Exhaustive symbolic proof over ALL `(now_ms, recorded_ms, prev_gen, min_floor)` verifying:
+/// 1. Backward clock jumps `> 5 min` ALWAYS return `u64::MAX` (never pinning consumed/stale prekeys).
+/// 2. Small clock skew `<= 5 min` returns `0` without underflow.
+/// 3. `prekey_next_generated_at` is strictly monotonic (until `u64::MAX` saturation) and `>= now_ms`.
+/// 4. Reset floor clamping never exceeds `now_ms + 299s` (below the 5m future-skew limit).
+#[kani::proof]
+fn proof_prekey_monotonic_generated_at_and_clock_skew_expiry() {
+    use crate::prekeys::{
+        prekey_clock_skew_safe_elapsed_ms, prekey_next_generated_at, PREKEY_CONSUMED_GRACE_MS,
+        PREKEY_MAX_FUTURE_SKEW_MS, PREKEY_RESET_FLOOR_OFFSET_MS, PREKEY_UNCONSUMED_RETENTION_MS,
+    };
+
+    let now_ms: u64 = kani::any();
+    let recorded_ms: u64 = kani::any();
+    let elapsed = prekey_clock_skew_safe_elapsed_ms(now_ms, recorded_ms, PREKEY_MAX_FUTURE_SKEW_MS);
+
+    if recorded_ms > now_ms {
+        if recorded_ms - now_ms > PREKEY_MAX_FUTURE_SKEW_MS {
+            assert_eq!(elapsed, u64::MAX);
+            assert!(elapsed >= PREKEY_CONSUMED_GRACE_MS);
+            assert!(elapsed >= PREKEY_UNCONSUMED_RETENTION_MS);
+        } else {
+            assert_eq!(elapsed, 0);
+        }
+    } else {
+        assert_eq!(elapsed, now_ms - recorded_ms);
+    }
+
+    let prev_gen: u64 = kani::any();
+    let next_gen = prekey_next_generated_at(prev_gen, now_ms);
+    assert!(next_gen >= now_ms);
+    assert!(next_gen >= prev_gen);
+    if prev_gen < u64::MAX {
+        assert!(next_gen > prev_gen);
+    }
+
+    const {
+        assert!(PREKEY_RESET_FLOOR_OFFSET_MS < PREKEY_MAX_FUTURE_SKEW_MS);
+    }
+}

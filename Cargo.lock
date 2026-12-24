@@ -252,6 +252,7 @@ dependencies = [
  "thiserror",
  "unicode-segmentation",
  "url",
+ "zeroize",
 ]
 
 [[package]]

@@ -4,12 +4,12 @@ use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
 use bitchat_wire::{
-    PrekeyBundle, ANNOUNCE_V2_TAG_BLOCK_SIZE, COURIER_TAG_SIZE, PEER_ROTATION_ID_SIZE,
+    PrekeyBundle, PrekeyEntry, ANNOUNCE_V2_TAG_BLOCK_SIZE, COURIER_TAG_SIZE, PEER_ROTATION_ID_SIZE,
     PEER_ROTATION_TAG_SLOTS,
 };
 
 use crate::error::CryptoError;
-use crate::keys::{ed25519_verify, validate_x25519_public_key, X25519Keypair};
+use crate::keys::{ed25519_sign, ed25519_verify, validate_x25519_public_key, X25519Keypair};
 use crate::session::{open_one_way_x, seal_one_way_x};
 
 type HmacSha256 = Hmac<Sha256>;
@@ -142,8 +142,46 @@ pub fn open_prekey_payload(
 
 /// Verifies a `PrekeyBundle`'s Ed25519 signature over `bundle.signable_bytes()`.
 pub fn verify_prekey_bundle(bundle: &PrekeyBundle, signing_public_key: &[u8; 32]) -> bool {
+    if bundle.validate().is_err() || !validate_x25519_public_key(&bundle.noise_static_public_key) {
+        return false;
+    }
+    if bundle
+        .prekeys
+        .iter()
+        .any(|p| !validate_x25519_public_key(&p.public_key))
+    {
+        return false;
+    }
     let msg = bundle.signable_bytes();
     ed25519_verify(signing_public_key, &msg, &bundle.signature)
+}
+
+/// Builds and signs a `PrekeyBundle` with the device's 32-byte Ed25519 signing seed,
+/// validating the static key, all one-time prekeys, and uniqueness/count bounds (`1..=8`).
+pub fn sign_prekey_bundle(
+    noise_static_public_key: [u8; 32],
+    prekeys: Vec<PrekeyEntry>,
+    generated_at: u64,
+    ed25519_seed: &[u8; 32],
+) -> Result<PrekeyBundle, CryptoError> {
+    if !validate_x25519_public_key(&noise_static_public_key) {
+        return Err(CryptoError::WeakPublicKey);
+    }
+    for p in &prekeys {
+        if !validate_x25519_public_key(&p.public_key) {
+            return Err(CryptoError::WeakPublicKey);
+        }
+    }
+    let mut bundle = PrekeyBundle {
+        noise_static_public_key,
+        prekeys,
+        generated_at,
+        signature: [0u8; 64],
+    };
+    bundle.validate().map_err(|_| CryptoError::InvalidState)?;
+    let msg = bundle.signable_bytes();
+    bundle.signature = ed25519_sign(ed25519_seed, &msg)?;
+    Ok(bundle)
 }
 
 // ---------------------------------------------------------------------------

@@ -13,6 +13,7 @@ pub mod interactions;
 pub mod live_voice;
 pub mod nicknames;
 pub mod peer_registry;
+pub mod prekeys;
 pub mod privacy;
 pub mod relay;
 pub mod rich_text;
@@ -163,6 +164,15 @@ pub use peer_registry::{
     DYNAMIC_RUNTIME_CAPABILITY_MASK, HISTORICAL_PEER_MAX_AGE_MS,
     LEGACY_DUPLICATE_NICKNAME_STALE_MS, MAX_HISTORICAL_PEERS, MAX_UNREFERENCED_HISTORICAL_PEERS,
     UNREFERENCED_HISTORICAL_PEER_GRACE_MS,
+};
+pub use prekeys::{
+    prekey_clock_skew_safe_elapsed_ms, prekey_next_generated_at, prekey_should_rebroadcast,
+    LocalPrekeyRecord, LocalPrekeyStore, PendingPrekeyBundleQueue, PrekeyBundleStore,
+    PrekeyBundleStoreOutcome, StoredPeerPrekeyBundle, PREKEY_BATCH_SIZE, PREKEY_BUNDLE_MAX_PEERS,
+    PREKEY_CONSUMED_GRACE_MS, PREKEY_MAX_FUTURE_SKEW_MS, PREKEY_PENDING_QUEUE_CAP,
+    PREKEY_REBROADCAST_INTERVAL_MS, PREKEY_REPLENISH_THRESHOLD, PREKEY_RESET_FLOOR_OFFSET_MS,
+    PREKEY_SNAPSHOT_MAX_BYTES, PREKEY_SNAPSHOT_MAX_RECORDS, PREKEY_STORE_BUNDLE_MAX_AGE_MS,
+    PREKEY_UNCONSUMED_RETENTION_MS,
 };
 pub use privacy::{
     effective_privacy_policy, filter_passive_sampling_targets, filter_presence_targets,

@@ -16,6 +16,7 @@ sha2.workspace = true
 thiserror.workspace = true
 unicode-segmentation.workspace = true
 url.workspace = true
+zeroize.workspace = true
 
 [dev-dependencies]
 bitchat-crypto = { path = "../bitchat-crypto" }

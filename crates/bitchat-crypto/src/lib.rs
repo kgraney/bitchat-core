@@ -77,7 +77,7 @@ pub use peer_rotation::{
     open_courier_payload, open_prekey_payload, pack_recognition_tag_block, peer_recognition_key,
     peer_recognition_tag, peer_rotation_binding_message, peer_rotation_candidate_epochs,
     peer_rotation_epoch, peer_rotation_id, peer_rotation_secret, prekey_envelope_prologue,
-    recognition_block_matches, seal_courier_payload, seal_prekey_payload,
+    recognition_block_matches, seal_courier_payload, seal_prekey_payload, sign_prekey_bundle,
     unpack_recognition_tag_block, verify_prekey_bundle, COURIER_PROLOGUE,
     PREKEY_ENVELOPE_PROLOGUE_LEN, PREKEY_PROLOGUE_PREFIX,
 };

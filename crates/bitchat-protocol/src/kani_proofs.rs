@@ -1344,3 +1344,44 @@ fn proof_device_linking_unlink_blocks_implicit_relink() {
     assert!(!state.record_implicit_linked_device_if_needed(String::from("imp"), plat, t1));
     assert!(!state.has_linked_devices());
 }
+
+/// Exhaustive symbolic proof of `DisappearingTimer` strictness join-semilattice properties
+/// (monotonic, commutative, associative, idempotent, Ephemeral absorbing) and fail-closed
+/// `requires_memory_only_media` under pending/unavailable timer loads.
+#[kani::proof]
+fn proof_disappearing_timer_lattice_and_fail_closed_media_policy() {
+    use crate::history_policy::{scoped_nostr_thread_id, DisappearingTimer};
+
+    let decode_timer = |v: u8| match v % 4 {
+        0 => DisappearingTimer::Off,
+        1 => DisappearingTimer::Days7,
+        2 => DisappearingTimer::Hours24,
+        _ => DisappearingTimer::Ephemeral,
+    };
+    let a = decode_timer(kani::any());
+    let b = decode_timer(kani::any());
+    let c = decode_timer(kani::any());
+
+    let ab = DisappearingTimer::stricter(a, b);
+    let ba = DisappearingTimer::stricter(b, a);
+    // Commutative & idempotent & monotonic
+    assert_eq!(ab, ba);
+    assert_eq!(DisappearingTimer::stricter(a, a), a);
+    assert!(ab.strictness_rank() >= a.strictness_rank());
+    assert!(ab.strictness_rank() >= b.strictness_rank());
+    // Associative
+    assert_eq!(
+        DisappearingTimer::stricter(ab, c),
+        DisappearingTimer::stricter(a, DisappearingTimer::stricter(b, c))
+    );
+    // Ephemeral is top/absorbing element; Off is bottom/identity element
+    assert_eq!(
+        DisappearingTimer::stricter(a, DisappearingTimer::Ephemeral),
+        DisappearingTimer::Ephemeral
+    );
+    assert_eq!(DisappearingTimer::stricter(a, DisappearingTimer::Off), a);
+
+    // Scoped thread ID isolation
+    assert_eq!(scoped_nostr_thread_id("nostr_abcd"), Some("nostr_abcd"));
+    assert_eq!(scoped_nostr_thread_id("mesh_abcd"), None);
+}

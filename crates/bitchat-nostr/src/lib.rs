@@ -23,6 +23,7 @@ pub mod relay_admission;
 pub mod relay_directory;
 pub mod relay_reliability;
 pub mod relays;
+pub mod social;
 
 #[cfg(kani)]
 mod kani_proofs;
@@ -235,4 +236,16 @@ pub use relay_reliability::{
 pub use relays::{
     default_dm_relays, normalize_relay_url, validate_remote_https_url,
     validate_remote_https_url_with_options, BUILT_IN_DM_RELAYS,
+};
+pub use social::{
+    create_metadata_event, create_public_text_note, parse_metadata_event, parse_public_text_note,
+    CachedProfile, FollowedAuthor, HomeFeedItem, HomeFeedRebuildOutput, HomeFeedScope,
+    HomeFeedSession, HomeFeedSubscriptionPlan, MergedFollowContact, NostrFollowsRegistry,
+    NostrProfileCache, ProfileMetadata, FOLLOWS_MAX_EXPLICIT, FOLLOWS_MAX_SOURCE_GEOHASHES,
+    HOME_FEED_CLOCK_SKEW_SECS, HOME_FEED_MAX_DELETED_FOLLOWING_IDS, HOME_FEED_MAX_FOLLOWING_NOTES,
+    HOME_FEED_MAX_FOLLOWING_REPLIES_PER_THREAD, HOME_FEED_MAX_FOLLOWING_REPLY_THREADS,
+    HOME_FEED_MAX_REQUESTED_PROFILE_PUBKEYS, HOME_FEED_MAX_SUBSCRIBED_FOLLOWED_PLACES,
+    HOME_FEED_MAX_SUBSCRIBED_PLACES, PROFILE_ABOUT_MAX_CHARS, PROFILE_CACHE_MAX_ENTRIES,
+    PROFILE_FETCH_BATCH_SIZE, PROFILE_FETCH_COOLDOWN_SECS, PROFILE_METADATA_MAX_BYTES,
+    PROFILE_NAME_MAX_CHARS, PROFILE_NIP05_MAX_CHARS,
 };

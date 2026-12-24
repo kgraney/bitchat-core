@@ -6,6 +6,7 @@ pub mod error;
 pub mod graph;
 pub mod group_registry;
 pub mod groups_delivery;
+pub mod history_policy;
 pub mod interactions;
 pub mod live_voice;
 pub mod nicknames;
@@ -88,6 +89,14 @@ pub use groups_delivery::{
     GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS, GROUP_MAX_CONTENT_LENGTH, GROUP_MESH_RESEND_INTERVAL_MS,
     GROUP_MESH_RESEND_WINDOW_MS, GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS,
     GROUP_OUTBOX_MAX_PER_GROUP, GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
+};
+pub use history_policy::{
+    filter_messages_by_timer, merge_history_snapshots, migrate_legacy_location_threads,
+    prune_history_snapshot, scoped_nostr_thread_id, DisappearingTimer, HistoryMessageRecord,
+    HistoryPolicyState, HistorySnapshot, PrunedHistorySnapshot, ScopedReadReceipt, ThreadTombstone,
+    HISTORY_DELETED_TOMBSTONE_TTL_SECS, HISTORY_MAX_DELETED_MESSAGE_IDS,
+    HISTORY_MAX_MESSAGES_PER_CONVERSATION, HISTORY_MAX_PENDING_PUSH_HANDOFF_ACKS,
+    HISTORY_SEALING_AAD, HISTORY_SNAPSHOT_VERSION,
 };
 pub use interactions::{
     aggregate_reactions, build_reply_target, can_reply_to_message, find_quoted_message_id,

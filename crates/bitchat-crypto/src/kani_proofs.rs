@@ -368,10 +368,13 @@ fn proof_noise_decrypt_failure_policy_and_collision_tiebreak() {
     let sa = unsafe { std::str::from_utf8_unchecked(&a) };
     let sb = unsafe { std::str::from_utf8_unchecked(&b) };
     assert!(should_yield_handshake_collision(sa, sb, true));
-    if a != b {
+    if !sa.eq_ignore_ascii_case(sb) {
         let ab = should_yield_handshake_collision(sa, sb, false);
         let ba = should_yield_handshake_collision(sb, sa, false);
         assert_ne!(ab, ba);
+    } else {
+        assert!(!should_yield_handshake_collision(sa, sb, false));
+        assert!(!should_yield_handshake_collision(sb, sa, false));
     }
 }
 

@@ -56,4 +56,7 @@ pub enum NostrError {
 
     #[error("invalid relay URL")]
     InvalidRelayUrl,
+
+    #[error("proof-of-work mining failed for difficulty {0}")]
+    PowMiningFailed(u32),
 }

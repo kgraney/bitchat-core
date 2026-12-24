@@ -43,6 +43,8 @@ pub enum NostrError {
     InvalidGeohash,
     #[error("invalid relay URL")]
     InvalidRelayUrl,
+    #[error("proof-of-work mining failed for difficulty {difficulty}")]
+    PowMiningFailed { difficulty: u32 },
 }
 
 impl From<nostr::NostrError> for NostrError {
@@ -74,6 +76,7 @@ impl From<nostr::NostrError> for NostrError {
             },
             nostr::NostrError::InvalidGeohash => Self::InvalidGeohash,
             nostr::NostrError::InvalidRelayUrl => Self::InvalidRelayUrl,
+            nostr::NostrError::PowMiningFailed(difficulty) => Self::PowMiningFailed { difficulty },
         }
     }
 }

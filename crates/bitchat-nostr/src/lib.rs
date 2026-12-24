@@ -12,6 +12,7 @@ pub mod keys;
 pub mod legacy_v2;
 pub mod nip44;
 pub mod place_feed;
+pub mod place_feed_session;
 pub mod policy;
 pub mod pow;
 pub mod protocol;
@@ -118,6 +119,21 @@ pub use place_feed::{
     PLACE_FEED_MAX_NICKNAME_UTF8_BYTES, PLACE_FEED_MAX_TRACKED_DELETIONS,
     PLACE_FEED_VERIFIED_POW_THRESHOLD_BITS,
 };
+pub use place_feed_session::{
+    place_feed_compute_cells, place_feed_reaction_target_key, PlaceFeedAggregatedReaction,
+    PlaceFeedEngagementNotification, PlaceFeedGatewayForward, PlaceFeedIngestOutcome,
+    PlaceFeedPost, PlaceFeedReactionToggleAction, PlaceFeedSession, PlaceFeedSessionState,
+    PlaceFeedTimelineSnapshot, PLACE_FEED_ENGAGEMENT_BACKLOG_LIMIT,
+    PLACE_FEED_GATEWAY_BACKFILL_WINDOW_SECS, PLACE_FEED_GATEWAY_CACHED_ROOT_MAX_AGE_SECS,
+    PLACE_FEED_GEO_RELAY_COUNT, PLACE_FEED_LIVE_ENGAGEMENT_NOTIFY_WINDOW_SECS,
+    PLACE_FEED_MAX_DELETION_WATCH_IDS, PLACE_FEED_MAX_DELETION_WATCH_NOTES,
+    PLACE_FEED_MAX_MISSING_TARGETS_PER_SESSION, PLACE_FEED_MAX_MISSING_TARGET_FETCH,
+    PLACE_FEED_MAX_POSTS_IN_MEMORY, PLACE_FEED_MAX_POW_DIFFICULTY,
+    PLACE_FEED_MAX_REACTION_ID_RETRIES, PLACE_FEED_MAX_REPLIES_PER_THREAD,
+    PLACE_FEED_MAX_TRACKED_REACTION_EVENTS, PLACE_FEED_MAX_TRACKED_REACTION_TARGETS,
+    PLACE_FEED_MAX_TRACKED_REPLY_THREADS, PLACE_FEED_NOTES_BACKLOG_LIMIT,
+    PLACE_FEED_REACTION_ORPHAN_SWEEP_STEP, PLACE_FEED_REPLY_ORPHAN_SWEEP_STEP,
+};
 pub use policy::{
     build_dm_relay_list_update, canonical_directory_relay_url, dm_gift_wrap_since_millis,
     dm_relay_list_digest, haversine_meters, is_acceptable_gift_wrap_timestamp,
@@ -131,17 +147,22 @@ pub use policy::{
 pub use pow::{
     calculate_difficulty as pow_calculate_difficulty,
     get_committed_difficulty as pow_committed_difficulty, has_nonce as pow_has_nonce,
-    mine_event as pow_mine_event, validate_difficulty as pow_validate_difficulty,
+    mine_event as pow_mine_event, pow_iteration_budget,
+    validate_difficulty as pow_validate_difficulty,
 };
 pub use protocol::{
-    create_bitchat_private_message, create_dm_relay_list_event, create_ephemeral_geohash_event,
-    create_geohash_presence_event, create_nip17_private_message_with_self_copy,
-    create_nip17_self_copy, create_private_message, create_private_message_configured,
-    create_private_message_with_options, decrypt_private_message,
-    decrypt_private_message_with_options, geodm_conversation_key, is_gift_wrap_addressed_to,
-    nip17_fallback_message_id, parse_dm_relay_list, DecryptedPrivateMessage, EnvelopeFormat,
-    Nip17OutgoingPair, PrivateMessageOptions, TimestampRandomization,
-    ANDROID_NIP17_MAX_PAST_SECONDS, LEGACY_V2_JITTER_SECONDS, NIP17_DEFAULT_MAX_PAST_SECONDS,
+    build_unsigned_ephemeral_geohash_event, build_unsigned_geohash_text_note,
+    create_bitchat_private_message, create_bridge_mesh_event, create_bridge_presence_event,
+    create_courier_drop_event, create_delete_event, create_dm_relay_list_event,
+    create_ephemeral_geohash_event, create_ephemeral_geohash_event_with_pow,
+    create_geohash_presence_event, create_geohash_reaction_event, create_geohash_text_note,
+    create_nip17_private_message_with_self_copy, create_nip17_self_copy, create_private_message,
+    create_private_message_configured, create_private_message_with_options,
+    decrypt_private_message, decrypt_private_message_with_options, geodm_conversation_key,
+    is_gift_wrap_addressed_to, nip17_fallback_message_id, parse_dm_relay_list,
+    DecryptedPrivateMessage, EnvelopeFormat, GeohashTextNoteOptions, Nip17OutgoingPair,
+    PrivateMessageOptions, TimestampRandomization, ANDROID_NIP17_MAX_PAST_SECONDS,
+    EPHEMERAL_GEOHASH_POW_MAX_ITERATIONS, LEGACY_V2_JITTER_SECONDS, NIP17_DEFAULT_MAX_PAST_SECONDS,
 };
 pub use relay_admission::{
     closed_should_keep_subscription, encode_client_close, encode_client_event, encode_client_req,

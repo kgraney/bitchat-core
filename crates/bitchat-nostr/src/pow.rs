@@ -77,6 +77,25 @@ pub fn validate_difficulty(event: &NostrEvent, minimum_difficulty: u32) -> bool 
     calculate_difficulty(&event.id) >= committed
 }
 
+/// Deterministic NIP-13 iteration budget for a target `difficulty` (matching Android
+/// `NostrProtocol.createGeohashTextNote`):
+/// `clamp(max(5 * 2^difficulty, 2_000_000), 2_000_000, i32::MAX)` (with `difficulty >= 30 => i32::MAX`).
+pub const fn pow_iteration_budget(difficulty: u32) -> u64 {
+    const MIN_BUDGET: u64 = 2_000_000;
+    const MAX_BUDGET: u64 = i32::MAX as u64;
+    if difficulty >= 30 {
+        return MAX_BUDGET;
+    }
+    let scaled = (1u64 << difficulty).saturating_mul(5);
+    if scaled < MIN_BUDGET {
+        MIN_BUDGET
+    } else if scaled > MAX_BUDGET {
+        MAX_BUDGET
+    } else {
+        scaled
+    }
+}
+
 /// Mine a Nostr event synchronously up to `max_iterations` to achieve `target_difficulty`
 /// leading zero bits, updating or appending `["nonce", "<n>", "<target_difficulty>"]`.
 pub fn mine_event(

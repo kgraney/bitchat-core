@@ -315,3 +315,18 @@ fn proof_relay_reliability_backoff_and_tor_restart_cooldown_bounds() {
         assert!(delay >= RELAY_BACKGROUND_DEAD_BACKOFF_MS);
     }
 }
+
+/// Prove NIP-13 PoW iteration budget never overflows, stays within `[2_000_000, i32::MAX]`,
+/// and is monotonically non-decreasing across ALL `u32` difficulty values.
+#[kani::proof]
+fn proof_pow_iteration_budget_bounds_and_monotonicity() {
+    use crate::pow::pow_iteration_budget;
+
+    let d: u32 = kani::any();
+    let budget = pow_iteration_budget(d);
+    assert!(budget >= 2_000_000);
+    assert!(budget <= i32::MAX as u64);
+    if d < u32::MAX {
+        assert!(pow_iteration_budget(d + 1) >= budget);
+    }
+}

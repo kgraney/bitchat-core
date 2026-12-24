@@ -400,3 +400,47 @@ fn proof_dm_outbound_policy_invariants() {
         }
     );
 }
+
+/// Proves push gateway refresh timing is overflow-free over ALL `(last, now) ∈ i64^2`,
+/// always refreshes on gateway mismatch / missing sync / clock setback / `>= 7d`, and
+/// `might_contain_cashu_bearer_token` never panics on arbitrary bounded ASCII strings.
+#[kani::proof]
+#[kani::unwind(18)]
+fn proof_push_refresh_bounds_and_cashu_hint_panic_free() {
+    use crate::push::{
+        might_contain_cashu_bearer_token, push_registration_needs_refresh,
+        PUSH_REGISTRATION_REFRESH_SECS,
+    };
+
+    let last: i64 = kani::any();
+    let now: i64 = kani::any();
+    let has_last: bool = kani::any();
+    let same_gw: bool = kani::any();
+
+    let reg = if same_gw { "a" } else { "b" };
+    let needs =
+        push_registration_needs_refresh(reg, "a", if has_last { Some(last) } else { None }, now);
+    if !same_gw || !has_last {
+        assert!(needs);
+    } else {
+        let elapsed = i128::from(now) - i128::from(last);
+        assert_eq!(
+            needs,
+            elapsed < 0 || elapsed >= i128::from(PUSH_REGISTRATION_REFRESH_SECS)
+        );
+    }
+
+    let raw: [u8; 14] = kani::any();
+    let mut i = 0;
+    while i < raw.len() {
+        kani::assume(raw[i] < 128);
+        i += 1;
+    }
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let s = unsafe { std::str::from_utf8_unchecked(&raw[..len]) };
+    let hint = might_contain_cashu_bearer_token(s);
+    if len < 12 {
+        assert!(!hint);
+    }
+}

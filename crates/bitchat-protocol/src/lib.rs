@@ -14,6 +14,7 @@ pub mod interactions;
 pub mod live_voice;
 pub mod nicknames;
 pub mod peer_registry;
+pub mod peer_utilities;
 pub mod prekeys;
 pub mod privacy;
 pub mod relay;
@@ -96,9 +97,10 @@ pub use commands::{
     append_mention_utf16, apply_mention_suggestion, command_suggestions, complete_mention_utf16,
     composer_command_suggestions, extract_mention_query, filter_mention_candidates,
     is_geohash_command_context, is_unannounced_nickname, mention_query_at_utf16,
-    parse_slash_command, rank_mention_candidates, split_nickname_suffix, CommandSuggestion,
-    ComposerCommandContext, ComposerCommandSuggestion, MentionEditResult, MentionQuery,
-    ParsedSlashCommand,
+    parse_extended_slash_command, parse_pay_command_args, parse_slash_command,
+    rank_mention_candidates, split_nickname_suffix, CommandSuggestion, ComposerCommandContext,
+    ComposerCommandSuggestion, ExtendedSlashCommand, MentionEditResult, MentionQuery,
+    ParsedSlashCommand, PayCommandMode,
 };
 pub use courier::{
     bridge_drop_sender_dedup_key, courier_ciphertext_hash, select_eligible_couriers,
@@ -160,11 +162,13 @@ pub use history_policy::{
 };
 pub use interactions::{
     aggregate_reactions, build_reply_target, can_reply_to_message, find_quoted_message_id,
-    is_own_message, is_reaction_removal, latest_message_id_for_preview, reaction_target_id,
-    reply_preview_for_message, should_notify_reaction, InteractionMessageKind,
-    MessageReactionCount, ReactionSummaryPlan, ReactionTargetGroup, ReplyPreviewLabels,
-    ReplyTargetPlan, TimelineMessageRef, CASHU_REPLY_PREVIEW, OWN_GEOHASH_SENDER_PREFIX,
-    SYSTEM_SENDER,
+    is_forbidden_action_name_scalar, is_own_message, is_reaction_removal,
+    is_valid_action_name_token, latest_message_id_for_preview, parse_action_emote,
+    reaction_target_id, reply_preview_for_message, should_notify_reaction, ActionEmoteKind,
+    InteractionMessageKind, MessageReactionCount, ParsedActionEmote, ReactionSummaryPlan,
+    ReactionTargetGroup, ReplyPreviewLabels, ReplyTargetPlan, TimelineMessageRef,
+    ACTION_NAME_MAX_ACTOR_CHARS, ACTION_NAME_MAX_INTERIOR_ZWNJ, ACTION_NAME_MAX_TARGET_CHARS,
+    CASHU_REPLY_PREVIEW, OWN_GEOHASH_SENDER_PREFIX, SYSTEM_SENDER,
 };
 pub use live_voice::{
     burst_id_from_voice_filename, live_voice_public_frame_fresh, live_voice_rate_within_quota,
@@ -190,6 +194,13 @@ pub use peer_registry::{
     DYNAMIC_RUNTIME_CAPABILITY_MASK, HISTORICAL_PEER_MAX_AGE_MS,
     LEGACY_DUPLICATE_NICKNAME_STALE_MS, MAX_HISTORICAL_PEERS, MAX_UNREFERENCED_HISTORICAL_PEERS,
     UNREFERENCED_HISTORICAL_PEER_GRACE_MS,
+};
+pub use peer_utilities::{
+    nostr_pubkeys_safe_to_unblock, plan_silent_cross_identity_block, project_unified_peers,
+    GeohashChatActivityTracker, GeohashParticipantTracker, SilentCrossIdentityBlockPlan,
+    UnifiedPeerFavoriteSource, UnifiedPeerIdentitySource, UnifiedPeerMeshSource,
+    UnifiedPeerProjection, GEOHASH_CHAT_ACTIVITY_TTL_MS, GEOHASH_PARTICIPANT_CAP,
+    GEOHASH_PARTICIPANT_TTL_MS,
 };
 pub use prekeys::{
     prekey_clock_skew_safe_elapsed_ms, prekey_next_generated_at, prekey_should_rebroadcast,
@@ -219,14 +230,17 @@ pub use relay::{
     FRAGMENT_RELAY_TTL_CAP_DENSE, HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 pub use rich_text::{
-    classify_channel_attention, extract_safe_urls, find_standalone_geohashes, tokenize_rich_text,
-    ChannelAttention, RichTextToken, RichTextTokenKind,
+    classify_channel_attention, extract_lightning_tokens, extract_safe_urls,
+    find_standalone_geohashes, normalize_lightning_uri, tokenize_rich_text, ChannelAttention,
+    LightningToken, LightningTokenKind, RichTextToken, RichTextTokenKind,
+    LIGHTNING_MAX_TOKENS_PER_MESSAGE,
 };
 pub use router::{
     allows_extended_encoding_over_nostr, fits_standard_nip17_plaintext, handshake_retry_backoff_ms,
     outbox_entry_is_due, outbox_entry_is_expired, outbox_retry_backoff_ms, select_dm_route,
     select_receipt_transport, transport_can_carry_content, DeliveryState, DirectMessageDecision,
-    FailureReason, MessageRouter, NostrRouteKind, PeerReachability, RouterCommand, TransportKind,
+    ExtendedDeliveryStatus, FailureReason, MessageRouter, NostrRouteKind, PeerReachability,
+    PrivateDeliveryAlias, PrivateDeliveryAttemptTracker, RouterCommand, TransportKind,
     DEFAULT_FAILOVER_DELAY_MS, DEFAULT_MAX_COURIERS_PER_MESSAGE, DEFAULT_MAX_SEND_ATTEMPTS,
     DEFAULT_MESSAGE_TTL_MS, HANDSHAKE_RETRY_BACKOFF_MS, MAX_RETIRED_AWAITING_RECEIPT,
     MAX_STANDARD_NIP17_PLAINTEXT_BYTES, NOSTR_OUTBOX_RETRY_BACKOFF_MS, OUTBOX_RETRY_BACKOFF_MS,
@@ -289,6 +303,7 @@ pub use triband::{
     WIFI_BULK_TRANSFER_TIMEOUT_MS,
 };
 pub use vouch::{
-    resolve_feed_author_trust, FeedAuthorTrust, TrustLevel, VouchApplyOutcome, VouchBatchEntry,
-    VouchRecord, VouchStore, VouchVerifiedCandidate,
+    resolve_feed_author_trust, resolve_local_wot_trust, FeedAuthorTrust, LocalWotTrustResolution,
+    TrustLevel, VouchApplyOutcome, VouchBatchEntry, VouchRecord, VouchStore,
+    VouchVerifiedCandidate,
 };

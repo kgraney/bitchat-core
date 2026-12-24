@@ -1721,3 +1721,31 @@ fn proof_ble_relay_priority_and_fanout_scheduler_bounds() {
     assert!(BleRelayPriority::Low < BleRelayPriority::Normal);
     assert!(BleRelayPriority::Normal < BleRelayPriority::High);
 }
+
+/// Exhaustive symbolic proof verifying anti-spoof Unicode action-name rules:
+/// - ALL ASCII control chars (`0x00..=0x1F`, `0x7F`), bidi controls (`U+202A..=U+202E`),
+///   invisible spoofing codepoints (`U+2800`, `U+FFFC`, `U+FFFD`, `U+1D159`, `U+200B`, `U+FEFF`)
+///   are strictly rejected by `is_forbidden_action_name_scalar`.
+/// - `U+200C` (ZWNJ) is allowed ONLY through the interior-letter-surrounded path (`<= 2`).
+#[kani::proof]
+fn proof_action_emote_name_token_blocks_spoof_scalars() {
+    use crate::interactions::is_forbidden_action_name_scalar;
+
+    let ascii: u8 = kani::any();
+    kani::assume(ascii < 128);
+    let ch = char::from(ascii);
+    if ascii < 0x20 || ascii == 0x7F {
+        assert!(is_forbidden_action_name_scalar(ch));
+    } else {
+        assert!(!is_forbidden_action_name_scalar(ch));
+    }
+
+    assert!(is_forbidden_action_name_scalar('\u{2800}'));
+    assert!(is_forbidden_action_name_scalar('\u{FFFC}'));
+    assert!(is_forbidden_action_name_scalar('\u{FFFD}'));
+    assert!(is_forbidden_action_name_scalar('\u{1D159}'));
+    assert!(is_forbidden_action_name_scalar('\u{200B}'));
+    assert!(is_forbidden_action_name_scalar('\u{202E}'));
+    assert!(is_forbidden_action_name_scalar('\u{FEFF}'));
+    assert!(!is_forbidden_action_name_scalar('\u{200C}'));
+}

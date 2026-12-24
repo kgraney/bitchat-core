@@ -917,3 +917,190 @@ impl MessageRouter {
             .map(|r| r.transport)
     }
 }
+
+// ---------------------------------------------------------------------------
+// Extended Delivery Status & Multi-Alias Private Delivery Attempt FSM
+// (matches iOS `DeliveryStatus`, `MessageRoutes.swift`, `PrivateDeliveryAttempt.swift`)
+// ---------------------------------------------------------------------------
+
+/// Full cross-platform message delivery status adding `NotSentYet` (local draft / queued before
+/// first attempt) and `PartiallyDelivered { reached, total }` (group / multi-device partial ack).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExtendedDeliveryStatus {
+    NotSentYet,
+    Sending,
+    Carried,
+    Sent,
+    Delivered,
+    PartiallyDelivered { reached: u32, total: u32 },
+    Read,
+    Failed { reason: String },
+}
+
+/// One candidate routing alias for a private conversation (e.g., short mesh ID, rotated peer ID,
+/// or Nostr pubkey alias).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrivateDeliveryAlias {
+    pub alias_id: String,
+    pub transport: TransportKind,
+    pub is_connected: bool,
+    pub is_secure: bool,
+    pub last_activity_ms: u64,
+}
+
+#[derive(Debug, Clone)]
+struct PrivateDeliveryAttemptRecord {
+    conversation_id: String,
+    message_id: String,
+    aliases: Vec<PrivateDeliveryAlias>,
+    attempted_aliases: Vec<String>,
+    failed_aliases: Vec<String>,
+    status: ExtendedDeliveryStatus,
+}
+
+/// Multi-alias private message delivery coordinator tracking ordered alias failover (`mesh secure >
+/// mesh connected > nostr > courier`) and receipt status transitions per `(conversation, message)`.
+#[derive(Debug, Clone, Default)]
+pub struct PrivateDeliveryAttemptTracker {
+    attempts: HashMap<(String, String), PrivateDeliveryAttemptRecord>,
+}
+
+impl PrivateDeliveryAttemptTracker {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn begin_attempt(
+        &mut self,
+        conversation_id: String,
+        message_id: String,
+        mut aliases: Vec<PrivateDeliveryAlias>,
+    ) {
+        bitchat_wire::compact_sort_unstable_by(&mut aliases, |a, b| {
+            let rank = |x: &PrivateDeliveryAlias| -> u8 {
+                match (x.transport, x.is_connected, x.is_secure) {
+                    (TransportKind::BleMesh, true, true) => 4,
+                    (TransportKind::BleMesh, true, false) => 3,
+                    (TransportKind::Nostr, _, _) => 2,
+                    (TransportKind::Courier, _, _) => 1,
+                    _ => 0,
+                }
+            };
+            rank(b)
+                .cmp(&rank(a))
+                .then_with(|| b.last_activity_ms.cmp(&a.last_activity_ms))
+                .then_with(|| a.alias_id.cmp(&b.alias_id))
+        });
+        self.attempts.insert(
+            (conversation_id.clone(), message_id.clone()),
+            PrivateDeliveryAttemptRecord {
+                conversation_id,
+                message_id,
+                aliases,
+                attempted_aliases: Vec::new(),
+                failed_aliases: Vec::new(),
+                status: ExtendedDeliveryStatus::NotSentYet,
+            },
+        );
+    }
+
+    /// Selects and marks the next untried alias for `(conversation_id, message_id)`.
+    pub fn next_alias_to_try(
+        &mut self,
+        conversation_id: &str,
+        message_id: &str,
+    ) -> Option<PrivateDeliveryAlias> {
+        let rec = self
+            .attempts
+            .get_mut(&(conversation_id.to_owned(), message_id.to_owned()))?;
+        let next = rec
+            .aliases
+            .iter()
+            .find(|a| {
+                !rec.attempted_aliases.contains(&a.alias_id)
+                    && !rec.failed_aliases.contains(&a.alias_id)
+            })?
+            .clone();
+        rec.attempted_aliases.push(next.alias_id.clone());
+        rec.status = ExtendedDeliveryStatus::Sending;
+        Some(next)
+    }
+
+    pub fn record_alias_failure(
+        &mut self,
+        conversation_id: &str,
+        message_id: &str,
+        alias_id: &str,
+        reason: &str,
+    ) -> ExtendedDeliveryStatus {
+        let Some(rec) = self
+            .attempts
+            .get_mut(&(conversation_id.to_owned(), message_id.to_owned()))
+        else {
+            return ExtendedDeliveryStatus::Failed {
+                reason: reason.to_owned(),
+            };
+        };
+        if !rec.failed_aliases.iter().any(|a| a == alias_id) {
+            rec.failed_aliases.push(alias_id.to_owned());
+        }
+        let has_more = rec
+            .aliases
+            .iter()
+            .any(|a| !rec.failed_aliases.contains(&a.alias_id));
+        if !has_more {
+            rec.status = ExtendedDeliveryStatus::Failed {
+                reason: reason.to_owned(),
+            };
+        }
+        rec.status.clone()
+    }
+
+    pub fn record_delivered(
+        &mut self,
+        conversation_id: &str,
+        message_id: &str,
+        reached: u32,
+        total: u32,
+    ) -> Option<ExtendedDeliveryStatus> {
+        let rec = self
+            .attempts
+            .get_mut(&(conversation_id.to_owned(), message_id.to_owned()))?;
+        rec.status = if total > 1 && reached < total {
+            ExtendedDeliveryStatus::PartiallyDelivered { reached, total }
+        } else {
+            ExtendedDeliveryStatus::Delivered
+        };
+        Some(rec.status.clone())
+    }
+
+    pub fn status(
+        &self,
+        conversation_id: &str,
+        message_id: &str,
+    ) -> Option<ExtendedDeliveryStatus> {
+        self.attempts
+            .get(&(conversation_id.to_owned(), message_id.to_owned()))
+            .map(|r| r.status.clone())
+    }
+
+    pub fn remove(&mut self, conversation_id: &str, message_id: &str) -> bool {
+        self.attempts
+            .remove(&(conversation_id.to_owned(), message_id.to_owned()))
+            .is_some()
+    }
+
+    pub fn active_count(&self) -> usize {
+        self.attempts.len()
+    }
+
+    pub fn all_conversation_ids(&self) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .attempts
+            .values()
+            .map(|r| format!("{}:{}", r.conversation_id, r.message_id))
+            .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, String::cmp);
+        out
+    }
+}

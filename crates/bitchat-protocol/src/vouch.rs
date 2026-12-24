@@ -472,6 +472,46 @@ impl VouchStore {
     }
 }
 
+/// Result of resolving local Web-of-Trust status for a Nostr author via:
+/// `nostr_pubkey -> favorites_noise_key -> route_noise_key -> sha256_fp -> VouchStore::trust_level`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalWotTrustResolution {
+    pub trust_level: TrustLevel,
+    pub resolved_fingerprint: Option<String>,
+    pub resolved_noise_key_hex: Option<String>,
+}
+
+/// Resolves a Nostr author's local Web-of-Trust level by looking up their Noise static public key
+/// first from mutual favorites, falling back to `NostrPeerRouteStore`, computing its SHA-256
+/// fingerprint, and querying `vouch_store` (verified > vouched > unverified).
+pub fn resolve_local_wot_trust(
+    favorites_noise_key: Option<&[u8; 32]>,
+    route_noise_key: Option<&[u8; 32]>,
+    vouch_store: &VouchStore,
+    now_ms: u64,
+) -> LocalWotTrustResolution {
+    let Some(noise_key) = favorites_noise_key.or(route_noise_key) else {
+        return LocalWotTrustResolution {
+            trust_level: TrustLevel::Unknown,
+            resolved_fingerprint: None,
+            resolved_noise_key_hex: None,
+        };
+    };
+    let fp = bitchat_wire::public_key_fingerprint_hex(noise_key);
+    let trust_level = if vouch_store.is_verified(&fp) {
+        TrustLevel::Verified
+    } else if vouch_store.is_vouched(&fp, now_ms) {
+        TrustLevel::Vouched
+    } else {
+        TrustLevel::Unknown
+    };
+    LocalWotTrustResolution {
+        trust_level,
+        resolved_fingerprint: Some(fp),
+        resolved_noise_key_hex: Some(hex::encode(noise_key)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

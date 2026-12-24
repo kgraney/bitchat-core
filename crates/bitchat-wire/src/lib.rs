@@ -155,7 +155,7 @@ pub use padding::{
 };
 pub use peer::{
     public_key_fingerprint, public_key_fingerprint_hex, short_peer_id_bytes, short_peer_id_hex,
-    PeerCapabilities,
+    PeerCapabilities, PeerIdPrefix, UnifiedPeerId,
 };
 pub use prekey_bundle::{
     PrekeyBundle, PrekeyEntry, PREKEY_KEY_SIZE, PREKEY_MAX_COUNT, PREKEY_SIGNATURE_SIZE,

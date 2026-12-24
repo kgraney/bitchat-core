@@ -33,11 +33,12 @@ pub use bech32::{
     encode_nsec,
 };
 pub use blossom::{
-    blossom_servers_for_pool, build_blossom_auth_header, build_blossom_upload_auth_header,
-    create_blossom_auth_event, default_blossom_servers, default_public_media_blossom_servers,
-    parse_blossom_upload_response, resolve_blossom_upload_targets, BlossomAuthAction,
-    BlossomMediaPool, BlossomServerPool, BlossomUploadTargets, BLOSSOM_AUTH_KIND,
-    BLOSSOM_AUTH_LIFETIME_SECS, BLOSSOM_HOST_FAILURE_COOLDOWN_SECS, BLOSSOM_MAX_DOWNLOAD_REDIRECTS,
+    blossom_decrypted_cache_filename, blossom_decrypted_cache_key, blossom_servers_for_pool,
+    build_blossom_auth_header, build_blossom_upload_auth_header, create_blossom_auth_event,
+    default_blossom_servers, default_public_media_blossom_servers, parse_blossom_upload_response,
+    resolve_blossom_upload_targets, BlossomAuthAction, BlossomMediaPool, BlossomServerPool,
+    BlossomUploadTargets, BLOSSOM_AUTH_KIND, BLOSSOM_AUTH_LIFETIME_SECS,
+    BLOSSOM_HOST_FAILURE_COOLDOWN_SECS, BLOSSOM_MAX_DOWNLOAD_REDIRECTS,
     BLOSSOM_MAX_UPLOAD_RESPONSE_BYTES, DEFAULT_BLOSSOM_SERVERS,
     DEFAULT_PUBLIC_MEDIA_BLOSSOM_SERVERS,
 };

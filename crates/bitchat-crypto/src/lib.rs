@@ -10,6 +10,7 @@ pub mod keys;
 pub mod peer_rotation;
 pub mod remote_media;
 pub mod scrypt;
+pub mod sealed_envelope;
 pub mod session;
 pub mod session_manager;
 pub mod symmetric;
@@ -87,6 +88,11 @@ pub use remote_media::{
     REMOTE_MEDIA_TAG_BYTES,
 };
 pub use scrypt::{scrypt_derive_key, ScryptBackupParameters, ScryptError};
+pub use sealed_envelope::{
+    sealed_envelope_open, sealed_envelope_seal, sealed_envelope_seal_with_nonce,
+    xchacha20poly1305_open, xchacha20poly1305_seal, xchacha20poly1305_seal_with_nonce,
+    SEALED_ENVELOPE_NONCE_LEN, SEALED_ENVELOPE_TAG_LEN, XCHACHA20_NONCE_LEN, XCHACHA20_TAG_LEN,
+};
 pub use session::{
     open_one_way_x, seal_one_way_x, NoiseSession, NoiseSessionState, MAX_HANDSHAKE_MESSAGE_SIZE,
     MAX_MESSAGES_PER_SESSION, MAX_MESSAGE_SIZE, MAX_PRIVATE_FILE_CIPHERTEXT_SIZE,

@@ -419,6 +419,181 @@ pub fn can_reply_to_message(msg: &TimelineMessageRef) -> bool {
         && parse_message_reaction(msg).is_none()
 }
 
+// ---------------------------------------------------------------------------
+// Anti-Spoof Unicode Action / Emote Parser (`* ... *`)
+// ---------------------------------------------------------------------------
+
+pub const ACTION_NAME_MAX_ACTOR_CHARS: usize = 50;
+pub const ACTION_NAME_MAX_TARGET_CHARS: usize = 32;
+pub const ACTION_NAME_MAX_INTERIOR_ZWNJ: usize = 2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActionEmoteKind {
+    Hug,
+    Slap,
+    Wave,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedActionEmote {
+    pub kind: ActionEmoteKind,
+    pub actor: String,
+    pub target: String,
+    pub is_android_interop: bool,
+}
+
+/// Returns `true` if `c` is a forbidden control, format, default-ignorable, or spoofing invisible
+/// scalar in an action/emote display name (`U+2800`, `U+FFFC`, `U+FFFD`, `U+1D159`, bidi overrides,
+/// zero-width spaces/joiners except interior letter-surrounded `U+200C`).
+pub fn is_forbidden_action_name_scalar(c: char) -> bool {
+    use icu_properties::props::GeneralCategory;
+    use icu_properties::CodePointMapData;
+
+    if c == '\u{200C}' {
+        return false; // ZWNJ is validated separately (interior, letter-surrounded, <= 2).
+    }
+    if matches!(
+        c,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'
+            | '\u{1160}'
+            | '\u{17B4}'
+            | '\u{17B5}'
+            | '\u{180E}'
+            | '\u{200B}'
+            | '\u{200D}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{2800}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{FFFC}'
+            | '\u{FFFD}'
+            | '\u{1D159}'
+            | '\u{E0000}'..='\u{E0FFF}'
+    ) {
+        return true;
+    }
+    let gc = CodePointMapData::<GeneralCategory>::new().get(c);
+    matches!(
+        gc,
+        GeneralCategory::Control
+            | GeneralCategory::Format
+            | GeneralCategory::Surrogate
+            | GeneralCategory::PrivateUse
+            | GeneralCategory::Unassigned
+            | GeneralCategory::LineSeparator
+            | GeneralCategory::ParagraphSeparator
+    )
+}
+
+/// Validates an actor or target display name inside an action/emote line against Unicode spoofing:
+/// - Non-empty, non-blank, `<= max_chars` Unicode scalars
+/// - Rejects control/format/default-ignorable/`U+2800`/`U+FFFC`/`U+FFFD`/`U+1D159`
+/// - Permits at most `2` interior `U+200C` (ZWNJ), each strictly surrounded by letters
+/// - Rejects URL-spoofing markers (`://`, `www.`, `http:`, `https:`)
+pub fn is_valid_action_name_token(token: &str, max_chars: usize) -> bool {
+    let trimmed = token.trim();
+    if trimmed.is_empty() || trimmed != token {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.contains("://")
+        || lower.contains("www.")
+        || lower.starts_with("http:")
+        || lower.starts_with("https:")
+    {
+        return false;
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.is_empty() || chars.len() > max_chars {
+        return false;
+    }
+    let mut has_visible = false;
+    let mut zwnj_count = 0usize;
+    for (idx, &ch) in chars.iter().enumerate() {
+        if is_forbidden_action_name_scalar(ch) {
+            return false;
+        }
+        if ch == '\u{200C}' {
+            zwnj_count += 1;
+            if zwnj_count > ACTION_NAME_MAX_INTERIOR_ZWNJ
+                || idx == 0
+                || idx + 1 >= chars.len()
+                || !chars[idx - 1].is_alphabetic()
+                || !chars[idx + 1].is_alphabetic()
+            {
+                return false;
+            }
+            continue;
+        }
+        if !ch.is_whitespace() {
+            has_visible = true;
+        }
+    }
+    has_visible
+}
+
+/// Parses an IRC-style `* ... *` action/emote message across the 3 canonical public+private
+/// templates (`hugs`, `slaps ... around a bit with a large trout`, `waves at`) plus 2 Android
+/// public interop templates (`sent ... a warm hug`, `slapped ... around a bit with a large trout`).
+pub fn parse_action_emote(content: &str, is_private: bool) -> Option<ParsedActionEmote> {
+    let trimmed = content.trim();
+    let inner = trimmed.strip_prefix('*')?.strip_suffix('*')?.trim();
+    if inner.is_empty() {
+        return None;
+    }
+
+    let validate_pair = |actor: &str, target: &str, kind: ActionEmoteKind, android: bool| {
+        let a = actor.trim();
+        let t = target.trim().strip_prefix('@').unwrap_or(target.trim());
+        if is_valid_action_name_token(a, ACTION_NAME_MAX_ACTOR_CHARS)
+            && is_valid_action_name_token(t, ACTION_NAME_MAX_TARGET_CHARS)
+        {
+            Some(ParsedActionEmote {
+                kind,
+                actor: a.to_owned(),
+                target: t.to_owned(),
+                is_android_interop: android,
+            })
+        } else {
+            None
+        }
+    };
+
+    // 1. Canonical public+private templates:
+    if let Some(body) = inner.strip_suffix(" around a bit with a large trout") {
+        if let Some((actor, target)) = body.split_once(" slaps ") {
+            return validate_pair(actor, target, ActionEmoteKind::Slap, false);
+        }
+        // Android public interop template: `* <actor> slapped <target> around a bit with a large trout *`
+        if !is_private {
+            if let Some((actor, target)) = body.split_once(" slapped ") {
+                return validate_pair(actor, target, ActionEmoteKind::Slap, true);
+            }
+        }
+    }
+    if let Some((actor, target)) = inner.split_once(" hugs ") {
+        return validate_pair(actor, target, ActionEmoteKind::Hug, false);
+    }
+    if let Some((actor, target)) = inner.split_once(" waves at ") {
+        return validate_pair(actor, target, ActionEmoteKind::Wave, false);
+    }
+    // Android public interop template: `* <actor> sent <target> a warm hug *`
+    if !is_private {
+        if let Some(body) = inner.strip_suffix(" a warm hug") {
+            if let Some((actor, target)) = body.split_once(" sent ") {
+                return validate_pair(actor, target, ActionEmoteKind::Hug, true);
+            }
+        }
+    }
+    None
+}
+
 /// Builds a one-line preview describing `msg` for quote headers, redacting Cashu ecash tokens.
 pub fn reply_preview_for_message(msg: &TimelineMessageRef, labels: &ReplyPreviewLabels) -> String {
     match msg.kind {

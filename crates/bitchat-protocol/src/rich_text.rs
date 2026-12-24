@@ -713,6 +713,194 @@ pub fn classify_channel_attention(
     ChannelAttention::None
 }
 
+// ---------------------------------------------------------------------------
+// Lightning Bolt11 / LNURL / `lightning:` Extraction & URI Normalization
+// ---------------------------------------------------------------------------
+
+pub const LIGHTNING_MAX_TOKENS_PER_MESSAGE: usize = 3;
+const LIGHTNING_MIN_BECH32_LEN: usize = 20;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LightningTokenKind {
+    LightningUri,
+    Bolt11,
+    Lnurl,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LightningToken {
+    pub kind: LightningTokenKind,
+    pub raw: String,
+    pub normalized_uri: String,
+    pub start_utf16: u32,
+    pub end_utf16: u32,
+}
+
+fn is_bech32_data_byte(b: u8) -> bool {
+    matches!(
+        b.to_ascii_lowercase(),
+        b'0' | b'2'..=b'9'
+            | b'a'
+            | b'c'..=b'h'
+            | b'j'..=b'n'
+            | b'p'..=b'z'
+    )
+}
+
+fn trim_balanced_trailing_delims(raw: &str) -> &str {
+    let mut s = raw;
+    while let Some(last) = s.chars().next_back() {
+        let should_strip = match last {
+            '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"' | '`' | '>' => true,
+            ')' => s.matches(')').count() > s.matches('(').count(),
+            ']' => s.matches(']').count() > s.matches('[').count(),
+            '}' => s.matches('}').count() > s.matches('{').count(),
+            _ => false,
+        };
+        if should_strip {
+            s = &s[..s.len() - last.len_utf8()];
+        } else {
+            break;
+        }
+    }
+    s
+}
+
+fn classify_lightning_body(body: &str) -> Option<(LightningTokenKind, String)> {
+    let lower = body.to_ascii_lowercase();
+    if lower.len() < LIGHTNING_MIN_BECH32_LEN {
+        return None;
+    }
+    if let Some(data) = lower.strip_prefix("lnurl1") {
+        if data.len() >= 14 && data.bytes().all(is_bech32_data_byte) {
+            return Some((LightningTokenKind::Lnurl, lower));
+        }
+        return None;
+    }
+    if lower.starts_with("lnbcrt") || lower.starts_with("lnbc") || lower.starts_with("lntb") {
+        let sep = lower.rfind('1')?;
+        let hrp = &lower[..sep];
+        let data = &lower[sep + 1..];
+        if hrp.len() >= 4
+            && hrp.bytes().all(|b| b.is_ascii_alphanumeric())
+            && data.len() >= 14
+            && data.bytes().all(is_bech32_data_byte)
+        {
+            return Some((LightningTokenKind::Bolt11, lower));
+        }
+    }
+    None
+}
+
+/// Normalizes a `lightning:` URI, bare Bolt11 invoice (`lnbc`/`lntb`/`lnbcrt`), or bare LNURL
+/// (`lnurl1`) into a canonical `lightning:<lowercase>` URI.
+pub fn normalize_lightning_uri(raw: &str) -> Option<String> {
+    let trimmed = trim_balanced_trailing_delims(raw.trim());
+    let body =
+        if trimmed.len() >= 10 && trimmed.as_bytes()[..10].eq_ignore_ascii_case(b"lightning:") {
+            &trimmed[10..]
+        } else {
+            trimmed
+        };
+    let (_, normalized_body) = classify_lightning_body(body)?;
+    Some(format!("lightning:{normalized_body}"))
+}
+
+/// Extracts up to `LIGHTNING_MAX_TOKENS_PER_MESSAGE (3)` non-overlapping Lightning tokens
+/// (`lightning:`, bare Bolt11, bare LNURL) respecting precedence `mention > lightning/url > bare`.
+pub fn extract_lightning_tokens(text: &str) -> Vec<LightningToken> {
+    if text.len() < LIGHTNING_MIN_BECH32_LEN {
+        return Vec::new();
+    }
+    // Collect UTF-16 ranges claimed by higher-precedence `@mention` and `http(s)` URL tokens.
+    let existing_tokens = tokenize_rich_text(text);
+    let claimed_ranges: Vec<(u32, u32)> = existing_tokens
+        .iter()
+        .filter(|t| {
+            matches!(
+                t.kind,
+                RichTextTokenKind::Mention { .. } | RichTextTokenKind::Url { .. }
+            )
+        })
+        .map(|t| (t.start_utf16, t.end_utf16))
+        .collect();
+
+    let mut out = Vec::new();
+    let bytes = text.as_bytes();
+    let mut idx = 0usize;
+    let mut utf16_pos = 0u32;
+
+    while idx < text.len() && out.len() < LIGHTNING_MAX_TOKENS_PER_MESSAGE {
+        let ch = text[idx..].chars().next().unwrap();
+        if is_url_whitespace(ch) || matches!(ch, '(' | '[' | '{' | '<' | '"' | '\'' | '`') {
+            idx += ch.len_utf8();
+            utf16_pos += ch.len_utf16() as u32;
+            continue;
+        }
+        // Check token start boundary (previous char must be start or whitespace/opening delimiter).
+        let boundary_ok = idx == 0
+            || text[..idx].chars().next_back().is_some_and(|p| {
+                is_url_whitespace(p) || matches!(p, '(' | '[' | '{' | '<' | '"' | '\'' | '`')
+            });
+        if !boundary_ok {
+            idx += ch.len_utf8();
+            utf16_pos += ch.len_utf16() as u32;
+            continue;
+        }
+
+        // Advance to end of whitespace-delimited run.
+        let run_start = idx;
+        let run_start_u16 = utf16_pos;
+        let mut run_end = idx;
+        while run_end < bytes.len() {
+            let c = text[run_end..].chars().next().unwrap();
+            if is_url_whitespace(c) {
+                break;
+            }
+            run_end += c.len_utf8();
+        }
+        let candidate = trim_balanced_trailing_delims(&text[run_start..run_end]);
+        let cand_u16_len = candidate.encode_utf16().count() as u32;
+        let cand_end_u16 = run_start_u16 + cand_u16_len;
+
+        let overlaps_higher = claimed_ranges
+            .iter()
+            .any(|&(s, e)| run_start_u16 < e && cand_end_u16 > s);
+
+        if !overlaps_higher && !candidate.is_empty() {
+            let parsed = if candidate.len() >= 10
+                && candidate.as_bytes()[..10].eq_ignore_ascii_case(b"lightning:")
+            {
+                classify_lightning_body(&candidate[10..]).map(|(_, body)| {
+                    (
+                        LightningTokenKind::LightningUri,
+                        format!("lightning:{body}"),
+                    )
+                })
+            } else {
+                classify_lightning_body(candidate)
+                    .map(|(kind, body)| (kind, format!("lightning:{body}")))
+            };
+            if let Some((kind, normalized_uri)) = parsed {
+                out.push(LightningToken {
+                    kind,
+                    raw: candidate.to_owned(),
+                    normalized_uri,
+                    start_utf16: run_start_u16,
+                    end_utf16: cand_end_u16,
+                });
+            }
+        }
+
+        for c in text[run_start..run_end].chars() {
+            utf16_pos += c.len_utf16() as u32;
+        }
+        idx = run_end;
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

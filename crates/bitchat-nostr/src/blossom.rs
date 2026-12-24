@@ -426,6 +426,45 @@ impl BlossomServerPool {
     }
 }
 
+/// Computes the key-bound Blossom decrypted cache key `lower_hex(SHA256("<h>|<p>|<k>"))` so
+/// two different decryption keys for the same ciphertext hash/path NEVER alias in local cache
+/// (matches iOS `BlossomClient` v2 cache keying).
+pub fn blossom_decrypted_cache_key(sha256_hex: &str, url_or_path: &str, key_hex: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(sha256_hex.trim().to_ascii_lowercase().as_bytes());
+    h.update(b"|");
+    h.update(url_or_path.trim().as_bytes());
+    h.update(b"|");
+    h.update(key_hex.trim().to_ascii_lowercase().as_bytes());
+    hex::encode(h.finalize())
+}
+
+/// Builds the key-bound Blossom decrypted cache filename `"v2-<cache_key>.<safe_ext>"`,
+/// sanitizing `extension` to lowercase ASCII alphanumeric (`1..=8` chars, fallback `"bin"`).
+pub fn blossom_decrypted_cache_filename(
+    sha256_hex: &str,
+    url_or_path: &str,
+    key_hex: &str,
+    extension: Option<&str>,
+) -> String {
+    let key = blossom_decrypted_cache_key(sha256_hex, url_or_path, key_hex);
+    let safe_ext = extension
+        .map(|raw| {
+            let trimmed = raw.trim().trim_start_matches('.');
+            let clean: String = trimmed
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric())
+                .take(8)
+                .map(|c| c.to_ascii_lowercase())
+                .collect();
+            clean
+        })
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "bin".to_string());
+    format!("v2-{key}.{safe_ext}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

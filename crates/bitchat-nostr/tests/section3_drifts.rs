@@ -206,4 +206,21 @@ fn custom_relay_settings_and_shared_key_cache_generation_fencing() {
     assert_eq!(cache.len(), 2);
     assert!(cache.get(&p1, &u2).is_some());
     assert!(cache.get(&p1, &u3).is_none());
+
+    // Blossom key-bound decrypted cache filenames never alias across distinct keys.
+    let f1 = bitchat_nostr::blossom_decrypted_cache_filename(
+        &"ab".repeat(32),
+        "https://cdn.example/x",
+        &"11".repeat(32),
+        Some(".JPG"),
+    );
+    let f2 = bitchat_nostr::blossom_decrypted_cache_filename(
+        &"ab".repeat(32),
+        "https://cdn.example/x",
+        &"22".repeat(32),
+        Some("../etc/passwd"),
+    );
+    assert!(f1.starts_with("v2-") && f1.ends_with(".jpg"));
+    assert!(f2.starts_with("v2-") && f2.ends_with(".etcpassw"));
+    assert_ne!(f1, f2);
 }

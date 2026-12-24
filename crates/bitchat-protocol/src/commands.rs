@@ -185,6 +185,98 @@ pub fn parse_slash_command(raw: &str) -> Option<ParsedSlashCommand> {
     }
 }
 
+/// Parsed `/pay` invocation distinguishing Pocket Wallet mode (`/pay <amount_sats> [memo] [public]`)
+/// from raw Cashu ecash token mode (`/pay <cashuA/B...> [public]`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PayCommandMode {
+    Empty,
+    PocketWallet {
+        amount_sats: u64,
+        memo: Option<String>,
+        public_confirmed: bool,
+    },
+    CashuToken {
+        raw_token: String,
+        public_confirmed: bool,
+    },
+}
+
+/// Parses the arguments following `/pay` into Pocket Wallet mode or raw Cashu token mode.
+pub fn parse_pay_command_args(raw_args: &str) -> PayCommandMode {
+    let parts: Vec<&str> = raw_args.split_whitespace().collect();
+    if parts.is_empty() {
+        return PayCommandMode::Empty;
+    }
+    let public_confirmed = parts
+        .last()
+        .is_some_and(|arg| arg.eq_ignore_ascii_case("public"));
+    let body = if public_confirmed {
+        &parts[..parts.len() - 1]
+    } else {
+        &parts[..]
+    };
+    if body.is_empty() {
+        return PayCommandMode::Empty;
+    }
+    let first = body[0];
+    if first.bytes().all(|b| b.is_ascii_digit()) {
+        if let Ok(amount_sats) = first.parse::<u64>() {
+            if amount_sats > 0 {
+                let memo = if body.len() > 1 {
+                    Some(body[1..].join(" "))
+                } else {
+                    None
+                };
+                return PayCommandMode::PocketWallet {
+                    amount_sats,
+                    memo,
+                    public_confirmed,
+                };
+            }
+        }
+    }
+    PayCommandMode::CashuToken {
+        raw_token: body.join(" "),
+        public_confirmed,
+    }
+}
+
+/// Extended cross-platform slash command parser adding iOS `/ping`, `/trace`, `/help`,
+/// and Pocket Wallet `/pay <amount> [memo] [public]` while keeping [`ParsedSlashCommand`] intact.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExtendedSlashCommand {
+    Ping { target: Option<String> },
+    Trace { target: Option<String> },
+    Help,
+    Pay(PayCommandMode),
+    Standard(ParsedSlashCommand),
+}
+
+pub fn parse_extended_slash_command(raw: &str) -> Option<ExtendedSlashCommand> {
+    if !raw.starts_with('/') {
+        return None;
+    }
+    let trimmed = raw.trim();
+    let first = split_whitespace_limit(trimmed, 2)
+        .first()
+        .copied()
+        .unwrap_or(trimmed);
+    match first.to_lowercase().as_str() {
+        "/ping" => Some(ExtendedSlashCommand::Ping {
+            target: nickname_argument(trimmed),
+        }),
+        "/trace" => Some(ExtendedSlashCommand::Trace {
+            target: nickname_argument(trimmed),
+        }),
+        "/help" => Some(ExtendedSlashCommand::Help),
+        "/pay" => {
+            let rest = trimmed.strip_prefix(first).map(str::trim).unwrap_or("");
+            Some(ExtendedSlashCommand::Pay(parse_pay_command_args(rest)))
+        }
+        _ => parse_slash_command(raw).map(ExtendedSlashCommand::Standard),
+    }
+}
+
 /// Returns `true` when the active chat selection is a geohash or Nostr DM context
 /// where mesh-only `/group` commands are unavailable.
 pub fn is_geohash_command_context(

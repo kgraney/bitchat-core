@@ -133,3 +133,179 @@ const fn hex_nibble(b: u8) -> Option<u8> {
         _ => None,
     }
 }
+
+// ---------------------------------------------------------------------------
+// Unified 8-Prefix PeerId Model (matches iOS BitFoundation PeerID.swift)
+// ---------------------------------------------------------------------------
+
+/// All 8 canonical routing / identity prefixes recognized by BitChat iOS & Android.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PeerIdPrefix {
+    Bare,
+    Mesh,
+    Name,
+    Noise,
+    NostrUnderscore,
+    NostrColon,
+    Group,
+    Bridge,
+}
+
+impl PeerIdPrefix {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Bare => "",
+            Self::Mesh => "mesh:",
+            Self::Name => "name:",
+            Self::Noise => "noise:",
+            Self::NostrUnderscore => "nostr_",
+            Self::NostrColon => "nostr:",
+            Self::Group => "group_",
+            Self::Bridge => "bridge:",
+        }
+    }
+}
+
+/// Parsed BitChat peer/conversation identifier unifying all 8 prefix namespaces.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct UnifiedPeerId {
+    pub prefix: PeerIdPrefix,
+    pub bare: String,
+}
+
+impl UnifiedPeerId {
+    /// Parses `raw` into `(prefix, bare)` recognizing all 8 prefixes (`mesh:`, `name:`, `noise:`,
+    /// `nostr_`, `nostr:`, `group_`, `bridge:`, or bare `""`).
+    pub fn parse(raw: &str) -> Self {
+        let trimmed = raw.trim();
+        let prefixes = [
+            PeerIdPrefix::Mesh,
+            PeerIdPrefix::Name,
+            PeerIdPrefix::Noise,
+            PeerIdPrefix::NostrUnderscore,
+            PeerIdPrefix::NostrColon,
+            PeerIdPrefix::Group,
+            PeerIdPrefix::Bridge,
+        ];
+        for p in prefixes {
+            let p_str = p.as_str();
+            if trimmed.len() >= p_str.len()
+                && trimmed.as_bytes()[..p_str.len()].eq_ignore_ascii_case(p_str.as_bytes())
+            {
+                return Self {
+                    prefix: p,
+                    bare: trimmed[p_str.len()..].to_owned(),
+                };
+            }
+        }
+        Self {
+            prefix: PeerIdPrefix::Bare,
+            bare: trimmed.to_owned(),
+        }
+    }
+
+    pub fn canonical_string(&self) -> String {
+        let mut out = String::with_capacity(self.prefix.as_str().len() + self.bare.len());
+        out.push_str(self.prefix.as_str());
+        if self.is_hex_id() || matches!(self.prefix, PeerIdPrefix::Noise | PeerIdPrefix::Group) {
+            out.push_str(&self.bare.to_ascii_lowercase());
+        } else {
+            out.push_str(&self.bare);
+        }
+        out
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.bare.is_empty()
+    }
+
+    pub fn is_hex_id(&self) -> bool {
+        !self.bare.is_empty() && self.bare.bytes().all(|b| b.is_ascii_hexdigit())
+    }
+
+    pub fn is_short_mesh_id(&self) -> bool {
+        self.bare.len() == 16 && self.is_hex_id()
+    }
+
+    pub fn is_noise_static_key(&self) -> bool {
+        self.bare.len() == 64 && self.is_hex_id()
+    }
+
+    pub fn is_nostr(&self) -> bool {
+        matches!(
+            self.prefix,
+            PeerIdPrefix::NostrUnderscore | PeerIdPrefix::NostrColon
+        )
+    }
+
+    pub fn is_group(&self) -> bool {
+        self.prefix == PeerIdPrefix::Group
+    }
+
+    pub fn is_bridge(&self) -> bool {
+        self.prefix == PeerIdPrefix::Bridge
+    }
+
+    /// Converts a bare/noise 64-hex static key to its 16-hex short routing peer ID (`SHA256(pk)[..8]`),
+    /// or returns the lowercased 16-hex short ID when already short. Returns `None` for non-mesh
+    /// namespaces (`name:`, `nostr_`, `nostr:`, `group_`, `bridge:`) or invalid hex.
+    pub fn to_short_hex(&self) -> Option<String> {
+        if !matches!(
+            self.prefix,
+            PeerIdPrefix::Bare | PeerIdPrefix::Mesh | PeerIdPrefix::Noise
+        ) {
+            return None;
+        }
+        if self.is_short_mesh_id() {
+            return Some(self.bare.to_ascii_lowercase());
+        }
+        if self.is_noise_static_key() {
+            let bytes = parse_hex_bytes(&self.bare)?;
+            if bytes.len() == 32 {
+                return Some(short_peer_id_hex(&bytes));
+            }
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+mod unified_peer_id_tests {
+    use super::*;
+
+    #[test]
+    fn unified_peer_id_parses_all_eight_prefixes_and_collapses_noise_keys() {
+        let key = [0x42u8; 32];
+        let key_hex = bytes_to_lower_hex(&key);
+        let expected_short = short_peer_id_hex(&key);
+
+        let p_noise = UnifiedPeerId::parse(&format!("NOISE:{}", key_hex.to_uppercase()));
+        assert_eq!(p_noise.prefix, PeerIdPrefix::Noise);
+        assert!(p_noise.is_noise_static_key());
+        assert_eq!(
+            p_noise.to_short_hex().as_deref(),
+            Some(expected_short.as_str())
+        );
+
+        let p_mesh = UnifiedPeerId::parse(&format!("mesh:{expected_short}"));
+        assert_eq!(p_mesh.prefix, PeerIdPrefix::Mesh);
+        assert_eq!(
+            p_mesh.to_short_hex().as_deref(),
+            Some(expected_short.as_str())
+        );
+
+        assert_eq!(
+            UnifiedPeerId::parse("name:alice").prefix,
+            PeerIdPrefix::Name
+        );
+        assert!(UnifiedPeerId::parse("name:alice").to_short_hex().is_none());
+        assert!(UnifiedPeerId::parse("nostr_abc").is_nostr());
+        assert!(UnifiedPeerId::parse("nostr:abc").is_nostr());
+        assert!(UnifiedPeerId::parse("group_0011").is_group());
+        assert!(UnifiedPeerId::parse("bridge:9q8y").is_bridge());
+        assert_eq!(
+            UnifiedPeerId::parse(&expected_short).prefix,
+            PeerIdPrefix::Bare
+        );
+    }
+}

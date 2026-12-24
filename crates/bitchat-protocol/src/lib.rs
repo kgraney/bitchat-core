@@ -4,6 +4,7 @@ pub mod error;
 pub mod graph;
 pub mod group_registry;
 pub mod groups_delivery;
+pub mod live_voice;
 pub mod peer_registry;
 pub mod privacy;
 pub mod relay;
@@ -22,14 +23,14 @@ pub use bridge::{
     is_gateway_event_fresh, is_gateway_supported_kind, is_place_feed_carried_kind,
     parse_nip40_expiration_secs, validate_gateway_event_structure, BoundedIdSet,
     BoundedRateTracker, BridgeCarrierOutcome, BridgeClassifiedEvent, BridgeCounters,
-    BridgeOutboundPolicy, BridgeSessionState, BridgeTimelineTracker, BridgedParticipant,
-    CarrierRelayConfig, CarrierRelayState, CarrierUplinkAdmission, DownlinkDrainBatch,
-    GatewayCarrierOutcome, GatewayCounters, GatewaySessionState, InboundBridgeMessage,
-    PendingDownlinkItem, QueuedUplinkItem, TokenBucketLimiter, BRIDGE_CELL_PRECISION,
-    BRIDGE_INBOUND_EVENTS_PER_MINUTE, BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER,
-    BRIDGE_MAX_CONTENT_BYTES, BRIDGE_MAX_PARTICIPANTS, BRIDGE_MAX_RADIO_ALIASES,
-    BRIDGE_MAX_TRACKED_IDS, BRIDGE_PARTICIPANT_FRESHNESS_MS, CARRIER_MAX_EVENT_AGE_MS,
-    CARRIER_MAX_GEOHASH_LEN, GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
+    BridgeOutboundPolicy, BridgeRendezvousAdmission, BridgeRendezvousPreflight, BridgeSessionState,
+    BridgeTimelineTracker, BridgedParticipant, CarrierRelayConfig, CarrierRelayState,
+    CarrierUplinkAdmission, DownlinkDrainBatch, GatewayCarrierOutcome, GatewayCounters,
+    GatewaySessionState, InboundBridgeMessage, PendingDownlinkItem, QueuedUplinkItem,
+    TokenBucketLimiter, BRIDGE_CELL_PRECISION, BRIDGE_INBOUND_EVENTS_PER_MINUTE,
+    BRIDGE_INBOUND_EVENTS_PER_MINUTE_PER_SIGNER, BRIDGE_MAX_CONTENT_BYTES, BRIDGE_MAX_PARTICIPANTS,
+    BRIDGE_MAX_RADIO_ALIASES, BRIDGE_MAX_TRACKED_IDS, BRIDGE_PARTICIPANT_FRESHNESS_MS,
+    CARRIER_MAX_EVENT_AGE_MS, CARRIER_MAX_GEOHASH_LEN, GATEWAY_PLACE_FEED_MAX_CONTENT_CHARS,
     GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
 };
 pub use commands::{
@@ -68,6 +69,16 @@ pub use groups_delivery::{
     GROUP_MESH_RESEND_WINDOW_MS, GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS,
     GROUP_OUTBOX_MAX_PER_GROUP, GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
 };
+pub use live_voice::{
+    burst_id_from_voice_filename, live_voice_public_frame_fresh, live_voice_rate_within_quota,
+    live_voice_sequence_distance, LiveVoiceAction, LiveVoiceActiveTalker, LiveVoiceFinishedSummary,
+    LiveVoiceIngestResult, LiveVoiceKey, LiveVoiceNoteAbsorption, LiveVoiceReassembler,
+    LiveVoiceScope, LiveVoiceTickResult, LIVE_VOICE_FINISHED_CAP, LIVE_VOICE_FINISHED_TTL_MS,
+    LIVE_VOICE_GAP_SKIP_MS, LIVE_VOICE_IDLE_TIMEOUT_MS, LIVE_VOICE_INBOUND_BYTES_PER_SECOND,
+    LIVE_VOICE_MAX_BUFFERED_PACKETS, LIVE_VOICE_MAX_BURST_BYTES,
+    LIVE_VOICE_MAX_CONCURRENT_ASSEMBLIES, LIVE_VOICE_PUBLIC_FRAME_MAX_AGE_MS,
+    LIVE_VOICE_RATE_INITIAL_CREDIT_MS,
+};
 pub use peer_registry::{
     evaluate_announce_trust, plan_announce_response, AnnounceResponsePlan, AnnounceTrustDecision,
     LegacyPeerUpdateResult, MeshPeerRecord, MeshPeerRegistry, PeerUpdateResult,
@@ -78,12 +89,14 @@ pub use peer_registry::{
 pub use privacy::{
     effective_privacy_policy, filter_passive_sampling_targets, filter_presence_targets,
     format_opaque_subscription_id, is_passive_sampling_allowed, is_presence_precision_allowed,
-    panic_wipe_next_mode, plan_live_subscription_revocation, should_warn_share_precision,
+    panic_wipe_next_mode, plan_live_subscription_revocation, remote_media_allows_auto_fetch,
+    remote_media_allows_rendering, should_warn_share_precision,
     should_wipe_persisted_state_on_transition, EffectivePrivacyPolicy, GeohashChannelLevel,
     LiveLocationAccessPolicy, LiveLocationTransition, LiveSubscriptionRevocationPlan, PrivacyMode,
-    PrivacyUserPreferences, PASSIVE_SAMPLING_MAX_PRECISION, PRESENCE_ALLOWED_PRECISIONS,
-    PRESENCE_DECORRELATION_MAX_MS, PRESENCE_DECORRELATION_MIN_MS, PRESENCE_INTERVAL_MAX_MS,
-    PRESENCE_INTERVAL_MIN_MS, SHARE_PRECISION_WARNING_MIN_LEN,
+    PrivacyUserPreferences, RemoteMediaChannelKind, RemoteMediaKind,
+    PASSIVE_SAMPLING_MAX_PRECISION, PRESENCE_ALLOWED_PRECISIONS, PRESENCE_DECORRELATION_MAX_MS,
+    PRESENCE_DECORRELATION_MIN_MS, PRESENCE_INTERVAL_MAX_MS, PRESENCE_INTERVAL_MIN_MS,
+    SHARE_PRECISION_WARNING_MIN_LEN,
 };
 pub use relay::{
     adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
@@ -127,17 +140,19 @@ pub use spam::{
 pub use sync_engine::{
     broadcast_max_age_ms, broadcast_packet_expires_at_ms, group_message_has_envelope_shape,
     group_message_is_acceptable, group_message_is_silent_telemetry, is_broadcast_packet,
-    is_fresh_broadcast_packet, is_gossip_syncable_type, GossipArchiveSnapshot, GossipPruneResult,
-    GossipResponsePlan, GossipRestoreResult, GossipSeenOutcome, GossipSnapshotPayload,
-    GossipSyncEngine, RequestSyncTracker, RsrValidation, SyncConfig, ANNOUNCE_MAX_CLOCK_SKEW_MS,
-    BOARD_POST_CAPACITY, FILE_TRANSFER_CAPACITY, FILE_TRANSFER_MAX_BYTES, FRAGMENT_CAPACITY,
-    FRAGMENT_MAX_BYTES, GROUP_MESSAGE_CAPACITY, GROUP_MESSAGE_MAX_AGE_MS, GROUP_MESSAGE_MAX_BYTES,
-    HISTORICAL_ANNOUNCE_MAX_AGE_MS, HISTORICAL_ANNOUNCE_ORPHAN_GRACE_MS,
-    MAX_ORPHAN_HISTORICAL_ANNOUNCEMENTS, MAX_UNANNOUNCED_MESSAGE_RETRIES,
-    MAX_UNANNOUNCED_TRACKING_ENTRIES, PREKEY_BUNDLE_CAPACITY, PREKEY_BUNDLE_MAX_AGE_MS,
-    PUBLIC_MESSAGE_MAX_AGE_MS, RSR_ACTIVITY_WINDOW_MS, RSR_BROADCAST_WINDOW_MS,
-    RSR_MAX_RESPONSE_LIFETIME_MS, SHORT_PACKET_MAX_AGE_MS, STALE_PEER_TIMEOUT_MS,
-    SYNC_RESPONSE_MAX_PER_WINDOW, SYNC_RESPONSE_RATE_WINDOW_MS,
+    is_fresh_broadcast_packet, is_gossip_syncable_type, validate_restored_gossip_archive,
+    GossipArchiveAuthenticatedKey, GossipArchivePeerKeys, GossipArchiveRestoreInput,
+    GossipArchiveRestorePlan, GossipArchiveSnapshot, GossipPruneResult, GossipResponsePlan,
+    GossipRestoreResult, GossipSeenOutcome, GossipSnapshotPayload, GossipSyncEngine,
+    RequestSyncTracker, RestoredPeerAnnouncement, RsrValidation, SyncConfig,
+    ANNOUNCE_MAX_CLOCK_SKEW_MS, BOARD_POST_CAPACITY, FILE_TRANSFER_CAPACITY,
+    FILE_TRANSFER_MAX_BYTES, FRAGMENT_CAPACITY, FRAGMENT_MAX_BYTES, GROUP_MESSAGE_CAPACITY,
+    GROUP_MESSAGE_MAX_AGE_MS, GROUP_MESSAGE_MAX_BYTES, HISTORICAL_ANNOUNCE_MAX_AGE_MS,
+    HISTORICAL_ANNOUNCE_ORPHAN_GRACE_MS, MAX_ORPHAN_HISTORICAL_ANNOUNCEMENTS,
+    MAX_UNANNOUNCED_MESSAGE_RETRIES, MAX_UNANNOUNCED_TRACKING_ENTRIES, PREKEY_BUNDLE_CAPACITY,
+    PREKEY_BUNDLE_MAX_AGE_MS, PUBLIC_MESSAGE_MAX_AGE_MS, RSR_ACTIVITY_WINDOW_MS,
+    RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS, SHORT_PACKET_MAX_AGE_MS,
+    STALE_PEER_TIMEOUT_MS, SYNC_RESPONSE_MAX_PER_WINDOW, SYNC_RESPONSE_RATE_WINDOW_MS,
 };
 pub use vouch::{
     resolve_feed_author_trust, FeedAuthorTrust, TrustLevel, VouchApplyOutcome, VouchBatchEntry,

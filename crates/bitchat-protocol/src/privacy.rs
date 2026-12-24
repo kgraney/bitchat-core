@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+pub use bitchat_wire::RemoteMediaKind;
+
 /// Maximum geohash precision allowed for passive background relay sampling (`City` = 5).
 /// Neighborhood (6), Block (7), and Building (8) are never sampled passively on relays.
 pub const PASSIVE_SAMPLING_MAX_PRECISION: usize = 5;
@@ -407,4 +409,161 @@ pub const fn should_wipe_persisted_state_on_transition(from: PrivacyMode, to: Pr
 /// Panic wipe preserves `Stealth` mode so a user wiping from Stealth never silently downgrades to Everyday.
 pub const fn panic_wipe_next_mode(current: PrivacyMode) -> PrivacyMode {
     current
+}
+
+// ---------------------------------------------------------------------------
+// Remote-Media Rendering & Auto-Fetch Policy (Stealth + Channel + Sender)
+// ---------------------------------------------------------------------------
+
+/// Channel context in which a remote-media reference appears.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RemoteMediaChannelKind {
+    PublicMesh,
+    PublicGeohash,
+    GeohashDm,
+    PrivateDm,
+    PrivateGroup,
+}
+
+/// Returns `true` iff a remote-media reference may be rendered as an interactive media bubble
+/// rather than plain text (never in public channels; requires private message + private/geohash DM
+/// or private group channel).
+pub const fn remote_media_allows_rendering(
+    is_private: bool,
+    channel: RemoteMediaChannelKind,
+) -> bool {
+    is_private
+        && matches!(
+            channel,
+            RemoteMediaChannelKind::PrivateDm
+                | RemoteMediaChannelKind::PrivateGroup
+                | RemoteMediaChannelKind::GeohashDm
+        )
+}
+
+/// Returns `true` iff a remote-media attachment may be auto-fetched without an explicit tap.
+///
+/// Enforces fail-closed rules identically on iOS and Android:
+/// - Never auto-fetches when rendering is disallowed (public mesh/geohash or non-private row).
+/// - Never auto-fetches generic `File` attachments (tap-to-download only).
+/// - Never auto-fetches in `PrivacyMode::Stealth` (PRV-1: prevents involuntary external fetches).
+/// - In `GeohashDm` (untrusted ephemeral DM), auto-fetches ONLY messages sent by the local user.
+/// - In `PrivateDm` and `PrivateGroup`, auto-fetches when sent by the local user or a trusted peer.
+pub const fn remote_media_allows_auto_fetch(
+    is_private: bool,
+    channel: RemoteMediaChannelKind,
+    media_kind: RemoteMediaKind,
+    is_sent_by_current_user: bool,
+    is_trusted_peer: bool,
+    mode: PrivacyMode,
+) -> bool {
+    if !remote_media_allows_rendering(is_private, channel) {
+        return false;
+    }
+    if matches!(media_kind, RemoteMediaKind::File) {
+        return false;
+    }
+    if matches!(mode, PrivacyMode::Stealth) {
+        return false;
+    }
+    match channel {
+        RemoteMediaChannelKind::GeohashDm => is_sent_by_current_user,
+        RemoteMediaChannelKind::PrivateDm | RemoteMediaChannelKind::PrivateGroup => {
+            is_sent_by_current_user || is_trusted_peer
+        }
+        RemoteMediaChannelKind::PublicMesh | RemoteMediaChannelKind::PublicGeohash => false,
+    }
+}
+
+#[cfg(test)]
+mod remote_media_policy_tests {
+    use super::*;
+
+    #[test]
+    fn stealth_mode_and_public_channels_never_auto_fetch() {
+        for channel in [
+            RemoteMediaChannelKind::PublicMesh,
+            RemoteMediaChannelKind::PublicGeohash,
+            RemoteMediaChannelKind::GeohashDm,
+            RemoteMediaChannelKind::PrivateDm,
+            RemoteMediaChannelKind::PrivateGroup,
+        ] {
+            for kind in [
+                RemoteMediaKind::Image,
+                RemoteMediaKind::Audio,
+                RemoteMediaKind::File,
+            ] {
+                assert!(!remote_media_allows_auto_fetch(
+                    true,
+                    channel,
+                    kind,
+                    true,
+                    true,
+                    PrivacyMode::Stealth,
+                ));
+            }
+        }
+
+        // Public channels never render or auto-fetch even in Everyday mode.
+        assert!(!remote_media_allows_rendering(
+            true,
+            RemoteMediaChannelKind::PublicMesh
+        ));
+        assert!(!remote_media_allows_rendering(
+            true,
+            RemoteMediaChannelKind::PublicGeohash
+        ));
+        assert!(!remote_media_allows_rendering(
+            false,
+            RemoteMediaChannelKind::PrivateDm
+        ));
+
+        // Geohash DM renders, auto-fetches ONLY own messages.
+        assert!(remote_media_allows_rendering(
+            true,
+            RemoteMediaChannelKind::GeohashDm
+        ));
+        assert!(remote_media_allows_auto_fetch(
+            true,
+            RemoteMediaChannelKind::GeohashDm,
+            RemoteMediaKind::Image,
+            true,
+            false,
+            PrivacyMode::Everyday,
+        ));
+        assert!(!remote_media_allows_auto_fetch(
+            true,
+            RemoteMediaChannelKind::GeohashDm,
+            RemoteMediaKind::Image,
+            false,
+            true,
+            PrivacyMode::Everyday,
+        ));
+
+        // Private DM/Group auto-fetches trusted peers or self for Image/Audio, never File.
+        assert!(remote_media_allows_auto_fetch(
+            true,
+            RemoteMediaChannelKind::PrivateDm,
+            RemoteMediaKind::Audio,
+            false,
+            true,
+            PrivacyMode::Everyday,
+        ));
+        assert!(!remote_media_allows_auto_fetch(
+            true,
+            RemoteMediaChannelKind::PrivateDm,
+            RemoteMediaKind::Audio,
+            false,
+            false,
+            PrivacyMode::Everyday,
+        ));
+        assert!(!remote_media_allows_auto_fetch(
+            true,
+            RemoteMediaChannelKind::PrivateGroup,
+            RemoteMediaKind::File,
+            true,
+            true,
+            PrivacyMode::Everyday,
+        ));
+    }
 }

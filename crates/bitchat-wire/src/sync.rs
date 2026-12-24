@@ -29,6 +29,8 @@ impl SyncTypeFlags {
 
     /// Default legacy type set (`ANNOUNCE | MESSAGE`) served when TLV `0x04` is omitted.
     pub const PUBLIC_MESSAGES: Self = Self((1 << 0) | (1 << 1));
+    /// Fragment and file transfer sync pair (`FRAGMENT | FILE_TRANSFER`).
+    pub const FRAGMENTS_AND_FILES: Self = Self((1 << 5) | (1 << 7));
 
     pub const fn from_raw(raw: u64) -> Self {
         Self(raw & Self::KNOWN_TYPE_MASK)

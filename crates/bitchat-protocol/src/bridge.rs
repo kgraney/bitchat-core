@@ -1606,6 +1606,37 @@ impl GatewaySessionState {
     }
 }
 
+/// Phase 1 preflight result for an inbound `#r` rendezvous relay event (before identity/blocklist lookups).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BridgeRendezvousPreflight {
+    Rejected,
+    Verified {
+        cell: String,
+        classified: BridgeClassifiedEvent,
+    },
+}
+
+/// Final admission decision for an inbound `#r` rendezvous relay event.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BridgeRendezvousAdmission {
+    Rejected,
+    /// Verified event signed by our own bridge identity for `cell`; already marked published.
+    OwnEvent {
+        cell: String,
+    },
+    /// Verified `kind 20001` presence heartbeat; participant already recorded in timeline state.
+    Presence {
+        cell: String,
+        pubkey: String,
+    },
+    /// Verified `kind 20000` bridged `#mesh` message ready for optional local injection + downlink fanout.
+    Message {
+        cell: String,
+        message: InboundBridgeMessage,
+        radio_already_observed: bool,
+    },
+}
+
 /// Outcome of admitting an inbound mesh carrier on [`BridgeSessionState`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BridgeCarrierOutcome {
@@ -2038,6 +2069,158 @@ impl BridgeSessionState {
 
     pub fn remove_participant(&mut self, pubkey_hex: &str) -> bool {
         self.timeline.remove_participant(pubkey_hex)
+    }
+
+    /// Phase 1 of rendezvous `#r` relay admission: checks enabled, first `["r", cell]` tag in
+    /// `subscribed_cells`, `!has_published`, structural/freshness `classify_bridge_event`,
+    /// signature rate bucket, and caller-supplied Schnorr verifier `verify_sig`.
+    ///
+    /// Crucially, `verify_sig` runs BEFORE any identity derivation or blocklist callback so
+    /// forged events never trigger key derivation or poison dedup/rate state.
+    #[allow(clippy::too_many_arguments)]
+    pub fn verify_rendezvous_event<F>(
+        &mut self,
+        event_id: &str,
+        pubkey: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        subscribed_cells: &[String],
+        now_ms: u64,
+        already_verified: bool,
+        verify_sig: F,
+    ) -> BridgeRendezvousPreflight
+    where
+        F: FnOnce() -> bool,
+    {
+        if !self.enabled {
+            return BridgeRendezvousPreflight::Rejected;
+        }
+        let Some(cell) = tags
+            .iter()
+            .find(|t| t.len() >= 2 && t[0] == "r")
+            .map(|t| t[1].as_str())
+        else {
+            return BridgeRendezvousPreflight::Rejected;
+        };
+        if !subscribed_cells.iter().any(|c| c == cell) || self.relay.has_published(event_id) {
+            return BridgeRendezvousPreflight::Rejected;
+        }
+        let classified = classify_bridge_event(
+            event_id,
+            pubkey,
+            kind,
+            created_at_secs,
+            content,
+            tags,
+            cell,
+            now_ms,
+        );
+        if matches!(classified, BridgeClassifiedEvent::Invalid) {
+            return BridgeRendezvousPreflight::Rejected;
+        }
+        if !already_verified && (!self.relay.allow_signature_attempt(now_ms) || !verify_sig()) {
+            return BridgeRendezvousPreflight::Rejected;
+        }
+        BridgeRendezvousPreflight::Verified {
+            cell: cell.to_owned(),
+            classified,
+        }
+    }
+
+    /// Phase 2 of rendezvous `#r` relay admission after Schnorr verification has succeeded.
+    #[allow(clippy::too_many_arguments)]
+    pub fn admit_verified_rendezvous_event(
+        &mut self,
+        event_id: &str,
+        pubkey: &str,
+        cell: String,
+        classified: BridgeClassifiedEvent,
+        is_own_event: bool,
+        is_sender_blocked: bool,
+        now_ms: u64,
+    ) -> BridgeRendezvousAdmission {
+        if is_own_event {
+            self.relay.mark_published(event_id.to_owned());
+            return BridgeRendezvousAdmission::OwnEvent { cell };
+        }
+        if is_sender_blocked {
+            return BridgeRendezvousAdmission::Rejected;
+        }
+        if !self.timeline.mark_received_event(event_id.to_owned())
+            || !self.timeline.allow_inbound(pubkey, now_ms)
+        {
+            return BridgeRendezvousAdmission::Rejected;
+        }
+        match classified {
+            BridgeClassifiedEvent::Invalid => BridgeRendezvousAdmission::Rejected,
+            BridgeClassifiedEvent::Presence => {
+                self.timeline
+                    .record_participant(pubkey.to_owned(), None, now_ms);
+                BridgeRendezvousAdmission::Presence {
+                    cell,
+                    pubkey: pubkey.to_owned(),
+                }
+            }
+            BridgeClassifiedEvent::Message(message) => {
+                let radio_already_observed = message
+                    .radio_message_id_hint
+                    .as_deref()
+                    .is_some_and(|hint| self.timeline.has_observed_radio_message(hint));
+                BridgeRendezvousAdmission::Message {
+                    cell,
+                    message,
+                    radio_already_observed,
+                }
+            }
+        }
+    }
+
+    /// Single-call rendezvous `#r` relay admission composing [`Self::verify_rendezvous_event`]
+    /// and [`Self::admit_verified_rendezvous_event`]. `is_own_event` and `is_sender_blocked` are
+    /// NEVER evaluated for unverified/forged events.
+    #[allow(clippy::too_many_arguments)]
+    pub fn admit_rendezvous_event<V, O, B>(
+        &mut self,
+        event_id: &str,
+        pubkey: &str,
+        kind: u32,
+        created_at_secs: i64,
+        content: &str,
+        tags: &[Vec<String>],
+        subscribed_cells: &[String],
+        now_ms: u64,
+        verify_sig: V,
+        is_own_event: O,
+        is_sender_blocked: B,
+    ) -> BridgeRendezvousAdmission
+    where
+        V: FnOnce() -> bool,
+        O: FnOnce(&str, &str) -> bool,
+        B: FnOnce(&str) -> bool,
+    {
+        match self.verify_rendezvous_event(
+            event_id,
+            pubkey,
+            kind,
+            created_at_secs,
+            content,
+            tags,
+            subscribed_cells,
+            now_ms,
+            false,
+            verify_sig,
+        ) {
+            BridgeRendezvousPreflight::Rejected => BridgeRendezvousAdmission::Rejected,
+            BridgeRendezvousPreflight::Verified { cell, classified } => {
+                let own = is_own_event(pubkey, &cell);
+                let blocked = !own && is_sender_blocked(pubkey);
+                self.admit_verified_rendezvous_event(
+                    event_id, pubkey, cell, classified, own, blocked, now_ms,
+                )
+            }
+        }
     }
 }
 
@@ -2693,5 +2876,112 @@ mod tests {
         assert!(!br.remove_participant(" "));
         assert!(br.remove_participant("BB"));
         assert!(br.sorted_participants().is_empty());
+    }
+
+    #[test]
+    fn rendezvous_admission_never_calls_identity_lookup_on_forged_event_and_marks_own_published() {
+        let mut br = BridgeSessionState::new();
+        br.set_enabled(true);
+        let subscribed = vec![CELL.to_owned()];
+        let tags = vec![
+            vec!["r".into(), CELL.into()],
+            vec!["n".into(), "alice".into()],
+        ];
+
+        // Forged signature must reject BEFORE calling is_own_event or is_sender_blocked,
+        // and must NOT poison dedup for the legitimate copy with the same event_id.
+        let mut own_called = false;
+        let mut blocked_called = false;
+        let forged = br.admit_rendezvous_event(
+            "ev-r1",
+            "aaaa1111",
+            NOSTR_KIND_EPHEMERAL_EVENT,
+            NOW_SECS,
+            "hello",
+            &tags,
+            &subscribed,
+            NOW_MS,
+            || false,
+            |_, _| {
+                own_called = true;
+                false
+            },
+            |_| {
+                blocked_called = true;
+                false
+            },
+        );
+        assert_eq!(forged, BridgeRendezvousAdmission::Rejected);
+        assert!(!own_called);
+        assert!(!blocked_called);
+
+        // Verified copy succeeds and checks radio observation.
+        let ok = br.admit_rendezvous_event(
+            "ev-r1",
+            "aaaa1111",
+            NOSTR_KIND_EPHEMERAL_EVENT,
+            NOW_SECS,
+            "hello",
+            &tags,
+            &subscribed,
+            NOW_MS,
+            || true,
+            |_, _| false,
+            |_| false,
+        );
+        assert!(matches!(
+            ok,
+            BridgeRendezvousAdmission::Message {
+                ref cell,
+                radio_already_observed: false,
+                ..
+            } if cell == CELL
+        ));
+
+        // Own event marks published and does not record as participant.
+        let own = br.admit_rendezvous_event(
+            "ev-own",
+            "self9999",
+            NOSTR_KIND_GEOHASH_PRESENCE,
+            NOW_SECS,
+            "",
+            &tags,
+            &subscribed,
+            NOW_MS,
+            || true,
+            |pk, _| pk == "self9999",
+            |_| false,
+        );
+        assert_eq!(
+            own,
+            BridgeRendezvousAdmission::OwnEvent {
+                cell: CELL.to_owned()
+            }
+        );
+        assert!(br.has_published("ev-own"));
+        assert!(br.sorted_participants().is_empty());
+
+        // Remote presence records participant.
+        let pres = br.admit_rendezvous_event(
+            "ev-pres",
+            "bbbb2222",
+            NOSTR_KIND_GEOHASH_PRESENCE,
+            NOW_SECS,
+            "",
+            &tags,
+            &subscribed,
+            NOW_MS,
+            || true,
+            |_, _| false,
+            |_| false,
+        );
+        assert_eq!(
+            pres,
+            BridgeRendezvousAdmission::Presence {
+                cell: CELL.to_owned(),
+                pubkey: "bbbb2222".to_owned(),
+            }
+        );
+        assert_eq!(br.sorted_participants().len(), 1);
     }
 }

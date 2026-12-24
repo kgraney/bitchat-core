@@ -163,16 +163,24 @@ impl VoiceBurstPacket {
 
         let kind = match flags & FLAG_KIND_MASK {
             FLAG_START => {
-                if offset >= bytes.len() {
-                    return Err(WireError::TruncatedFrame);
+                if bytes.len() - offset != 1 {
+                    return Err(if offset >= bytes.len() {
+                        WireError::TruncatedFrame
+                    } else {
+                        WireError::InvalidPayload("trailing bytes in voice burst START packet")
+                    });
                 }
                 let codec = VoiceBurstCodec::from_u8(bytes[offset])
                     .ok_or(WireError::InvalidPayload("unknown voice burst codec"))?;
                 VoiceBurstKind::Start { codec }
             }
             FLAG_END => {
-                if bytes.len() - offset < 6 {
-                    return Err(WireError::TruncatedFrame);
+                if bytes.len() - offset != 6 {
+                    return Err(if bytes.len() - offset < 6 {
+                        WireError::TruncatedFrame
+                    } else {
+                        WireError::InvalidPayload("trailing bytes in voice burst END packet")
+                    });
                 }
                 let total_data_packets = u16::from_be_bytes([bytes[offset], bytes[offset + 1]]);
                 let duration_ms = u32::from_be_bytes([
@@ -186,7 +194,14 @@ impl VoiceBurstPacket {
                     duration_ms,
                 }
             }
-            FLAG_CANCELED => VoiceBurstKind::Canceled,
+            FLAG_CANCELED => {
+                if offset != bytes.len() {
+                    return Err(WireError::InvalidPayload(
+                        "trailing bytes in voice burst CANCELED packet",
+                    ));
+                }
+                VoiceBurstKind::Canceled
+            }
             FLAG_DATA => {
                 let mut frames = Vec::new();
                 let mut cursor = offset;
@@ -340,4 +355,56 @@ pub fn adts_frame_aac_16k_mono(payload: &[u8]) -> Result<Vec<u8>, WireError> {
     out.push(0xFC);
     out.extend_from_slice(payload);
     Ok(out)
+}
+
+#[cfg(test)]
+mod strict_length_tests {
+    use super::*;
+
+    #[test]
+    fn start_end_and_canceled_reject_trailing_bytes() {
+        let start = VoiceBurstPacket {
+            burst_id: [1u8; 8],
+            sequence: 0,
+            kind: VoiceBurstKind::Start {
+                codec: VoiceBurstCodec::AacLc16kMono,
+            },
+            group_id: None,
+        }
+        .encode()
+        .unwrap();
+        assert!(VoiceBurstPacket::decode(&start).is_ok());
+        let mut start_extra = start.clone();
+        start_extra.push(0x00);
+        assert!(VoiceBurstPacket::decode(&start_extra).is_err());
+
+        let end = VoiceBurstPacket {
+            burst_id: [2u8; 8],
+            sequence: 5,
+            kind: VoiceBurstKind::End {
+                total_data_packets: 4,
+                duration_ms: 800,
+            },
+            group_id: Some([0xAB; 16]),
+        }
+        .encode()
+        .unwrap();
+        assert!(VoiceBurstPacket::decode(&end).is_ok());
+        let mut end_extra = end.clone();
+        end_extra.push(0xFF);
+        assert!(VoiceBurstPacket::decode(&end_extra).is_err());
+
+        let canceled = VoiceBurstPacket {
+            burst_id: [3u8; 8],
+            sequence: 1,
+            kind: VoiceBurstKind::Canceled,
+            group_id: None,
+        }
+        .encode()
+        .unwrap();
+        assert!(VoiceBurstPacket::decode(&canceled).is_ok());
+        let mut canceled_extra = canceled.clone();
+        canceled_extra.push(0x01);
+        assert!(VoiceBurstPacket::decode(&canceled_extra).is_err());
+    }
 }

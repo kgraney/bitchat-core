@@ -2,13 +2,15 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use bitchat_wire::{
     compute_packet_id, gcs_build_filter, gcs_contains_id, gcs_decode_to_sorted_set, gcs_derive_p,
-    gcs_estimate_max_elements, BitchatPacket, FragmentPayload, MessageType, PrekeyBundle,
-    RequestSyncPacket, SyncTypeFlags, BROADCAST_RECIPIENT_ID,
+    gcs_estimate_max_elements, max_payload_bytes, public_key_fingerprint_hex, AnnouncementPacket,
+    BitchatPacket, FragmentPayload, MessageType, PrekeyBundle, RequestSyncPacket, SyncTypeFlags,
+    BROADCAST_RECIPIENT_ID, SIGNATURE_SIZE,
 };
 
 use crate::error::ProtocolError;
 use crate::graph::PeerIdBytes;
 use crate::relay::STANDARD_TIMESTAMP_SKEW_MS;
+use crate::security::preflight_announcement_identity;
 
 /// Sliding activity timeout for a pending unicast `REQUEST_SYNC` response window (30 s).
 pub const RSR_ACTIVITY_WINDOW_MS: u64 = 30_000;
@@ -2158,5 +2160,424 @@ impl GossipSyncEngine {
         }
         hist.push_back(now_ms);
         true
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Fail-Closed Gossip Archive Restore Validator (3-Pass Verification Pipeline)
+// ---------------------------------------------------------------------------
+
+/// Known live or historical key-pin state for an existing peer during archive restore.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GossipArchivePeerKeys {
+    /// 16-char lowercase hex short peer ID.
+    pub peer_id_hex: String,
+    pub noise_public_key: Option<Vec<u8>>,
+    pub signing_public_key: Option<Vec<u8>>,
+}
+
+/// Authenticated Noise `0x21` peer-state signing key pinned for a Noise static public key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GossipArchiveAuthenticatedKey {
+    pub noise_public_key: Vec<u8>,
+    pub signing_public_key: Vec<u8>,
+}
+
+/// All inputs required for side-effect-free, fail-closed gossip archive validation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GossipArchiveRestoreInput {
+    /// Local 16-char hex peer ID (never filtered by blocklists).
+    pub my_peer_id_hex: String,
+    /// Local Ed25519 signing public key (used to verify own archived messages).
+    pub local_signing_public_key: Option<Vec<u8>>,
+    /// Restored candidate public broadcast `MESSAGE` packets.
+    pub messages: Vec<BitchatPacket>,
+    /// Restored candidate historical/live `ANNOUNCE` packets.
+    pub announcements: Vec<BitchatPacket>,
+    /// Blocked full 64-hex Noise key fingerprints (case-insensitive).
+    pub blocked_fingerprints: Vec<String>,
+    /// Live peers currently known in `PeerManager` (takes precedence over `historical_peers`).
+    pub live_peers: Vec<GossipArchivePeerKeys>,
+    /// Historical peers previously recorded in `PeerManager`.
+    pub historical_peers: Vec<GossipArchivePeerKeys>,
+    /// Noise `0x21` authenticated signing keys keyed by 32-byte Noise public key.
+    pub authenticated_signing_keys: Vec<GossipArchiveAuthenticatedKey>,
+    /// Current wall-clock time in milliseconds.
+    pub now_ms: u64,
+}
+
+/// One verified announcement retained strictly because its sender authored >= 1 valid message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestoredPeerAnnouncement {
+    pub sender_id_hex: String,
+    pub packet: BitchatPacket,
+    pub announcement: AnnouncementPacket,
+    /// `true` iff `announcement.signing_public_key` matched a persisted Noise `0x21`
+    /// authenticated signing key (authorizing `force_replace` over TOFU keys).
+    pub matches_authenticated_signing_key: bool,
+}
+
+/// Output of [`validate_restored_gossip_archive`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GossipArchiveRestorePlan {
+    pub valid_messages: Vec<BitchatPacket>,
+    pub valid_announcements: Vec<RestoredPeerAnnouncement>,
+}
+
+fn sender_id_to_lower_hex(sender_id: &[u8]) -> Option<String> {
+    if sender_id.len() != 8 {
+        return None;
+    }
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(16);
+    for &b in sender_id {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0F) as usize] as char);
+    }
+    Some(out)
+}
+
+/// Fail-closed 3-pass validator for restoring a persisted 6-hour public gossip archive.
+///
+/// Matches Android `GossipArchiveRestoreCoordinator.validateRestoredArchive` and iOS parity rules:
+/// - **Empty fast path:** if `input.messages` is empty, returns empty immediately.
+/// - **Blocklist:** lowercases `blocked_fingerprints` and extracts 16-hex peer prefixes;
+///   `my_peer_id_hex` is NEVER blocked.
+/// - **Pass 1 (Announcements):** enforces `MessageType::Announce`, prefix blocklist,
+///   `preflight_announcement_identity(..., allow_historical = true)` (+10m future / 6h+3m past),
+///   64-byte Ed25519 signature over `preflight.signing_preimages`, full fingerprint blocklist,
+///   Noise `0x21` `authenticated_signing_keys` supremacy over TOFU, and live/historical peer key-pin
+///   conflict checks; keeps newest per sender (`>=`).
+/// - **Pass 2 (Messages):** enforces `MessageType::Message`, broadcast recipient, freshness
+///   (+2m future / 6h past), `payload.len() <= max_payload_bytes(Message)` (128 KiB), 64-byte
+///   signature, prefix blocklist, fail-closed signing key precedence (`self -> local_signing_public_key`,
+///   else `verified announce -> live peer -> historical peer -> reject`), and Ed25519 verification
+///   over `packet.signing_preimages_for_verification()`.
+/// - **Pass 3 (Dependency Closure):** emits ONLY verified announcements whose sender authored at
+///   least one valid message in Pass 2.
+pub fn validate_restored_gossip_archive<F>(
+    input: &GossipArchiveRestoreInput,
+    mut verify_ed25519: F,
+) -> GossipArchiveRestorePlan
+where
+    F: FnMut(&[u8], &[u8], &[u8]) -> bool,
+{
+    if input.messages.is_empty() {
+        return GossipArchiveRestorePlan::default();
+    }
+
+    let my_peer_key = input.my_peer_id_hex.to_ascii_lowercase();
+    let blocked_fingerprints: HashSet<String> = input
+        .blocked_fingerprints
+        .iter()
+        .map(|s| s.to_ascii_lowercase())
+        .collect();
+    let blocked_peer_prefixes: HashSet<String> = blocked_fingerprints
+        .iter()
+        .filter_map(|fp| fp.get(..16).map(str::to_owned))
+        .collect();
+
+    let mut live_by_peer: HashMap<String, &GossipArchivePeerKeys> =
+        HashMap::with_capacity(input.live_peers.len());
+    for peer in &input.live_peers {
+        live_by_peer.insert(peer.peer_id_hex.to_ascii_lowercase(), peer);
+    }
+    let mut historical_by_peer: HashMap<String, &GossipArchivePeerKeys> =
+        HashMap::with_capacity(input.historical_peers.len());
+    for peer in &input.historical_peers {
+        historical_by_peer.insert(peer.peer_id_hex.to_ascii_lowercase(), peer);
+    }
+    let mut auth_by_noise: HashMap<&[u8], &[u8]> =
+        HashMap::with_capacity(input.authenticated_signing_keys.len());
+    for entry in &input.authenticated_signing_keys {
+        auth_by_noise.insert(
+            entry.noise_public_key.as_slice(),
+            entry.signing_public_key.as_slice(),
+        );
+    }
+
+    // Pass 1: Verify announcements (preserving first-seen sender order for deterministic output).
+    let mut verified_announces: HashMap<String, RestoredPeerAnnouncement> = HashMap::new();
+    let mut sender_order: Vec<String> = Vec::new();
+    for packet in &input.announcements {
+        let Some(sender) = sender_id_to_lower_hex(&packet.sender_id) else {
+            continue;
+        };
+        if sender != my_peer_key && blocked_peer_prefixes.contains(&sender) {
+            continue;
+        }
+        let Some(signature) = packet.signature.as_deref() else {
+            continue;
+        };
+        if signature.len() != SIGNATURE_SIZE {
+            continue;
+        }
+        let Some(preflight) = preflight_announcement_identity(packet, &sender, input.now_ms, true)
+        else {
+            continue;
+        };
+        let verified_sig = preflight.signing_preimages.iter().any(|preimage| {
+            verify_ed25519(
+                signature,
+                preimage,
+                &preflight.announcement.signing_public_key,
+            )
+        });
+        if !verified_sig {
+            continue;
+        }
+        let fingerprint = public_key_fingerprint_hex(&preflight.announcement.noise_public_key);
+        if sender != my_peer_key && blocked_fingerprints.contains(&fingerprint) {
+            continue;
+        }
+
+        let persisted_signing_key = auth_by_noise
+            .get(preflight.announcement.noise_public_key.as_slice())
+            .copied();
+        if let Some(pinned) = persisted_signing_key {
+            if pinned != preflight.announcement.signing_public_key.as_slice() {
+                continue;
+            }
+        }
+        let matches_authenticated_signing_key = persisted_signing_key
+            .is_some_and(|pinned| pinned == preflight.announcement.signing_public_key.as_slice());
+
+        let existing_peer = live_by_peer
+            .get(&sender)
+            .or_else(|| historical_by_peer.get(&sender))
+            .copied();
+        if let Some(existing) = existing_peer {
+            if let Some(existing_noise) = existing.noise_public_key.as_deref() {
+                if existing_noise != preflight.announcement.noise_public_key.as_slice() {
+                    continue;
+                }
+            }
+            if !matches_authenticated_signing_key {
+                if let Some(existing_signing) = existing.signing_public_key.as_deref() {
+                    if existing_signing != preflight.announcement.signing_public_key.as_slice() {
+                        continue;
+                    }
+                }
+            }
+        }
+
+        let replace = verified_announces
+            .get(&sender)
+            .is_none_or(|prev| packet.timestamp >= prev.packet.timestamp);
+        if replace {
+            if !verified_announces.contains_key(&sender) {
+                sender_order.push(sender.clone());
+            }
+            verified_announces.insert(
+                sender.clone(),
+                RestoredPeerAnnouncement {
+                    sender_id_hex: sender,
+                    packet: packet.clone(),
+                    announcement: preflight.announcement,
+                    matches_authenticated_signing_key,
+                },
+            );
+        }
+    }
+
+    // Pass 2: Verify public broadcast MESSAGE packets fail-closed.
+    let max_msg_payload = max_payload_bytes(MessageType::Message.as_u8());
+    let mut valid_messages: Vec<BitchatPacket> = Vec::with_capacity(input.messages.len());
+    let mut valid_senders: HashSet<String> = HashSet::new();
+
+    for packet in &input.messages {
+        if packet.packet_type != MessageType::Message.as_u8() {
+            continue;
+        }
+        if !is_broadcast_packet(packet) || !is_fresh_broadcast_packet(packet, input.now_ms) {
+            continue;
+        }
+        if packet.payload.len() > max_msg_payload {
+            continue;
+        }
+        let Some(signature) = packet.signature.as_deref() else {
+            continue;
+        };
+        if signature.len() != SIGNATURE_SIZE {
+            continue;
+        }
+        let Some(sender) = sender_id_to_lower_hex(&packet.sender_id) else {
+            continue;
+        };
+        if sender != my_peer_key && blocked_peer_prefixes.contains(&sender) {
+            continue;
+        }
+
+        let signing_key: Option<&[u8]> = if sender == my_peer_key {
+            input.local_signing_public_key.as_deref()
+        } else {
+            verified_announces
+                .get(&sender)
+                .map(|a| a.announcement.signing_public_key.as_slice())
+                .or_else(|| {
+                    live_by_peer
+                        .get(&sender)
+                        .and_then(|p| p.signing_public_key.as_deref())
+                })
+                .or_else(|| {
+                    historical_by_peer
+                        .get(&sender)
+                        .and_then(|p| p.signing_public_key.as_deref())
+                })
+        };
+        let Some(signing_key) = signing_key else {
+            continue;
+        };
+        let Ok(preimages) = packet.signing_preimages_for_verification() else {
+            continue;
+        };
+        if preimages.is_empty()
+            || !preimages
+                .iter()
+                .any(|preimage| verify_ed25519(signature, preimage, signing_key))
+        {
+            continue;
+        }
+
+        valid_messages.push(packet.clone());
+        valid_senders.insert(sender);
+    }
+
+    // Pass 3: Retain ONLY verified announcements whose sender authored >= 1 valid message.
+    let mut valid_announcements = Vec::new();
+    for sender in sender_order {
+        if valid_senders.contains(&sender) {
+            if let Some(entry) = verified_announces.remove(&sender) {
+                valid_announcements.push(entry);
+            }
+        }
+    }
+
+    GossipArchiveRestorePlan {
+        valid_messages,
+        valid_announcements,
+    }
+}
+
+#[cfg(test)]
+mod archive_restore_tests {
+    use super::*;
+    use bitchat_wire::{short_peer_id_bytes, short_peer_id_hex};
+
+    fn mock_sig(key: &[u8]) -> Vec<u8> {
+        let mut sig = vec![0u8; 64];
+        sig[..32].copy_from_slice(&key[..32]);
+        sig
+    }
+
+    fn mock_verify(sig: &[u8], _data: &[u8], pubkey: &[u8]) -> bool {
+        sig.len() == 64 && pubkey.len() == 32 && &sig[..32] == pubkey
+    }
+
+    fn make_announce(noise: [u8; 32], signing: [u8; 32], ts: u64) -> BitchatPacket {
+        let ann = AnnouncementPacket {
+            nickname: "peer".into(),
+            noise_public_key: noise.to_vec(),
+            signing_public_key: signing.to_vec(),
+            direct_neighbors: None,
+            capabilities: None,
+            bridge_geohash: None,
+            unknown_tlvs: Vec::new(),
+        };
+        BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Announce.as_u8(),
+            sender_id: short_peer_id_bytes(&noise).to_vec(),
+            recipient_id: None,
+            timestamp: ts,
+            payload: ann.encode().unwrap(),
+            signature: Some(mock_sig(&signing)),
+            ttl: 3,
+            route: None,
+            is_rsr: false,
+            wire_payload: None,
+        }
+    }
+
+    fn make_msg(sender_noise: [u8; 32], signing: [u8; 32], ts: u64, body: &[u8]) -> BitchatPacket {
+        BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Message.as_u8(),
+            sender_id: short_peer_id_bytes(&sender_noise).to_vec(),
+            recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+            timestamp: ts,
+            payload: body.to_vec(),
+            signature: Some(mock_sig(&signing)),
+            ttl: 3,
+            route: None,
+            is_rsr: false,
+            wire_payload: None,
+        }
+    }
+
+    #[test]
+    fn archive_validator_enforces_noise_auth_supremacy_blocklist_and_sender_closure() {
+        let now = 1_700_000_000_000u64;
+        let my_noise = [0x01u8; 32];
+        let my_signing = [0x02u8; 32];
+        let alice_noise = [0x11u8; 32];
+        let alice_old_signing = [0x12u8; 32];
+        let alice_auth_signing = [0x13u8; 32];
+        let bob_noise = [0x21u8; 32];
+        let bob_signing = [0x22u8; 32];
+        let orphan_noise = [0x31u8; 32];
+        let orphan_signing = [0x32u8; 32];
+
+        let input = GossipArchiveRestoreInput {
+            my_peer_id_hex: short_peer_id_hex(&my_noise),
+            local_signing_public_key: Some(my_signing.to_vec()),
+            messages: vec![
+                // Own message (never blocked even if fingerprint listed).
+                make_msg(my_noise, my_signing, now - 1_000, b"mine"),
+                // Alice message signed by Noise 0x21 authenticated key (overrides old TOFU).
+                make_msg(alice_noise, alice_auth_signing, now - 2_000, b"from-alice"),
+                // Bob is blocked -> must be rejected.
+                make_msg(bob_noise, bob_signing, now - 3_000, b"blocked"),
+                // Expired > 6h -> rejected.
+                make_msg(
+                    alice_noise,
+                    alice_auth_signing,
+                    now - PUBLIC_MESSAGE_MAX_AGE_MS - 1,
+                    b"stale",
+                ),
+            ],
+            announcements: vec![
+                make_announce(alice_noise, alice_auth_signing, now - 5_000),
+                make_announce(bob_noise, bob_signing, now - 5_000),
+                // Valid announce with zero messages -> stripped in Pass 3.
+                make_announce(orphan_noise, orphan_signing, now - 5_000),
+            ],
+            blocked_fingerprints: vec![
+                public_key_fingerprint_hex(&bob_noise),
+                public_key_fingerprint_hex(&my_noise), // self must never be blocked
+            ],
+            live_peers: vec![GossipArchivePeerKeys {
+                peer_id_hex: short_peer_id_hex(&alice_noise),
+                noise_public_key: Some(alice_noise.to_vec()),
+                signing_public_key: Some(alice_old_signing.to_vec()),
+            }],
+            historical_peers: Vec::new(),
+            authenticated_signing_keys: vec![GossipArchiveAuthenticatedKey {
+                noise_public_key: alice_noise.to_vec(),
+                signing_public_key: alice_auth_signing.to_vec(),
+            }],
+            now_ms: now,
+        };
+
+        let plan = validate_restored_gossip_archive(&input, mock_verify);
+        assert_eq!(plan.valid_messages.len(), 2);
+        assert_eq!(plan.valid_messages[0].payload, b"mine");
+        assert_eq!(plan.valid_messages[1].payload, b"from-alice");
+        assert_eq!(plan.valid_announcements.len(), 1);
+        assert_eq!(
+            plan.valid_announcements[0].sender_id_hex,
+            short_peer_id_hex(&alice_noise)
+        );
+        assert!(plan.valid_announcements[0].matches_authenticated_signing_key);
     }
 }

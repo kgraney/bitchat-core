@@ -516,6 +516,9 @@ pub fn should_drop_bridged_local_noise_packet(
 pub struct AnnouncementPreflight {
     pub announcement: AnnouncementPacket,
     pub canonical_signing_bytes: Vec<u8>,
+    /// All acceptable Ed25519 signing preimages (canonical legacy-padded preimage first,
+    /// followed by the wire-padded compatibility preimage when block sizes differ).
+    pub signing_preimages: Vec<Vec<u8>>,
 }
 
 fn peer_id_matches_hex(peer_id: &[u8; 8], hex_str: &str) -> bool {
@@ -564,10 +567,12 @@ pub fn preflight_announcement_identity(
         return None;
     }
     packet.signature.as_ref()?;
-    let canonical_signing_bytes = packet.encode_for_signing().ok()?;
+    let signing_preimages = packet.signing_preimages_for_verification().ok()?;
+    let canonical_signing_bytes = signing_preimages.first()?.clone();
     Some(AnnouncementPreflight {
         announcement,
         canonical_signing_bytes,
+        signing_preimages,
     })
 }
 
@@ -1450,5 +1455,50 @@ mod tests {
         // Directed RSR or directed to another peer -> dropped
         assert_eq!(plan_incoming_file_delivery(Some(&me), &me, true), None);
         assert_eq!(plan_incoming_file_delivery(Some(&other), &me, false), None);
+    }
+
+    #[test]
+    fn announcement_preflight_returns_dual_preimages_across_padding_boundary() {
+        let noise_key = [0x33u8; 32];
+        let signing_key = [0x44u8; 32];
+        let derived = short_peer_id_bytes(&noise_key);
+        let claimed_hex = bitchat_wire::short_peer_id_hex(&noise_key);
+        // Make payload large enough so unpadded unsigned frame falls between 240..255 bytes
+        // where signing_block_size(n) = 256 differs from optimal_block_size(n) = 512.
+        let announcement = AnnouncementPacket {
+            nickname: "n".repeat(160),
+            noise_public_key: noise_key.to_vec(),
+            signing_public_key: signing_key.to_vec(),
+            direct_neighbors: None,
+            capabilities: None,
+            bridge_geohash: None,
+            unknown_tlvs: Vec::new(),
+        };
+        let packet = BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Announce as u8,
+            sender_id: derived.to_vec(),
+            recipient_id: None,
+            timestamp: 1_700_000_000_000,
+            payload: announcement.encode().unwrap(),
+            signature: Some(vec![0x55; 64]),
+            ttl: 3,
+            route: None,
+            is_rsr: false,
+            wire_payload: Some(bitchat_wire::WirePayloadEncoding::Uncompressed),
+        };
+
+        let preflight =
+            preflight_announcement_identity(&packet, &claimed_hex, 1_700_000_000_000, false)
+                .expect("valid preflight");
+        assert_eq!(preflight.signing_preimages.len(), 2);
+        assert_eq!(
+            preflight.canonical_signing_bytes,
+            preflight.signing_preimages[0]
+        );
+        // Unpadded frame is 252 bytes: legacy signing_block_size(252)=512 (pad 260>255 -> 252),
+        // while optimal_block_size(252)=256 (pad 4 -> 256).
+        assert_eq!(preflight.signing_preimages[0].len(), 252);
+        assert_eq!(preflight.signing_preimages[1].len(), 256);
     }
 }

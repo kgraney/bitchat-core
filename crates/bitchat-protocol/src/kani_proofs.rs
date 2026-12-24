@@ -1082,3 +1082,107 @@ fn proof_feed_author_trust_precedence_and_ordering() {
         } < FeedAuthorTrust::Verified
     );
 }
+
+/// Proves remote-media auto-fetch invariants across all symbolic combinations of channel,
+/// media kind, privacy mode, private flag, self-sent flag, and peer trust:
+/// - Stealth mode NEVER auto-fetches.
+/// - Public channels NEVER render or auto-fetch.
+/// - Generic File attachments NEVER auto-fetch.
+/// - Geohash DM ONLY auto-fetches own messages.
+#[kani::proof]
+fn proof_remote_media_policy_fail_closed() {
+    use crate::privacy::{
+        remote_media_allows_auto_fetch, remote_media_allows_rendering, PrivacyMode,
+        RemoteMediaChannelKind, RemoteMediaKind,
+    };
+
+    let is_private: bool = kani::any();
+    let ch_idx: u8 = kani::any();
+    let kind_idx: u8 = kani::any();
+    let is_self: bool = kani::any();
+    let is_trusted: bool = kani::any();
+    let is_stealth: bool = kani::any();
+
+    let channel = match ch_idx % 5 {
+        0 => RemoteMediaChannelKind::PublicMesh,
+        1 => RemoteMediaChannelKind::PublicGeohash,
+        2 => RemoteMediaChannelKind::GeohashDm,
+        3 => RemoteMediaChannelKind::PrivateDm,
+        _ => RemoteMediaChannelKind::PrivateGroup,
+    };
+    let media_kind = match kind_idx % 3 {
+        0 => RemoteMediaKind::Image,
+        1 => RemoteMediaKind::Audio,
+        _ => RemoteMediaKind::File,
+    };
+    let mode = if is_stealth {
+        PrivacyMode::Stealth
+    } else {
+        PrivacyMode::Everyday
+    };
+
+    let renders = remote_media_allows_rendering(is_private, channel);
+    let auto_fetches =
+        remote_media_allows_auto_fetch(is_private, channel, media_kind, is_self, is_trusted, mode);
+
+    if auto_fetches {
+        assert!(renders);
+        assert!(is_private);
+        assert!(!is_stealth);
+        assert!(!matches!(media_kind, RemoteMediaKind::File));
+        assert!(!matches!(
+            channel,
+            RemoteMediaChannelKind::PublicMesh | RemoteMediaChannelKind::PublicGeohash
+        ));
+    }
+    if matches!(channel, RemoteMediaChannelKind::GeohashDm) && !is_self {
+        assert!(!auto_fetches);
+    }
+    if matches!(
+        channel,
+        RemoteMediaChannelKind::PrivateDm | RemoteMediaChannelKind::PrivateGroup
+    ) && !is_self
+        && !is_trusted
+    {
+        assert!(!auto_fetches);
+    }
+}
+
+/// Proves live-voice inbound rate quota enforces the 384 KiB ceiling, never overflows across
+/// all `u64` timestamps, and is monotonic in elapsed time; also verifies RFC 1982 wraparound.
+#[kani::proof]
+fn proof_live_voice_rate_quota_and_modular_distance() {
+    use crate::live_voice::{
+        live_voice_rate_within_quota, live_voice_sequence_distance, LIVE_VOICE_MAX_BURST_BYTES,
+    };
+
+    let bytes: usize = kani::any();
+    let started: u64 = kani::any();
+    let now: u64 = kani::any();
+    let later: u64 = kani::any();
+
+    if bytes > LIVE_VOICE_MAX_BURST_BYTES {
+        assert!(!live_voice_rate_within_quota(bytes, started, now));
+    }
+    // Clock setback (now < started) gets only the 2s initial credit (12_000 bytes).
+    if now <= started {
+        assert_eq!(
+            live_voice_rate_within_quota(bytes, started, now),
+            bytes <= 12_000
+        );
+    }
+    // Monotonicity in time when later >= now >= started.
+    if started <= now && now <= later && live_voice_rate_within_quota(bytes, started, now) {
+        assert!(live_voice_rate_within_quota(bytes, started, later));
+    }
+
+    // RFC 1982 modular distance antisymmetry (except exact 0x8000 antipode).
+    let a: u16 = kani::any();
+    let b: u16 = kani::any();
+    let dab = live_voice_sequence_distance(a, b);
+    let dba = live_voice_sequence_distance(b, a);
+    assert_eq!(dab.wrapping_add(dba), 0);
+    if dab > 0 && dab < 0x8000 {
+        assert!(dba > 0x8000);
+    }
+}

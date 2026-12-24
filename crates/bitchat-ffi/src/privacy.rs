@@ -238,3 +238,51 @@ impl LiveLocationAccessPolicy {
         self.inner.lock().unwrap().accepts_token(token)
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RemoteMediaChannelKindFfi {
+    PublicMesh,
+    PublicGeohash,
+    GeohashDm,
+    PrivateDm,
+    PrivateGroup,
+}
+
+impl From<RemoteMediaChannelKindFfi> for protocol::RemoteMediaChannelKind {
+    fn from(c: RemoteMediaChannelKindFfi) -> Self {
+        match c {
+            RemoteMediaChannelKindFfi::PublicMesh => Self::PublicMesh,
+            RemoteMediaChannelKindFfi::PublicGeohash => Self::PublicGeohash,
+            RemoteMediaChannelKindFfi::GeohashDm => Self::GeohashDm,
+            RemoteMediaChannelKindFfi::PrivateDm => Self::PrivateDm,
+            RemoteMediaChannelKindFfi::PrivateGroup => Self::PrivateGroup,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn privacy_remote_media_allows_rendering(
+    is_private: bool,
+    channel: RemoteMediaChannelKindFfi,
+) -> bool {
+    protocol::remote_media_allows_rendering(is_private, channel.into())
+}
+
+#[uniffi::export]
+pub fn privacy_remote_media_allows_auto_fetch(
+    is_private: bool,
+    channel: RemoteMediaChannelKindFfi,
+    media_kind: crate::RemoteMediaKind,
+    is_sent_by_current_user: bool,
+    is_trusted_peer: bool,
+    mode: PrivacyModeFfi,
+) -> bool {
+    protocol::remote_media_allows_auto_fetch(
+        is_private,
+        channel.into(),
+        media_kind.into(),
+        is_sent_by_current_user,
+        is_trusted_peer,
+        mode.into(),
+    )
+}

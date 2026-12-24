@@ -203,6 +203,19 @@ impl From<nostr::DecryptedPrivateMessage> for DecryptedPrivateMessage {
     }
 }
 
+impl From<DecryptedPrivateMessage> for nostr::DecryptedPrivateMessage {
+    fn from(m: DecryptedPrivateMessage) -> Self {
+        Self {
+            content: m.content,
+            sender_pubkey: m.sender_pubkey,
+            timestamp: m.timestamp,
+            format: m.format.into(),
+            rumor_id: m.rumor_id,
+            rumor_tags: m.rumor_tags,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
 pub struct GeohashBounds {
     pub lat_min: f64,
@@ -1265,6 +1278,16 @@ impl From<nostr::PlaceFeedThreadReference> for PlaceFeedThreadReference {
     }
 }
 
+impl From<PlaceFeedThreadReference> for nostr::PlaceFeedThreadReference {
+    fn from(r: PlaceFeedThreadReference) -> Self {
+        Self {
+            root_event_id: r.root_event_id,
+            reply_event_id: r.reply_event_id,
+            reply_author_pubkey: r.reply_author_pubkey,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PlaceFeedReactionTarget {
     pub target_event_id: String,
@@ -1510,7 +1533,7 @@ impl From<nostr::NostrDeduplicationStats> for NostrDeduplicationStats {
 
 #[derive(uniffi::Object)]
 pub struct NostrEventDeduplicator {
-    inner: Mutex<nostr::NostrEventDeduplicator>,
+    pub(crate) inner: Mutex<nostr::NostrEventDeduplicator>,
 }
 
 #[uniffi::export]
@@ -2084,5 +2107,184 @@ pub fn nostr_encode_group_payload_embedded(
         recipient_pubkey_or_peer_id_hex.as_deref(),
         timestamp_millis,
     )
+    .map_err(Into::into)
+}
+
+// ---------------------------------------------------------------------------
+// Remaining Nostr Event Builders (Place Feed, Reactions, Deletions, Bridge, Courier)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GeohashTextNoteOptionsFfi {
+    pub nickname: Option<String>,
+    pub expires_at_secs: Option<i64>,
+    pub urgent: bool,
+    pub teleported: bool,
+    pub reply_to: Option<PlaceFeedThreadReference>,
+    pub attachments: Vec<PlaceFeedMediaAttachment>,
+    pub extra_tags: Vec<Vec<String>>,
+    pub pow_difficulty: u32,
+    pub pow_start_nonce: Option<u64>,
+    pub pow_max_iterations: Option<u64>,
+}
+
+impl From<GeohashTextNoteOptionsFfi> for nostr::GeohashTextNoteOptions {
+    fn from(o: GeohashTextNoteOptionsFfi) -> Self {
+        Self {
+            nickname: o.nickname,
+            expires_at_secs: o.expires_at_secs,
+            urgent: o.urgent,
+            teleported: o.teleported,
+            reply_to: o.reply_to.map(Into::into),
+            attachments: o.attachments.into_iter().map(Into::into).collect(),
+            extra_tags: o.extra_tags,
+            pow_difficulty: o.pow_difficulty,
+            pow_start_nonce: o.pow_start_nonce,
+            pow_max_iterations: o.pow_max_iterations,
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn nostr_pow_iteration_budget(difficulty: u32) -> u64 {
+    nostr::pow_iteration_budget(difficulty)
+}
+
+#[uniffi::export]
+pub fn nostr_create_geohash_text_note(
+    content: String,
+    geohash: String,
+    sender_private_key_hex: String,
+    options: GeohashTextNoteOptionsFfi,
+    created_at_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    let core_opts: nostr::GeohashTextNoteOptions = options.into();
+    nostr::create_geohash_text_note(
+        &content,
+        &geohash,
+        &sender_private_key_hex,
+        &core_opts,
+        created_at_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_geohash_reaction_event(
+    emoji: String,
+    target_event_id: String,
+    target_author_pubkey: Option<String>,
+    geohash: String,
+    sender_private_key_hex: String,
+    created_at_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_geohash_reaction_event(
+        &emoji,
+        &target_event_id,
+        target_author_pubkey.as_deref(),
+        &geohash,
+        &sender_private_key_hex,
+        created_at_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_delete_event(
+    event_id: String,
+    sender_private_key_hex: String,
+    geohash: Option<String>,
+    created_at_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_delete_event(
+        &event_id,
+        &sender_private_key_hex,
+        geohash.as_deref(),
+        created_at_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn nostr_create_ephemeral_geohash_event_with_pow(
+    content: String,
+    geohash: String,
+    sender_private_key_hex: String,
+    nickname: Option<String>,
+    teleported: bool,
+    pow_difficulty: u32,
+    pow_start_nonce: Option<u64>,
+    pow_max_iterations: Option<u64>,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_ephemeral_geohash_event_with_pow(
+        &content,
+        &geohash,
+        &sender_private_key_hex,
+        nickname.as_deref(),
+        teleported,
+        pow_difficulty,
+        pow_start_nonce,
+        pow_max_iterations,
+        now_unix_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_bridge_mesh_event(
+    content: String,
+    cell: String,
+    sender_private_key_hex: String,
+    nickname: Option<String>,
+    mesh_sender_id: Option<String>,
+    mesh_timestamp_ms: Option<u64>,
+    created_at_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_bridge_mesh_event(
+        &content,
+        &cell,
+        &sender_private_key_hex,
+        nickname.as_deref(),
+        mesh_sender_id.as_deref(),
+        mesh_timestamp_ms,
+        created_at_secs,
+    )
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_bridge_presence_event(
+    cell: String,
+    sender_private_key_hex: String,
+    created_at_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_bridge_presence_event(&cell, &sender_private_key_hex, created_at_secs)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn nostr_create_courier_drop_event(
+    envelope: Vec<u8>,
+    recipient_tag_hex: String,
+    expires_at_secs: i64,
+    sender_private_key_hex: String,
+    created_at_secs: i64,
+) -> Result<NostrEvent, NostrError> {
+    nostr::create_courier_drop_event(
+        &envelope,
+        &recipient_tag_hex,
+        expires_at_secs,
+        &sender_private_key_hex,
+        created_at_secs,
+    )
+    .map(Into::into)
     .map_err(Into::into)
 }

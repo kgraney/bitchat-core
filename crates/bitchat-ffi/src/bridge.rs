@@ -60,6 +60,52 @@ pub enum BridgeClassifiedEvent {
     Message { message: InboundBridgeMessage },
 }
 
+impl From<BridgeClassifiedEvent> for protocol::BridgeClassifiedEvent {
+    fn from(c: BridgeClassifiedEvent) -> Self {
+        match c {
+            BridgeClassifiedEvent::Invalid => Self::Invalid,
+            BridgeClassifiedEvent::Presence => Self::Presence,
+            BridgeClassifiedEvent::Message { message } => {
+                Self::Message(protocol::InboundBridgeMessage {
+                    message_id: message.message_id,
+                    radio_message_id_hint: message.radio_message_id_hint,
+                    sender_nickname: message.sender_nickname,
+                    participant_nickname: message.participant_nickname,
+                    sender_pubkey: message.sender_pubkey,
+                    content: message.content,
+                    timestamp_ms: message.timestamp_ms,
+                })
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeRendezvousPreflight {
+    Rejected,
+    Verified {
+        cell: String,
+        classified: BridgeClassifiedEvent,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeRendezvousAdmission {
+    Rejected,
+    OwnEvent {
+        cell: String,
+    },
+    Presence {
+        cell: String,
+        pubkey: String,
+    },
+    Message {
+        cell: String,
+        message: InboundBridgeMessage,
+        radio_already_observed: bool,
+    },
+}
+
 impl From<protocol::BridgeClassifiedEvent> for BridgeClassifiedEvent {
     fn from(c: protocol::BridgeClassifiedEvent) -> Self {
         match c {
@@ -1323,6 +1369,79 @@ impl BridgeSession {
 
     pub fn remove_participant(&self, pubkey_hex: String) -> bool {
         self.inner.lock().unwrap().remove_participant(&pubkey_hex)
+    }
+
+    /// Phase 1 of `#r` rendezvous relay admission: validates cell subscription, loop dedup,
+    /// structural/freshness classification, signature rate bucket, and BIP-340 Schnorr signature
+    /// strictly BEFORE the host performs bridge identity derivation or blocklist lookups.
+    pub fn verify_rendezvous_event(
+        &self,
+        event: crate::nostr::NostrEvent,
+        subscribed_cells: Vec<String>,
+        now_ms: u64,
+        already_verified: bool,
+    ) -> BridgeRendezvousPreflight {
+        let core_event: bitchat_nostr::NostrEvent = event.into();
+        match self.inner.lock().unwrap().verify_rendezvous_event(
+            &core_event.id,
+            &core_event.pubkey,
+            core_event.kind,
+            core_event.created_at,
+            &core_event.content,
+            &core_event.tags,
+            &subscribed_cells,
+            now_ms,
+            already_verified,
+            || core_event.verify_signature(),
+        ) {
+            protocol::BridgeRendezvousPreflight::Rejected => BridgeRendezvousPreflight::Rejected,
+            protocol::BridgeRendezvousPreflight::Verified { cell, classified } => {
+                BridgeRendezvousPreflight::Verified {
+                    cell,
+                    classified: classified.into(),
+                }
+            }
+        }
+    }
+
+    /// Phase 2 of `#r` rendezvous relay admission after [`Self::verify_rendezvous_event`] succeeded.
+    #[allow(clippy::too_many_arguments)]
+    pub fn admit_verified_rendezvous_event(
+        &self,
+        event_id: String,
+        pubkey: String,
+        cell: String,
+        classified: BridgeClassifiedEvent,
+        is_own_event: bool,
+        is_sender_blocked: bool,
+        now_ms: u64,
+    ) -> BridgeRendezvousAdmission {
+        match self.inner.lock().unwrap().admit_verified_rendezvous_event(
+            &event_id,
+            &pubkey,
+            cell,
+            classified.into(),
+            is_own_event,
+            is_sender_blocked,
+            now_ms,
+        ) {
+            protocol::BridgeRendezvousAdmission::Rejected => BridgeRendezvousAdmission::Rejected,
+            protocol::BridgeRendezvousAdmission::OwnEvent { cell } => {
+                BridgeRendezvousAdmission::OwnEvent { cell }
+            }
+            protocol::BridgeRendezvousAdmission::Presence { cell, pubkey } => {
+                BridgeRendezvousAdmission::Presence { cell, pubkey }
+            }
+            protocol::BridgeRendezvousAdmission::Message {
+                cell,
+                message,
+                radio_already_observed,
+            } => BridgeRendezvousAdmission::Message {
+                cell,
+                message: message.into(),
+                radio_already_observed,
+            },
+        }
     }
 }
 

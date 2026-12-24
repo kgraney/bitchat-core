@@ -43,6 +43,7 @@ export RUSTFLAGS="\
 --remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup \
 --remap-path-prefix=/usr/local/cargo=/cargo \
 --remap-path-prefix=/usr/local/rustup=/rustup \
+-C force-unwind-tables=no \
 -C link-arg=-Wl,-z,max-page-size=16384 \
 -C link-arg=-Wl,--build-id=none"
 

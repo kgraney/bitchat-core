@@ -2010,6 +2010,7 @@ impl NoiseRateLimiter {
 pub struct AnnouncementPreflight {
     pub announcement: AnnouncementPacket,
     pub canonical_signing_bytes: Vec<u8>,
+    pub signing_preimages: Vec<Vec<u8>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -2130,6 +2131,7 @@ pub fn protocol_preflight_announcement_identity(
     .map(|p| AnnouncementPreflight {
         announcement: p.announcement.into(),
         canonical_signing_bytes: p.canonical_signing_bytes,
+        signing_preimages: p.signing_preimages,
     })
 }
 
@@ -3083,4 +3085,120 @@ impl MeshPeerRegistry {
     pub fn clear(&self) {
         self.inner.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
+}
+
+// ---------------------------------------------------------------------------
+// Fail-Closed Gossip Archive Restore Validator
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipArchivePeerKeysFfi {
+    pub peer_id_hex: String,
+    pub noise_public_key: Option<Vec<u8>>,
+    pub signing_public_key: Option<Vec<u8>>,
+}
+
+impl From<GossipArchivePeerKeysFfi> for protocol::GossipArchivePeerKeys {
+    fn from(k: GossipArchivePeerKeysFfi) -> Self {
+        Self {
+            peer_id_hex: k.peer_id_hex,
+            noise_public_key: k.noise_public_key,
+            signing_public_key: k.signing_public_key,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipArchiveAuthenticatedKeyFfi {
+    pub noise_public_key: Vec<u8>,
+    pub signing_public_key: Vec<u8>,
+}
+
+impl From<GossipArchiveAuthenticatedKeyFfi> for protocol::GossipArchiveAuthenticatedKey {
+    fn from(k: GossipArchiveAuthenticatedKeyFfi) -> Self {
+        Self {
+            noise_public_key: k.noise_public_key,
+            signing_public_key: k.signing_public_key,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipArchiveRestoreInputFfi {
+    pub my_peer_id_hex: String,
+    pub local_signing_public_key: Option<Vec<u8>>,
+    pub messages: Vec<BitchatPacket>,
+    pub announcements: Vec<BitchatPacket>,
+    pub blocked_fingerprints: Vec<String>,
+    pub live_peers: Vec<GossipArchivePeerKeysFfi>,
+    pub historical_peers: Vec<GossipArchivePeerKeysFfi>,
+    pub authenticated_signing_keys: Vec<GossipArchiveAuthenticatedKeyFfi>,
+    pub now_ms: u64,
+}
+
+impl From<GossipArchiveRestoreInputFfi> for protocol::GossipArchiveRestoreInput {
+    fn from(i: GossipArchiveRestoreInputFfi) -> Self {
+        Self {
+            my_peer_id_hex: i.my_peer_id_hex,
+            local_signing_public_key: i.local_signing_public_key,
+            messages: i.messages.into_iter().map(Into::into).collect(),
+            announcements: i.announcements.into_iter().map(Into::into).collect(),
+            blocked_fingerprints: i.blocked_fingerprints,
+            live_peers: i.live_peers.into_iter().map(Into::into).collect(),
+            historical_peers: i.historical_peers.into_iter().map(Into::into).collect(),
+            authenticated_signing_keys: i
+                .authenticated_signing_keys
+                .into_iter()
+                .map(Into::into)
+                .collect(),
+            now_ms: i.now_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RestoredPeerAnnouncementFfi {
+    pub sender_id_hex: String,
+    pub packet: BitchatPacket,
+    pub announcement: AnnouncementPacket,
+    pub matches_authenticated_signing_key: bool,
+}
+
+impl From<protocol::RestoredPeerAnnouncement> for RestoredPeerAnnouncementFfi {
+    fn from(a: protocol::RestoredPeerAnnouncement) -> Self {
+        Self {
+            sender_id_hex: a.sender_id_hex,
+            packet: a.packet.into(),
+            announcement: a.announcement.into(),
+            matches_authenticated_signing_key: a.matches_authenticated_signing_key,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GossipArchiveRestorePlanFfi {
+    pub valid_messages: Vec<BitchatPacket>,
+    pub valid_announcements: Vec<RestoredPeerAnnouncementFfi>,
+}
+
+impl From<protocol::GossipArchiveRestorePlan> for GossipArchiveRestorePlanFfi {
+    fn from(p: protocol::GossipArchiveRestorePlan) -> Self {
+        Self {
+            valid_messages: p.valid_messages.into_iter().map(Into::into).collect(),
+            valid_announcements: p.valid_announcements.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// Validates a restored 6-hour public gossip archive fail-closed using pure-Rust Ed25519
+/// verification over all acceptable signing preimages.
+#[uniffi::export]
+pub fn protocol_validate_restored_gossip_archive(
+    input: GossipArchiveRestoreInputFfi,
+) -> GossipArchiveRestorePlanFfi {
+    let core_input: protocol::GossipArchiveRestoreInput = input.into();
+    protocol::validate_restored_gossip_archive(&core_input, |signature, data, public_key| {
+        bitchat_crypto::ed25519_verify(public_key, data, signature)
+    })
+    .into()
 }

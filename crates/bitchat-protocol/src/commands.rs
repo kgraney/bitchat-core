@@ -413,7 +413,7 @@ pub struct ComposerCommandSuggestion {
     pub is_chosen: bool,
 }
 
-fn utf16_offset_to_byte(text: &str, target_utf16: u32) -> Option<usize> {
+pub(crate) fn utf16_offset_to_byte(text: &str, target_utf16: u32) -> Option<usize> {
     let mut u16_pos = 0u32;
     for (byte_idx, ch) in text.char_indices() {
         if u16_pos == target_utf16 {
@@ -433,18 +433,38 @@ fn byte_to_utf16_offset(text: &str, byte_idx: usize) -> u32 {
     text[..byte_idx].chars().map(|c| c.len_utf16() as u32).sum()
 }
 
-/// Detects the active `@mention` query surrounding a collapsed UTF-16 cursor anywhere in `text`.
-///
-/// - Returns `None` when a selection range is non-empty (`sel_start_utf16 != sel_end_utf16`) or
-///   the cursor lands mid-surrogate-pair or out of bounds.
-/// - Rejects `@` inside a word (e.g. `someone@example.com`).
-/// - Extends `end_utf16` forward across `[alnum | '_' | '#']` so editing mid-word replaces the
-///   entire partial mention token cleanly.
-pub fn mention_query_at_utf16(
+#[inline]
+fn is_mention_whitespace(ch: char) -> bool {
+    if ch.is_ascii() {
+        ch.is_ascii_whitespace() || ch == '\x0b'
+    } else {
+        ch.is_whitespace()
+    }
+}
+
+#[inline]
+fn is_mention_alnum(ch: char) -> bool {
+    if ch.is_ascii() {
+        ch.is_ascii_alphanumeric()
+    } else {
+        ch.is_alphanumeric()
+    }
+}
+
+/// Allocation-free mention span detector backing `mention_query_at_utf16`.
+/// Returns `(start_utf16, end_utf16, at_byte, cursor_byte)` when the cursor is inside a valid
+/// `@mention` token.
+pub(crate) fn mention_span_at_utf16_with<F, G>(
     text: &str,
     sel_start_utf16: u32,
     sel_end_utf16: u32,
-) -> Option<MentionQuery> {
+    is_ws: F,
+    is_alnum: G,
+) -> Option<(u32, u32, usize, usize)>
+where
+    F: Fn(char) -> bool,
+    G: Fn(char) -> bool,
+{
     if sel_start_utf16 != sel_end_utf16 {
         return None;
     }
@@ -457,7 +477,7 @@ pub fn mention_query_at_utf16(
             at_byte = Some(byte_idx);
             break;
         }
-        if ch.is_whitespace() {
+        if is_ws(ch) {
             return None;
         }
     }
@@ -466,7 +486,7 @@ pub fn mention_query_at_utf16(
     // Reject `@` preceded by letter/digit/`_`.
     if at_byte > 0 {
         if let Some(prev) = text[..at_byte].chars().next_back() {
-            if prev.is_alphanumeric() || prev == '_' {
+            if is_alnum(prev) || prev == '_' {
                 return None;
             }
         }
@@ -475,16 +495,43 @@ pub fn mention_query_at_utf16(
     // Walk forward from cursor across mention continuation chars (`alnum | '_' | '#'`).
     let mut end_byte = cursor_byte;
     for ch in text[cursor_byte..].chars() {
-        if ch.is_alphanumeric() || ch == '_' || ch == '#' {
+        if is_alnum(ch) || ch == '_' || ch == '#' {
             end_byte += ch.len_utf8();
         } else {
             break;
         }
     }
 
+    Some((
+        byte_to_utf16_offset(text, at_byte),
+        byte_to_utf16_offset(text, end_byte),
+        at_byte,
+        cursor_byte,
+    ))
+}
+
+/// Detects the active `@mention` query surrounding a collapsed UTF-16 cursor anywhere in `text`.
+///
+/// - Returns `None` when a selection range is non-empty (`sel_start_utf16 != sel_end_utf16`) or
+///   the cursor lands mid-surrogate-pair or out of bounds.
+/// - Rejects `@` inside a word (e.g. `someone@example.com`).
+/// - Extends `end_utf16` forward across `[alnum | '_' | '#']` so editing mid-word replaces the
+///   entire partial mention token cleanly.
+pub fn mention_query_at_utf16(
+    text: &str,
+    sel_start_utf16: u32,
+    sel_end_utf16: u32,
+) -> Option<MentionQuery> {
+    let (start_utf16, end_utf16, at_byte, cursor_byte) = mention_span_at_utf16_with(
+        text,
+        sel_start_utf16,
+        sel_end_utf16,
+        is_mention_whitespace,
+        is_mention_alnum,
+    )?;
     Some(MentionQuery {
-        start_utf16: byte_to_utf16_offset(text, at_byte),
-        end_utf16: byte_to_utf16_offset(text, end_byte),
+        start_utf16,
+        end_utf16,
         query: text[at_byte + 1..cursor_byte].to_owned(),
     })
 }
@@ -505,14 +552,19 @@ pub fn complete_mention_utf16(
     let end_byte = utf16_offset_to_byte(text, end_utf16)?;
     let before = &text[..start_byte];
     let after = &text[end_byte..];
-    let mention = format!("@{nickname}");
-    let spaced = if after.starts_with(' ') {
-        after.to_owned()
-    } else {
-        format!(" {after}")
-    };
-    let mention_u16: u32 = mention.chars().map(|c| c.len_utf16() as u32).sum();
-    let new_text = format!("{before}{mention}{spaced}");
+    let needs_space = !after.starts_with(' ');
+    let mut new_text = String::with_capacity(
+        before.len() + 1 + nickname.len() + usize::from(needs_space) + after.len(),
+    );
+    new_text.push_str(before);
+    new_text.push('@');
+    new_text.push_str(nickname);
+    if needs_space {
+        new_text.push(' ');
+    }
+    new_text.push_str(after);
+    let mention_u16: u32 =
+        1u32.saturating_add(nickname.chars().map(|c| c.len_utf16() as u32).sum());
     Some(MentionEditResult {
         text: new_text,
         cursor_utf16: start_utf16.saturating_add(mention_u16).saturating_add(1),
@@ -522,12 +574,16 @@ pub fn complete_mention_utf16(
 /// Appends `@<nickname> ` to `text` (inserting a separating space when needed) and puts the cursor
 /// at the end of the resulting string.
 pub fn append_mention_utf16(text: &str, nickname: &str) -> MentionEditResult {
-    let sep = if text.is_empty() || text.chars().next_back().is_some_and(char::is_whitespace) {
-        ""
-    } else {
-        " "
-    };
-    let new_text = format!("{text}{sep}@{nickname} ");
+    let needs_sep = !text.is_empty() && !text.chars().next_back().is_some_and(char::is_whitespace);
+    let mut new_text =
+        String::with_capacity(text.len() + usize::from(needs_sep) + 1 + nickname.len() + 1);
+    new_text.push_str(text);
+    if needs_sep {
+        new_text.push(' ');
+    }
+    new_text.push('@');
+    new_text.push_str(nickname);
+    new_text.push(' ');
     let cursor_utf16: u32 = new_text.chars().map(|c| c.len_utf16() as u32).sum();
     MentionEditResult {
         text: new_text,

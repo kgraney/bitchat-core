@@ -7,7 +7,7 @@ To defend against both **implementation-level bugs** (integer overflows, out-of-
 ## Contents
 
 - [Why 3 Complementary Layers?](#why-3-complementary-layers)
-- [Layer 1: Kani CBMC Proofs (64 Harnesses)](#layer-1-kani-cbmc-proofs-64-harnesses)
+- [Layer 1: Kani CBMC Proofs (71 Harnesses)](#layer-1-kani-cbmc-proofs-71-harnesses)
 - [Layer 2: TLA+ / TLC Model Checking (6 Specs, 32 Invariants)](#layer-2-tla--tlc-model-checking-6-specs-32-invariants)
 - [Layer 3: `proptest` Refinement & Differential Oracles (23 Suites)](#layer-3-proptest-refinement--differential-oracles-23-suites)
 - [Testing Pyramid & CI Quality Gates](#testing-pyramid--ci-quality-gates)
@@ -21,7 +21,7 @@ No single formal method catches every bug class efficiently on a practical Rust 
 
 ```mermaid
 flowchart TD
-    L1["Layer 1: Kani CBMC (64 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
+    L1["Layer 1: Kani CBMC (71 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
     L2["Layer 2: TLA+ / TLC (6 specs, 32 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, epoch safety, bridge consent, and protocol safety"]
     L3["Layer 3: Proptest Refinement & Differential Oracles (23 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
     F0["Foundation: Golden Vectors + Negative/Fuzz Sweeps + Multi-Node E2E + Cross-Language FFI E2E (Python, Swift 6, Kotlin)"]
@@ -37,7 +37,7 @@ flowchart TD
 
 ---
 
-## Layer 1: Kani CBMC Proofs (64 Harnesses)
+## Layer 1: Kani CBMC Proofs (71 Harnesses)
 
 Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constraints solved with CaDiCaL, mathematically proving properties hold for **every** possible input in the symbolic domain rather than sampled test points.
 
@@ -82,7 +82,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_verification_session_timeout_and_cooldown_bounds` | All `(created_at_ms, now_ms, timeout_ms)` as `u64` | Pending QR verification expiry and the mutual-toast cooldown are overflow-free with exact boundaries. |
 | `proof_noise_decrypt_failure_policy_and_collision_tiebreak` | All `CryptoError` variants and state flags | Deferred retries and attacker-controlled errors never clear a live session; the simultaneous-handshake tie-break is antisymmetric and yields when stale. |
 
-### `bitchat-nostr` — 10 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
+### `bitchat-nostr` — 13 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -96,8 +96,11 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_place_feed_created_at_clamping_exact` | All $`(\text{created\_at}, \text{now}) \in [-2^{63}, 2^{63}-1]^2`$ | `clamp_place_feed_created_at` never exceeds `now + 300 s`, preserves non-future timestamps verbatim, and never overflows. |
 | `proof_geohash_bridge_derivation_label_domain_separation` | Symbolic geohash and cell labels | Derivation labels are lowercased, empty input is rejected, and `"bridge\|<cell>"` never equals a base32 geohash label. |
 | `proof_relay_reliability_backoff_and_tor_restart_cooldown_bounds` | All `restarts: u32`, `attempt: i32`, `quarantine: u64`, background/alternative flags | `stalled_tor_restart_cooldown_ms` is monotonic and bounded in `[120 s, 1800 s]`; `effective_reconnect_delay_ms` never undercuts quarantine or the 15-min background dead-relay floor. |
+| `proof_pow_iteration_budget_bounds_and_monotonicity` | All `difficulty: u32` | `pow_iteration_budget` stays strictly positive, monotonic, and capped at `20_000_000` with zero shift overflow. |
+| `proof_relay_directory_hold_elapsed_exact` | All `(since_ms, now_ms, hold_period_ms) ∈ i64^3` | `relay_directory_hold_elapsed` handles negative clocks and setbacks safely, matching exact `i128` elapsed arithmetic. |
+| `proof_dm_outbound_policy_invariants` | All `(channel, mode, has_favorite, content_len)` tuples | Geohash DMs always use anonymous legacy `v2:` without inbox lookup; standard NIP-17 peers suppress BitChat controls and enforce the 16 KiB plaintext cap; account peers never auto-upgrade to NIP-44 v2 without prior evidence. |
 
-### `bitchat-protocol` — 27 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
+### `bitchat-protocol` — 31 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -128,6 +131,10 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_carrier_uplink_forged_signature_never_charges_depositor_quota` | All $`2^5`$ uplink admission gate combinations | Depositor quota is charged only after signature verification succeeds. |
 | `proof_stealth_mode_and_live_location_epoch_invariants` | All $`2^9`$ `(PrivacyMode, PrivacyUserPreferences)` tuples + `LiveLocationAccessPolicy` transitions | `Stealth` unconditionally enforces Tor, disables persistence/receipts/bridge/clearnet-geocoding/Crew-location/Wi-Fi-bulk/auto-fetch, and arms panic wipe; `Everyday -> Stealth` requires wiping persisted history; revoking live location permanently invalidates captured tokens even if re-enabled later. |
 | `proof_feed_author_trust_precedence_and_ordering` | All `(is_verified, voucher_count, is_favorite, include_favorite)` inputs | `resolve_feed_author_trust` follows exact `Verified > Vouched > Favorite > None` precedence with strict total ordering and physical-trust distinction. |
+| `proof_remote_media_policy_fail_closed` | All `(is_private, channel, media_kind, is_self, is_trusted, mode)` tuples | Stealth mode, public channels, and `File` attachments NEVER auto-fetch; Geohash DMs ONLY auto-fetch own messages; untrusted Private DM/Group peers never auto-fetch. |
+| `proof_live_voice_rate_quota_and_modular_distance` | All `(bytes: usize, started: u64, now: u64, later: u64)` & `(a, b): (u16, u16)` | `live_voice_rate_within_quota` enforces the 384 KiB hard cap, never overflows, handles clock setbacks with 12 KB initial credit, and is monotonic in elapsed time; RFC 1982 modular distance is antisymmetric. |
+| `proof_mention_query_utf16_bounds` | Symbolic UTF-16 cursor ranges `(s, e)` | Non-collapsed and out-of-bounds cursors always yield `None`; every valid query satisfies `start_utf16 < end_utf16 <= len` and completes within string bounds. |
+| `proof_split_nickname_suffix_partition` | Bounded arbitrary ASCII nicknames | `split_nickname_suffix` never panics, partitions exact concatenation `base + suffix == input`, and emits a suffix only for exact `#` + 4 ASCII hex digits. |
 
 ---
 

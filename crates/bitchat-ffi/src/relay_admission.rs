@@ -452,3 +452,103 @@ pub fn nostr_validate_relay_directory_csv(
         })
         .collect())
 }
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct HeldRelayDirectoryRecord {
+    pub relays: Vec<GeoRelayEntry>,
+    pub since_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum RemoteRelayDirectoryDecisionFfi {
+    Reject,
+    Accept {
+        relays: Vec<GeoRelayEntry>,
+    },
+    Hold {
+        relays: Vec<GeoRelayEntry>,
+        since_ms: i64,
+    },
+}
+
+fn to_core_geo_relays(entries: Vec<GeoRelayEntry>) -> Vec<nostr::GeoRelayEntry> {
+    entries
+        .into_iter()
+        .map(|e| nostr::GeoRelayEntry {
+            url: e.url,
+            latitude: e.latitude,
+            longitude: e.longitude,
+        })
+        .collect()
+}
+
+fn from_core_geo_relays(entries: Vec<nostr::GeoRelayEntry>) -> Vec<GeoRelayEntry> {
+    entries
+        .into_iter()
+        .map(|e| GeoRelayEntry {
+            url: e.url,
+            latitude: e.latitude,
+            longitude: e.longitude,
+        })
+        .collect()
+}
+
+#[uniffi::export]
+pub fn nostr_relay_directory_hold_period_ms() -> i64 {
+    nostr::RELAY_DIRECTORY_HOLD_PERIOD_MS
+}
+
+#[uniffi::export]
+pub fn nostr_relay_directory_meets_retention_threshold(
+    candidate: Vec<GeoRelayEntry>,
+    baseline: Vec<GeoRelayEntry>,
+    min_retained_fraction: f64,
+) -> bool {
+    let c = to_core_geo_relays(candidate);
+    let b = to_core_geo_relays(baseline);
+    nostr::meets_retention_threshold(&c, &b, min_retained_fraction)
+}
+
+#[uniffi::export]
+pub fn nostr_relay_directory_hold_elapsed(since_ms: i64, now_ms: i64, hold_period_ms: i64) -> bool {
+    nostr::relay_directory_hold_elapsed(since_ms, now_ms, hold_period_ms)
+}
+
+#[uniffi::export]
+pub fn nostr_decide_remote_relay_directory_csv(
+    csv_bytes: Vec<u8>,
+    policy: RelayDirectoryValidationPolicyRecord,
+    baselines: Vec<Vec<GeoRelayEntry>>,
+    held: Option<HeldRelayDirectoryRecord>,
+    now_ms: i64,
+    hold_period_ms: i64,
+) -> RemoteRelayDirectoryDecisionFfi {
+    let core_policy: nostr::RelayDirectoryValidationPolicy = policy.into();
+    let core_baselines: Vec<Vec<nostr::GeoRelayEntry>> =
+        baselines.into_iter().map(to_core_geo_relays).collect();
+    let core_held = held.map(|h| nostr::HeldRelayDirectory {
+        relays: to_core_geo_relays(h.relays),
+        since_ms: h.since_ms,
+    });
+    match nostr::decide_remote_relay_directory_csv(
+        &csv_bytes,
+        &core_policy,
+        &core_baselines,
+        core_held.as_ref(),
+        now_ms,
+        hold_period_ms,
+    ) {
+        nostr::RemoteRelayDirectoryDecision::Reject => RemoteRelayDirectoryDecisionFfi::Reject,
+        nostr::RemoteRelayDirectoryDecision::Accept(relays) => {
+            RemoteRelayDirectoryDecisionFfi::Accept {
+                relays: from_core_geo_relays(relays),
+            }
+        }
+        nostr::RemoteRelayDirectoryDecision::Hold { relays, since_ms } => {
+            RemoteRelayDirectoryDecisionFfi::Hold {
+                relays: from_core_geo_relays(relays),
+                since_ms,
+            }
+        }
+    }
+}

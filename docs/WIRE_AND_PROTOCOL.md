@@ -29,6 +29,8 @@ This document specifies the binary wire format and codecs in [`crates/bitchat-wi
   - [9. IRC Slash Commands & Mention Autocomplete (`commands.rs`)](#9-irc-slash-commands--mention-autocomplete-commandsrs)
   - [10. Geohash Location Privacy & `PrivacyMode` (`privacy.rs`)](#10-geohash-location-privacy--privacymode-privacyrs)
   - [11. 1-Hop Web-of-Trust Vouching & Unified `FeedAuthorTrust` (`vouch.rs`)](#11-1-hop-web-of-trust-vouching--unified-feedauthortrust-vouchrs)
+  - [12. Live Voice Reassembly (`live_voice.rs`)](#12-live-voice-reassembly-live_voicers)
+  - [13. Nicknames, Rich-Text/URL Tokenization & Interactions (`nicknames.rs`, `rich_text.rs`, `interactions.rs`)](#13-nicknames-rich-texturl-tokenization--interactions-nicknamesrs-rich_textrs-interactionsrs)
 
 ---
 
@@ -255,7 +257,7 @@ Implements GCS-based mesh reconciliation with strict anti-amplification and anti
 
 - **Strict Sync Allowlist:** Only `{Announce (0x01), Message (0x02), FileTransfer (0x22), BoardPost (0x23), PrekeyBundle (0x24), GroupMessage (0x25)}` are gossip-syncable (exhaustively proven over all 256 byte values in Kani). Silent Crew telemetry envelopes are excluded from gossip caching.
 - **Prekey Bundles & Board Posts:** Kept in separate stores of `200`, so neither can evict the other. Bundles are keyed by the owner's static key inside them: the newest per owner is kept, for 24 h, and a full store refuses new owners rather than evicting known ones.
-- **Serving Sync Responses & Archiving:** Diffs peer GCS filters against bounded per-type stores, marks outgoing packets `is_rsr = true` and `ttl = 0`, never serves expired packets or the requester's own, enforces **`8` responses per `30_000 ms`** per peer, and supports archive snapshot/restore across restarts.
+- **Serving Sync Responses & Fail-Closed Archive Restore:** Diffs peer GCS filters against bounded per-type stores, marks outgoing packets `is_rsr = true` and `ttl = 0`, never serves expired packets or the requester's own, enforces **`8` responses per `30_000 ms`** per peer, and provides the 3-pass fail-closed `validate_restored_gossip_archive` validator (enforcing blocklists except self, Noise `0x21` authenticated signing-key supremacy over TOFU, dual-preimage Ed25519 verification, 6h broadcast freshness, 128 KiB payload cap, and sender dependency closure).
 - **Inbound RSR Validation (`RequestSyncTracker`):** Accepts `is_rsr = true` packets only when allowlisted, non-directed, within skew bounds, and inside an active solicited window (unicast `30_000 ms` sliding / **`300_000 ms` hard lifetime**; broadcast `30_000 ms`).
 
 ### 4. `MessageRouter`
@@ -281,7 +283,7 @@ Multi-stage public chat spam & abuse filter (`crates/bitchat-protocol/src/spam.r
 
 - **`LinkAuthState`:** Tracks per-link Noise authentication ownership, reconnect revalidation reservations with cooldowns (`60 s`), and link rebind / redundant-retirement containment cooldowns.
 - **`NoiseRateLimiter`:** Dual sliding-window rate limiter enforcing global and per-peer ceilings on both Noise handshakes (100 global / 10 per peer per 60 s) and encrypted messages (1,000 global / 100 per peer per 1 s).
-- **Packet & Announcement Security Preflight:** Signature requirement checks, overflow-safe packet/announcement timestamp bounds (`PACKET_FUTURE_SKEW_MS = 10 min`, `LEAVE_CLOCK_SKEW_MS = 5 min`, proven in Kani), bridged local-Noise drop policy, and side-effect-free `preflight_announcement_identity`.
+- **Packet & Announcement Security Preflight:** Signature requirement checks, overflow-safe packet/announcement timestamp bounds (`PACKET_FUTURE_SKEW_MS = 10 min`, `LEAVE_CLOCK_SKEW_MS = 5 min`, proven in Kani), bridged local-Noise drop policy, and side-effect-free `preflight_announcement_identity` returning all acceptable `signing_preimages` (canonical + iOS 2.0/2.1 wire-padded compatibility preimage when distinct).
 - **`PeerStateCoordinatorState`:** Generation-scoped state machine for Noise payload `0x21` authenticated peer-state exchange—validates peer-ID binding and non-zero 32-byte session tokens, tracks monotonic `generation_seq`, separates side-effect-free `preflight_receive` from post-persistence `commit_received`, enforces idempotence on equal replays, and rejects conflicting proofs within the same generation.
 - **HSTS Private Media Policy & Transfer Framing:** `evaluate_private_media_send_policy` and `plan_private_media_transfer` guarantee fail-fast payload upper-bound rejection (`max_fragments * max_fragment_size`) and HSTS pin enforcement (a pinned peer can **never** downgrade to unencrypted `0x22`, even if `allow_legacy_fallback` is requested — both proven in Kani), alongside packet version (`1`/`2`), packet type (`0x11`/`0x22`), shared stable ID, and fragment-count limit checks.
 
@@ -291,7 +293,7 @@ Sans-I/O coordination for relaying public mesh messages and Place Feed events be
 
 - **`BridgeOutboundPolicy`:** Captures `(enabled, nearby_only)` at message creation and checks against live settings before publication—a message authored while disabled or `nearby_only` can **never** leak to relays, and disabling immediately blocks queued sends (proven in Kani).
 - **Carrier Freshness & NIP-40 Expiry:** `is_carrier_event_fresh` and `is_gateway_event_fresh` enforce overflow-safe 15-minute symmetric windows (24-hour downlink for Place Feed) and strict NIP-40 expiration rejection (proven in Kani).
-- **`CarrierRelayState` & `BridgeTimelineTracker`:** Bounded dedup/loop sets (`BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`), uplink/downlink queues, per-signer rate limits, and radio-wins-over-bridge deduplication via verified `m`-tag hints.
+- **`CarrierRelayState`, `BridgeTimelineTracker` & `BridgeSessionState`:** Bounded dedup/loop sets (`BoundedIdSet`, `BoundedRateTracker`, `TokenBucketLimiter`), uplink/downlink queues, per-signer rate limits, radio-wins-over-bridge deduplication via verified `m`-tag hints, and two-phase verified-first `#r` rendezvous relay admission (`verify_rendezvous_event` / `admit_verified_rendezvous_event`) ensuring forged events never trigger identity derivation or poison dedup/rate state.
 
 ### 8. Groups & Crews Registry, Delivery & Crew Radar (`group_registry.rs`, `groups_delivery.rs`)
 
@@ -306,7 +308,7 @@ Sans-I/O coordination for relaying public mesh messages and Place Feed events be
 
 - **`parse_slash_command`:** Parses `/j`/`/join`, `/m`/`/msg` (preserving internal whitespace in the body), `/pay` (with trailing `public` confirmation), `/w`/`/who`, `/clear`, `/pass`, `/block`/`/ban`, `/unblock`, `/hug`, `/slap`, `/channels`, `/group`, and `Unknown`. Block, unblock, hug and slap take the rest of the line as the nickname, so names may contain spaces.
 - **`command_suggestions`:** Context-aware, alias-matching, alphabetically sorted command catalog that adds `/pass` in named channels, hides `/pay` in public geohash channels, and hides `/group` in geohash/Nostr contexts (`is_geohash_command_context`).
-- **Mention Autocomplete:** `split_nickname_suffix`, `is_unannounced_nickname` (filters bare `anon` / `anon#xxxx` while keeping announced names like `anon1234`), `extract_mention_query`, `apply_mention_suggestion`, and case-insensitive prefix-filtered, deduplicated, sorted `filter_mention_candidates`.
+- **Mention Autocomplete & Mid-String UTF-16 Composer Helpers:** `split_nickname_suffix`, `is_unannounced_nickname` (filters bare `anon` / `anon#xxxx` while keeping announced names like `anon1234`), `extract_mention_query`, `apply_mention_suggestion`, `filter_mention_candidates`, plus UTF-16 surrogate-pair-safe mid-string `mention_query_at_utf16` (proven bounded in Kani), `complete_mention_utf16`, `append_mention_utf16`, stable prefix-first `rank_mention_candidates`, and `composer_command_suggestions` with `is_listed` / trailing-space `is_chosen` semantics.
 
 ### 10. Geohash Location Privacy & `PrivacyMode` (`privacy.rs`)
 
@@ -322,8 +324,19 @@ Pure policy functions and stateful consent-epoch enforcement for geohash relay e
 - **PRV-1 `PrivacyMode` Policy Matrix (`Everyday` vs. `Stealth`):**
   - `effective_privacy_policy(mode, prefs)` computes the authoritative 18-flag policy bundle (`EffectivePrivacyPolicy`): `Stealth` unconditionally forces Tor (`force_tor = true`), disables persisted private history, read receipts, kind-10050 DM relay publication, `NOSTR_ROUTE_EXCHANGE`, Internet Bridge, clearnet geocoding, Crew location sharing, Wi-Fi bulk/tri-band transfers, nearby notifications, live voice auto-play, and remote media auto-fetch, while hiding notification previews/app-switcher screenshots, disabling keyboard learning, and arming triple-tap panic wipe (`panic_wipe_next_mode` preserves `Stealth`).
   - `should_wipe_persisted_state_on_transition` requires wiping persisted conversation history on `Everyday -> Stealth` transitions (proven across all $`2^9`$ mode/preference combinations in Kani).
+  - **Remote-Media Rendering & Auto-Fetch Policy:** `remote_media_allows_rendering` and `remote_media_allows_auto_fetch` enforce fail-closed Stealth blocking, reject public mesh/geohash rendering and generic `File` auto-fetch, restrict `GeohashDm` auto-fetch to own messages, and require self or trusted peer in `PrivateDm` / `PrivateGroup` (exhaustively proven in Kani).
 
 ### 11. 1-Hop Web-of-Trust Vouching & Unified `FeedAuthorTrust` (`vouch.rs`)
 
 - **`VouchStore`:** Strictly 1-hop Web-of-Trust state machine—only directly verified fingerprints may give or receive vouch batches (vouched peers cannot vouch for third parties). Retains up to 8 newest vouchers per vouchee, enforces 30-day expiry and 1-hour future skew, performs read-time revocation without cascade deletion (re-verifying a voucher restores their vouches), performs fill-a-gap authenticated signing-key binding while rejecting conflicting keys, and enforces the race-tolerant `PeerCapabilities::VOUCH` gate + 24-hour per-peer outbound batch rate limit (up to 16 candidates sorted by `verified_at_ms` descending).
 - **Unified `FeedAuthorTrust` & `TrustLevel`:** Total trust ordering `None < Favorite < Vouched { voucher_count } < Verified` (proven in Kani), supporting both strict physical Web-of-Trust (`is_physically_trusted`) and favorite-contact trust (`is_trusted`) alongside the 5-tier local `TrustLevel` ladder (`Unknown < Casual < Vouched < Trusted < Verified`).
+
+### 12. Live Voice Reassembly (`live_voice.rs`)
+
+- **`LiveVoiceReassembler`:** Sans-I/O inbound burst reassembler supporting `DirectMessage`, `PublicMesh`, and `Group` scopes with bounded concurrency (`8` active streams), bounded reorder buffer (`128` packets), exact integer flood-rate limiting (`6,000 B/s` + `2,000 ms` initial credit, `384 KiB` burst cap, proven in Kani), explicit `500 ms` gap-skip and `3,000 ms` idle deadlines, RFC 1982 modular `u16` sequence wrap-around, and finalized voice-note absorption before/during/after live streams (`burst_id_from_voice_filename` with strict UUID-prefixed `.m4a` validation).
+
+### 13. Nicknames, Rich-Text/URL Tokenization & Interactions (`nicknames.rs`, `rich_text.rs`, `interactions.rs`)
+
+- **Nicknames (`nicknames.rs`):** ICU GeneralCategory visibility cleaning (`clean_peer_nickname`), double-NFC case-folded canonicalization (`canonical_nickname`), impersonation-proof `#xxxx` disambiguation (`disambiguated_display_name`, `resolve_peer_id_for_nickname`), group member selector parsing (`resolve_member_selector` with `@{nick}#{last8}` disambiguators), and grapheme-cluster-safe UTF-8/UTF-16 truncation.
+- **Rich-Text & Safe URLs (`rich_text.rs`):** Linear-time zero-backtracking UTF-16 tokenizer (`tokenize_rich_text`, `extract_safe_urls`, `find_standalone_geohashes`) with strict `Mention > Url > Geohash > Hashtag` precedence, balanced trailing punctuation stripping, `url::Url` validation rejecting `javascript:`/`file:`/`data:` schemes, and `classify_channel_attention` (ignoring reaction controls and enforcing strict mention word boundaries).
+- **Reactions & Quoted Replies (`interactions.rs`):** Odd-count toggle `aggregate_reactions` (collapsing 1:1 DM peers across transports while isolating group members, preferring direct radio over bridged copies on tie), `is_reaction_removal`, `should_notify_reaction`, `latest_message_id_for_preview`, Cashu-redacting `reply_preview_for_message` (`"Cashu ecash"`), and NFC-normalized `find_quoted_message_id` with cross-locale English media fallback.

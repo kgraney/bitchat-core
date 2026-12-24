@@ -3,10 +3,13 @@ use std::sync::Mutex;
 use bitchat_wire as wire;
 
 pub mod bridge;
+pub mod chat_text;
 pub mod crypto;
+pub mod dm_pipeline;
 pub mod favorites;
 pub mod groups;
 pub mod nostr;
+pub mod place_feed;
 pub mod privacy;
 pub mod protocol;
 pub mod relay_admission;
@@ -1677,6 +1680,16 @@ impl From<wire::RemoteMediaKind> for RemoteMediaKind {
     }
 }
 
+impl From<RemoteMediaKind> for wire::RemoteMediaKind {
+    fn from(k: RemoteMediaKind) -> Self {
+        match k {
+            RemoteMediaKind::Image => Self::Image,
+            RemoteMediaKind::Audio => Self::Audio,
+            RemoteMediaKind::File => Self::File,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RemoteMediaDescriptor {
     pub url: String,
@@ -2049,6 +2062,64 @@ pub fn media_outgoing_image_filename(unix_secs: i64, uuid: Option<String>) -> St
 #[uniffi::export]
 pub fn media_outgoing_voice_filename(unix_secs: i64, uuid: Option<String>) -> String {
     wire::outgoing_voice_filename(unix_secs, uuid.as_deref())
+}
+
+// ---------------------------------------------------------------------------
+// SyncTypeFlags FFI Helpers
+// ---------------------------------------------------------------------------
+
+#[uniffi::export]
+pub fn sync_type_flags_known_mask() -> u64 {
+    wire::SyncTypeFlags::KNOWN_TYPE_MASK
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_public_messages() -> u64 {
+    wire::SyncTypeFlags::PUBLIC_MESSAGES.raw_value()
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_fragments_and_files() -> u64 {
+    wire::SyncTypeFlags::FRAGMENTS_AND_FILES.raw_value()
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_from_raw(raw: u64) -> u64 {
+    wire::SyncTypeFlags::from_raw(raw).raw_value()
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_bit_for_message_type(packet_type: u8) -> Option<u8> {
+    wire::MessageType::from_u8(packet_type).and_then(wire::SyncTypeFlags::bit_index_for)
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_from_message_types(packet_types: Vec<u8>) -> u64 {
+    let mut raw = 0u64;
+    for pt in packet_types {
+        if let Some(bit) =
+            wire::MessageType::from_u8(pt).and_then(wire::SyncTypeFlags::bit_index_for)
+        {
+            raw |= 1u64 << bit;
+        }
+    }
+    wire::SyncTypeFlags::from_raw(raw).raw_value()
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_contains_type(flags_raw: u64, packet_type: u8) -> bool {
+    wire::MessageType::from_u8(packet_type)
+        .is_some_and(|mt| wire::SyncTypeFlags::from_raw(flags_raw).contains_type(mt))
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_encode(flags_raw: u64) -> Option<Vec<u8>> {
+    wire::SyncTypeFlags::from_raw(flags_raw).encode()
+}
+
+#[uniffi::export]
+pub fn sync_type_flags_decode(data: Vec<u8>) -> Option<u64> {
+    wire::SyncTypeFlags::decode(&data).map(wire::SyncTypeFlags::raw_value)
 }
 
 #[cfg(test)]

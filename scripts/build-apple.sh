@@ -40,7 +40,8 @@ export RUSTFLAGS="\
 --remap-path-prefix=${HOME}=/userhome \
 --remap-path-prefix=${ROOT_DIR}=/bitchat-core \
 --remap-path-prefix=${CARGO_HOME_DIR}=/cargo \
---remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup"
+--remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup \
+-C force-unwind-tables=no"
 
 for target in "${TARGETS[@]}"; do
     echo "==> Building bitchat-ffi staticlib (fat LTO) for ${target}..."

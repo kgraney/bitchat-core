@@ -1,0 +1,5 @@
+# Omit forced unwind tables (`.eh_frame`) on `panic = "abort"` release artifacts
+# (~950 KiB savings on ELF cdylibs). Debug/test profiles still emit unwind tables
+# because they compile with `panic = "unwind"`.
+[build]
+rustflags = ["-C", "force-unwind-tables=no"]

@@ -1187,29 +1187,45 @@ fn proof_live_voice_rate_quota_and_modular_distance() {
     }
 }
 
-/// Proves UTF-16 mid-string mention query/completion boundary safety over symbolic cursor indices:
-/// non-collapsed ranges and out-of-bounds cursors always return `None`, and any valid query
-/// satisfies `start_utf16 < end_utf16 <= text_utf16_len`.
+/// Proves UTF-16 mid-string mention span boundary safety over ALL symbolic ASCII inputs (up to 4
+/// bytes) and ALL symbolic `(s, e)` cursor indices: non-collapsed ranges and out-of-bounds cursors
+/// always return `None`, every returned span points at `'@'`, satisfies
+/// `start_utf16 < end_utf16 <= len`, and rejects `'@'` preceded by `[alnum | '_']`.
 #[kani::proof]
-#[kani::unwind(12)]
+#[kani::unwind(6)]
 fn proof_mention_query_utf16_bounds() {
-    use crate::commands::{complete_mention_utf16, mention_query_at_utf16};
+    use crate::commands::mention_span_at_utf16_with;
 
-    let sample = "hi @al ok";
-    let len_u16 = 9u32;
+    let bytes: [u8; 4] = kani::any();
+    for &b in &bytes {
+        kani::assume(b.is_ascii());
+    }
+    let len: usize = kani::any();
+    kani::assume(len <= bytes.len());
+    let sample = core::str::from_utf8(&bytes[..len]).unwrap();
+    let len_u16 = len as u32;
     let s: u32 = kani::any();
     let e: u32 = kani::any();
-    kani::assume(s <= 12 && e <= 12);
 
-    let res = mention_query_at_utf16(sample, s, e);
+    let res = mention_span_at_utf16_with(
+        sample,
+        s,
+        e,
+        |c| c.is_ascii_whitespace() || c == '\x0b',
+        |c| c.is_ascii_alphanumeric(),
+    );
     if s != e || s > len_u16 {
         assert!(res.is_none());
-    } else if let Some(q) = res {
-        assert!(q.start_utf16 < q.end_utf16);
-        assert!(q.end_utf16 <= len_u16);
-        let edited = complete_mention_utf16(sample, q.start_utf16, q.end_utf16, "bob")
-            .expect("valid query range must complete cleanly");
-        assert!(edited.cursor_utf16 <= edited.text.len() as u32);
+    } else if let Some((start_u16, end_u16, at_byte, cursor_byte)) = res {
+        assert!(start_u16 < end_u16);
+        assert!(end_u16 <= len_u16);
+        assert!(at_byte < cursor_byte);
+        assert!(cursor_byte <= len);
+        assert_eq!(bytes[at_byte], b'@');
+        if at_byte > 0 {
+            let prev = bytes[at_byte - 1];
+            assert!(!prev.is_ascii_alphanumeric() && prev != b'_');
+        }
     }
 }
 

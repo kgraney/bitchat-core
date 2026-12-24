@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 use bitchat_wire::RemoteMediaDescriptor;
+use serde::Serialize;
 
 pub const HISTORY_SNAPSHOT_VERSION: u32 = 1;
 pub const HISTORY_MAX_MESSAGES_PER_CONVERSATION: usize = 500;
@@ -14,7 +15,8 @@ pub const HISTORY_DELETED_TOMBSTONE_TTL_SECS: i64 = 7 * 24 * 60 * 60;
 pub const HISTORY_SEALING_AAD: &[u8] = b"bitchat.private-history.v1";
 
 /// Per-conversation disappearing message retention policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum DisappearingTimer {
     Off,
     Hours24,
@@ -84,21 +86,21 @@ pub fn scoped_nostr_thread_id(peer_id: &str) -> Option<&str> {
 }
 
 /// A deleted message tombstone scoped to a single `nostr_` thread.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 pub struct ThreadTombstone {
     pub thread_id: String,
     pub message_id: String,
 }
 
 /// A handled read receipt (sent or withheld) scoped to a single `nostr_` thread.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 pub struct ScopedReadReceipt {
     pub thread_id: String,
     pub message_id: String,
 }
 
 /// Lightweight message projection used by snapshot pruning and merge reconciliation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct HistoryMessageRecord {
     pub id: String,
     pub sender_peer_id: String,
@@ -109,7 +111,7 @@ pub struct HistoryMessageRecord {
 }
 
 /// Portable encrypted-history snapshot matching iOS `EncryptedHistoryStore.Snapshot`.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
 pub struct HistorySnapshot {
     pub version: u32,
     pub messages_by_peer_id: BTreeMap<String, Vec<HistoryMessageRecord>>,
@@ -136,6 +138,134 @@ impl HistorySnapshot {
             && self.deleted_message_ids.is_empty()
             && self.deleted_thread_messages.is_empty()
             && self.deleted_before_by_key.is_empty()
+    }
+
+    pub fn from_json_str(raw: &str) -> Option<Self> {
+        let v: serde_json::Value = serde_json::from_str(raw).ok()?;
+        let obj = v.as_object()?;
+        let str_vec = |key: &str| -> Vec<String> {
+            obj.get(key)
+                .and_then(|x| x.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|i| i.as_str().map(ToOwned::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let str_map = |key: &str| -> BTreeMap<String, String> {
+            let mut out = BTreeMap::new();
+            if let Some(m) = obj.get(key).and_then(|x| x.as_object()) {
+                for (k, val) in m {
+                    if let Some(s) = val.as_str() {
+                        out.insert(k.clone(), s.to_owned());
+                    }
+                }
+            }
+            out
+        };
+        let mut messages_by_peer_id = BTreeMap::new();
+        if let Some(m) = obj.get("messages_by_peer_id").and_then(|x| x.as_object()) {
+            for (peer, arr_v) in m {
+                if let Some(arr) = arr_v.as_array() {
+                    let mut msgs = Vec::with_capacity(arr.len());
+                    for mv in arr {
+                        let Some(mo) = mv.as_object() else { continue };
+                        let (Some(id), Some(sender), Some(content), Some(ts)) = (
+                            mo.get("id").and_then(|x| x.as_str()),
+                            mo.get("sender_peer_id").and_then(|x| x.as_str()),
+                            mo.get("content").and_then(|x| x.as_str()),
+                            mo.get("timestamp_secs").and_then(|x| x.as_i64()),
+                        ) else {
+                            continue;
+                        };
+                        let rank = mo
+                            .get("delivery_rank")
+                            .and_then(|x| x.as_u64())
+                            .unwrap_or(0) as u8;
+                        msgs.push(HistoryMessageRecord {
+                            id: id.to_owned(),
+                            sender_peer_id: sender.to_owned(),
+                            content: content.to_owned(),
+                            timestamp_secs: ts,
+                            delivery_rank: rank,
+                        });
+                    }
+                    messages_by_peer_id.insert(peer.clone(), msgs);
+                }
+            }
+        }
+        let mut timers_by_peer_id = BTreeMap::new();
+        if let Some(m) = obj.get("timers_by_peer_id").and_then(|x| x.as_object()) {
+            for (k, tv) in m {
+                if let Some(t) = tv.as_str().and_then(DisappearingTimer::parse) {
+                    timers_by_peer_id.insert(k.clone(), t);
+                }
+            }
+        }
+        let parse_pairs = |key: &str| -> Vec<(String, String)> {
+            obj.get(key)
+                .and_then(|x| x.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|x| {
+                            let o = x.as_object()?;
+                            Some((
+                                o.get("thread_id")?.as_str()?.to_owned(),
+                                o.get("message_id")?.as_str()?.to_owned(),
+                            ))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let mut deleted_before_by_key = BTreeMap::new();
+        if let Some(m) = obj.get("deleted_before_by_key").and_then(|x| x.as_object()) {
+            for (k, val) in m {
+                if let Some(ts) = val.as_i64() {
+                    deleted_before_by_key.insert(k.clone(), ts);
+                }
+            }
+        }
+        Some(Self {
+            version: obj
+                .get("version")
+                .and_then(|x| x.as_u64())
+                .unwrap_or(u64::from(HISTORY_SNAPSHOT_VERSION)) as u32,
+            messages_by_peer_id,
+            timers_by_peer_id,
+            unread_peer_ids: str_vec("unread_peer_ids"),
+            first_unread_message_id_by_peer_id: str_map("first_unread_message_id_by_peer_id"),
+            nostr_key_mapping: str_map("nostr_key_mapping"),
+            geo_dm_geohash_by_peer_id: str_map("geo_dm_geohash_by_peer_id"),
+            nostr_wire_modes_by_pubkey: str_map("nostr_wire_modes_by_pubkey"),
+            sent_read_receipts: str_vec("sent_read_receipts"),
+            withheld_read_receipts: str_vec("withheld_read_receipts"),
+            scoped_read_receipts: parse_pairs("scoped_read_receipts")
+                .into_iter()
+                .map(|(thread_id, message_id)| ScopedReadReceipt {
+                    thread_id,
+                    message_id,
+                })
+                .collect(),
+            scoped_withheld_read_receipts: parse_pairs("scoped_withheld_read_receipts")
+                .into_iter()
+                .map(|(thread_id, message_id)| ScopedReadReceipt {
+                    thread_id,
+                    message_id,
+                })
+                .collect(),
+            pending_push_handoff_ack_ids: str_vec("pending_push_handoff_ack_ids"),
+            deleted_message_ids: str_vec("deleted_message_ids"),
+            deleted_thread_messages: parse_pairs("deleted_thread_messages")
+                .into_iter()
+                .map(|(thread_id, message_id)| ThreadTombstone {
+                    thread_id,
+                    message_id,
+                })
+                .collect(),
+            deleted_before_by_key,
+        })
     }
 }
 
@@ -455,32 +585,32 @@ pub fn prune_history_snapshot(snapshot: &HistorySnapshot, now_secs: i64) -> Prun
         }
     }
 
-    let active_timers: BTreeMap<String, DisappearingTimer> = snapshot
-        .timers_by_peer_id
-        .iter()
-        .filter(|(_, &t)| t != DisappearingTimer::Off)
-        .map(|(k, &v)| (k.clone(), v))
-        .collect();
-    let kept_keys: BTreeMap<String, String> = snapshot
-        .nostr_key_mapping
-        .iter()
-        .filter(|(k, _)| pruned_messages.contains_key(*k))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    let kept_geo: BTreeMap<String, String> = snapshot
-        .geo_dm_geohash_by_peer_id
-        .iter()
-        .filter(|(k, _)| pruned_messages.contains_key(*k))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
+    let mut active_timers: BTreeMap<String, DisappearingTimer> = BTreeMap::new();
+    for (k, &v) in &snapshot.timers_by_peer_id {
+        if v != DisappearingTimer::Off {
+            active_timers.insert(k.clone(), v);
+        }
+    }
+    let mut kept_keys: BTreeMap<String, String> = BTreeMap::new();
+    for (k, v) in &snapshot.nostr_key_mapping {
+        if pruned_messages.contains_key(k) {
+            kept_keys.insert(k.clone(), v.clone());
+        }
+    }
+    let mut kept_geo: BTreeMap<String, String> = BTreeMap::new();
+    for (k, v) in &snapshot.geo_dm_geohash_by_peer_id {
+        if pruned_messages.contains_key(k) {
+            kept_geo.insert(k.clone(), v.clone());
+        }
+    }
     let kept_pubkeys: HashSet<String> =
         kept_keys.values().map(|v| v.to_ascii_lowercase()).collect();
-    let kept_wire_modes: BTreeMap<String, String> = snapshot
-        .nostr_wire_modes_by_pubkey
-        .iter()
-        .filter(|(k, _)| kept_pubkeys.contains(&k.to_ascii_lowercase()))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
+    let mut kept_wire_modes: BTreeMap<String, String> = BTreeMap::new();
+    for (k, v) in &snapshot.nostr_wire_modes_by_pubkey {
+        if kept_pubkeys.contains(&k.to_ascii_lowercase()) {
+            kept_wire_modes.insert(k.clone(), v.clone());
+        }
+    }
 
     let mut plain_ids: HashSet<&str> = HashSet::new();
     let mut ids_by_thread: HashMap<&str, HashSet<&str>> = HashMap::new();
@@ -547,12 +677,12 @@ pub fn prune_history_snapshot(snapshot: &HistorySnapshot, now_secs: i64) -> Prun
     }
 
     let tombstone_cutoff = now_secs.saturating_sub(HISTORY_DELETED_TOMBSTONE_TTL_SECS);
-    let kept_deleted_before: BTreeMap<String, i64> = snapshot
-        .deleted_before_by_key
-        .iter()
-        .filter(|(_, &ts)| ts >= tombstone_cutoff)
-        .map(|(k, &v)| (k.clone(), v))
-        .collect();
+    let mut kept_deleted_before: BTreeMap<String, i64> = BTreeMap::new();
+    for (k, &v) in &snapshot.deleted_before_by_key {
+        if v >= tombstone_cutoff {
+            kept_deleted_before.insert(k.clone(), v);
+        }
+    }
     let kept_deleted_ids = if snapshot.deleted_message_ids.len() > HISTORY_MAX_DELETED_MESSAGE_IDS {
         snapshot.deleted_message_ids
             [snapshot.deleted_message_ids.len() - HISTORY_MAX_DELETED_MESSAGE_IDS..]
@@ -674,11 +804,14 @@ pub fn merge_history_snapshots(
         }
     }
 
-    let all_peers: BTreeSet<&String> = disk
+    let mut all_peers: BTreeSet<&String> = BTreeSet::new();
+    for k in disk
         .messages_by_peer_id
         .keys()
         .chain(live.messages_by_peer_id.keys())
-        .collect();
+    {
+        all_peers.insert(k);
+    }
     let mut merged_messages: BTreeMap<String, Vec<HistoryMessageRecord>> = BTreeMap::new();
 
     for raw_id in all_peers {
@@ -737,15 +870,17 @@ pub fn merge_history_snapshots(
         }
     }
 
-    let merged_unread: Vec<String> = disk
+    let mut unread_set: BTreeSet<&String> = BTreeSet::new();
+    for id in disk
         .unread_peer_ids
         .iter()
         .chain(live.unread_peer_ids.iter())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .filter(|id| merged_messages.contains_key(*id))
-        .cloned()
-        .collect();
+    {
+        if merged_messages.contains_key(id) {
+            unread_set.insert(id);
+        }
+    }
+    let merged_unread: Vec<String> = unread_set.into_iter().cloned().collect();
 
     let mut merged_first_unread = BTreeMap::new();
     for raw_id in &merged_unread {
@@ -778,21 +913,19 @@ pub fn merge_history_snapshots(
     }
 
     let union_strings = |a: &[String], b: &[String]| -> Vec<String> {
-        a.iter()
-            .chain(b.iter())
-            .cloned()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect()
+        let mut set = BTreeSet::new();
+        for item in a.iter().chain(b.iter()) {
+            set.insert(item.clone());
+        }
+        set.into_iter().collect()
     };
     let union_scoped =
         |a: &[ScopedReadReceipt], b: &[ScopedReadReceipt]| -> Vec<ScopedReadReceipt> {
-            a.iter()
-                .chain(b.iter())
-                .cloned()
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect()
+            let mut set = BTreeSet::new();
+            for item in a.iter().chain(b.iter()) {
+                set.insert(item.clone());
+            }
+            set.into_iter().collect()
         };
 
     let merged = HistorySnapshot {

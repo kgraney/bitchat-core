@@ -830,35 +830,25 @@ pub fn organize_place_feed_posts(
         })
         .collect();
 
-    match sort {
-        PlaceFeedSort::Latest => {
-            filtered.sort_by(|lhs, rhs| {
-                rhs.is_urgent
-                    .cmp(&lhs.is_urgent)
-                    .then_with(|| rhs.created_at_secs.cmp(&lhs.created_at_secs))
-                    .then_with(|| lhs.id.cmp(&rhs.id))
-            });
+    let by_top = sort == PlaceFeedSort::Top;
+    bitchat_wire::compact_sort_unstable_by(&mut filtered, |lhs, rhs| {
+        let mut ord = rhs.is_urgent.cmp(&lhs.is_urgent);
+        if by_top {
+            let lhs_score = place_feed_engagement_score(
+                lhs.pow_difficulty,
+                lhs.reply_count,
+                lhs.reaction_count,
+            );
+            let rhs_score = place_feed_engagement_score(
+                rhs.pow_difficulty,
+                rhs.reply_count,
+                rhs.reaction_count,
+            );
+            ord = ord.then_with(|| rhs_score.cmp(&lhs_score));
         }
-        PlaceFeedSort::Top => {
-            filtered.sort_by(|lhs, rhs| {
-                let lhs_score = place_feed_engagement_score(
-                    lhs.pow_difficulty,
-                    lhs.reply_count,
-                    lhs.reaction_count,
-                );
-                let rhs_score = place_feed_engagement_score(
-                    rhs.pow_difficulty,
-                    rhs.reply_count,
-                    rhs.reaction_count,
-                );
-                rhs.is_urgent
-                    .cmp(&lhs.is_urgent)
-                    .then_with(|| rhs_score.cmp(&lhs_score))
-                    .then_with(|| rhs.created_at_secs.cmp(&lhs.created_at_secs))
-                    .then_with(|| lhs.id.cmp(&rhs.id))
-            });
-        }
-    }
+        ord.then_with(|| rhs.created_at_secs.cmp(&lhs.created_at_secs))
+            .then_with(|| lhs.id.cmp(&rhs.id))
+    });
 
     filtered.into_iter().map(|p| p.id.clone()).collect()
 }

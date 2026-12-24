@@ -21,7 +21,7 @@ use bitchat_wire::{
     canonical_mint_url, cashu_verify_keyset_id_commitment, CashuBlindSignature,
     CashuBlindedMessage, CashuProof, CASHU_MAX_AMOUNT, CASHU_MAX_INPUT_FEE_PPK,
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use url::Url;
 
 pub const CASHU_WALLET_SNAPSHOT_VERSION: u32 = 1;
@@ -74,21 +74,19 @@ pub fn cashu_validated_mint_base_url(
 }
 
 /// Cached keyset metadata and optional denomination public keys (`amount -> compressed 33B hex`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuKeysetInfo {
     pub id: String,
     pub unit: String,
     pub active: bool,
-    #[serde(default)]
     pub input_fee_ppk: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub final_expiry: Option<u64>,
-    #[serde(default)]
     pub keys: BTreeMap<u64, String>,
 }
 
 /// NUT-07 proof spendability state returned by `POST /v1/checkstate`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum CashuProofState {
     Unspent,
@@ -111,37 +109,45 @@ pub const fn cashu_merge_check_state(a: CashuProofState, b: CashuProofState) -> 
 pub fn cashu_parse_keysets_response(
     json: &str,
 ) -> Result<Vec<CashuKeysetInfo>, CashuMintCodecError> {
-    #[derive(Deserialize)]
-    struct WireKeyset {
-        id: String,
-        unit: String,
-        active: bool,
-        #[serde(default)]
-        input_fee_ppk: Option<u64>,
-        #[serde(default)]
-        final_expiry: Option<u64>,
-    }
-    #[derive(Deserialize)]
-    struct WireResp {
-        keysets: Vec<WireKeyset>,
-    }
-    let parsed: WireResp =
+    let root: serde_json::Value =
         serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
-    let mut out = Vec::with_capacity(parsed.keysets.len());
-    for ks in parsed.keysets {
-        let fee = ks.input_fee_ppk.unwrap_or(0);
+    let arr = root
+        .get("keysets")
+        .and_then(|x| x.as_array())
+        .ok_or(CashuMintCodecError::MalformedJson)?;
+    let mut out = Vec::with_capacity(arr.len());
+    for item in arr {
+        let obj = item.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+        let id = obj
+            .get("id")
+            .and_then(|x| x.as_str())
+            .ok_or(CashuMintCodecError::MissingField)?
+            .trim();
+        let unit = obj
+            .get("unit")
+            .and_then(|x| x.as_str())
+            .ok_or(CashuMintCodecError::MissingField)?
+            .trim();
+        let active = obj
+            .get("active")
+            .and_then(|x| x.as_bool())
+            .ok_or(CashuMintCodecError::MissingField)?;
+        let fee = obj
+            .get("input_fee_ppk")
+            .and_then(|x| x.as_u64())
+            .unwrap_or(0);
         if fee > CASHU_MAX_INPUT_FEE_PPK {
             return Err(CashuMintCodecError::FeeOutOfRange);
         }
-        if ks.id.trim().is_empty() || ks.unit.trim().is_empty() {
+        if id.is_empty() || unit.is_empty() {
             return Err(CashuMintCodecError::MissingField);
         }
         out.push(CashuKeysetInfo {
-            id: ks.id.trim().to_string(),
-            unit: ks.unit.trim().to_ascii_lowercase(),
-            active: ks.active,
+            id: id.to_string(),
+            unit: unit.to_ascii_lowercase(),
+            active,
             input_fee_ppk: fee,
-            final_expiry: ks.final_expiry,
+            final_expiry: obj.get("final_expiry").and_then(|x| x.as_u64()),
             keys: BTreeMap::new(),
         });
     }
@@ -155,41 +161,50 @@ pub fn cashu_parse_keys_response(
     expected_input_fee_ppk: u64,
     expected_final_expiry: Option<u64>,
 ) -> Result<Vec<CashuKeysetInfo>, CashuMintCodecError> {
-    #[derive(Deserialize)]
-    struct WireKeysetWithKeys {
-        id: String,
-        unit: String,
-        #[serde(default = "default_true")]
-        active: bool,
-        #[serde(default)]
-        input_fee_ppk: Option<u64>,
-        #[serde(default)]
-        final_expiry: Option<u64>,
-        keys: BTreeMap<String, String>,
-    }
-    fn default_true() -> bool {
-        true
-    }
-    #[derive(Deserialize)]
-    struct WireResp {
-        keysets: Vec<WireKeysetWithKeys>,
-    }
-
-    let parsed: WireResp =
+    let root: serde_json::Value =
         serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
-    let mut out = Vec::with_capacity(parsed.keysets.len());
-    for ks in parsed.keysets {
-        let fee = ks.input_fee_ppk.unwrap_or(expected_input_fee_ppk);
+    let arr = root
+        .get("keysets")
+        .and_then(|x| x.as_array())
+        .ok_or(CashuMintCodecError::MalformedJson)?;
+    let mut out = Vec::with_capacity(arr.len());
+    for item in arr {
+        let obj = item.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+        let id = obj
+            .get("id")
+            .and_then(|x| x.as_str())
+            .ok_or(CashuMintCodecError::MissingField)?
+            .trim()
+            .to_string();
+        let unit = obj
+            .get("unit")
+            .and_then(|x| x.as_str())
+            .ok_or(CashuMintCodecError::MissingField)?
+            .trim()
+            .to_ascii_lowercase();
+        let active = obj.get("active").and_then(|x| x.as_bool()).unwrap_or(true);
+        let fee = obj
+            .get("input_fee_ppk")
+            .and_then(|x| x.as_u64())
+            .unwrap_or(expected_input_fee_ppk);
         if fee > CASHU_MAX_INPUT_FEE_PPK {
             return Err(CashuMintCodecError::FeeOutOfRange);
         }
-        let expiry = ks.final_expiry.or(expected_final_expiry);
+        let expiry = obj
+            .get("final_expiry")
+            .and_then(|x| x.as_u64())
+            .or(expected_final_expiry);
+        let keys_obj = obj
+            .get("keys")
+            .and_then(|x| x.as_object())
+            .ok_or(CashuMintCodecError::MalformedJson)?;
         let mut num_keys = BTreeMap::new();
-        let mut pairs = Vec::with_capacity(ks.keys.len());
-        for (amt_str, pub_hex) in ks.keys {
+        let mut pairs = Vec::with_capacity(keys_obj.len());
+        for (amt_str, pub_val) in keys_obj {
             let amt: u64 = amt_str
                 .parse()
                 .map_err(|_| CashuMintCodecError::MalformedJson)?;
+            let pub_hex = pub_val.as_str().ok_or(CashuMintCodecError::MalformedJson)?;
             if amt == 0 || amt > CASHU_MAX_AMOUNT as u64 {
                 return Err(CashuMintCodecError::MalformedJson);
             }
@@ -197,15 +212,13 @@ pub fn cashu_parse_keys_response(
             num_keys.insert(amt, pk_lower.clone());
             pairs.push((amt, pk_lower));
         }
-        let id = ks.id.trim().to_string();
-        let unit = ks.unit.trim().to_ascii_lowercase();
         if !cashu_verify_keyset_id_commitment(&id, &pairs, &unit, fee, expiry) {
             return Err(CashuMintCodecError::KeysetCommitmentMismatch);
         }
         out.push(CashuKeysetInfo {
             id,
             unit,
-            active: ks.active,
+            active,
             input_fee_ppk: fee,
             final_expiry: expiry,
             keys: num_keys,
@@ -254,13 +267,15 @@ pub fn cashu_encode_swap_request_body(
 pub fn cashu_parse_swap_response(
     json: &str,
 ) -> Result<Vec<CashuBlindSignature>, CashuMintCodecError> {
-    #[derive(Deserialize)]
-    struct SwapResponse {
-        signatures: Vec<CashuBlindSignature>,
-    }
-    let resp: SwapResponse =
+    let root: serde_json::Value =
         serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
-    Ok(resp.signatures)
+    let arr = root
+        .get("signatures")
+        .and_then(|x| x.as_array())
+        .ok_or(CashuMintCodecError::MalformedJson)?;
+    arr.iter()
+        .map(|v| CashuBlindSignature::from_json_value(v).ok_or(CashuMintCodecError::MalformedJson))
+        .collect()
 }
 
 /// Encodes `POST /v1/checkstate` JSON request body (`{"Ys": [...]}`).
@@ -279,29 +294,36 @@ pub fn cashu_parse_and_normalize_checkstates(
     json: &str,
     requested_ys: &[String],
 ) -> Result<BTreeMap<String, CashuProofState>, CashuMintCodecError> {
-    #[derive(Deserialize)]
-    struct Entry {
-        #[serde(rename = "Y")]
-        y: String,
-        state: String,
-    }
-    #[derive(Deserialize)]
-    struct Resp {
-        states: Vec<Entry>,
-    }
-    let resp: Resp = serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
+    let root: serde_json::Value =
+        serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
+    let arr = root
+        .get("states")
+        .and_then(|x| x.as_array())
+        .ok_or(CashuMintCodecError::MalformedJson)?;
     let allowed: HashSet<String> = requested_ys
         .iter()
         .map(|y| y.trim().to_ascii_lowercase())
         .collect();
 
     let mut out: BTreeMap<String, CashuProofState> = BTreeMap::new();
-    for entry in resp.states {
-        let y_lower = entry.y.trim().to_ascii_lowercase();
+    for entry in arr {
+        let obj = entry
+            .as_object()
+            .ok_or(CashuMintCodecError::MalformedJson)?;
+        let y_lower = obj
+            .get("Y")
+            .and_then(|x| x.as_str())
+            .ok_or(CashuMintCodecError::MalformedJson)?
+            .trim()
+            .to_ascii_lowercase();
         if !allowed.contains(&y_lower) {
             continue;
         }
-        let state = match entry.state.trim().to_ascii_uppercase().as_str() {
+        let state_str = obj
+            .get("state")
+            .and_then(|x| x.as_str())
+            .ok_or(CashuMintCodecError::MalformedJson)?;
+        let state = match state_str.trim().to_ascii_uppercase().as_str() {
             "UNSPENT" => CashuProofState::Unspent,
             "SPENT" => CashuProofState::Spent,
             _ => CashuProofState::Pending,
@@ -328,17 +350,28 @@ pub fn cashu_encode_restore_request_body(
 pub fn cashu_parse_restore_response(
     json: &str,
 ) -> Result<(Vec<CashuBlindedMessage>, Vec<CashuBlindSignature>), CashuMintCodecError> {
-    #[derive(Deserialize)]
-    struct RestoreResp {
-        outputs: Vec<CashuBlindedMessage>,
-        signatures: Vec<CashuBlindSignature>,
-    }
-    let resp: RestoreResp =
+    let root: serde_json::Value =
         serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
-    if resp.outputs.len() != resp.signatures.len() {
+    let outputs_arr = root
+        .get("outputs")
+        .and_then(|x| x.as_array())
+        .ok_or(CashuMintCodecError::MalformedJson)?;
+    let sigs_arr = root
+        .get("signatures")
+        .and_then(|x| x.as_array())
+        .ok_or(CashuMintCodecError::MalformedJson)?;
+    if outputs_arr.len() != sigs_arr.len() {
         return Err(CashuMintCodecError::MalformedJson);
     }
-    Ok((resp.outputs, resp.signatures))
+    let outputs = outputs_arr
+        .iter()
+        .map(|v| CashuBlindedMessage::from_json_value(v).ok_or(CashuMintCodecError::MalformedJson))
+        .collect::<Result<Vec<_>, _>>()?;
+    let sigs = sigs_arr
+        .iter()
+        .map(|v| CashuBlindSignature::from_json_value(v).ok_or(CashuMintCodecError::MalformedJson))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok((outputs, sigs))
 }
 
 /// Classifies whether a mint HTTP error is a definitive cryptographic/protocol rejection
@@ -406,7 +439,9 @@ pub fn cashu_select_exact_subset(amounts: &[u64], target: u64) -> Option<Vec<usi
         .filter(|&(_, a)| a > 0 && a <= target)
         .collect();
     // Sort descending by amount, ascending by index for determinism.
-    indexed.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    bitchat_wire::compact_sort_unstable_by(&mut indexed, |a, b| {
+        b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0))
+    });
 
     // 1. Greedy descending pass
     let mut remaining = target;
@@ -486,7 +521,7 @@ pub fn cashu_select_minimal_cover_with_fees(
         .filter(|(_, &(a, _))| a > 0)
         .map(|(i, &(a, ppk))| (i, a, ppk.min(CASHU_MAX_INPUT_FEE_PPK)))
         .collect();
-    indexed.sort_by(|a, b| {
+    bitchat_wire::compact_sort_unstable_by(&mut indexed, |a, b| {
         b.1.cmp(&a.1)
             .then_with(|| a.2.cmp(&b.2))
             .then(a.0.cmp(&b.0))
@@ -530,7 +565,7 @@ pub const fn cashu_swap_recovery_backoff_secs(attempts: u32) -> u64 {
 // Wallet Persistence Models & State Machine
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StoredProofStatus {
     Unspent,
@@ -539,7 +574,7 @@ pub enum StoredProofStatus {
     Spent,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StoredCashuProof {
     /// Deterministic proof identity: `"{canonical_mint_url}|{keyset_id}|{secret}"`.
     pub id: String,
@@ -548,9 +583,8 @@ pub struct StoredCashuProof {
     pub proof: CashuProof,
     pub status: StoredProofStatus,
     pub received_at_secs: i64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub transaction_id: Option<String>,
-    #[serde(default)]
     pub offline_dleq_verified: bool,
 }
 
@@ -560,7 +594,7 @@ impl StoredCashuProof {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CashuTxDirection {
     Received,
@@ -568,7 +602,7 @@ pub enum CashuTxDirection {
     Reclaimed,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CashuTxState {
     Confirmed,
@@ -577,7 +611,7 @@ pub enum CashuTxState {
     Failed,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuWalletTransaction {
     pub id: String,
     pub direction: CashuTxDirection,
@@ -585,14 +619,13 @@ pub struct CashuWalletTransaction {
     pub amount: u64,
     pub unit: String,
     pub mint_url: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub peer_label: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub memo: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub token_string: Option<String>,
     pub timestamp_secs: i64,
-    #[serde(default)]
     pub proof_ids: Vec<String>,
 }
 
@@ -604,7 +637,7 @@ impl CashuWalletTransaction {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CashuSwapOrigin {
     Claim,
@@ -614,7 +647,7 @@ pub enum CashuSwapOrigin {
 
 /// Durable pre-swap journal persisted BEFORE sending `POST /v1/swap` so interrupted network
 /// responses can be recovered via NUT-09 `/v1/restore` without ever losing ecash.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PendingSwapIntent {
     pub id: String,
     pub origin: CashuSwapOrigin,
@@ -625,13 +658,12 @@ pub struct PendingSwapIntent {
     /// Output drafts serialized as `(amount, secret, blinding_factor_hex, blinded_message)`.
     pub output_secrets: Vec<PendingSwapOutput>,
     pub created_at_secs: i64,
-    #[serde(default)]
     pub recovery_attempts: u32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub next_recovery_after_secs: Option<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PendingSwapOutput {
     pub amount: u64,
     pub secret: String,
@@ -640,7 +672,7 @@ pub struct PendingSwapOutput {
 }
 
 /// Serializable wallet state snapshot persisted in encrypted app storage.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuWalletSnapshot {
     pub version: u32,
     pub proofs: Vec<StoredCashuProof>,
@@ -706,9 +738,265 @@ impl CashuWalletState {
     }
 
     pub fn from_json(json: &str) -> Result<Self, CashuMintCodecError> {
-        let snap: CashuWalletSnapshot =
+        let root: serde_json::Value =
             serde_json::from_str(json).map_err(|_| CashuMintCodecError::MalformedJson)?;
-        Ok(Self::from_snapshot(snap))
+        let obj = root.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+        let str_list = |k: &str| -> Vec<String> {
+            obj.get(k)
+                .and_then(|x| x.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(ToOwned::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let mut proofs = Vec::new();
+        if let Some(arr) = obj.get("proofs").and_then(|x| x.as_array()) {
+            for pv in arr {
+                let po = pv.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+                let proof = po
+                    .get("proof")
+                    .and_then(CashuProof::from_json_value)
+                    .ok_or(CashuMintCodecError::MalformedJson)?;
+                let status = match po.get("status").and_then(|x| x.as_str()) {
+                    Some("unspent") => StoredProofStatus::Unspent,
+                    Some("pending_claim") => StoredProofStatus::PendingClaim,
+                    Some("pending_send") => StoredProofStatus::PendingSend,
+                    Some("spent") => StoredProofStatus::Spent,
+                    _ => return Err(CashuMintCodecError::MalformedJson),
+                };
+                proofs.push(StoredCashuProof {
+                    id: po
+                        .get("id")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    mint_url: po
+                        .get("mint_url")
+                        .and_then(|x| x.as_str())
+                        .ok_or(CashuMintCodecError::MalformedJson)?
+                        .to_owned(),
+                    unit: po
+                        .get("unit")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("sat")
+                        .to_owned(),
+                    proof,
+                    status,
+                    received_at_secs: po
+                        .get("received_at_secs")
+                        .and_then(|x| x.as_i64())
+                        .unwrap_or(0),
+                    transaction_id: po
+                        .get("transaction_id")
+                        .and_then(|x| x.as_str())
+                        .map(ToOwned::to_owned),
+                    offline_dleq_verified: po
+                        .get("offline_dleq_verified")
+                        .and_then(|x| x.as_bool())
+                        .unwrap_or(false),
+                });
+            }
+        }
+        let mut transactions = Vec::new();
+        if let Some(arr) = obj.get("transactions").and_then(|x| x.as_array()) {
+            for tv in arr {
+                let to = tv.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+                let direction = match to.get("direction").and_then(|x| x.as_str()) {
+                    Some("received") => CashuTxDirection::Received,
+                    Some("sent") => CashuTxDirection::Sent,
+                    Some("reclaimed") => CashuTxDirection::Reclaimed,
+                    _ => return Err(CashuMintCodecError::MalformedJson),
+                };
+                let state = match to.get("state").and_then(|x| x.as_str()) {
+                    Some("confirmed") => CashuTxState::Confirmed,
+                    Some("pending_offline") => CashuTxState::PendingOffline,
+                    Some("pending_recipient") => CashuTxState::PendingRecipient,
+                    Some("failed") => CashuTxState::Failed,
+                    _ => return Err(CashuMintCodecError::MalformedJson),
+                };
+                transactions.push(CashuWalletTransaction {
+                    id: to
+                        .get("id")
+                        .and_then(|x| x.as_str())
+                        .ok_or(CashuMintCodecError::MalformedJson)?
+                        .to_owned(),
+                    direction,
+                    state,
+                    amount: to
+                        .get("amount")
+                        .and_then(|x| x.as_u64())
+                        .ok_or(CashuMintCodecError::MalformedJson)?,
+                    unit: to
+                        .get("unit")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("sat")
+                        .to_owned(),
+                    mint_url: to
+                        .get("mint_url")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    peer_label: to
+                        .get("peer_label")
+                        .and_then(|x| x.as_str())
+                        .map(ToOwned::to_owned),
+                    memo: to
+                        .get("memo")
+                        .and_then(|x| x.as_str())
+                        .map(ToOwned::to_owned),
+                    token_string: to
+                        .get("token_string")
+                        .and_then(|x| x.as_str())
+                        .map(ToOwned::to_owned),
+                    timestamp_secs: to
+                        .get("timestamp_secs")
+                        .and_then(|x| x.as_i64())
+                        .unwrap_or(0),
+                    proof_ids: to
+                        .get("proof_ids")
+                        .and_then(|x| x.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|v| v.as_str().map(ToOwned::to_owned))
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                });
+            }
+        }
+        let mut cached_keysets = BTreeMap::new();
+        if let Some(map) = obj.get("cached_keysets").and_then(|x| x.as_object()) {
+            for (mint, list_v) in map {
+                if let Some(arr) = list_v.as_array() {
+                    let mut list = Vec::new();
+                    for kv in arr {
+                        let Some(ko) = kv.as_object() else { continue };
+                        let (Some(id), Some(unit)) = (
+                            ko.get("id").and_then(|x| x.as_str()),
+                            ko.get("unit").and_then(|x| x.as_str()),
+                        ) else {
+                            continue;
+                        };
+                        let mut keys = BTreeMap::new();
+                        if let Some(km) = ko.get("keys").and_then(|x| x.as_object()) {
+                            for (ak, pk) in km {
+                                if let (Ok(a), Some(p)) = (ak.parse::<u64>(), pk.as_str()) {
+                                    keys.insert(a, p.to_owned());
+                                }
+                            }
+                        }
+                        list.push(CashuKeysetInfo {
+                            id: id.to_owned(),
+                            unit: unit.to_owned(),
+                            active: ko.get("active").and_then(|x| x.as_bool()).unwrap_or(true),
+                            input_fee_ppk: ko
+                                .get("input_fee_ppk")
+                                .and_then(|x| x.as_u64())
+                                .unwrap_or(0),
+                            final_expiry: ko.get("final_expiry").and_then(|x| x.as_u64()),
+                            keys,
+                        });
+                    }
+                    cached_keysets.insert(mint.clone(), list);
+                }
+            }
+        }
+        let mut pending_swaps = Vec::new();
+        if let Some(arr) = obj.get("pending_swaps").and_then(|x| x.as_array()) {
+            for sv in arr {
+                let so = sv.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+                let origin = match so.get("origin").and_then(|x| x.as_str()) {
+                    Some("claim") => CashuSwapOrigin::Claim,
+                    Some("online_split") => CashuSwapOrigin::OnlineSplit,
+                    Some("reclaim") => CashuSwapOrigin::Reclaim,
+                    _ => return Err(CashuMintCodecError::MalformedJson),
+                };
+                let mut outs = Vec::new();
+                if let Some(oa) = so.get("output_secrets").and_then(|x| x.as_array()) {
+                    for ov in oa {
+                        let oo = ov.as_object().ok_or(CashuMintCodecError::MalformedJson)?;
+                        outs.push(PendingSwapOutput {
+                            amount: oo
+                                .get("amount")
+                                .and_then(|x| x.as_u64())
+                                .ok_or(CashuMintCodecError::MalformedJson)?,
+                            secret: oo
+                                .get("secret")
+                                .and_then(|x| x.as_str())
+                                .ok_or(CashuMintCodecError::MalformedJson)?
+                                .to_owned(),
+                            blinding_factor_hex: oo
+                                .get("blinding_factor_hex")
+                                .and_then(|x| x.as_str())
+                                .ok_or(CashuMintCodecError::MalformedJson)?
+                                .to_owned(),
+                            blinded_message: oo
+                                .get("blinded_message")
+                                .and_then(CashuBlindedMessage::from_json_value)
+                                .ok_or(CashuMintCodecError::MalformedJson)?,
+                        });
+                    }
+                }
+                pending_swaps.push(PendingSwapIntent {
+                    id: so
+                        .get("id")
+                        .and_then(|x| x.as_str())
+                        .ok_or(CashuMintCodecError::MalformedJson)?
+                        .to_owned(),
+                    origin,
+                    mint_url: so
+                        .get("mint_url")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    unit: so
+                        .get("unit")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("sat")
+                        .to_owned(),
+                    keyset_id: so
+                        .get("keyset_id")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .to_owned(),
+                    input_proof_ids: so
+                        .get("input_proof_ids")
+                        .and_then(|x| x.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|v| v.as_str().map(ToOwned::to_owned))
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    output_secrets: outs,
+                    created_at_secs: so
+                        .get("created_at_secs")
+                        .and_then(|x| x.as_i64())
+                        .unwrap_or(0),
+                    recovery_attempts: so
+                        .get("recovery_attempts")
+                        .and_then(|x| x.as_u64())
+                        .unwrap_or(0) as u32,
+                    next_recovery_after_secs: so
+                        .get("next_recovery_after_secs")
+                        .and_then(|x| x.as_i64()),
+                });
+            }
+        }
+        Ok(Self::from_snapshot(CashuWalletSnapshot {
+            version: obj
+                .get("version")
+                .and_then(|x| x.as_u64())
+                .unwrap_or(u64::from(CASHU_WALLET_SNAPSHOT_VERSION)) as u32,
+            proofs,
+            transactions,
+            cached_keysets,
+            trusted_mints: str_list("trusted_mints"),
+            pending_swaps,
+            claimed_input_proof_ids: str_list("claimed_input_proof_ids"),
+        }))
     }
 
     pub fn is_mint_trusted(&self, mint_url: &str) -> bool {
@@ -919,16 +1207,18 @@ impl CashuWalletState {
         self.snapshot.pending_swaps.len() != before
     }
 
+    fn cmp_tx(a: &CashuWalletTransaction, b: &CashuWalletTransaction) -> std::cmp::Ordering {
+        b.timestamp_secs
+            .cmp(&a.timestamp_secs)
+            .then(a.id.cmp(&b.id))
+    }
+
     /// Appends a transaction and trims history to `<= 250` entries while ALWAYS protecting
     /// the newest 20 entries and EVERY reclaimable `PendingRecipient` send!
     pub fn record_transaction(&mut self, tx: CashuWalletTransaction) {
         self.snapshot.transactions.retain(|t| t.id != tx.id);
         self.snapshot.transactions.push(tx);
-        self.snapshot.transactions.sort_by(|a, b| {
-            b.timestamp_secs
-                .cmp(&a.timestamp_secs)
-                .then(a.id.cmp(&b.id))
-        });
+        bitchat_wire::compact_sort_unstable_by(&mut self.snapshot.transactions, Self::cmp_tx);
         self.trim_transactions();
     }
 
@@ -947,11 +1237,7 @@ impl CashuWalletState {
         }
         let remaining_slots = CASHU_WALLET_MAX_TRANSACTIONS.saturating_sub(kept.len());
         kept.extend(overflow.into_iter().take(remaining_slots));
-        kept.sort_by(|a, b| {
-            b.timestamp_secs
-                .cmp(&a.timestamp_secs)
-                .then(a.id.cmp(&b.id))
-        });
+        bitchat_wire::compact_sort_unstable_by(&mut kept, Self::cmp_tx);
         self.snapshot.transactions = kept;
     }
 

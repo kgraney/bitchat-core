@@ -679,7 +679,7 @@ impl BoardAlertsState {
         self.flush_deadline_ms = None;
         let pending = std::mem::take(&mut self.pending_urgent);
         let mut scopes: Vec<(String, Vec<BoardPostPacket>)> = pending.into_iter().collect();
-        scopes.sort_by(|a, b| a.0.cmp(&b.0));
+        bitchat_wire::compact_sort_unstable_by(&mut scopes, |a, b| a.0.cmp(&b.0));
 
         let mut out = Vec::with_capacity(scopes.len());
         for (geohash, posts) in scopes {

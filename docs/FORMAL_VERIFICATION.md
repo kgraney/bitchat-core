@@ -7,7 +7,7 @@ To defend against both **implementation-level bugs** (integer overflows, out-of-
 ## Contents
 
 - [Why 3 Complementary Layers?](#why-3-complementary-layers)
-- [Layer 1: Kani CBMC Proofs (71 Harnesses)](#layer-1-kani-cbmc-proofs-71-harnesses)
+- [Layer 1: Kani CBMC Proofs (82 Harnesses)](#layer-1-kani-cbmc-proofs-82-harnesses)
 - [Layer 2: TLA+ / TLC Model Checking (6 Specs, 32 Invariants)](#layer-2-tla--tlc-model-checking-6-specs-32-invariants)
 - [Layer 3: `proptest` Refinement & Differential Oracles (23 Suites)](#layer-3-proptest-refinement--differential-oracles-23-suites)
 - [Testing Pyramid & CI Quality Gates](#testing-pyramid--ci-quality-gates)
@@ -21,7 +21,7 @@ No single formal method catches every bug class efficiently on a practical Rust 
 
 ```mermaid
 flowchart TD
-    L1["Layer 1: Kani CBMC (71 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
+    L1["Layer 1: Kani CBMC (82 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
     L2["Layer 2: TLA+ / TLC (6 specs, 32 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, epoch safety, bridge consent, and protocol safety"]
     L3["Layer 3: Proptest Refinement & Differential Oracles (23 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
     F0["Foundation: Golden Vectors + Negative/Fuzz Sweeps + Multi-Node E2E + Cross-Language FFI E2E (Python, Swift 6, Kotlin)"]
@@ -37,7 +37,7 @@ flowchart TD
 
 ---
 
-## Layer 1: Kani CBMC Proofs (71 Harnesses)
+## Layer 1: Kani CBMC Proofs (82 Harnesses)
 
 Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constraints solved with CaDiCaL, mathematically proving properties hold for **every** possible input in the symbolic domain rather than sampled test points.
 
@@ -45,7 +45,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 ./scripts/verify-kani.sh
 ```
 
-### `bitchat-wire` — 17 Proofs ([`crates/bitchat-wire/src/kani_proofs.rs`](../crates/bitchat-wire/src/kani_proofs.rs))
+### `bitchat-wire` — 20 Proofs ([`crates/bitchat-wire/src/kani_proofs.rs`](../crates/bitchat-wire/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -66,8 +66,11 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_media_magic_bytes_and_filename_safety` | Bounded arbitrary payloads across all allowlisted MIME types | Magic-byte inspection never panics or overflows; `is_safe_media_filename` rejects traversal and separators. |
 | `proof_utc_calendar_components_valid_bounds` | All `i64` Unix timestamps | Calendar decomposition stays within valid Gregorian bounds without overflow (negative clamps to 1970, beyond year 9999 clamps to 9999). |
 | `proof_vouch_attestation_codec_and_expiry_safety` | All `(timestamp_ms, now_ms): (u64, u64)`, symbolic 32 B keys + arbitrary 0–6 B buffers | `vouch_is_expired` matches exact `i128` 30-day age / 1-hour future-skew bounds with zero overflow; `vouch_signing_preimage` preserves exact 88-byte domain/field layout; `VouchAttestation::decode` is panic-free on short/malformed inputs. |
+| `proof_board_wire_urgent_flag_panic_free_and_expiry_bounds` | Arbitrary 0–16 B board TLV streams & all `PostExpiry` variants | `board_wire_urgent_flag` and `BoardWire::decode` never panic or overflow; all finite `PostExpiry` durations stay strictly within `BOARD_MAX_LIFETIME_MS` (7 days). |
+| `proof_lora_crc16_and_triband_decode_panic_free` | Arbitrary LoRa chunk frames, KISS bytes, Meshtastic protobufs & Wi-Fi bulk payloads | `lora_crc16_ccitt`, `LoRaChunkFrame::decode`, `KissStreamDecoder`, `meshtastic_decode_from_radio`, and `WiFiBulkOffer`/`Accept::decode` are total, panic-free, and overflow-free. |
+| `proof_uwb_handshake_decode_panic_free` | Arbitrary 0–12 B UWB TLV payloads | `UwbHandshakePayload::decode` is total and panic-free while validating version and 16-byte nonce bounds. |
 
-### `bitchat-crypto` — 10 Proofs ([`crates/bitchat-crypto/src/kani_proofs.rs`](../crates/bitchat-crypto/src/kani_proofs.rs))
+### `bitchat-crypto` — 12 Proofs ([`crates/bitchat-crypto/src/kani_proofs.rs`](../crates/bitchat-crypto/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -81,8 +84,10 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_channel_ciphertext_bounds_and_commitment_ct` | All `len: usize` + symbolic byte buffers | Rejects any channel ciphertext `< 28` B (`12 B nonce + 16 B tag`); `constant_time_ascii_eq_ignore_case` is reflexive, symmetric, and matches exact ASCII case-insensitive equality. |
 | `proof_verification_session_timeout_and_cooldown_bounds` | All `(created_at_ms, now_ms, timeout_ms)` as `u64` | Pending QR verification expiry and the mutual-toast cooldown are overflow-free with exact boundaries. |
 | `proof_noise_decrypt_failure_policy_and_collision_tiebreak` | All `CryptoError` variants and state flags | Deferred retries and attacker-controlled errors never clear a live session; the simultaneous-handshake tie-break is antisymmetric and yields when stale. |
+| `proof_scrypt_backup_params_memory_and_work_bounds_no_overflow` | Arbitrary `(log_n, r, p)` RFC 7914 parameters | `ScryptBackupParameters::validate` rejects non-positive, non-power-of-two, or DoS-oversized `(N, r, p)` tuples without integer overflow, strictly bounding memory within mobile limits. |
+| `proof_cashu_split_amount_conservation_and_powers_of_two` | All 16-bit amounts $`a \in [0, 65\,535]`$ | `cashu_split_amount_stack` emits strictly positive power-of-two denominations in ascending order whose exact sum equals $`a`$. |
 
-### `bitchat-nostr` — 13 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
+### `bitchat-nostr` — 14 Proofs ([`crates/bitchat-nostr/src/kani_proofs.rs`](../crates/bitchat-nostr/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -99,8 +104,9 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_pow_iteration_budget_bounds_and_monotonicity` | All `difficulty: u32` | `pow_iteration_budget` stays strictly positive, monotonic, and capped at `20_000_000` with zero shift overflow. |
 | `proof_relay_directory_hold_elapsed_exact` | All `(since_ms, now_ms, hold_period_ms) ∈ i64^3` | `relay_directory_hold_elapsed` handles negative clocks and setbacks safely, matching exact `i128` elapsed arithmetic. |
 | `proof_dm_outbound_policy_invariants` | All `(channel, mode, has_favorite, content_len)` tuples | Geohash DMs always use anonymous legacy `v2:` without inbox lookup; standard NIP-17 peers suppress BitChat controls and enforce the 16 KiB plaintext cap; account peers never auto-upgrade to NIP-44 v2 without prior evidence. |
+| `proof_push_refresh_bounds_and_cashu_hint_panic_free` | Arbitrary wall timestamps & 0–16 B preview strings | Push wake-tag refresh intervals are overflow-free and bounded; `contains_cashu_token_hint` never panics on arbitrary ASCII/UTF-8 slices and always flags `"cashuA"` / `"cashuB"` prefixes. |
 
-### `bitchat-protocol` — 31 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
+### `bitchat-protocol` — 36 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -135,6 +141,11 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_live_voice_rate_quota_and_modular_distance` | All `(bytes: usize, started: u64, now: u64, later: u64)` & `(a, b): (u16, u16)` | `live_voice_rate_within_quota` enforces the 384 KiB hard cap, never overflows, handles clock setbacks with 12 KB initial credit, and is monotonic in elapsed time; RFC 1982 modular distance is antisymmetric. |
 | `proof_mention_query_utf16_bounds` | Symbolic UTF-16 cursor ranges `(s, e)` | Non-collapsed and out-of-bounds cursors always yield `None`; every valid query satisfies `start_utf16 < end_utf16 <= len` and completes within string bounds. |
 | `proof_split_nickname_suffix_partition` | Bounded arbitrary ASCII nicknames | `split_nickname_suffix` never panics, partitions exact concatenation `base + suffix == input`, and emits a suffix only for exact `#` + 4 ASCII hex digits. |
+| `proof_board_post_timestamps_and_relay_urgency` | All `(created_at, expires_at, now_ms)` & `(incoming_ttl, network_size)` | Board timestamp validation enforces exact ±1 h skew and 7-day lifetime without overflow; urgent `BoardPost` packets never get less relay TTL than normal `BoardPost` packets and never emit TTL `0`. |
+| `proof_device_linking_unlink_blocks_implicit_relink` | Symbolic device link/remove/implicit sequences | Explicitly unlinking the last linked device sets `implicit_relink_blocked` so subsequent implicit-link attempts are rejected until explicit link or panic reset. |
+| `proof_disappearing_timer_lattice_and_fail_closed_media_policy` | All `(DisappearingTimer, DisappearingTimer)` pairs + load-state flags | `DisappearingTimer::stricter` forms a commutative, associative, idempotent join-semilattice (`Off < 7d < 24h < Ephemeral`), and `requires_memory_only_media` fails closed whenever loading is in-flight, unavailable, or timer is `Ephemeral`. |
+| `proof_triband_stealth_disable_and_lora_admission_ttl_clamp` | All $`2^6`$ capability/mode flags & all 256 packet types / TTLs | `PrivacyMode::Stealth` unconditionally zeroes all Tri-Band capabilities; LoRa admission only accepts allowlisted packet types and clamps relayed TTL strictly to `<= 3`. |
+| `proof_cashu_fee_ceiling_and_checkstate_conflict_fail_closed` | Symbolic `(ppk_a, ppk_b)` pairs, HTTP statuses & conflicting NUT-07 states | `cashu_fee_from_total_ppk` computes exact $\lceil \sum \text{ppk} / 1000 \rceil$ monotonically without overflow; conflicting checkstate entries for the same `Y` fail closed to `Pending`; only HTTP 400/422 with non-empty detail counts as a definitive rejection. |
 
 ---
 
@@ -203,7 +214,7 @@ Beyond the 3 formal layers, `bitchat-core` maintains four additional verificatio
 3. **Multi-Node E2E Mesh Simulations:** Pure-Rust multi-peer routing, gossip sync, fragmentation, Noise sessions, Groups & Crews, Spam, Bridge/Gateway, and Nostr simulations (`e2e_mesh_scenarios.rs`, `protocol_e2e_simulation.rs`, `noise_security_and_e2e.rs`, `nostr_security_and_e2e.rs`, `groups_and_crews.rs`, `spam_filter.rs`, `remote_media_and_rotation.rs`, `friend_invite_and_media_urls.rs`).
 4. **Automated GitHub Actions Workflows:**
    - [`ci.yml`](../.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, dependency-tree invariants, Rust tests (Linux + macOS), golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM line-coverage gate.
-   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (64 proofs), Layer 2 TLA+/TLC (6 specs, 32 invariants), Layer 3 `proptest` refinement (23 suites, `PROPTEST_CASES=1000`).
+   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (82 proofs), Layer 2 TLA+/TLC (6 specs, 32 invariants), Layer 3 `proptest` refinement (23 suites, `PROPTEST_CASES=1000`).
    - [`mutation-testing.yml`](../.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep across all four core crates enforcing per-crate mutation kill-rate floors.
    - [`security-audit.yml`](../.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
    - [`release-artifacts.yml`](../.github/workflows/release-artifacts.yml) — Deterministic Android Docker build & Apple XCFramework build + provenance verification.

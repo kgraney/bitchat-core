@@ -1074,7 +1074,7 @@ impl BridgeTimelineTracker {
     /// Returns active participants sorted newest-seen first.
     pub fn sorted_participants(&self) -> Vec<BridgedParticipant> {
         let mut list: Vec<BridgedParticipant> = self.participants.values().cloned().collect();
-        list.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut list, |a, b| {
             b.last_seen_ms
                 .cmp(&a.last_seen_ms)
                 .then_with(|| a.pubkey.cmp(&b.pubkey))

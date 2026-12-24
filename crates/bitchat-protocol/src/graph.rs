@@ -391,7 +391,7 @@ impl MeshTopologyGraph {
                 }
             }
         }
-        edges.sort_by_key(|e| (e.a, e.b));
+        bitchat_wire::compact_sort_unstable_by(&mut edges, |x, y| (x.a, x.b).cmp(&(y.a, y.b)));
 
         GraphSnapshot { nodes, edges }
     }

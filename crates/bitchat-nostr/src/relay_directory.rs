@@ -290,7 +290,7 @@ pub fn validate_relay_directory_csv(
         return Err(RelayDirectoryError::TooFewEntries);
     }
 
-    let mut parsed: Vec<GeoRelayEntry> = entries_by_url
+    let parsed: Vec<GeoRelayEntry> = entries_by_url
         .into_iter()
         .map(|(url, (latitude, longitude))| GeoRelayEntry {
             url,
@@ -298,12 +298,6 @@ pub fn validate_relay_directory_csv(
             longitude,
         })
         .collect();
-    parsed.sort_by(|a, b| {
-        a.url
-            .cmp(&b.url)
-            .then_with(|| a.latitude.total_cmp(&b.latitude))
-            .then_with(|| a.longitude.total_cmp(&b.longitude))
-    });
 
     if let Some(base) = baseline {
         if !meets_retention_threshold(&parsed, base, policy.min_retained_fraction) {

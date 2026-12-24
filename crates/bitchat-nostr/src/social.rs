@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::bech32::encode_npub;
 use crate::error::NostrError;
@@ -47,7 +47,7 @@ pub const HOME_FEED_CLOCK_SKEW_SECS: i64 = 60 * 60;
 // ---------------------------------------------------------------------------
 
 /// Sanitized NIP-01 `kind 0` profile metadata intentionally omitting `picture`/`banner` URLs.
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
 pub struct ProfileMetadata {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -60,6 +60,16 @@ pub struct ProfileMetadata {
 }
 
 impl ProfileMetadata {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        let opt = |k: &str| obj.get(k).and_then(|x| x.as_str()).map(ToOwned::to_owned);
+        Some(Self {
+            name: opt("name"),
+            display_name: opt("display_name"),
+            about: opt("about"),
+            nip05: opt("nip05"),
+        })
+    }
     pub fn preferred_name(&self) -> Option<&str> {
         self.display_name
             .as_deref()
@@ -493,7 +503,7 @@ impl NostrProfileCache {
 // Private Local-Only Follows Registry (`NostrFollowsRegistry`)
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FollowedAuthor {
     pub pubkey_hex: String,
     pub alias: Option<String>,
@@ -1115,7 +1125,7 @@ impl HomeFeedSession {
         }
 
         let mut sorted: Vec<HomeFeedItem> = merged_by_id.into_values().collect();
-        sorted.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut sorted, |a, b| {
             b.note
                 .is_urgent
                 .cmp(&a.note.is_urgent)

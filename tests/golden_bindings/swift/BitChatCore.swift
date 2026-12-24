@@ -889,6 +889,138 @@ public func FfiConverterTypeBlossomServerPool_lift(_ handle: UInt64) throws -> B
 
 
 
+public protocol BoardStoreProtocol: AnyObject, Sendable {
+    
+    /**
+     * Drives the Bulletin Board store (`op`: `"ingest_raw_packet"`, `"active_posts"`, `"wipe"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class BoardStore: BoardStoreProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_boardstore(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_boardstore_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_boardstore(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Drives the Bulletin Board store (`op`: `"ingest_raw_packet"`, `"active_posts"`, `"wipe"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_boardstore_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBoardStore: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = BoardStore
+
+    public static func lift(_ handle: UInt64) throws -> BoardStore {
+        return BoardStore(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: BoardStore) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BoardStore {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: BoardStore, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBoardStore_lift(_ handle: UInt64) throws -> BoardStore {
+    return try FfiConverterTypeBoardStore.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBoardStore_lower(_ value: BoardStore) -> UInt64 {
+    return FfiConverterTypeBoardStore.lower(value)
+}
+
+
+
+
+
+
 public protocol BoundedIdSetProtocol: AnyObject, Sendable {
     
     func add(id: String)  -> Bool
@@ -2532,6 +2664,142 @@ public func FfiConverterTypeCarrierRelayState_lift(_ handle: UInt64) throws -> C
 
 
 
+public protocol CashuWalletStateProtocol: AnyObject, Sendable {
+    
+    /**
+     * Drives the Cashu Pocket Wallet state machine (`op`: `"load_snapshot"`, `"export_snapshot"`,
+     * `"trust_mint"`, `"is_mint_trusted"`, `"spendable_balance"`, `"select_mint_for_send"`,
+     * `"scrub_for_stealth"`, `"wipe"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class CashuWalletState: CashuWalletStateProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_cashuwalletstate(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_cashuwalletstate_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_cashuwalletstate(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Drives the Cashu Pocket Wallet state machine (`op`: `"load_snapshot"`, `"export_snapshot"`,
+     * `"trust_mint"`, `"is_mint_trusted"`, `"spendable_balance"`, `"select_mint_for_send"`,
+     * `"scrub_for_stealth"`, `"wipe"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_cashuwalletstate_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCashuWalletState: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = CashuWalletState
+
+    public static func lift(_ handle: UInt64) throws -> CashuWalletState {
+        return CashuWalletState(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: CashuWalletState) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CashuWalletState {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: CashuWalletState, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCashuWalletState_lift(_ handle: UInt64) throws -> CashuWalletState {
+    return try FfiConverterTypeCashuWalletState.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCashuWalletState_lower(_ value: CashuWalletState) -> UInt64 {
+    return FfiConverterTypeCashuWalletState.lower(value)
+}
+
+
+
+
+
+
 /**
  * Thread-safe, zeroizing in-memory store for legacy password-protected channel encryption.
  */
@@ -3058,6 +3326,140 @@ public func FfiConverterTypeCrewRadarState_lift(_ handle: UInt64) throws -> Crew
 #endif
 @Sendable public func FfiConverterTypeCrewRadarState_lower(_ value: CrewRadarState) -> UInt64 {
     return FfiConverterTypeCrewRadarState.lower(value)
+}
+
+
+
+
+
+
+public protocol DeviceLinkingStateProtocol: AnyObject, Sendable {
+    
+    /**
+     * Executes a device-linking state command JSON (`op`: `"record"`, `"remove"`, `"implicit"`,
+     * `"status"`, `"reset_for_panic"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class DeviceLinkingState: DeviceLinkingStateProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_devicelinkingstate(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_devicelinkingstate_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_devicelinkingstate(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Executes a device-linking state command JSON (`op`: `"record"`, `"remove"`, `"implicit"`,
+     * `"status"`, `"reset_for_panic"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_devicelinkingstate_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDeviceLinkingState: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = DeviceLinkingState
+
+    public static func lift(_ handle: UInt64) throws -> DeviceLinkingState {
+        return DeviceLinkingState(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: DeviceLinkingState) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DeviceLinkingState {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: DeviceLinkingState, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDeviceLinkingState_lift(_ handle: UInt64) throws -> DeviceLinkingState {
+    return try FfiConverterTypeDeviceLinkingState.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeDeviceLinkingState_lower(_ value: DeviceLinkingState) -> UInt64 {
+    return FfiConverterTypeDeviceLinkingState.lower(value)
 }
 
 
@@ -6498,6 +6900,276 @@ public func FfiConverterTypeGroupRegistry_lift(_ handle: UInt64) throws -> Group
 
 
 
+public protocol HistoryPolicyStateProtocol: AnyObject, Sendable {
+    
+    /**
+     * Drives disappearing-message / tombstone policy (`op`: `"set_load_state"`, `"set_timer"`,
+     * `"timer_for"`, `"migrate_timer"`, `"requires_memory_only_media"`, `"record_deleted"`,
+     * `"is_deleted"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class HistoryPolicyState: HistoryPolicyStateProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_historypolicystate(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_historypolicystate_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_historypolicystate(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Drives disappearing-message / tombstone policy (`op`: `"set_load_state"`, `"set_timer"`,
+     * `"timer_for"`, `"migrate_timer"`, `"requires_memory_only_media"`, `"record_deleted"`,
+     * `"is_deleted"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_historypolicystate_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHistoryPolicyState: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = HistoryPolicyState
+
+    public static func lift(_ handle: UInt64) throws -> HistoryPolicyState {
+        return HistoryPolicyState(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: HistoryPolicyState) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HistoryPolicyState {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: HistoryPolicyState, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHistoryPolicyState_lift(_ handle: UInt64) throws -> HistoryPolicyState {
+    return try FfiConverterTypeHistoryPolicyState.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHistoryPolicyState_lower(_ value: HistoryPolicyState) -> UInt64 {
+    return FfiConverterTypeHistoryPolicyState.lower(value)
+}
+
+
+
+
+
+
+public protocol HomeFeedSessionProtocol: AnyObject, Sendable {
+    
+    /**
+     * Drives `HomeFeedSession` (`op`: `"update_sources"`, `"ingest_following_event"`,
+     * `"mark_deleted"`, `"rebuild_items"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class HomeFeedSession: HomeFeedSessionProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_homefeedsession(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_homefeedsession_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_homefeedsession(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Drives `HomeFeedSession` (`op`: `"update_sources"`, `"ingest_following_event"`,
+     * `"mark_deleted"`, `"rebuild_items"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_homefeedsession_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHomeFeedSession: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = HomeFeedSession
+
+    public static func lift(_ handle: UInt64) throws -> HomeFeedSession {
+        return HomeFeedSession(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: HomeFeedSession) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HomeFeedSession {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: HomeFeedSession, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeFeedSession_lift(_ handle: UInt64) throws -> HomeFeedSession {
+    return try FfiConverterTypeHomeFeedSession.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHomeFeedSession_lower(_ value: HomeFeedSession) -> UInt64 {
+    return FfiConverterTypeHomeFeedSession.lower(value)
+}
+
+
+
+
+
+
 /**
  * Thread-safe per-link Noise authentication proof & reconnect revalidation state.
  */
@@ -7204,6 +7876,145 @@ public func FfiConverterTypeLiveVoiceReassembler_lift(_ handle: UInt64) throws -
 #endif
 @Sendable public func FfiConverterTypeLiveVoiceReassembler_lower(_ value: LiveVoiceReassembler) -> UInt64 {
     return FfiConverterTypeLiveVoiceReassembler.lower(value)
+}
+
+
+
+
+
+
+public protocol LoRaRelayEngineProtocol: AnyObject, Sendable {
+    
+    /**
+     * Drives the LoRa relay engine (`op`: `"enqueue"`, `"drain"`, `"ingest_chunk"`,
+     * `"airtime_utilization"`, `"reset_for_panic"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class LoRaRelayEngine: LoRaRelayEngineProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_lorarelayengine(self.handle, $0) }
+    }
+    /**
+     * `preset_code`: `0=LongFast, 1=MediumFast, 2=ShortFast`. `protocol_code`: `0=Meshtastic, 1=RnodeKiss`.
+     */
+public convenience init(presetCode: UInt8, protocolCode: UInt8) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_lorarelayengine_new(
+        FfiConverterUInt8.lower(presetCode),
+        FfiConverterUInt8.lower(protocolCode),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_lorarelayengine(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Drives the LoRa relay engine (`op`: `"enqueue"`, `"drain"`, `"ingest_chunk"`,
+     * `"airtime_utilization"`, `"reset_for_panic"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_lorarelayengine_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLoRaRelayEngine: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = LoRaRelayEngine
+
+    public static func lift(_ handle: UInt64) throws -> LoRaRelayEngine {
+        return LoRaRelayEngine(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: LoRaRelayEngine) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LoRaRelayEngine {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: LoRaRelayEngine, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLoRaRelayEngine_lift(_ handle: UInt64) throws -> LoRaRelayEngine {
+    return try FfiConverterTypeLoRaRelayEngine.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLoRaRelayEngine_lower(_ value: LoRaRelayEngine) -> UInt64 {
+    return FfiConverterTypeLoRaRelayEngine.lower(value)
 }
 
 
@@ -13257,6 +14068,140 @@ public func FfiConverterTypeTorFailureWaveTracker_lift(_ handle: UInt64) throws 
 #endif
 @Sendable public func FfiConverterTypeTorFailureWaveTracker_lower(_ value: TorFailureWaveTracker) -> UInt64 {
     return FfiConverterTypeTorFailureWaveTracker.lower(value)
+}
+
+
+
+
+
+
+public protocol UwbProximitySessionProtocol: AnyObject, Sendable {
+    
+    /**
+     * Drives UWB proximity verification (`op`: `"begin"`, `"accepts_reply"`, `"token_exchanged"`,
+     * `"distance"`, `"confirm_sas"`, `"cancel"`, `"reset_for_panic"`).
+     */
+    func commandJson(reqJson: String)  -> String
+    
+}
+open class UwbProximitySession: UwbProximitySessionProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_bitchat_core_fn_clone_uwbproximitysession(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_constructor_uwbproximitysession_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_bitchat_core_fn_free_uwbproximitysession(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Drives UWB proximity verification (`op`: `"begin"`, `"accepts_reply"`, `"token_exchanged"`,
+     * `"distance"`, `"confirm_sas"`, `"cancel"`, `"reset_for_panic"`).
+     */
+open func commandJson(reqJson: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_uwbproximitysession_command_json(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(reqJson),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUwbProximitySession: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = UwbProximitySession
+
+    public static func lift(_ handle: UInt64) throws -> UwbProximitySession {
+        return UwbProximitySession(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: UwbProximitySession) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UwbProximitySession {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: UwbProximitySession, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUwbProximitySession_lift(_ handle: UInt64) throws -> UwbProximitySession {
+    return try FfiConverterTypeUwbProximitySession.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeUwbProximitySession_lower(_ value: UwbProximitySession) -> UInt64 {
+    return FfiConverterTypeUwbProximitySession.lower(value)
 }
 
 
@@ -40735,6 +41680,45 @@ public func unpadPkcs7(data: Data) -> Data  {
     )
 })
 }
+/**
+ * Bulletin-board wire signing & verification dispatcher (`op`: `"sign_post"`, `"sign_tombstone"`,
+ * `"decode_verify"`). Binary fields are lowercase hex strings in JSON.
+ */
+public func boardWireOpJson(op: String, inputJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeWireError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_board_wire_op_json(
+        FfiConverterString.lower(op),
+        FfiConverterString.lower(inputJson),uniffiCallStatus
+    )
+})
+}
+/**
+ * Zero-copy urgency bit sniff for relay priority decisions.
+ */
+public func boardWireUrgentFlag(data: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_board_wire_urgent_flag(
+        FfiConverterData.lower(data),uniffiCallStatus
+    )
+})
+}
+/**
+ * Computes relay TTL with urgent `BoardPost` headroom (giving urgent posts `Announce` TTL).
+ */
+public func protocolComputeRelayTtlWithUrgency(packetType: UInt8, incomingTtl: UInt8, hasRecipient: Bool, isUrgent: Bool, networkSize: UInt32) -> UInt8?  {
+    return try!  FfiConverterOptionUInt8.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_protocol_compute_relay_ttl_with_urgency(
+        FfiConverterUInt8.lower(packetType),
+        FfiConverterUInt8.lower(incomingTtl),
+        FfiConverterBool.lower(hasRecipient),
+        FfiConverterBool.lower(isUrgent),
+        FfiConverterUInt32.lower(networkSize),uniffiCallStatus
+    )
+})
+}
 public func bridgeCanonicalizeCell(raw: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
         uniffiCallStatus in
@@ -40818,6 +41802,22 @@ public func gatewayValidateEventStructure(kind: UInt32, content: String, tags: [
         FfiConverterInt64.lower(createdAtSecs),
         FfiConverterUInt64.lower(nowMs),
         FfiConverterBool.lower(isDownlink),uniffiCallStatus
+    )
+})
+}
+/**
+ * Unified Cashu Pocket Wallet token, NUT-00 BDHKE, NUT-12 DLEQ, and NUT-02/03/07/09 mint codec
+ * dispatcher (`op`: `"decode_full"`, `"encode_v4"`, `"encode_v3"`, `"blind"`, `"sign"`,
+ * `"create_dleq"`, `"unblind_verified"`, `"verify_dleq"`, `"secret_y"`, `"validate_mint_url"`,
+ * `"parse_keysets"`, `"parse_keys"`, `"encode_swap"`, `"parse_swap"`, `"encode_checkstate"`,
+ * `"parse_checkstate"`, `"encode_restore"`, `"parse_restore"`, `"is_definitive_rejection"`).
+ */
+public func cashuWalletOpJson(op: String, inputJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_cashu_wallet_op_json(
+        FfiConverterString.lower(op),
+        FfiConverterString.lower(inputJson),uniffiCallStatus
     )
 })
 }
@@ -42342,6 +43342,42 @@ public func groupVerifyState(state: GroupStatePayload, existing: BitchatGroup?) 
     uniffi_bitchat_core_fn_func_group_verify_state(
         FfiConverterTypeGroupStatePayload_lower(state),
         FfiConverterOptionTypeBitchatGroup.lower(existing),uniffiCallStatus
+    )
+})
+}
+/**
+ * Multi-device link cryptographic operations (`op`: `"generate_secret"`, `"seal_v2"`, `"open_v2"`).
+ */
+public func identityDeviceLinkOpJson(op: String, inputJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_identity_device_link_op_json(
+        FfiConverterString.lower(op),
+        FfiConverterString.lower(inputJson),uniffiCallStatus
+    )
+})
+}
+/**
+ * Opens a `"bitchat-backup-v2:..."` or legacy `"bitchat-backup-v1:..."` portable backup string.
+ */
+public func identityOpenBackup(encoded: String, passphrase: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_identity_open_backup(
+        FfiConverterString.lower(encoded),
+        FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+/**
+ * Seals a JSON identity backup into `"bitchat-backup-v2:..."` using RFC 7914 scrypt + ChaCha20-Poly1305.
+ */
+public func identitySealBackupV2(plaintextJson: Data, passphrase: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_identity_seal_backup_v2(
+        FfiConverterData.lower(plaintextJson),
+        FfiConverterString.lower(passphrase),uniffiCallStatus
     )
 })
 }
@@ -44003,6 +45039,21 @@ public func spamTrigrams(codePoints: [UInt32]) -> [Int32]  {
     )
 })
 }
+/**
+ * Unified Zero-Knowledge Push Gateway & Inline Push Decryptor dispatcher
+ * (`op`: `"blinded_wake_tag"`, `"nip98_header"`, `"register"`, `"unregister"`,
+ * `"panic_revoke"`, `"decrypt_gift_wrap"`, `"sanitize_preview"`, `"seal_metadata"`,
+ * `"open_metadata"`).
+ */
+public func pushOpJson(op: String, paramsJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_push_op_json(
+        FfiConverterString.lower(op),
+        FfiConverterString.lower(paramsJson),uniffiCallStatus
+    )
+})
+}
 public func nostrClosedShouldKeepSubscription(message: String) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
         uniffiCallStatus in
@@ -44219,6 +45270,49 @@ public func nostrStalledTorRestartCooldownMs(consecutiveRestarts: UInt32) -> UIn
         uniffiCallStatus in
     uniffi_bitchat_core_fn_func_nostr_stalled_tor_restart_cooldown_ms(
         FfiConverterUInt32.lower(consecutiveRestarts),uniffiCallStatus
+    )
+})
+}
+/**
+ * Nostr social & history snapshot reconciliation dispatcher (`op`: `"create_profile_metadata"`,
+ * `"parse_profile_metadata"`, `"create_public_text_note"`, `"reconcile_history_snapshots"`).
+ */
+public func socialAndHistoryOpJson(op: String, inputJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeNostrError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_social_and_history_op_json(
+        FfiConverterString.lower(op),
+        FfiConverterString.lower(inputJson),uniffiCallStatus
+    )
+})
+}
+/**
+ * Computes effective Tri-Band `PeerCapabilities` bitmask (`Stealth` unconditionally returns `0`).
+ */
+public func tribandEffectiveCapabilities(uwbHardwareSupported: Bool, uwbEnabled: Bool, wifiBulkEnabled: Bool, loraEnabled: Bool, loraConnected: Bool, stealthMode: Bool) -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_triband_effective_capabilities(
+        FfiConverterBool.lower(uwbHardwareSupported),
+        FfiConverterBool.lower(uwbEnabled),
+        FfiConverterBool.lower(wifiBulkEnabled),
+        FfiConverterBool.lower(loraEnabled),
+        FfiConverterBool.lower(loraConnected),
+        FfiConverterBool.lower(stealthMode),uniffiCallStatus
+    )
+})
+}
+/**
+ * Tri-Band stateless crypto & framing dispatcher (`op`: `"uwb_sas"`, `"wifi_bulk_auth_proof"`,
+ * `"wifi_bulk_seal"`, `"wifi_bulk_open"`, `"lora_kiss_encode"`, `"lora_meshtastic_encode"`,
+ * `"lora_meshtastic_decode"`). Binary fields are lowercase hex strings in JSON.
+ */
+public func tribandOpJson(op: String, inputJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCryptoError_lift) {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_func_triband_op_json(
+        FfiConverterString.lower(op),
+        FfiConverterString.lower(inputJson),uniffiCallStatus
     )
 })
 }
@@ -44650,6 +45744,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_unpad_pkcs7() != 40345) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_board_wire_op_json() != 65186) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_board_wire_urgent_flag() != 47131) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_protocol_compute_relay_ttl_with_urgency() != 44936) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell() != 1768) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -44672,6 +45775,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_gateway_validate_event_structure() != 18619) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_cashu_wallet_op_json() != 36621) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_composer_append_mention_utf16() != 60810) {
@@ -45164,6 +46270,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_group_verify_state() != 9720) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_identity_device_link_op_json() != 42974) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_identity_open_backup() != 7845) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_identity_seal_backup_v2() != 55056) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_func_blossom_build_auth_header() != 4718) {
@@ -45691,6 +46806,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_spam_trigrams() != 34141) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_push_op_json() != 10525) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_nostr_closed_should_keep_subscription() != 14978) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -45763,6 +46881,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_func_nostr_stalled_tor_restart_cooldown_ms() != 49281) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_func_social_and_history_op_json() != 10993) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_triband_effective_capabilities() != 46104) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_func_triband_op_json() != 47927) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_func_vouch_decode_attestation() != 63118) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -45830,6 +46957,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence() != 15366) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_boardstore_command_json() != 60678) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_boundedidset_add() != 57976) {
@@ -46148,6 +47278,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_tokenbucketlimiter_reset() != 8523) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_cashuwalletstate_command_json() != 51844) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_livevoicereassembler_absorb_note() != 54059) {
@@ -46703,6 +47836,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_groupregistry_wipe() != 30772) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_devicelinkingstate_command_json() != 21087) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down() != 32624) {
@@ -47452,6 +48588,18 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_method_torfailurewavetracker_reset_for_recovery() != 31567) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_method_historypolicystate_command_json() != 9281) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_homefeedsession_command_json() != 13504) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_lorarelayengine_command_json() != 28040) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_uwbproximitysession_command_json() != 57501) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_method_vouchstore_authenticated_signing_key() != 40326) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -47509,6 +48657,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new() != 19472) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_bitchat_core_checksum_constructor_boardstore_new() != 53928) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_bitchat_core_checksum_constructor_boundedidset_new() != 11010) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -47534,6 +48685,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_tokenbucketlimiter_new() != 2451) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_cashuwalletstate_new() != 3080) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_livevoicereassembler_new() != 3892) {
@@ -47597,6 +48751,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_groupregistry_new() != 54796) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_devicelinkingstate_new() != 24059) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_blossomserverpool_new() != 11041) {
@@ -47705,6 +48862,18 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_torfailurewavetracker_new() != 64306) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_historypolicystate_new() != 13704) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_homefeedsession_new() != 56127) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_lorarelayengine_new() != 17439) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_constructor_uwbproximitysession_new() != 1845) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_constructor_vouchstore_new() != 61804) {

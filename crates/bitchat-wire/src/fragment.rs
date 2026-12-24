@@ -428,7 +428,13 @@ impl FragmentReassembler {
                 last_updated_ms: s.last_updated_ms,
             })
             .collect();
-        infos.sort_by_key(|info| (info.created_at_ms, info.fragment_id, info.sender_id));
+        crate::compact_sort_unstable_by(&mut infos, |a, b| {
+            (a.created_at_ms, a.fragment_id, a.sender_id).cmp(&(
+                b.created_at_ms,
+                b.fragment_id,
+                b.sender_id,
+            ))
+        });
         infos
     }
 

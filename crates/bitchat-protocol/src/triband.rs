@@ -604,13 +604,19 @@ impl LoRaRelayEngine {
                 }
             }
         }
-        self.outbound_queue.push(OutboundLoRaEntry {
-            priority,
-            enqueued_at_ms: now_ms,
-            remaining_chunks: frames.into(),
-        });
-        self.outbound_queue
-            .sort_by_key(|e| (e.priority, e.enqueued_at_ms));
+        let pos = self
+            .outbound_queue
+            .iter()
+            .position(|e| (e.priority, e.enqueued_at_ms) > (priority, now_ms))
+            .unwrap_or(self.outbound_queue.len());
+        self.outbound_queue.insert(
+            pos,
+            OutboundLoRaEntry {
+                priority,
+                enqueued_at_ms: now_ms,
+                remaining_chunks: frames.into(),
+            },
+        );
         true
     }
 

@@ -12,7 +12,7 @@ use chacha20poly1305::aead::{Aead, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
@@ -128,7 +128,7 @@ pub fn push_registration_needs_refresh(
     elapsed < 0 || elapsed >= i128::from(PUSH_REGISTRATION_REFRESH_SECS)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PushRegisterRequest {
     pub platform: String,
     pub token: String,
@@ -139,7 +139,7 @@ pub struct PushRegisterRequest {
     pub silent_only: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PushUnregisterRequest {
     pub token: String,
     pub pubkey: String,
@@ -893,13 +893,47 @@ fn starts_with_cashu_payload(s: &str) -> bool {
 // Sealed Extension Metadata (`BCM1`) & Handoff Key Derivation
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
 pub struct SealedExtensionMetadata {
     pub peer_names: BTreeMap<String, String>,
     pub peer_ids: BTreeMap<String, String>,
     pub blocked_pubkeys: Vec<String>,
     pub muted_pubkeys: Vec<String>,
     pub ephemeral_pubkeys: Vec<String>,
+}
+
+impl SealedExtensionMetadata {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        let map_field = |k: &str| -> BTreeMap<String, String> {
+            let mut out = BTreeMap::new();
+            if let Some(m) = obj.get(k).and_then(|x| x.as_object()) {
+                for (mk, mv) in m {
+                    if let Some(s) = mv.as_str() {
+                        out.insert(mk.clone(), s.to_owned());
+                    }
+                }
+            }
+            out
+        };
+        let list_field = |k: &str| -> Vec<String> {
+            obj.get(k)
+                .and_then(|x| x.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(ToOwned::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Some(Self {
+            peer_names: map_field("peer_names"),
+            peer_ids: map_field("peer_ids"),
+            blocked_pubkeys: list_field("blocked_pubkeys"),
+            muted_pubkeys: list_field("muted_pubkeys"),
+            ephemeral_pubkeys: list_field("ephemeral_pubkeys"),
+        })
+    }
 }
 
 /// Derives the 32-byte ChaCha20-Poly1305 sealing key for extension contact/blocklist metadata.

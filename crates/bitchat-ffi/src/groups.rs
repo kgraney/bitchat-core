@@ -2234,7 +2234,9 @@ impl From<protocol::GroupRegistryRecord> for GroupRegistryRecordFfi {
                 epoch: p.epoch,
             })
             .collect();
-        pending.sort_by(|a, b| a.fingerprint.cmp(&b.fingerprint));
+        bitchat_wire::compact_sort_unstable_by(&mut pending, |a, b| {
+            a.fingerprint.cmp(&b.fingerprint)
+        });
 
         let mut verified_routes: Vec<VerifiedMemberNostrBindingEntry> = r
             .verified_routes
@@ -2245,7 +2247,9 @@ impl From<protocol::GroupRegistryRecord> for GroupRegistryRecordFfi {
                 nostr_pubkey_hex: b.nostr_pubkey_hex,
             })
             .collect();
-        verified_routes.sort_by(|a, b| a.fingerprint.cmp(&b.fingerprint));
+        bitchat_wire::compact_sort_unstable_by(&mut verified_routes, |a, b| {
+            a.fingerprint.cmp(&b.fingerprint)
+        });
 
         Self {
             group: r.group.into(),

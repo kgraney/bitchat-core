@@ -807,10 +807,955 @@ def test_protocol_slice5_routing_sync_and_router_across_ffi():
     assert core.crypto_validate_x25519_public_key(b"\x01" * 31) is False
 
 
+def test_ios_feature_stacks_1_1_through_1_7_across_ffi():
+    import hashlib
+
+    # ------------------------------------------------------------------
+    # 1.3 Bulletin Board (wire, Ed25519 signatures, urgency TTL, BoardStore)
+    # ------------------------------------------------------------------
+    ed_kp = core.crypto_generate_ed25519_keypair()
+    post_id_hex = "a1" * 16
+    now_ms = 1_764_460_800_000
+    signed_post = json.loads(
+        core.board_wire_op_json(
+            "sign_post",
+            json.dumps(
+                {
+                    "post_id_hex": post_id_hex,
+                    "geohash": "9q8yy",
+                    "content": "Emergency water station open at Civic Center",
+                    "author_nickname": "alice",
+                    "created_at_ms": now_ms,
+                    "expires_at_ms": now_ms + 3_600_000,
+                    "is_urgent": True,
+                    "signing_private_key_hex": ed_kp.private_key.hex(),
+                }
+            ),
+        )
+    )
+    post_wire = bytes.fromhex(signed_post["wire_hex"])
+    assert core.board_wire_urgent_flag(post_wire) is True
+
+    verified = json.loads(
+        core.board_wire_op_json(
+            "decode_verify", json.dumps({"wire_hex": signed_post["wire_hex"]})
+        )
+    )
+    assert verified["kind"] == "post"
+    assert verified["geohash"] == "9q8yy"
+    assert verified["is_urgent"] is True
+
+    # Urgent BoardPost (0x23) receives Announce TTL headroom at medium peer degree (3..=5)
+    ttl_normal = core.protocol_compute_relay_ttl_with_urgency(0x23, 7, False, False, 4)
+    ttl_urgent = core.protocol_compute_relay_ttl_with_urgency(0x23, 7, False, True, 4)
+    assert ttl_normal == 5 and ttl_urgent == 6
+
+    board_pkt = core.encode_packet(
+        core.BitchatPacket(
+            version=1,
+            packet_type=0x23,
+            sender_id=b"\x33" * 8,
+            recipient_id=None,
+            timestamp=now_ms,
+            payload=post_wire,
+            signature=None,
+            ttl=7,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        ),
+        False,
+    )
+    board_store = core.BoardStore()
+    r1 = json.loads(
+        board_store.command_json(
+            json.dumps(
+                {
+                    "op": "ingest_raw_packet",
+                    "raw_packet_hex": board_pkt.hex(),
+                    "now_ms": now_ms + 1_000,
+                }
+            )
+        )
+    )
+    assert r1 == {"ok": True, "result": "accepted"}
+    r_dup = json.loads(
+        board_store.command_json(
+            json.dumps(
+                {
+                    "op": "ingest_raw_packet",
+                    "raw_packet_hex": board_pkt.hex(),
+                    "now_ms": now_ms + 2_000,
+                }
+            )
+        )
+    )
+    assert r_dup == {"ok": True, "result": "duplicate"}
+    active = json.loads(
+        board_store.command_json(
+            json.dumps(
+                {"op": "active_posts", "geohash": "9q8yy", "now_ms": now_ms + 2_000}
+            )
+        )
+    )
+    assert len(active["posts"]) == 1
+    assert active["posts"][0]["post_id_hex"] == post_id_hex
+
+    tomb = json.loads(
+        core.board_wire_op_json(
+            "sign_tombstone",
+            json.dumps(
+                {
+                    "post_id_hex": post_id_hex,
+                    "deleted_at_ms": now_ms + 3_000,
+                    "signing_private_key_hex": ed_kp.private_key.hex(),
+                }
+            ),
+        )
+    )
+    tomb_pkt = core.encode_packet(
+        core.BitchatPacket(
+            version=1,
+            packet_type=0x23,
+            sender_id=b"\x33" * 8,
+            recipient_id=None,
+            timestamp=now_ms + 3_000,
+            payload=bytes.fromhex(tomb["wire_hex"]),
+            signature=None,
+            ttl=7,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        ),
+        False,
+    )
+    r_tomb = json.loads(
+        board_store.command_json(
+            json.dumps(
+                {
+                    "op": "ingest_raw_packet",
+                    "raw_packet_hex": tomb_pkt.hex(),
+                    "now_ms": now_ms + 3_500,
+                }
+            )
+        )
+    )
+    assert r_tomb == {"ok": True, "result": "accepted"}
+    after_del = json.loads(
+        board_store.command_json(
+            json.dumps(
+                {"op": "active_posts", "geohash": "9q8yy", "now_ms": now_ms + 4_000}
+            )
+        )
+    )
+    assert after_del["posts"] == []
+    assert json.loads(board_store.command_json(json.dumps({"op": "wipe"})))["ok"] is True
+
+    # ------------------------------------------------------------------
+    # 1.4 Encrypted Identity Backup (RFC 7914 scrypt v2) & Device Linking
+    # ------------------------------------------------------------------
+    backup_plain = b'{"version":2,"nickname":"alice","seed":"deadbeef"}'
+    sealed_backup = core.identity_seal_backup_v2(backup_plain, "correct horse battery staple")
+    assert sealed_backup.startswith("bitchat-backup-v2:")
+    assert core.identity_open_backup(sealed_backup, "correct horse battery staple") == backup_plain
+    try:
+        core.identity_open_backup(sealed_backup, "wrong passphrase here")
+        raise AssertionError("expected CryptoError.DecryptionFailed")
+    except core.CryptoError.DecryptionFailed:
+        pass
+
+    sec_res = json.loads(core.identity_device_link_op_json("generate_secret", "{}"))
+    pairing_secret = sec_res["pairing_secret"]
+    link_res = json.loads(
+        core.identity_device_link_op_json(
+            "seal_v2",
+            json.dumps(
+                {
+                    "envelope_json": '{"device":"ipad"}',
+                    "pairing_secret": pairing_secret,
+                    "expires_at_epoch": 1_800_000_000,
+                }
+            ),
+        )
+    )
+    opened_link = json.loads(
+        core.identity_device_link_op_json(
+            "open_v2",
+            json.dumps(
+                {
+                    "link_url": link_res["link_url"],
+                    "pairing_secret": pairing_secret,
+                    "now_epoch": 1_799_999_900,
+                }
+            ),
+        )
+    )
+    assert opened_link["envelope_json"] == '{"device":"ipad"}'
+
+    linking = core.DeviceLinkingState()
+    st1 = json.loads(
+        linking.command_json(
+            json.dumps(
+                {
+                    "op": "record",
+                    "id": "dev-1",
+                    "name": "iPad",
+                    "platform": "iPadOS",
+                    "linked_at_ms": now_ms,
+                }
+            )
+        )
+    )
+    assert st1["has_linked_devices"] is True
+    st2 = json.loads(linking.command_json(json.dumps({"op": "remove", "id": "dev-1"})))
+    assert st2["has_linked_devices"] is False
+    assert st2["implicit_relink_blocked"] is True
+    # Explicit unlink blocks implicit relink
+    st3 = json.loads(
+        linking.command_json(
+            json.dumps(
+                {"op": "implicit", "id": "dev-2", "platform": "macOS", "now_ms": now_ms + 500}
+            )
+        )
+    )
+    assert st3["changed"] is False
+    assert st3["has_linked_devices"] is False
+    st4 = json.loads(linking.command_json(json.dumps({"op": "reset_for_panic"})))
+    assert st4["implicit_relink_blocked"] is False
+
+    # ------------------------------------------------------------------
+    # 1.5 Zero-Knowledge Push Gateway & Inline Push Decryptor
+    # ------------------------------------------------------------------
+    alice_nostr = core.nostr_generate_keypair()
+    bob_nostr = core.nostr_generate_keypair()
+    now_secs = 1_764_460_800
+
+    wake = json.loads(
+        core.push_op_json(
+            "blinded_wake_tag",
+            json.dumps(
+                {"nostr_privkey_hex": alice_nostr.private_key_hex, "unix_secs": now_secs}
+            ),
+        )
+    )
+    assert len(wake["wake_tag"]) == 64
+
+    reg = json.loads(
+        core.push_op_json(
+            "register",
+            json.dumps(
+                {
+                    "gateway_url": "https://push.bitchat.free",
+                    "allow_onion": False,
+                    "platform": "ios",
+                    "device_token_hex": "deadbeef" * 8,
+                    "bundle_id": "chat.bitchat",
+                    "sandbox": False,
+                    "silent_only": True,
+                    "nostr_privkey_hex": alice_nostr.private_key_hex,
+                    "now_secs": now_secs,
+                }
+            ),
+        )
+    )
+    assert reg["url"] == "https://push.bitchat.free/v1/register"
+    assert reg["authorization_header"].startswith("Nostr ")
+    assert wake["wake_tag"] in reg["body_json"]
+
+    # Panic revocation is fail-closed without Tor, enabled with Tor
+    rev_no_tor = json.loads(
+        core.push_op_json(
+            "panic_revoke",
+            json.dumps(
+                {
+                    "gateway_url": "https://push.bitchat.free",
+                    "tor_enabled": False,
+                    "device_token_hex": "deadbeef" * 8,
+                    "nostr_privkey_hex": alice_nostr.private_key_hex,
+                    "now_secs": now_secs,
+                }
+            ),
+        )
+    )
+    assert rev_no_tor["suppressed"] is True
+    rev_tor = json.loads(
+        core.push_op_json(
+            "panic_revoke",
+            json.dumps(
+                {
+                    "gateway_url": "https://push.bitchat.free",
+                    "tor_enabled": True,
+                    "device_token_hex": "deadbeef" * 8,
+                    "nostr_privkey_hex": alice_nostr.private_key_hex,
+                    "now_secs": now_secs,
+                }
+            ),
+        )
+    )
+    assert rev_tor["suppressed"] is False
+    assert rev_tor["url"].endswith("/v1/unregister")
+
+    # Lock-screen Cashu bearer token redaction
+    prev = json.loads(
+        core.push_op_json(
+            "sanitize_preview",
+            json.dumps({"raw": "Here is ecash: cashuBo2F0gaJhaUgAbcdef1234567890"}),
+        )
+    )
+    assert prev["preview"] == "Cashu ecash"
+
+    # Sealed NSE metadata round-trip
+    sealed_meta = json.loads(
+        core.push_op_json(
+            "seal_metadata",
+            json.dumps(
+                {
+                    "nostr_privkey_hex": alice_nostr.private_key_hex,
+                    "nonce_hex": "0102030405060708090a0b0c",
+                    "metadata": {
+                        "peer_names": {bob_nostr.public_key_hex: "Bob"},
+                        "peer_ids": {bob_nostr.public_key_hex: "peer-bob"},
+                        "blocked_pubkeys": [],
+                        "muted_pubkeys": [],
+                        "ephemeral_pubkeys": [bob_nostr.public_key_hex],
+                    },
+                }
+            ),
+        )
+    )
+    opened_meta = json.loads(
+        core.push_op_json(
+            "open_metadata",
+            json.dumps(
+                {
+                    "nostr_privkey_hex": alice_nostr.private_key_hex,
+                    "sealed_hex": sealed_meta["sealed_hex"],
+                }
+            ),
+        )
+    )
+    assert opened_meta["peer_names"][bob_nostr.public_key_hex] == "Bob"
+    assert opened_meta["ephemeral_pubkeys"] == [bob_nostr.public_key_hex]
+
+    # ------------------------------------------------------------------
+    # 1.6 Nostr Social Layer & 1.7 Disappearing Messages / History Policy
+    # ------------------------------------------------------------------
+    prof_ev = core.social_and_history_op_json(
+        "create_profile_metadata",
+        json.dumps(
+            {
+                "metadata": {
+                    "name": "alice",
+                    "display_name": "Alice Mesh",
+                    "about": "Off-grid",
+                },
+                "signing_privkey_hex": alice_nostr.private_key_hex,
+                "created_at_secs": now_secs,
+            }
+        ),
+    )
+    parsed_prof = json.loads(
+        core.social_and_history_op_json(
+            "parse_profile_metadata", json.dumps({"event_json": prof_ev})
+        )
+    )
+    assert parsed_prof["display_name"] == "Alice Mesh"
+
+    note_ev_json = core.social_and_history_op_json(
+        "create_public_text_note",
+        json.dumps(
+            {
+                "content": "Hello home feed!",
+                "signing_privkey_hex": alice_nostr.private_key_hex,
+                "nickname": "alice",
+                "created_at_secs": now_secs,
+            }
+        ),
+    )
+    note_id = json.loads(note_ev_json)["id"]
+
+    home = core.HomeFeedSession()
+    src_plan = json.loads(
+        home.command_json(
+            json.dumps(
+                {
+                    "op": "update_sources",
+                    "bookmarks": ["9q8yy"],
+                    "followed_pubkeys": [alice_nostr.public_key_hex],
+                }
+            )
+        )
+    )
+    assert src_plan["ok"] is True
+    assert alice_nostr.public_key_hex in src_plan["default_relay_authors"]
+    assert (
+        json.loads(
+            home.command_json(
+                json.dumps(
+                    {
+                        "op": "ingest_following_event",
+                        "event_json": note_ev_json,
+                        "now_secs": now_secs + 10,
+                    }
+                )
+            )
+        )["ok"]
+        is True
+    )
+    rebuilt = json.loads(
+        home.command_json(json.dumps({"op": "rebuild_items", "now_secs": now_secs + 10}))
+    )
+    assert len(rebuilt["items"]) == 1
+    assert rebuilt["items"][0]["id"] == note_id
+    assert rebuilt["items"][0]["is_from_followed_author"] is True
+    home.command_json(json.dumps({"op": "mark_deleted", "event_id": note_id}))
+    rebuilt2 = json.loads(
+        home.command_json(json.dumps({"op": "rebuild_items", "now_secs": now_secs + 20}))
+    )
+    assert rebuilt2["items"] == []
+
+    # 1.7 Disappearing Messages & Fail-Closed History Policy
+    hp = core.HistoryPolicyState()
+    hp.command_json(json.dumps({"op": "set_load_state", "in_flight": True, "unavailable": False}))
+    assert (
+        json.loads(
+            hp.command_json(json.dumps({"op": "requires_memory_only_media", "peer_id": "p1"}))
+        )["requires_memory_only_media"]
+        is True
+    )
+    hp.command_json(json.dumps({"op": "set_load_state", "in_flight": False, "unavailable": False}))
+    assert (
+        json.loads(
+            hp.command_json(json.dumps({"op": "requires_memory_only_media", "peer_id": "p1"}))
+        )["requires_memory_only_media"]
+        is False
+    )
+    t_res = json.loads(
+        hp.command_json(json.dumps({"op": "set_timer", "peer_id": "p1", "timer_code": 3}))
+    )
+    assert t_res["became_ephemeral"] is True
+    assert (
+        json.loads(
+            hp.command_json(json.dumps({"op": "requires_memory_only_media", "peer_id": "p1"}))
+        )["requires_memory_only_media"]
+        is True
+    )
+    # Thread-isolated tombstones for geohash DMs
+    hp.command_json(
+        json.dumps(
+            {
+                "op": "record_deleted",
+                "peer_id": "nostr_geo_9q8yy_1122334455667788",
+                "message_id": "msg-42",
+                "deleted_at_secs": now_secs,
+            }
+        )
+    )
+    assert (
+        json.loads(
+            hp.command_json(
+                json.dumps(
+                    {
+                        "op": "is_deleted",
+                        "message_id": "msg-42",
+                        "peer_id": "nostr_geo_9q8yy_1122334455667788",
+                        "timestamp_secs": now_secs + 1,
+                    }
+                )
+            )
+        )["deleted"]
+        is True
+    )
+    assert (
+        json.loads(
+            hp.command_json(
+                json.dumps(
+                    {
+                        "op": "is_deleted",
+                        "message_id": "msg-42",
+                        "peer_id": "nostr_geo_9q8yz_1122334455667788",
+                        "timestamp_secs": now_secs + 1,
+                    }
+                )
+            )
+        )["deleted"]
+        is False
+    )
+    # Snapshot reconciliation merges stricter timer lattice (hours24 > days7)
+    disk_snap = json.dumps({"version": 1, "timers_by_peer_id": {"p1": "days7"}})
+    live_snap = json.dumps({"version": 1, "timers_by_peer_id": {"p1": "hours24"}})
+    rec = json.loads(
+        core.social_and_history_op_json(
+            "reconcile_history_snapshots",
+            json.dumps({"disk_json": disk_snap, "live_json": live_snap, "now_secs": now_secs}),
+        )
+    )
+    assert rec["snapshot"]["timers_by_peer_id"]["p1"] == "hours24"
+
+    # ------------------------------------------------------------------
+    # 1.2 Tri-Band Radio (UWB Proximity, Wi-Fi Bulk AEAD, LoRa Fabric)
+    # ------------------------------------------------------------------
+    assert core.triband_effective_capabilities(True, True, True, True, True, False) != 0
+    assert core.triband_effective_capabilities(True, True, True, True, True, True) == 0
+
+    sas_a = json.loads(
+        core.triband_op_json(
+            "uwb_sas",
+            json.dumps(
+                {
+                    "local_fingerprint": "aa" * 32,
+                    "remote_fingerprint": "bb" * 32,
+                    "local_nonce_hex": "11" * 16,
+                    "remote_nonce_hex": "22" * 16,
+                    "local_token_hex": "33" * 8,
+                    "remote_token_hex": "44" * 8,
+                }
+            ),
+        )
+    )["sas_code"]
+    sas_b = json.loads(
+        core.triband_op_json(
+            "uwb_sas",
+            json.dumps(
+                {
+                    "local_fingerprint": "bb" * 32,
+                    "remote_fingerprint": "aa" * 32,
+                    "local_nonce_hex": "22" * 16,
+                    "remote_nonce_hex": "11" * 16,
+                    "local_token_hex": "44" * 8,
+                    "remote_token_hex": "33" * 8,
+                }
+            ),
+        )
+    )["sas_code"]
+    assert len(sas_a) == 7 and sas_a[3] == " " and sas_a == sas_b
+
+    bulk_payload = b"Tri-Band Wi-Fi bulk payload data" * 16
+    bulk_key = "55" * 32
+    bulk_sha = hashlib.sha256(bulk_payload).hexdigest()
+    auth_proof = json.loads(
+        core.triband_op_json(
+            "wifi_bulk_auth_proof",
+            json.dumps(
+                {
+                    "transfer_key_hex": bulk_key,
+                    "transfer_id": "xfer-1",
+                    "service_token": "tok-1",
+                }
+            ),
+        )
+    )
+    assert len(auth_proof["proof_hex"]) == 64
+    sealed_bulk = json.loads(
+        core.triband_op_json(
+            "wifi_bulk_seal",
+            json.dumps(
+                {
+                    "payload_hex": bulk_payload.hex(),
+                    "transfer_key_hex": bulk_key,
+                    "transfer_id": "xfer-1",
+                    "payload_sha256_hex": bulk_sha,
+                    "chunk_size": 128,
+                }
+            ),
+        )
+    )
+    opened_bulk = json.loads(
+        core.triband_op_json(
+            "wifi_bulk_open",
+            json.dumps(
+                {
+                    "stream_hex": sealed_bulk["stream_hex"],
+                    "transfer_key_hex": bulk_key,
+                    "transfer_id": "xfer-1",
+                    "expected_sha256_hex": bulk_sha,
+                    "expected_size": len(bulk_payload),
+                }
+            ),
+        )
+    )
+    assert bytes.fromhex(opened_bulk["payload_hex"]) == bulk_payload
+
+    kiss = json.loads(
+        core.triband_op_json(
+            "lora_kiss_encode", json.dumps({"payload_hex": "c0db0102", "command": 0})
+        )
+    )
+    assert kiss["frame_hex"].startswith("c0") and kiss["frame_hex"].endswith("c0")
+    mesh_enc = json.loads(
+        core.triband_op_json(
+            "lora_meshtastic_encode",
+            json.dumps(
+                {"payload_hex": "deadbeef", "packet_id": 7, "channel": 0, "hop_limit": 3}
+            ),
+        )
+    )
+    # ToRadio wraps MeshPacket in field 1 (0x0A); FromRadio wraps MeshPacket in field 2 (0x12)
+    to_radio_bytes = bytes.fromhex(mesh_enc["frame_hex"])
+    assert to_radio_bytes[0] == 0x0A
+    from_radio_bytes = bytes([0x12]) + to_radio_bytes[1:]
+    mesh_dec = json.loads(
+        core.triband_op_json(
+            "lora_meshtastic_decode", json.dumps({"frame_hex": from_radio_bytes.hex()})
+        )
+    )
+    assert mesh_dec["payload_hex"] == "deadbeef"
+
+    uwb = core.UwbProximitySession()
+    uwb.command_json(
+        json.dumps(
+            {
+                "op": "begin",
+                "peer_id": "peer-uwb",
+                "remote_fingerprint": "bb" * 32,
+                "local_nonce_hex": "11" * 16,
+            }
+        )
+    )
+    assert (
+        json.loads(
+            uwb.command_json(
+                json.dumps(
+                    {
+                        "op": "accepts_reply",
+                        "peer_id": "peer-uwb",
+                        "reply_nonce_hex": "11" * 16,
+                    }
+                )
+            )
+        )["accepted"]
+        is True
+    )
+    assert (
+        json.loads(
+            uwb.command_json(
+                json.dumps(
+                    {"op": "token_exchanged", "peer_id": "peer-uwb", "sas_code": sas_a}
+                )
+            )
+        )["ok"]
+        is True
+    )
+    for step in range(3):
+        d = json.loads(
+            uwb.command_json(
+                json.dumps(
+                    {
+                        "op": "distance",
+                        "peer_id": "peer-uwb",
+                        "distance_meters": 0.25,
+                        "now_ms": now_ms + step * 500,
+                    }
+                )
+            )
+        )
+    assert d["state"] == "ready_to_confirm" and d["sas_code"] == sas_a
+    conf = json.loads(uwb.command_json(json.dumps({"op": "confirm_sas", "sas_code": sas_a})))
+    assert conf["ok"] is True and conf["verified_fingerprint"] == "bb" * 32
+
+    lora_tx = core.LoRaRelayEngine(0, 0)
+    lora_rx = core.LoRaRelayEngine(0, 0)
+    # Non-allowlisted Announce (0x01) is rejected; Message (0x02) is admitted and TTL-clamped <= 3
+    ann_pkt = core.encode_packet(
+        core.BitchatPacket(
+            version=1,
+            packet_type=0x01,
+            sender_id=b"\x44" * 8,
+            recipient_id=None,
+            timestamp=now_ms,
+            payload=b"\x01\x05alice",
+            signature=None,
+            ttl=7,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        ),
+        False,
+    )
+    assert (
+        json.loads(
+            lora_tx.command_json(
+                json.dumps(
+                    {"op": "enqueue", "raw_packet_hex": ann_pkt.hex(), "now_ms": now_ms}
+                )
+            )
+        )["ok"]
+        is False
+    )
+    msg_pkt = core.encode_packet(
+        core.BitchatPacket(
+            version=1,
+            packet_type=0x02,
+            sender_id=b"\x44" * 8,
+            recipient_id=None,
+            timestamp=now_ms,
+            payload=b"Emergency LoRa relay message",
+            signature=None,
+            ttl=7,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        ),
+        False,
+    )
+    assert (
+        json.loads(
+            lora_tx.command_json(
+                json.dumps(
+                    {"op": "enqueue", "raw_packet_hex": msg_pkt.hex(), "now_ms": now_ms}
+                )
+            )
+        )["ok"]
+        is True
+    )
+    drained = json.loads(
+        lora_tx.command_json(json.dumps({"op": "drain", "now_ms": now_ms + 100}))
+    )
+    assert len(drained["chunks_hex"]) >= 1
+    reassembled_hex = None
+    for chunk_hex in drained["chunks_hex"]:
+        ing = json.loads(
+            lora_rx.command_json(
+                json.dumps(
+                    {
+                        "op": "ingest_chunk",
+                        "chunk_hex": chunk_hex,
+                        "now_ms": now_ms + 200,
+                    }
+                )
+            )
+        )
+        if ing["ok"]:
+            reassembled_hex = ing["raw_packet_hex"]
+    assert reassembled_hex is not None
+    rx_lora_pkt = core.decode_packet(bytes.fromhex(reassembled_hex))
+    assert rx_lora_pkt.ttl <= 3
+
+    # ------------------------------------------------------------------
+    # 1.1 Cashu Pocket Wallet (BDHKE, DLEQ, V4 CBOR, Swap/Checkstate, State)
+    # ------------------------------------------------------------------
+    mint_sk = "00" * 31 + "01"
+    mint_pk = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+    keyset_id = "00ad268c4d1f5826"
+    draft = json.loads(
+        core.cashu_wallet_op_json(
+            "blind", json.dumps({"amount": 8, "keyset_id": keyset_id})
+        )
+    )
+    c_blind = json.loads(
+        core.cashu_wallet_op_json(
+            "sign",
+            json.dumps(
+                {"B_": draft["blinded_message"]["B_"], "mint_privkey_hex": mint_sk}
+            ),
+        )
+    )["C_"]
+    dleq = json.loads(
+        core.cashu_wallet_op_json(
+            "create_dleq",
+            json.dumps(
+                {
+                    "B_": draft["blinded_message"]["B_"],
+                    "C_": c_blind,
+                    "mint_privkey_hex": mint_sk,
+                }
+            ),
+        )
+    )
+    proof = json.loads(
+        core.cashu_wallet_op_json(
+            "unblind_verified",
+            json.dumps(
+                {
+                    "draft": draft,
+                    "blind_signature": {
+                        "amount": 8,
+                        "id": keyset_id,
+                        "C_": c_blind,
+                        "dleq": dleq,
+                    },
+                    "mint_pubkey_hex": mint_pk,
+                }
+            ),
+        )
+    )
+    assert (
+        json.loads(
+            core.cashu_wallet_op_json(
+                "verify_dleq",
+                json.dumps(
+                    {
+                        "secret": proof["secret"],
+                        "C": proof["C"],
+                        "dleq": proof["dleq"],
+                        "mint_pubkey_hex": mint_pk,
+                    }
+                ),
+            )
+        )["valid"]
+        is True
+    )
+    v4_tok = json.loads(
+        core.cashu_wallet_op_json(
+            "encode_v4",
+            json.dumps(
+                {
+                    "token": {
+                        "mint_url": "https://mint.example.com",
+                        "unit": "sat",
+                        "proofs": [proof],
+                    }
+                }
+            ),
+        )
+    )["token"]
+    assert v4_tok.startswith("cashuB")
+    dec_toks = json.loads(
+        core.cashu_wallet_op_json("decode_full", json.dumps({"raw": v4_tok}))
+    )
+    assert len(dec_toks) == 1 and dec_toks[0]["proofs"][0]["amount"] == 8
+
+    # NUT-03 swap strips DLEQ & blinding factor r; NUT-07 checkstate conflict fails closed to PENDING
+    swap_body = core.cashu_wallet_op_json(
+        "encode_swap",
+        json.dumps({"inputs": [proof], "outputs": [draft["blinded_message"]]}),
+    )
+    assert '"dleq"' not in swap_body
+    y_hex = json.loads(
+        core.cashu_wallet_op_json("secret_y", json.dumps({"secret": proof["secret"]}))
+    )["Y"]
+    conflict_states = json.loads(
+        core.cashu_wallet_op_json(
+            "parse_checkstate",
+            json.dumps(
+                {
+                    "requested_ys": [y_hex],
+                    "body": json.dumps(
+                        {
+                            "states": [
+                                {"Y": y_hex, "state": "UNSPENT"},
+                                {"Y": y_hex, "state": "SPENT"},
+                            ]
+                        }
+                    ),
+                }
+            ),
+        )
+    )
+    assert conflict_states[y_hex] == "PENDING"
+
+    val_mint = json.loads(
+        core.cashu_wallet_op_json(
+            "validate_mint_url",
+            json.dumps({"url": "https://mint.example.com/", "tor_enabled": False}),
+        )
+    )
+    assert val_mint["mint_url"] == "https://mint.example.com"
+
+    wallet = core.CashuWalletState()
+    snap = {
+        "version": 1,
+        "proofs": [
+            {
+                "id": "p8",
+                "mint_url": "https://mint.example.com",
+                "unit": "sat",
+                "proof": {
+                    "id": keyset_id,
+                    "amount": 8,
+                    "secret": proof["secret"],
+                    "C": proof["C"],
+                },
+                "status": "unspent",
+                "received_at_secs": now_secs,
+                "offline_dleq_verified": True,
+            },
+            {
+                "id": "p4",
+                "mint_url": "https://mint.example.com",
+                "unit": "sat",
+                "proof": {"id": keyset_id, "amount": 4, "secret": "s4", "C": mint_pk},
+                "status": "unspent",
+                "received_at_secs": now_secs,
+                "offline_dleq_verified": False,
+            },
+            {
+                "id": "p2",
+                "mint_url": "https://mint.example.com",
+                "unit": "sat",
+                "proof": {"id": keyset_id, "amount": 2, "secret": "s2", "C": mint_pk},
+                "status": "unspent",
+                "received_at_secs": now_secs,
+                "offline_dleq_verified": False,
+            },
+        ],
+        "transactions": [
+            {
+                "id": "tx1",
+                "direction": "received",
+                "state": "confirmed",
+                "amount": 14,
+                "unit": "sat",
+                "mint_url": "https://mint.example.com",
+                "peer_label": "Alice",
+                "timestamp_secs": now_secs,
+                "proof_ids": ["p8", "p4", "p2"],
+            }
+        ],
+        "cached_keysets": {},
+        "trusted_mints": ["https://mint.example.com"],
+        "pending_swaps": [],
+        "claimed_input_proof_ids": [],
+    }
+    assert (
+        json.loads(
+            wallet.command_json(
+                json.dumps({"op": "load_snapshot", "snapshot_json": json.dumps(snap)})
+            )
+        )["ok"]
+        is True
+    )
+    assert (
+        json.loads(
+            wallet.command_json(json.dumps({"op": "spendable_balance", "unit": "sat"}))
+        )["balance"]
+        == 14
+    )
+    sel = json.loads(
+        wallet.command_json(
+            json.dumps({"op": "select_mint_for_send", "amount": 10, "unit": "sat"})
+        )
+    )
+    assert sel["ok"] is True
+    assert sel["supports_offline_exact"] is True
+    assert sorted(sel["selected_proof_ids"]) == ["p2", "p8"]
+    # Stealth scrub wipes tx metadata while preserving ecash balance
+    wallet.command_json(json.dumps({"op": "scrub_for_stealth"}))
+    assert (
+        json.loads(
+            wallet.command_json(json.dumps({"op": "spendable_balance", "unit": "sat"}))
+        )["balance"]
+        == 14
+    )
+    exported = json.loads(
+        json.loads(wallet.command_json(json.dumps({"op": "export_snapshot"})))["snapshot_json"]
+    )
+    assert exported["transactions"] == []
+    # Panic wipe destroys proofs
+    wallet.command_json(json.dumps({"op": "wipe"}))
+    assert (
+        json.loads(
+            wallet.command_json(json.dumps({"op": "spendable_balance", "unit": "sat"}))
+        )["balance"]
+        == 0
+    )
+
+
 if __name__ == "__main__":
     test_golden_vectors_across_real_ffi()
     test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi()
     test_nostr_slice3_fixtures_and_e2e_across_ffi()
     test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi()
     test_protocol_slice5_routing_sync_and_router_across_ffi()
+    test_ios_feature_stacks_1_1_through_1_7_across_ffi()
     print(f"OK: all standalone FFI E2E tests passed against bitchat_core v{core.core_version()}")

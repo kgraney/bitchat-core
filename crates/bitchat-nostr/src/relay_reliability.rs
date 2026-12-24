@@ -567,18 +567,20 @@ impl PublishConfirmationTracker {
         connected_relays: &[String],
         connecting_relays: &[String],
     ) -> Option<PublishExpectResult> {
-        let mut connected: BTreeSet<String> = connected_relays
-            .iter()
-            .map(|r| r.trim())
-            .filter(|r| !r.is_empty())
-            .map(str::to_string)
-            .collect();
-        let connecting: BTreeSet<String> = connecting_relays
-            .iter()
-            .map(|r| r.trim())
-            .filter(|r| !r.is_empty() && !connected.contains(*r))
-            .map(str::to_string)
-            .collect();
+        let mut connected: BTreeSet<String> = BTreeSet::new();
+        for r in connected_relays {
+            let trimmed = r.trim();
+            if !trimmed.is_empty() {
+                connected.insert(trimmed.to_string());
+            }
+        }
+        let mut connecting: BTreeSet<String> = BTreeSet::new();
+        for r in connecting_relays {
+            let trimmed = r.trim();
+            if !trimmed.is_empty() && !connected.contains(trimmed) {
+                connecting.insert(trimmed.to_string());
+            }
+        }
         if connected.is_empty() && connecting.is_empty() {
             return None;
         }
@@ -882,12 +884,13 @@ impl RelayEoseTracker {
         allows_grace: bool,
         keeps_targets_until_first_send: bool,
     ) -> Self {
-        let awaiting_send: BTreeSet<String> = relay_keys
-            .iter()
-            .map(|r| r.trim())
-            .filter(|r| !r.is_empty())
-            .map(str::to_string)
-            .collect();
+        let mut awaiting_send: BTreeSet<String> = BTreeSet::new();
+        for r in relay_keys {
+            let trimmed = r.trim();
+            if !trimmed.is_empty() {
+                awaiting_send.insert(trimmed.to_string());
+            }
+        }
         Self {
             awaiting_send,
             awaiting_eose: BTreeSet::new(),
@@ -1185,12 +1188,13 @@ impl PendingEventQueue {
         now_ms: u64,
         expires_at_ms: Option<u64>,
     ) -> PendingEnqueueResult {
-        let pending_relays: BTreeSet<String> = relay_keys
-            .iter()
-            .map(|r| r.trim())
-            .filter(|r| !r.is_empty())
-            .map(str::to_string)
-            .collect();
+        let mut pending_relays: BTreeSet<String> = BTreeSet::new();
+        for r in relay_keys {
+            let trimmed = r.trim();
+            if !trimmed.is_empty() {
+                pending_relays.insert(trimmed.to_string());
+            }
+        }
         if pending_relays.is_empty() {
             return PendingEnqueueResult {
                 queue_id: None,

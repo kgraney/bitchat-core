@@ -176,3 +176,65 @@ pub use vouch::{
     VOUCH_MAX_CLOCK_SKEW_MS, VOUCH_MAX_VOUCHERS_PER_VOUCHEE, VOUCH_SIGNATURE_SIZE,
     VOUCH_SIGNING_CONTEXT, VOUCH_SIGNING_KEY_SIZE, VOUCH_SIGNING_PREIMAGE_SIZE,
 };
+
+/// Compact, zero-allocation, worst-case $O(n \log n)$ in-place unstable heapsort.
+///
+/// Used on total-order comparators across the workspace so release builds avoid
+/// per-type `core::slice::sort` (`driftsort`/`ipnsort`) monomorphization bloat
+/// under the mobile 5 MiB binary budget.
+pub fn compact_sort_unstable_by<T, F>(slice: &mut [T], mut cmp: F)
+where
+    F: FnMut(&T, &T) -> core::cmp::Ordering,
+{
+    let len = slice.len();
+    if len < 2 {
+        return;
+    }
+    fn sift_down<T, F: FnMut(&T, &T) -> core::cmp::Ordering>(
+        s: &mut [T],
+        mut root: usize,
+        end: usize,
+        cmp: &mut F,
+    ) {
+        while let Some(left) = root.checked_mul(2).and_then(|v| v.checked_add(1)) {
+            if left >= end {
+                break;
+            }
+            let right = left + 1;
+            let child = if right < end && cmp(&s[left], &s[right]) == core::cmp::Ordering::Less {
+                right
+            } else {
+                left
+            };
+            if cmp(&s[root], &s[child]) == core::cmp::Ordering::Less {
+                s.swap(root, child);
+                root = child;
+            } else {
+                break;
+            }
+        }
+    }
+    for start in (0..len / 2).rev() {
+        sift_down(slice, start, len, &mut cmp);
+    }
+    for end in (1..len).rev() {
+        slice.swap(0, end);
+        sift_down(slice, 0, end, &mut cmp);
+    }
+}
+
+#[cfg(test)]
+mod compact_sort_tests {
+    use super::compact_sort_unstable_by;
+
+    #[test]
+    fn compact_sort_matches_std_sort() {
+        for n in 0..=40 {
+            let mut a: Vec<u32> = (0..n).map(|i| (i * 37 + 13) % 19).collect();
+            let mut b = a.clone();
+            compact_sort_unstable_by(&mut a, u32::cmp);
+            b.sort_unstable();
+            assert_eq!(a, b);
+        }
+    }
+}

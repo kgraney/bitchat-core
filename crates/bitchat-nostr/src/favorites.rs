@@ -376,7 +376,7 @@ impl FavoritesStore {
 
         // Sort deterministically: mutual > newer last_updated_ms > lexicographic noise key.
         let mut ordered: Vec<&FavoriteRelationship> = self.favorites.values().collect();
-        ordered.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut ordered, |a, b| {
             b.is_mutual()
                 .cmp(&a.is_mutual())
                 .then_with(|| b.last_updated_ms.cmp(&a.last_updated_ms))
@@ -1055,7 +1055,7 @@ impl NostrPeerRouteStore {
             });
         }
         // Keep newest first up to max_routes, preserving uniqueness on both keys.
-        parsed.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut parsed, |a, b| {
             b.updated_at_ms
                 .cmp(&a.updated_at_ms)
                 .then_with(|| a.peer_noise_public_key.cmp(&b.peer_noise_public_key))
@@ -1081,7 +1081,7 @@ impl NostrPeerRouteStore {
         self.noise_by_nostr_hex.clear();
         self.noise_by_short_id.clear();
         let mut ordered: Vec<&NostrPeerRoute> = self.routes.values().collect();
-        ordered.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut ordered, |a, b| {
             b.updated_at_ms
                 .cmp(&a.updated_at_ms)
                 .then_with(|| a.peer_noise_public_key.cmp(&b.peer_noise_public_key))

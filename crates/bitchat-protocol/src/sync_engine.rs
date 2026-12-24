@@ -478,7 +478,9 @@ impl OrderedPacketStore {
             .iter()
             .map(|(&id, e)| (id, e.packet.timestamp))
             .collect();
-        by_age.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        bitchat_wire::compact_sort_unstable_by(&mut by_age, |a, b| {
+            a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0))
+        });
         let drop_count = self.map.len() - cap;
         for (id, _) in by_age.into_iter().take(drop_count) {
             if let Some(removed) = self.map.remove(&id) {
@@ -1061,7 +1063,7 @@ impl GossipSyncEngine {
             .saturating_add(STANDARD_TIMESTAMP_SKEW_MS)
             .min(i64::MAX as u64);
 
-        candidates.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut candidates, |a, b| {
             let ts_a = if a.packet.packet_type == MessageType::Announce.as_u8() {
                 a.packet.timestamp.min(max_future_timestamp)
             } else {
@@ -1519,12 +1521,14 @@ impl GossipSyncEngine {
             }
         }
 
-        missing_announces.sort_by(|(id_a, a), (id_b, b)| {
+        fn cmp_packet_pair(
+            (id_a, a): &([u8; 16], BitchatPacket),
+            (id_b, b): &([u8; 16], BitchatPacket),
+        ) -> std::cmp::Ordering {
             a.timestamp.cmp(&b.timestamp).then_with(|| id_a.cmp(id_b))
-        });
-        missing_non_announce.sort_by(|(id_a, a), (id_b, b)| {
-            a.timestamp.cmp(&b.timestamp).then_with(|| id_a.cmp(id_b))
-        });
+        }
+        bitchat_wire::compact_sort_unstable_by(&mut missing_announces, cmp_packet_pair);
+        bitchat_wire::compact_sort_unstable_by(&mut missing_non_announce, cmp_packet_pair);
 
         let mut packets = Vec::with_capacity(missing_announces.len() + missing_non_announce.len());
         for (_, mut pkt) in missing_announces.into_iter().chain(missing_non_announce) {
@@ -1632,7 +1636,7 @@ impl GossipSyncEngine {
         }
 
         // Serve announcements first, then chronological by timestamp, then packet ID.
-        missing.sort_by(|(id_a, a), (id_b, b)| {
+        bitchat_wire::compact_sort_unstable_by(&mut missing, |(id_a, a), (id_b, b)| {
             let rank_a = u8::from(a.packet_type != MessageType::Announce.as_u8());
             let rank_b = u8::from(b.packet_type != MessageType::Announce.as_u8());
             rank_a
@@ -2101,7 +2105,7 @@ impl GossipSyncEngine {
         // Stable ordering: newest first, tie-break by packet ID.
         // Do NOT truncate here; `build_sync_request` slices at `limit` while computing
         // `since_timestamp` against the untruncated total candidate count.
-        all.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut all, |a, b| {
             b.packet
                 .timestamp
                 .cmp(&a.packet.timestamp)
@@ -2121,7 +2125,9 @@ impl GossipSyncEngine {
             .iter()
             .map(|(&peer, e)| (peer, e.packet.timestamp))
             .collect();
-        by_age.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        bitchat_wire::compact_sort_unstable_by(&mut by_age, |a, b| {
+            a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0))
+        });
         let drop_count = self.latest_announcements.len() - cap;
         for (peer, _) in by_age.into_iter().take(drop_count) {
             self.latest_announcements.remove(&peer);

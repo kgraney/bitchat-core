@@ -5,7 +5,7 @@
 ## Contents
 
 - [1. How the UniFFI Boundary Works](#1-how-the-uniffi-boundary-works)
-- [2. Exported API Surface (14 Modules, 51 Stateful Objects)](#2-exported-api-surface-14-modules-51-stateful-objects)
+- [2. Exported API Surface (20 Modules, 58 Stateful Objects)](#2-exported-api-surface-20-modules-58-stateful-objects)
 - [3. Android Wrapper & Integration (`bitchat-android`)](#3-android-wrapper--integration-bitchat-android)
 - [4. iOS & macOS Wrapper & Integration (`bitchat-ios`)](#4-ios--macos-wrapper--integration-bitchat-ios)
 - [5. Adding or Updating an FFI API](#5-adding-or-updating-an-ffi-api)
@@ -32,7 +32,7 @@
 
 ---
 
-## 2. Exported API Surface (14 Modules, 51 Stateful Objects)
+## 2. Exported API Surface (20 Modules, 58 Stateful Objects)
 
 | FFI Source Module | Domain | Stateful `uniffi::Object` Handles | Key Stateless Functions & Value Types |
 |---|---|---|---|
@@ -50,6 +50,12 @@
 | [`crates/bitchat-ffi/src/relay_reliability.rs`](../crates/bitchat-ffi/src/relay_reliability.rs) | Nostr Relay Reliability & Tor Pools | `TorFailureWaveTracker`, `PublishConfirmationTracker`, `RelayEoseRegistry`, `PendingEventQueue`, `PendingGiftWrapTracker` (5) | Tor `RelayPoolKey` & isolation-context resolvers (`nostr_resolve_{event,filter}_isolation_context`, `nostr_relay_pool_pipeline_key`), `nostr_filter_allowed_relays`, jittered `nostr_relay_backoff_interval`, permanent-error classification, `nostr_effective_reconnect_delay_ms`, `nostr_stalled_tor_restart_cooldown_ms` |
 | [`crates/bitchat-ffi/src/privacy.rs`](../crates/bitchat-ffi/src/privacy.rs) | Geohash Privacy, Remote Media & `PrivacyMode` | `LiveLocationAccessPolicy` (1) | Passive sampling & presence precision filters, `privacy_should_warn_share_precision`, `privacy_generate_opaque_subscription_id`, `privacy_plan_live_subscription_revocation`, PRV-1 `privacy_effective_policy`, `privacy_should_wipe_on_transition`, `privacy_panic_wipe_next_mode`, `privacy_remote_media_allows_{rendering,auto_fetch}` |
 | [`crates/bitchat-ffi/src/vouch.rs`](../crates/bitchat-ffi/src/vouch.rs) | 1-Hop Vouching & Feed Author Trust | `VouchStore` (1) | `vouch_signing_preimage`, `vouch_is_expired`, `vouch_{encode,decode}_attestation`, `vouch_{encode,decode}_attestation_list`, `vouch_{sign,verify}_attestation`, `vouch_resolve_feed_author_trust` |
+| [`crates/bitchat-ffi/src/board.rs`](../crates/bitchat-ffi/src/board.rs) | Bulletin Board (`0x23`) | `BoardStore` (1) | `board_wire_urgent_flag`, `protocol_compute_relay_ttl_with_urgency`, `board_wire_op_json` (`sign_post`, `sign_tombstone`, `decode_verify`), `BoardStore::command_json` (`ingest_raw_packet`, `active_posts`, `wipe`) |
+| [`crates/bitchat-ffi/src/identity_backup.rs`](../crates/bitchat-ffi/src/identity_backup.rs) | Identity Backups & Device Linking | `DeviceLinkingState` (1) | `identity_seal_backup_v2` / `identity_open_backup` (RFC 7914 scrypt + ChaCha20-Poly1305, v1 fallback), `identity_device_link_op_json` (`generate_secret`, `seal_v2`, `open_v2`), `DeviceLinkingState::command_json` (unlink blocks implicit relink, panic reset) |
+| [`crates/bitchat-ffi/src/push.rs`](../crates/bitchat-ffi/src/push.rs) | Zero-Knowledge Push Gateway & Inline Decryptor | — | `push_op_json` (`blinded_wake_tag`, `nip98_header`, `register`, `unregister`, `panic_revoke` Tor-gated, `decrypt_gift_wrap`, `sanitize_preview` Cashu redaction, `seal_metadata`, `open_metadata`) |
+| [`crates/bitchat-ffi/src/social.rs`](../crates/bitchat-ffi/src/social.rs) | Nostr Social Feeds & Disappearing History Policy | `HomeFeedSession`, `HistoryPolicyState` (2) | `social_and_history_op_json` (`create_profile_metadata`, `parse_profile_metadata`, `create_public_text_note`, `reconcile_history_snapshots`), `HomeFeedSession::command_json`, `HistoryPolicyState::command_json` (fail-closed `requires_memory_only_media`, monotonic timer lattice, thread-isolated tombstones) |
+| [`crates/bitchat-ffi/src/triband.rs`](../crates/bitchat-ffi/src/triband.rs) | Tri-Band Radio (UWB, Wi-Fi Bulk, LoRa) | `UwbProximitySession`, `LoRaRelayEngine` (2) | `triband_effective_capabilities` (Stealth == 0), `triband_op_json` (`uwb_sas`, `wifi_bulk_auth_proof`, `wifi_bulk_seal`/`open`, `lora_kiss_encode`, `lora_meshtastic_encode`/`decode`), `UwbProximitySession::command_json`, `LoRaRelayEngine::command_json` |
+| [`crates/bitchat-ffi/src/cashu_wallet.rs`](../crates/bitchat-ffi/src/cashu_wallet.rs) | Cashu Pocket Wallet (NUT-00/02/03/07/09/12) | `CashuWalletState` (1) | `cashu_wallet_op_json` (`decode_full`, `encode_v4`/`v3`, `blind`, `sign`, `create_dleq`, `unblind_verified`, `verify_dleq`, `secret_y`, `validate_mint_url`, `parse_keysets`/`keys`, `encode_swap`/`parse_swap`, `encode_checkstate`/`parse_checkstate`, `encode_restore`/`parse_restore`, `is_definitive_rejection`), `CashuWalletState::command_json` |
 
 ---
 

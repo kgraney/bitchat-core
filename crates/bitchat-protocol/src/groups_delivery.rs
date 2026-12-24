@@ -304,8 +304,12 @@ impl GroupInboxBuffer {
                 false
             }
         });
-        out.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        bitchat_wire::compact_sort_unstable_by(&mut out, Self::cmp_pending_epoch);
         out
+    }
+
+    fn cmp_pending_epoch(a: &GroupPendingEpoch, b: &GroupPendingEpoch) -> std::cmp::Ordering {
+        a.conversation_id.cmp(&b.conversation_id)
     }
 
     /// Evaluates due key-sync retries at `now_ms`, advancing exponential backoff for active queues
@@ -343,7 +347,7 @@ impl GroupInboxBuffer {
             }
         }
 
-        due.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        bitchat_wire::compact_sort_unstable_by(&mut due, Self::cmp_pending_epoch);
         GroupDueKeyRetries {
             due,
             next_retry_at_ms: self.next_retry_at_ms(),
@@ -1322,6 +1326,12 @@ impl CrewRadarState {
             .min()
     }
 
+    fn cmp_crew_pin(a: &CrewMemberPin, b: &CrewMemberPin) -> std::cmp::Ordering {
+        b.updated_at_ms
+            .cmp(&a.updated_at_ms)
+            .then_with(|| a.fingerprint.cmp(&b.fingerprint))
+    }
+
     /// Snapshot of all groups' live pins (each group's pins ordered by recency descending).
     pub fn all_pins(&self) -> Vec<CrewGroupPinSnapshot> {
         let mut out: Vec<CrewGroupPinSnapshot> = self
@@ -1329,18 +1339,16 @@ impl CrewRadarState {
             .iter()
             .map(|(cid, group)| {
                 let mut pins: Vec<CrewMemberPin> = group.values().cloned().collect();
-                pins.sort_by(|a, b| {
-                    b.updated_at_ms
-                        .cmp(&a.updated_at_ms)
-                        .then_with(|| a.fingerprint.cmp(&b.fingerprint))
-                });
+                bitchat_wire::compact_sort_unstable_by(&mut pins, Self::cmp_crew_pin);
                 CrewGroupPinSnapshot {
                     conversation_id: cid.clone(),
                     pins,
                 }
             })
             .collect();
-        out.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+            a.conversation_id.cmp(&b.conversation_id)
+        });
         out
     }
 
@@ -1350,11 +1358,7 @@ impl CrewRadarState {
             return Vec::new();
         };
         let mut pins: Vec<CrewMemberPin> = group.values().cloned().collect();
-        pins.sort_by(|a, b| {
-            b.updated_at_ms
-                .cmp(&a.updated_at_ms)
-                .then_with(|| a.fingerprint.cmp(&b.fingerprint))
-        });
+        bitchat_wire::compact_sort_unstable_by(&mut pins, Self::cmp_crew_pin);
         pins
     }
 
@@ -1405,7 +1409,9 @@ impl CrewRadarState {
                 share,
             })
             .collect();
-        out.sort_by(|a, b| a.conversation_id.cmp(&b.conversation_id));
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+            a.conversation_id.cmp(&b.conversation_id)
+        });
         out
     }
 

@@ -2,18 +2,24 @@ use std::sync::Mutex;
 
 use bitchat_wire as wire;
 
+pub mod board;
 pub mod bridge;
+pub mod cashu_wallet;
 pub mod chat_text;
 pub mod crypto;
 pub mod dm_pipeline;
 pub mod favorites;
 pub mod groups;
+pub mod identity_backup;
 pub mod nostr;
 pub mod place_feed;
 pub mod privacy;
 pub mod protocol;
+pub mod push;
 pub mod relay_admission;
 pub mod relay_reliability;
+pub mod social;
+pub mod triband;
 pub mod vouch;
 
 uniffi::setup_scaffolding!();

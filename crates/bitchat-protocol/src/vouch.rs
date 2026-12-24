@@ -261,11 +261,7 @@ impl VouchStore {
                     timestamp_ms: entry.timestamp_ms,
                 });
             }
-            list.sort_by(|a, b| {
-                b.timestamp_ms
-                    .cmp(&a.timestamp_ms)
-                    .then_with(|| b.voucher_fingerprint.cmp(&a.voucher_fingerprint))
-            });
+            bitchat_wire::compact_sort_unstable_by(list, Self::cmp_vouch_record);
             list.truncate(VOUCH_MAX_VOUCHERS_PER_VOUCHEE);
 
             // Bind key only if this voucher survived the top-8 retention cap.
@@ -398,7 +394,7 @@ impl VouchStore {
         }
 
         let mut selected: Vec<VouchVerifiedCandidate> = deduped.into_values().collect();
-        selected.sort_by(|a, b| {
+        bitchat_wire::compact_sort_unstable_by(&mut selected, |a, b| {
             b.verified_at_ms
                 .unwrap_or(0)
                 .cmp(&a.verified_at_ms.unwrap_or(0))
@@ -424,7 +420,7 @@ impl VouchStore {
             .iter()
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
-        out.sort_by(|a, b| a.0.cmp(&b.0));
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| a.0.cmp(&b.0));
         out
     }
 
@@ -457,11 +453,7 @@ impl VouchStore {
                     });
                 }
             }
-            list.sort_by(|a, b| {
-                b.timestamp_ms
-                    .cmp(&a.timestamp_ms)
-                    .then_with(|| b.voucher_fingerprint.cmp(&a.voucher_fingerprint))
-            });
+            bitchat_wire::compact_sort_unstable_by(list, Self::cmp_vouch_record);
             list.truncate(VOUCH_MAX_VOUCHERS_PER_VOUCHEE);
         }
     }
@@ -471,6 +463,12 @@ impl VouchStore {
         self.authenticated_signing_keys.clear();
         self.vouches_by_vouchee.clear();
         self.last_batch_sent_ms.clear();
+    }
+
+    fn cmp_vouch_record(a: &VouchRecord, b: &VouchRecord) -> std::cmp::Ordering {
+        b.timestamp_ms
+            .cmp(&a.timestamp_ms)
+            .then_with(|| b.voucher_fingerprint.cmp(&a.voucher_fingerprint))
     }
 }
 

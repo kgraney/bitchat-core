@@ -9,7 +9,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::error::WireError;
@@ -34,38 +34,38 @@ pub const CASHU_WALLET_MAX_CBOR_CONTAINER_LEN: usize = 2_048;
 pub const CASHU_MAX_INPUT_FEE_PPK: u64 = 1_000_000;
 
 /// NUT-12 offline DLEQ proof attached to a Cashu proof or blind signature.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuDleq {
     pub e: String,
     pub s: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub r: Option<String>,
 }
 
 /// Complete Cashu bearer proof (NUT-00 / NUT-12).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuProof {
     pub id: String,
     pub amount: u64,
     pub secret: String,
     #[serde(rename = "C")]
     pub c: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub dleq: Option<CashuDleq>,
 }
 
 /// Decoded single-mint Cashu token carrying complete cryptographic proofs.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuToken {
     pub mint_url: String,
     pub unit: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub memo: Option<String>,
     pub proofs: Vec<CashuProof>,
 }
 
 /// NUT-00 blinded output sent to a Cashu mint (`POST /v1/swap` or `/v1/restore`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuBlindedMessage {
     pub amount: u64,
     pub id: String,
@@ -74,14 +74,100 @@ pub struct CashuBlindedMessage {
 }
 
 /// NUT-00 / NUT-12 blind signature returned by a Cashu mint.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CashuBlindSignature {
     pub amount: u64,
     pub id: String,
     #[serde(rename = "C_")]
     pub c_: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub dleq: Option<CashuDleq>,
+}
+
+impl CashuDleq {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        let e = obj.get("e")?.as_str()?.to_string();
+        let s = obj.get("s")?.as_str()?.to_string();
+        let r = obj.get("r").and_then(|x| x.as_str()).map(ToOwned::to_owned);
+        Some(Self { e, s, r })
+    }
+}
+
+impl CashuProof {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        let id = obj.get("id")?.as_str()?.to_string();
+        let amount = obj.get("amount")?.as_u64()?;
+        let secret = obj.get("secret")?.as_str()?.to_string();
+        let c = obj.get("C")?.as_str()?.to_string();
+        let dleq = match obj.get("dleq") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(dv) => Some(CashuDleq::from_json_value(dv)?),
+        };
+        Some(Self {
+            id,
+            amount,
+            secret,
+            c,
+            dleq,
+        })
+    }
+}
+
+impl CashuToken {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        let mint_url = obj.get("mint_url")?.as_str()?.to_string();
+        let unit = obj
+            .get("unit")
+            .and_then(|x| x.as_str())
+            .unwrap_or("sat")
+            .to_string();
+        let memo = obj
+            .get("memo")
+            .and_then(|x| x.as_str())
+            .map(ToOwned::to_owned);
+        let proofs = obj
+            .get("proofs")?
+            .as_array()?
+            .iter()
+            .map(CashuProof::from_json_value)
+            .collect::<Option<Vec<_>>>()?;
+        Some(Self {
+            mint_url,
+            unit,
+            memo,
+            proofs,
+        })
+    }
+}
+
+impl CashuBlindedMessage {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        Some(Self {
+            amount: obj.get("amount")?.as_u64()?,
+            id: obj.get("id")?.as_str()?.to_string(),
+            b_: obj.get("B_")?.as_str()?.to_string(),
+        })
+    }
+}
+
+impl CashuBlindSignature {
+    pub fn from_json_value(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        let dleq = match obj.get("dleq") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(dv) => Some(CashuDleq::from_json_value(dv)?),
+        };
+        Some(Self {
+            amount: obj.get("amount")?.as_u64()?,
+            id: obj.get("id")?.as_str()?.to_string(),
+            c_: obj.get("C_")?.as_str()?.to_string(),
+            dleq,
+        })
+    }
 }
 
 /// Decoded Cashu token summary for chat chip rendering or strict `/pay` gating.
@@ -1141,26 +1227,31 @@ fn strip_default_port(scheme: &str, host_lower: &str, port_with_colon: &str) -> 
 
 /// Derives a NUT-02 v1 keyset ID (`"00"` + 14 lowercase hex chars = 16 chars) from
 /// `(amount, compressed_33b_pubkey_hex)` pairs sorted ascending by amount.
-pub fn cashu_derive_nut02_v1_keyset_id(keys: &[(u64, String)]) -> Result<String, WireError> {
+fn parse_sorted_keyset_keys(
+    keys: &[(u64, String)],
+) -> Result<std::collections::BTreeMap<u64, [u8; 33]>, WireError> {
     if keys.is_empty() {
         return Err(WireError::InvalidPayload("empty keyset"));
     }
-    let mut sorted: Vec<(u64, Vec<u8>)> = Vec::with_capacity(keys.len());
+    let mut sorted = std::collections::BTreeMap::new();
     for (amt, pk_hex) in keys {
         if *amt == 0 {
             return Err(WireError::InvalidPayload("zero amount in keyset"));
         }
         let raw = decode_fixed_hex(pk_hex, 33)?;
-        sorted.push((*amt, raw));
-    }
-    sorted.sort_by_key(|(a, _)| *a);
-    for w in sorted.windows(2) {
-        if w[0].0 == w[1].0 {
+        let mut arr = [0u8; 33];
+        arr.copy_from_slice(&raw);
+        if sorted.insert(*amt, arr).is_some() {
             return Err(WireError::InvalidPayload("duplicate amount in keyset"));
         }
     }
+    Ok(sorted)
+}
+
+pub fn cashu_derive_nut02_v1_keyset_id(keys: &[(u64, String)]) -> Result<String, WireError> {
+    let sorted = parse_sorted_keyset_keys(keys)?;
     let mut hasher = Sha256::new();
-    for (_, raw) in &sorted {
+    for raw in sorted.values() {
         hasher.update(raw);
     }
     let digest = hasher.finalize();
@@ -1181,28 +1272,15 @@ pub fn cashu_derive_nut02_v2_keyset_id(
     if input_fee_ppk > CASHU_MAX_INPUT_FEE_PPK {
         return Err(WireError::InvalidPayload("input_fee_ppk exceeds cap"));
     }
-    let mut sorted: Vec<(u64, String)> = Vec::with_capacity(keys.len());
-    for (amt, pk_hex) in keys {
-        if *amt == 0 {
-            return Err(WireError::InvalidPayload("zero amount in keyset"));
-        }
-        let raw = decode_fixed_hex(pk_hex, 33)?;
-        sorted.push((*amt, hex::encode(raw)));
-    }
-    sorted.sort_by_key(|(a, _)| *a);
-    for w in sorted.windows(2) {
-        if w[0].0 == w[1].0 {
-            return Err(WireError::InvalidPayload("duplicate amount in keyset"));
-        }
-    }
+    let sorted = parse_sorted_keyset_keys(keys)?;
     let mut preimage = String::new();
-    for (idx, (amt, pk_lower)) in sorted.iter().enumerate() {
+    for (idx, (amt, raw)) in sorted.iter().enumerate() {
         if idx > 0 {
             preimage.push(',');
         }
         preimage.push_str(&amt.to_string());
         preimage.push(':');
-        preimage.push_str(pk_lower);
+        preimage.push_str(&hex::encode(raw));
     }
     preimage.push_str("|unit:");
     preimage.push_str(&unit.trim().to_ascii_lowercase());

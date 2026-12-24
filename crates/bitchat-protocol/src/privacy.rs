@@ -265,10 +265,10 @@ pub fn plan_live_subscription_revocation(
     relays_for_live_subs: &[String],
     relays_used_by_non_live_subs: &[String],
 ) -> LiveSubscriptionRevocationPlan {
-    let non_live: BTreeSet<&str> = relays_used_by_non_live_subs
-        .iter()
-        .map(String::as_str)
-        .collect();
+    let mut non_live: BTreeSet<&str> = BTreeSet::new();
+    for r in relays_used_by_non_live_subs {
+        non_live.insert(r.as_str());
+    }
     let mut live_unique: BTreeSet<&str> = BTreeSet::new();
     for r in relays_for_live_subs {
         if !r.is_empty() {

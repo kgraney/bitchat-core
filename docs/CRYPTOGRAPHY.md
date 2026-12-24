@@ -181,7 +181,7 @@ Used for legacy password-protected mesh channels:
 
 ### secp256k1, BIP-340 Schnorr & Bech32
 
-- Pure-Rust `k256` (`arithmetic`, `ecdh`, `schnorr`) — avoiding `secp256k1-sys` C symbol collisions with iOS.
+- Pure-Rust `k256` (`arithmetic`, `schnorr`, `std`) — avoiding `secp256k1-sys` C symbol collisions with iOS.
 - **NIP-01 & BIP-340:** Computes canonical event IDs (`SHA-256([0, pubkey, created_at, kind, tags, content])`), signs/verifies BIP-340 Schnorr signatures, and enforces strict lowercase-hex pubkeys/signatures.
 - **Inbound Tag Safety Bounds:** Caps inbound event parsing at `MAX_EVENT_TAGS = 64`, `MAX_EVENT_TAG_VALUES = 16`, and `MAX_EVENT_TAG_VALUE_BYTES = 1_024`.
 - **BIP-173 Bech32 (`bech32.rs`):** Strict `npub`/`nsec` encoding and decoding with canonical zero-padding validation and extended Nostr payload support.
@@ -263,6 +263,14 @@ Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y 
 - **Canonical Contact Folding (`contacts.rs`):** Strict BIP-173 `nostr_pubkey_hex_strict` (rejecting mixed-case Bech32 and non-ASCII lookalikes), canonical `contact_<fingerprint>` conversation IDs folding mesh peer IDs, Noise keys, favorites, and Nostr aliases without ambiguous prefix collisions, and complete-sequence arrival ordering (`order_private_message_ids_by_arrival`).
 - **Blossom Media (`blossom.rs`):** BUD-01/02/11 upload (`t=upload`) and delete (`t=delete`) authorization event/header builders (`kind 24242`) supporting both ephemeral single-use signers and explicit Nostr signers, strict 64-hex SHA-256 validation, encrypted-blob vs. public-media server pools, fail-closed custom-server target resolution (`allow_onion`), bounded upload response validation, and the Sans-I/O `BlossomServerPool` (5-minute per-`(host, content_type)` failure cooldowns, sticky last-working server preference, backward wall-clock jump recovery).
 - **Event Filtering & Interop (`policy.rs`, `interop.rs`):** `VerifiedEventFilter`, DM timestamp clamping & reconnect backoff schedules (proven in Kani), O(1) LRU `NostrEventDeduplicator`, bounded v1-JSON `NostrPeerInteropState` (modes, DM relays, `nostr_<16hex>` aliases, 72 h own-outgoing rumors), `DmRelayListRetrySchedule` (proven in Kani), and `DmRelayListResolverState` (concurrency/pending caps, cooldowns, kind-10050 Schnorr verification, and strict version monotonicity).
+- **Zero-Knowledge Push Gateway & Inline Decryptor (`push.rs`):** 6-hour rotating blinded wake tags (`HMAC-SHA256`), NIP-98 HTTP auth headers (`kind 27235`), `/v1/register` & `/v1/unregister` presigned requests, fail-closed Tor-only post-panic revocation (never leaks wiped pubkeys/tokens over clearnet), inline NIP-17/59 + `bitchat1:` gift-wrap decryptor & classifier for mobile Notification Service Extensions, lock-screen Cashu bearer-token preview redaction (proven panic-free in Kani), and `ChaCha20-Poly1305` sealed NSE metadata.
+- **Social Layer (`social.rs`):** Kind-0 profile metadata builders/parsers, kind-3 follow list codecs & merge helpers, public kind-1 text note builders (with NIP-10 replies and NIP-40 expiration), and Sans-I/O `HomeFeedSession` merging bookmarked places and followed authors with batched profile-fetch scheduling.
+
+### Additional Pure-Rust Cryptographic Primitives (`bitchat-crypto`)
+
+- **Encrypted Identity Backups & Multi-Device Linking (`scrypt.rs`, `identity_backup.rs`):** Pure-Rust RFC 7914 `scrypt` (`Salsa20/8`, `BlockMix`, `ROMix`, parameter bounds proven overflow-free in Kani) + `ChaCha20-Poly1305` portable `"bitchat-backup-v2:..."` encryption (with legacy `v1:` decryption fallback) and short-lived pairing-secret `"bitchat://link2?..."` multi-device transfer envelopes.
+- **Cashu NUT-00 BDHKE & NUT-12 Offline DLEQ (`cashu.rs`):** Pure-`k256` `hash_to_curve` (`"Secp256k1_HashToCurve_Cashu_"`), blind/sign/unblind (`B_ = Y + rG`, `C_ = kB_`, `C = C_ - rK`), exact power-of-two denomination splitting (proven in Kani), and offline DLEQ proof creation & verification (`R1 = sG - eK`, `R2 = sY - eC`, `e == SHA-256(R1 || R2 || K || C)`).
+- **Tri-Band Radio Crypto (`triband.rs`) & Bulletin Board Signatures (`board.rs`):** Symmetric 6-digit UWB SAS derivation, HKDF-SHA256/HMAC-SHA256/ChaCha20-Poly1305 chunked Wi-Fi bulk transfer stream sealing/opening (bound to `transfer_id`, `chunk_index`, and whole-payload SHA-256), and domain-separated Ed25519 Bulletin Board post (`bitchat-board-v1`) & tombstone (`bitchat-board-del-v1`) signing/verification.
 
 ---
 

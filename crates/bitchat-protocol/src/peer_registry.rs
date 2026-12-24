@@ -848,13 +848,17 @@ impl MeshPeerRegistry {
             .filter(|(_, info)| info.is_connected)
             .map(|(id, _)| id.clone())
             .collect();
-        ids.sort();
+        ids.sort_unstable();
         ids
+    }
+
+    fn cmp_peer_record(a: &MeshPeerRecord, b: &MeshPeerRecord) -> std::cmp::Ordering {
+        a.peer_id.cmp(&b.peer_id)
     }
 
     pub fn all_peers(&self) -> Vec<MeshPeerRecord> {
         let mut list: Vec<MeshPeerRecord> = self.peers.values().cloned().collect();
-        list.sort_by(|a, b| a.peer_id.cmp(&b.peer_id));
+        bitchat_wire::compact_sort_unstable_by(&mut list, Self::cmp_peer_record);
         list
     }
 
@@ -865,7 +869,7 @@ impl MeshPeerRegistry {
             .filter(|info| info.is_verified_nickname)
             .cloned()
             .collect();
-        list.sort_by(|a, b| a.peer_id.cmp(&b.peer_id));
+        bitchat_wire::compact_sort_unstable_by(&mut list, Self::cmp_peer_record);
         list
     }
 

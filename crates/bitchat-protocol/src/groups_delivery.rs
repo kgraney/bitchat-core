@@ -1182,11 +1182,47 @@ pub const fn crew_field_should_accept(
 /// Sans-I/O in-memory Crew Mode radar state reducer (`CrewRadarStore.kt`).
 ///
 /// Tracks per-group member pins & check-ins (with independent out-of-order merging and expiry)
+/// RAM-only UWB sample TTL matching iOS `UWBProximityVerificationPolicy.sampleTTLSeconds` (10 s).
+pub const CREW_UWB_SAMPLE_TTL_MS: i64 = 10_000;
+
+/// Horizontal direction vector reported by UWB NearbyInteraction (`azimuth = atan2(x, -z)`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CrewUwbDirection {
+    pub x: f32,
+    pub z: f32,
+}
+
+impl CrewUwbDirection {
+    pub fn azimuth_radians(self) -> f32 {
+        self.x.atan2(-self.z)
+    }
+}
+
+/// Transient, RAM-only UWB ranging sample stored per group member fingerprint.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CrewUwbSample {
+    pub peer_id_short: String,
+    pub distance_meters: f32,
+    pub direction: Option<CrewUwbDirection>,
+    pub timestamp_ms: i64,
+}
+
+impl CrewUwbSample {
+    pub fn expires_at_ms(&self) -> i64 {
+        self.timestamp_ms.saturating_add(CREW_UWB_SAMPLE_TTL_MS)
+    }
+
+    pub fn is_live_at(&self, now_ms: i64) -> bool {
+        self.expires_at_ms() > now_ms
+    }
+}
+
 /// and per-group outbound live location sharing windows.
 #[derive(Debug, Default, Clone)]
 pub struct CrewRadarState {
     pins: HashMap<String, HashMap<String, CrewMemberPin>>,
     sharing: HashMap<String, CrewShare>,
+    uwb_samples: HashMap<String, CrewUwbSample>,
 }
 
 impl CrewRadarState {
@@ -1314,16 +1350,81 @@ impl CrewRadarState {
         if changed {
             self.pins = next_all;
         }
-        changed
+        let uwb_changed = self.prune_expired_uwb_samples(now_ms);
+        changed || uwb_changed
     }
 
-    /// Earliest expiry timestamp across all stored pins & check-ins (for scheduling the next wake).
+    /// Record a RAM-only UWB ranging sample for `fingerprint`. Drops empty fingerprints and
+    /// immediately expires stale samples (`timestamp_ms + 10_000 <= now_ms`).
+    pub fn record_uwb_sample(
+        &mut self,
+        fingerprint: String,
+        sample: CrewUwbSample,
+        now_ms: i64,
+    ) -> bool {
+        if fingerprint.is_empty() {
+            return false;
+        }
+        let changed = if sample.is_live_at(now_ms) {
+            self.uwb_samples.insert(fingerprint, sample);
+            true
+        } else {
+            self.uwb_samples.remove(&fingerprint).is_some()
+        };
+        let pruned = self.prune_expired_uwb_samples(now_ms);
+        changed || pruned
+    }
+
+    /// Returns the active (unexpired) UWB ranging sample for `fingerprint` at `now_ms`.
+    pub fn active_uwb_sample(&self, fingerprint: &str, now_ms: i64) -> Option<&CrewUwbSample> {
+        self.uwb_samples
+            .get(fingerprint)
+            .filter(|s| s.is_live_at(now_ms))
+    }
+
+    pub fn prune_expired_uwb_samples(&mut self, now_ms: i64) -> bool {
+        let before = self.uwb_samples.len();
+        self.uwb_samples.retain(|_, s| s.is_live_at(now_ms));
+        self.uwb_samples.len() != before
+    }
+
+    /// Removes any UWB sample matching `fingerprint` OR matching `peer_id_short` (case-insensitive).
+    pub fn remove_uwb_sample(
+        &mut self,
+        fingerprint: Option<&str>,
+        peer_id_short: Option<&str>,
+    ) -> bool {
+        let before = self.uwb_samples.len();
+        self.uwb_samples.retain(|fp, sample| {
+            let match_fp = fingerprint.is_some_and(|f| f == fp.as_str());
+            let match_peer =
+                peer_id_short.is_some_and(|p| sample.peer_id_short.eq_ignore_ascii_case(p));
+            !(match_fp || match_peer)
+        });
+        self.uwb_samples.len() != before
+    }
+
+    pub fn clear_uwb_samples(&mut self) {
+        self.uwb_samples.clear();
+    }
+
+    /// Earliest expiry timestamp across all stored pins, check-ins, and UWB samples.
     pub fn next_expiry_ms(&self) -> Option<i64> {
-        self.pins
+        let pin_min = self
+            .pins
             .values()
             .flat_map(|g| g.values())
             .filter_map(CrewMemberPin::next_expiry_ms)
-            .min()
+            .min();
+        let uwb_min = self
+            .uwb_samples
+            .values()
+            .map(CrewUwbSample::expires_at_ms)
+            .min();
+        match (pin_min, uwb_min) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
     }
 
     fn cmp_crew_pin(a: &CrewMemberPin, b: &CrewMemberPin) -> std::cmp::Ordering {
@@ -1439,6 +1540,7 @@ impl CrewRadarState {
     pub fn wipe(&mut self) {
         self.pins.clear();
         self.sharing.clear();
+        self.uwb_samples.clear();
     }
 }
 

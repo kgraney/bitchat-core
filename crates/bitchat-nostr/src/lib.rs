@@ -125,7 +125,8 @@ pub use nip44::{
     calc_padded_length as nip44_calc_padded_length, conversation_key as nip44_conversation_key,
     decrypt as nip44_decrypt, encrypt as nip44_encrypt,
     encrypt_with_nonce as nip44_encrypt_with_nonce, is_likely_nip44_v2_payload,
-    message_keys as nip44_message_keys, pad as nip44_pad, unpad as nip44_unpad, NIP44_VERSION,
+    message_keys as nip44_message_keys, pad as nip44_pad, unpad as nip44_unpad, SharedKeyCache,
+    NIP44_VERSION, SHARED_KEY_CACHE_CAPACITY,
 };
 pub use place_feed::{
     clamp_place_feed_created_at, encode_imeta_tag, is_valid_hex_identifier,
@@ -179,7 +180,8 @@ pub use protocol::{
     create_courier_drop_event, create_delete_event, create_dm_relay_list_event,
     create_ephemeral_geohash_event, create_ephemeral_geohash_event_with_pow,
     create_geohash_presence_event, create_geohash_reaction_event, create_geohash_text_note,
-    create_nip17_private_message_with_self_copy, create_nip17_self_copy, create_private_message,
+    create_nip17_private_message_with_self_copy, create_nip17_self_copy,
+    create_nip17_self_copy_with_wire_mode, create_private_message,
     create_private_message_configured, create_private_message_with_options,
     decrypt_private_message, decrypt_private_message_with_options, geodm_conversation_key,
     is_gift_wrap_addressed_to, nip17_fallback_message_id, parse_dm_relay_list,
@@ -203,11 +205,14 @@ pub use push::{
 };
 pub use relay_admission::{
     closed_should_keep_subscription, encode_client_close, encode_client_event, encode_client_req,
-    parse_relay_message, NostrFilter, RelayEventAdmission, RelayInboundAdmissionGate,
+    event_verification_fingerprint, parse_relay_message, BoundedRelayFrameQueue,
+    InboundPrecheckFence, NostrFilter, RelayEventAdmission, RelayInboundAdmissionGate,
     RelayInboundMessage, RelayQuarantineConfig, RelayQuarantineTracker, RelayStrikeOutcome,
+    ScopedInboundCommit, ScopedInboundPrecheck, SubscriptionScopedInboundGate,
     DEFAULT_INVALID_SIG_COOLDOWN_LADDER_MS, DEFAULT_INVALID_SIG_HEALTHY_RESET_MS,
     DEFAULT_INVALID_SIG_STRIKE_THRESHOLD, DEFAULT_INVALID_SIG_STRIKE_WINDOW_MS,
-    DEFAULT_MAX_INBOUND_RELAY_MESSAGE_BYTES,
+    DEFAULT_MAX_INBOUND_RELAY_MESSAGE_BYTES, RELAY_INBOUND_QUEUE_MAX_BYTES,
+    RELAY_INBOUND_QUEUE_MAX_FRAMES, SUBSCRIPTION_DEDUP_MAX_ENTRIES, SUBSCRIPTION_DEDUP_TRIM_TARGET,
 };
 pub use relay_directory::{
     decide_remote_relay_directory_csv, meets_retention_threshold, relay_directory_hold_elapsed,
@@ -234,8 +239,9 @@ pub use relay_reliability::{
     RELAY_STALLED_TOR_RESTART_MAX_COOLDOWN_MS,
 };
 pub use relays::{
-    default_dm_relays, normalize_relay_url, validate_remote_https_url,
-    validate_remote_https_url_with_options, BUILT_IN_DM_RELAYS,
+    default_dm_relays, default_relay_scheme_for_host, normalize_relay_url,
+    validate_remote_https_url, validate_remote_https_url_with_options, AddCustomRelayError,
+    CustomRelaySettings, BUILT_IN_DM_RELAYS, MAX_CUSTOM_RELAYS,
 };
 pub use social::{
     create_metadata_event, create_public_text_note, parse_metadata_event, parse_public_text_note,

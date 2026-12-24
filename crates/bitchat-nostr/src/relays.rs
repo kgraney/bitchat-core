@@ -352,3 +352,102 @@ fn parse_legacy_ipv4_component(part: &str) -> Option<u32> {
     }
     part.parse::<u32>().ok()
 }
+
+/// Maximum user-configured custom relays matching iOS `NostrRelaySettings.maxCustomRelays`.
+pub const MAX_CUSTOM_RELAYS: usize = 8;
+
+/// Error returned when adding a custom relay URL fails validation or policy checks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AddCustomRelayError {
+    Malformed,
+    AlreadyPresent,
+    LimitReached,
+}
+
+/// Infers default relay scheme for bare hostnames (`.onion` -> `"ws"`, clearnet -> `"wss"`).
+pub fn default_relay_scheme_for_host(raw: &str) -> &'static str {
+    let trimmed = raw.trim();
+    let host = trimmed
+        .split_once("://")
+        .map_or(trimmed, |(_, rest)| rest)
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .split(':')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches('.');
+    if host.to_ascii_lowercase().ends_with(".onion") {
+        "ws"
+    } else {
+        "wss"
+    }
+}
+
+/// Sans-I/O custom relay list & kind-10050 DM-list opt-in policy (`NostrRelaySettings.swift`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CustomRelaySettings {
+    custom_relays: Vec<String>,
+    publish_custom_relays_in_dm_list: bool,
+}
+
+impl CustomRelaySettings {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn custom_relays(&self) -> &[String] {
+        &self.custom_relays
+    }
+
+    pub fn publish_custom_relays_in_dm_list(&self) -> bool {
+        self.publish_custom_relays_in_dm_list
+    }
+
+    pub fn set_publish_custom_relays_in_dm_list(&mut self, enabled: bool) {
+        self.publish_custom_relays_in_dm_list = enabled;
+    }
+
+    /// Normalizes & adds a custom relay, checking duplicates against both custom and built-in
+    /// default relays BEFORE enforcing `MAX_CUSTOM_RELAYS (8)`.
+    pub fn add_relay(&mut self, raw: &str) -> Result<String, AddCustomRelayError> {
+        let scheme = default_relay_scheme_for_host(raw);
+        let normalized =
+            normalize_relay_url(raw, Some(scheme)).ok_or(AddCustomRelayError::Malformed)?;
+        if BUILT_IN_DM_RELAYS.contains(&normalized.as_str())
+            || self.custom_relays.contains(&normalized)
+        {
+            return Err(AddCustomRelayError::AlreadyPresent);
+        }
+        if self.custom_relays.len() >= MAX_CUSTOM_RELAYS {
+            return Err(AddCustomRelayError::LimitReached);
+        }
+        self.custom_relays.push(normalized.clone());
+        Ok(normalized)
+    }
+
+    /// Removes a custom relay matching `raw` (applying the same bare-host scheme inference).
+    pub fn remove_relay(&mut self, raw: &str) -> bool {
+        let scheme = default_relay_scheme_for_host(raw);
+        let target =
+            normalize_relay_url(raw, Some(scheme)).unwrap_or_else(|| raw.trim().to_owned());
+        let before = self.custom_relays.len();
+        self.custom_relays.retain(|r| r != &target);
+        self.custom_relays.len() != before
+    }
+
+    /// Returns the effective DM relay list for kind-10050 publication (`built-in` only unless
+    /// `publish_custom_relays_in_dm_list` is explicitly enabled).
+    pub fn effective_dm_relays(&self) -> Vec<String> {
+        let mut out = default_dm_relays();
+        if self.publish_custom_relays_in_dm_list {
+            out.extend(self.custom_relays.iter().cloned());
+        }
+        out
+    }
+
+    pub fn reset_for_panic(&mut self) {
+        self.custom_relays.clear();
+        self.publish_custom_relays_in_dm_list = false;
+    }
+}

@@ -474,3 +474,51 @@ fn proof_cashu_split_amount_conservation_and_powers_of_two() {
     }
     assert_eq!(sum, amount);
 }
+
+/// Proves `should_yield_handshake_collision` strips `"noise:"`, case-folds ASCII identically to
+/// `normalize_noise_slot_key`, is strictly antisymmetric for distinct IDs, and always yields
+/// when `local_handshake_is_stale` is true.
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_noise_slot_key_normalization_and_collision_symmetry() {
+    let a_hi: u8 = kani::any();
+    let b_hi: u8 = kani::any();
+    let a_upper: bool = kani::any();
+    kani::assume(a_hi < 16 && b_hi < 16);
+    const LOWER: &[u8; 16] = b"0123456789abcdef";
+    const UPPER: &[u8; 16] = b"0123456789ABCDEF";
+    let ch_a = if a_upper {
+        UPPER[a_hi as usize]
+    } else {
+        LOWER[a_hi as usize]
+    };
+    let ch_b = LOWER[b_hi as usize];
+
+    let raw_a = [ch_a, b'0'];
+    let raw_b = [ch_b, b'0'];
+    let prefixed_a = [b'n', b'o', b'i', b's', b'e', b':', ch_a, b'0'];
+
+    // Safety: all bytes are guaranteed ASCII.
+    let s_a = unsafe { std::str::from_utf8_unchecked(&raw_a) };
+    let s_b = unsafe { std::str::from_utf8_unchecked(&raw_b) };
+    let s_pref = unsafe { std::str::from_utf8_unchecked(&prefixed_a) };
+
+    if a_hi != b_hi {
+        assert_ne!(
+            should_yield_handshake_collision(s_a, s_b, false),
+            should_yield_handshake_collision(s_b, s_a, false)
+        );
+        assert_eq!(
+            should_yield_handshake_collision(s_pref, s_b, false),
+            should_yield_handshake_collision(s_a, s_b, false)
+        );
+        assert_eq!(
+            should_yield_handshake_collision(s_a, s_b, false),
+            a_hi > b_hi
+        );
+    } else {
+        assert!(!should_yield_handshake_collision(s_a, s_b, false));
+        assert!(!should_yield_handshake_collision(s_pref, s_b, false));
+    }
+    assert!(should_yield_handshake_collision(s_a, s_b, true));
+}

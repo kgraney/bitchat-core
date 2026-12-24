@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 use crate::error::WireError;
-use crate::limits::{DecodeLimits, BROADCAST_RECIPIENT_ID, SENDER_ID_SIZE};
+use crate::limits::{
+    DecodeLimits, BROADCAST_RECIPIENT_ID, SENDER_ID_SIZE, V1_HEADER_SIZE, V2_HEADER_SIZE,
+};
 use crate::message_type::MessageType;
 use crate::packet::{decode_with_limits, encode, BitchatPacket};
 
@@ -13,6 +15,18 @@ pub const MAX_FRAGMENT_COUNT: u16 = 10_000;
 pub const FRAGMENT_SIZE_THRESHOLD: usize = 512;
 /// Maximum chunk payload bytes per BLE fragment (512 MTU minus headers & padding).
 pub const MAX_FRAGMENT_DATA_SIZE: usize = 469;
+/// Minimum fragment chunk size floor matching iOS `BLEOutboundFragmentPlanner`.
+pub const MIN_FRAGMENT_DATA_SIZE: usize = 64;
+/// Default inter-fragment pacing for directed vs broadcast transfers (ms).
+pub const FRAGMENT_SPACING_DIRECTED_MS: u64 = 25;
+pub const FRAGMENT_SPACING_BROADCAST_MS: u64 = 30;
+/// Fragment count threshold above which BLE scanning should pause during outbound transfer.
+pub const FRAGMENT_SCAN_PAUSE_THRESHOLD: usize = 4;
+/// Default stalled-broadcast resync thresholds matching iOS `TransportConfig`.
+pub const FRAGMENT_RESYNC_STALL_MS: u64 = 5_000;
+pub const FRAGMENT_RESYNC_RETRY_MS: u64 = 10_000;
+/// Maximum fragment IDs requested in one `RequestSync` filter (`RequestSyncPacket.maxFragmentIdFilterCount`).
+pub const MAX_FRAGMENT_ID_FILTER_COUNT: usize = 60;
 /// Hard upper bound from first fragment so slow-loris drips cannot pin reassembly slots indefinitely.
 pub const DEFAULT_MAX_ASSEMBLY_LIFETIME_MS: u64 = 5 * 60_000;
 /// Android fragment manager defaults (bounded global memory with map-entry overhead accounting).
@@ -90,22 +104,27 @@ impl FragmentPayload {
     }
 }
 
-/// Compute the maximum fragment chunk size in bytes so that an outer fragment packet
-/// (header + sender + optional recipient + optional route + 13B fragment header + 16B padding)
-/// stays within the 512-byte BLE MTU and `MAX_FRAGMENT_DATA_SIZE (469)`.
+/// Compute the maximum fragment chunk size in bytes for a given BLE MTU so that an outer
+/// fragment packet (`v1/v2` header `14/16` + sender + optional recipient + optional route +
+/// `13` B fragment header + `16` B padding buffer) fits within `mtu_bytes`.
 ///
 /// Returns `None` when route overhead leaves zero or negative room for chunk data.
-pub fn compute_outbound_fragment_data_size(
+pub fn compute_outbound_fragment_data_size_with_mtu(
+    mtu_bytes: usize,
     has_recipient: bool,
     route_hop_count: Option<usize>,
 ) -> Option<usize> {
-    let has_route = route_hop_count.is_some();
-    let header_size: usize = if has_route { 15 } else { 13 };
+    let has_route = route_hop_count.is_some_and(|hops| hops > 0);
+    let header_size: usize = if has_route {
+        V2_HEADER_SIZE
+    } else {
+        V1_HEADER_SIZE
+    };
     let sender_size: usize = SENDER_ID_SIZE;
     let recipient_size: usize = if has_recipient { SENDER_ID_SIZE } else { 0 };
     let route_size: usize = match route_hop_count {
-        Some(hops) => 1usize.saturating_add(hops.saturating_mul(SENDER_ID_SIZE)),
-        None => 0,
+        Some(hops) if hops > 0 => 1usize.saturating_add(hops.saturating_mul(SENDER_ID_SIZE)),
+        _ => 0,
     };
     let padding_buffer: usize = 16;
 
@@ -116,10 +135,137 @@ pub fn compute_outbound_fragment_data_size(
         .saturating_add(FRAGMENT_HEADER_SIZE)
         .saturating_add(padding_buffer);
 
-    if packet_overhead >= FRAGMENT_SIZE_THRESHOLD {
+    if packet_overhead >= mtu_bytes {
         return None;
     }
-    Some((FRAGMENT_SIZE_THRESHOLD - packet_overhead).min(MAX_FRAGMENT_DATA_SIZE))
+    Some(mtu_bytes - packet_overhead)
+}
+
+/// Compute the maximum fragment chunk size in bytes so that an outer fragment packet
+/// (`v1/v2` header `14/16` + sender + optional recipient + optional route + 13B fragment header
+/// + 16B padding) stays within the 512-byte BLE MTU and `MAX_FRAGMENT_DATA_SIZE (469)`.
+///
+/// Returns `None` when route overhead leaves zero or negative room for chunk data.
+pub fn compute_outbound_fragment_data_size(
+    has_recipient: bool,
+    route_hop_count: Option<usize>,
+) -> Option<usize> {
+    compute_outbound_fragment_data_size_with_mtu(
+        FRAGMENT_SIZE_THRESHOLD,
+        has_recipient,
+        route_hop_count,
+    )
+    .map(|sz| sz.min(MAX_FRAGMENT_DATA_SIZE))
+}
+
+/// Complete outbound fragmentation plan matching iOS `BLEOutboundFragmentPlanner`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutboundFragmentPlan {
+    pub fragment_packets: Vec<BitchatPacket>,
+    pub fragment_version: u8,
+    pub chunk_size: usize,
+    pub spacing_ms: u64,
+    pub should_pause_scanning: bool,
+}
+
+/// Configurable outbound fragmentation planner supporting custom BLE MTU, explicit chunk-size
+/// overrides, `>= 64` B floor clamping, directed/broadcast pacing, and scan-pause hints.
+#[allow(clippy::too_many_arguments)]
+pub fn plan_outbound_fragments_with_options(
+    packet: &BitchatPacket,
+    fragment_id: [u8; FRAGMENT_ID_SIZE],
+    ble_max_mtu: usize,
+    default_chunk_size: usize,
+    requested_max_chunk: Option<usize>,
+    pad_inner: bool,
+    is_directed: bool,
+    max_fragments: usize,
+    max_frame_bytes: Option<usize>,
+) -> Result<OutboundFragmentPlan, WireError> {
+    if max_fragments == 0 || max_fragments > u16::MAX as usize {
+        return Err(WireError::InvalidFragment);
+    }
+    if let Some(cap) = max_frame_bytes {
+        if cap == 0 {
+            return Err(WireError::InvalidFragment);
+        }
+    }
+
+    let full_data = encode(packet, pad_inner)?;
+    if let Some(cap) = max_frame_bytes {
+        if full_data.len() > cap {
+            return Err(WireError::PayloadTooLarge {
+                actual: full_data.len(),
+                limit: cap,
+            });
+        }
+    }
+
+    let spacing_ms = if is_directed {
+        FRAGMENT_SPACING_DIRECTED_MS
+    } else {
+        FRAGMENT_SPACING_BROADCAST_MS
+    };
+
+    if full_data.len() <= ble_max_mtu {
+        return Ok(OutboundFragmentPlan {
+            fragment_packets: vec![packet.clone()],
+            fragment_version: packet.version,
+            chunk_size: full_data.len().max(1),
+            spacing_ms,
+            should_pause_scanning: false,
+        });
+    }
+
+    let has_route = packet.route.as_ref().is_some_and(|r| !r.is_empty());
+    let calculated_chunk = if has_route {
+        let hops = packet.route.as_ref().map_or(0, Vec::len);
+        compute_outbound_fragment_data_size_with_mtu(ble_max_mtu, true, Some(hops))
+            .unwrap_or(MIN_FRAGMENT_DATA_SIZE)
+            .max(MIN_FRAGMENT_DATA_SIZE)
+    } else {
+        default_chunk_size.max(MIN_FRAGMENT_DATA_SIZE)
+    };
+    let chunk_size = requested_max_chunk
+        .unwrap_or(calculated_chunk)
+        .max(MIN_FRAGMENT_DATA_SIZE);
+
+    let required_fragments = full_data.len().div_ceil(chunk_size);
+    if required_fragments > max_fragments || required_fragments > MAX_FRAGMENT_COUNT as usize {
+        return Err(WireError::InvalidFragment);
+    }
+
+    let payloads =
+        split_frame_into_fragments(&full_data, packet.packet_type, fragment_id, chunk_size)?;
+    let outer_version = if has_route { 2 } else { 1 };
+    let mut packets = Vec::with_capacity(payloads.len());
+    for payload in payloads {
+        packets.push(BitchatPacket {
+            version: outer_version,
+            packet_type: MessageType::Fragment.as_u8(),
+            sender_id: packet.sender_id.clone(),
+            recipient_id: packet.recipient_id.clone(),
+            timestamp: packet.timestamp,
+            payload: payload.encode()?,
+            signature: None,
+            ttl: packet.ttl,
+            route: if has_route {
+                packet.route.clone()
+            } else {
+                None
+            },
+            is_rsr: packet.is_rsr,
+            wire_payload: None,
+        });
+    }
+    let should_pause_scanning = packets.len() > FRAGMENT_SCAN_PAUSE_THRESHOLD;
+    Ok(OutboundFragmentPlan {
+        fragment_packets: packets,
+        fragment_version: outer_version,
+        chunk_size,
+        spacing_ms,
+        should_pause_scanning,
+    })
 }
 
 /// Split an encoded outer frame into `FragmentPayload` chunks of at most `chunk_size` bytes.
@@ -189,8 +335,12 @@ pub fn plan_outbound_fragments(
         return Ok(vec![packet.clone()]);
     }
 
-    let has_route = packet.route.is_some();
-    let route_hops = packet.route.as_ref().map(|r| r.len());
+    let has_route = packet.route.as_ref().is_some_and(|r| !r.is_empty());
+    let route_hops = if has_route {
+        packet.route.as_ref().map(|r| r.len())
+    } else {
+        None
+    };
     let max_data_size =
         compute_outbound_fragment_data_size(packet.recipient_id.is_some(), route_hops)
             .ok_or(WireError::InvalidFragment)?;
@@ -214,7 +364,11 @@ pub fn plan_outbound_fragments(
             payload: payload.encode()?,
             signature: None,
             ttl: packet.ttl,
-            route: packet.route.clone(),
+            route: if has_route {
+                packet.route.clone()
+            } else {
+                None
+            },
             // Solicited sync responses are link-local (`ttl == 0`); receivers drop TTL-0
             // fragments that do not carry the RSR flag.
             is_rsr: packet.is_rsr,
@@ -298,6 +452,23 @@ pub struct ActiveFragmentStreamInfo {
     pub last_updated_ms: u64,
 }
 
+/// Completed reassembled packet with per-chunk RSR responder attribution and assembly start time.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompletedFragmentPacket {
+    pub packet: BitchatPacket,
+    /// Order-preserving deduplicated list of bound link responders iff EVERY chunk arrived with
+    /// `is_rsr == true` AND a bound `rsr_responder`; empty otherwise.
+    pub rsr_responders: Vec<[u8; SENDER_ID_SIZE]>,
+    /// Timestamp (`now_ms`) when the first fragment of this stream arrived.
+    pub assembly_started_at_ms: u64,
+}
+
+struct ChunkEntry {
+    data: Vec<u8>,
+    is_rsr: bool,
+    rsr_responder: Option<[u8; SENDER_ID_SIZE]>,
+}
+
 struct PendingStream {
     original_type: u8,
     total: u16,
@@ -309,8 +480,9 @@ struct PendingStream {
     charged_bytes: usize,
     created_at_ms: u64,
     last_updated_ms: u64,
-    /// Map of `chunk_index -> (chunk_bytes, received_with_outer_rsr)`.
-    chunks: HashMap<u16, (Vec<u8>, bool)>,
+    last_resync_request_ms: Option<u64>,
+    /// Map of `chunk_index -> ChunkEntry`.
+    chunks: HashMap<u16, ChunkEntry>,
 }
 
 /// Sans-I/O, memory-bounded fragment reassembler with explicit clock expiration.
@@ -337,6 +509,8 @@ pub struct FragmentReassembler {
     total_buffered_bytes: usize,
     streams: HashMap<FragmentKey, PendingStream>,
 }
+
+type InsertScopedOutcome = (ReassemblyStatus, bool, Vec<[u8; SENDER_ID_SIZE]>, u64);
 
 impl FragmentReassembler {
     pub const DEFAULT_MAX_STREAMS: usize = 128;
@@ -475,14 +649,61 @@ impl FragmentReassembler {
         false
     }
 
+    /// Selects stalled incomplete broadcast fragment streams eligible for a `RequestSync` resync,
+    /// matching iOS `BLEFragmentAssemblyBuffer.stalledBroadcastFragmentIDs`.
+    ///
+    /// Sorts oldest-stalled first (tie-breaking on `(sender_id, fragment_id)`), caps at
+    /// `max_count.min(MAX_FRAGMENT_ID_FILTER_COUNT)`, and stamps `last_resync_request_ms = Some(now_ms)`
+    /// ONLY on the returned prefix so overflow streams stay eligible on the next pass.
+    pub fn stalled_broadcast_fragment_ids(
+        &mut self,
+        now_ms: u64,
+        stalled_after_ms: u64,
+        retry_after_ms: u64,
+        max_count: usize,
+    ) -> Vec<[u8; FRAGMENT_ID_SIZE]> {
+        self.prune_expired(now_ms);
+        let cap = max_count.min(MAX_FRAGMENT_ID_FILTER_COUNT);
+        if cap == 0 {
+            return Vec::new();
+        }
+        let mut eligible: Vec<(u64, FragmentKey)> = self
+            .streams
+            .iter()
+            .filter(|(_, s)| {
+                s.is_broadcast
+                    && s.original_type != MessageType::RequestSync.as_u8()
+                    && (s.chunks.len() as u16) < s.total
+                    && now_ms.saturating_sub(s.last_updated_ms) >= stalled_after_ms
+                    && s.last_resync_request_ms
+                        .is_none_or(|prev| now_ms.saturating_sub(prev) >= retry_after_ms)
+            })
+            .map(|(&k, s)| (s.last_updated_ms, k))
+            .collect();
+        crate::compact_sort_unstable_by(&mut eligible, |a, b| {
+            a.0.cmp(&b.0)
+                .then_with(|| a.1.sender_id.cmp(&b.1.sender_id))
+                .then_with(|| a.1.fragment_id.cmp(&b.1.fragment_id))
+        });
+        let mut out = Vec::with_capacity(eligible.len().min(cap));
+        for (_, key) in eligible.into_iter().take(cap) {
+            if let Some(stream) = self.streams.get_mut(&key) {
+                stream.last_resync_request_ms = Some(now_ms);
+                out.push(key.fragment_id);
+            }
+        }
+        out
+    }
+
     fn insert_scoped_inner(
         &mut self,
         sender_id: [u8; SENDER_ID_SIZE],
         fragment: FragmentPayload,
         is_broadcast: bool,
         is_rsr: bool,
+        rsr_responder: Option<[u8; SENDER_ID_SIZE]>,
         now_ms: u64,
-    ) -> Result<(ReassemblyStatus, bool), WireError> {
+    ) -> Result<InsertScopedOutcome, WireError> {
         self.prune_expired(now_ms);
 
         if !fragment.is_valid() || fragment.original_type == MessageType::Fragment.as_u8() {
@@ -513,6 +734,11 @@ impl FragmentReassembler {
                     return Err(WireError::InvalidFragment);
                 }
             }
+            let responders = if is_rsr {
+                rsr_responder.into_iter().collect()
+            } else {
+                Vec::new()
+            };
             return Ok((
                 ReassemblyStatus::Completed {
                     fragment_id: fid,
@@ -520,6 +746,8 @@ impl FragmentReassembler {
                     frame_bytes: fragment.data,
                 },
                 is_rsr,
+                responders,
+                now_ms,
             ));
         }
 
@@ -534,20 +762,32 @@ impl FragmentReassembler {
                 return Err(WireError::InvalidFragment);
             }
 
-            if let Some((existing_bytes, existing_rsr)) = stream.chunks.get(&fragment.index) {
-                if existing_bytes.as_slice() != fragment.data.as_slice() {
+            if let Some(existing) = stream.chunks.get(&fragment.index) {
+                if existing.data.as_slice() != fragment.data.as_slice() {
                     // First-wins: differing bytes at an already-held index must be rejected
                     // without modifying the active assembly.
                     return Err(WireError::InvalidFragment);
                 }
-                if !existing_rsr && is_rsr {
+                let created_at_ms = stream.created_at_ms;
+                let should_upgrade = is_rsr
+                    && (!existing.is_rsr
+                        || (rsr_responder.is_some() && existing.rsr_responder != rsr_responder));
+                if should_upgrade {
                     let stream_mut = self.streams.get_mut(&key).unwrap();
-                    if let Some((_, rsr_flag)) = stream_mut.chunks.get_mut(&fragment.index) {
-                        *rsr_flag = true;
+                    if let Some(chunk_mut) = stream_mut.chunks.get_mut(&fragment.index) {
+                        chunk_mut.is_rsr = true;
+                        if rsr_responder.is_some() {
+                            chunk_mut.rsr_responder = rsr_responder;
+                        }
                     }
                     stream_mut.last_updated_ms = now_ms;
                 }
-                return Ok((ReassemblyStatus::Duplicate { fragment_id: fid }, false));
+                return Ok((
+                    ReassemblyStatus::Duplicate { fragment_id: fid },
+                    false,
+                    Vec::new(),
+                    created_at_ms,
+                ));
             }
 
             // Preserve existing assembly on oversized chunk (M9 first-wins protection).
@@ -584,9 +824,14 @@ impl FragmentReassembler {
             stream_mut.payload_bytes = next_payload_bytes;
             stream_mut.charged_bytes = stream_mut.charged_bytes.saturating_add(entry_charge);
             stream_mut.last_updated_ms = now_ms;
-            stream_mut
-                .chunks
-                .insert(fragment.index, (fragment.data, is_rsr));
+            stream_mut.chunks.insert(
+                fragment.index,
+                ChunkEntry {
+                    data: fragment.data,
+                    is_rsr,
+                    rsr_responder: if is_rsr { rsr_responder } else { None },
+                },
+            );
             self.total_buffered_bytes = self.total_buffered_bytes.saturating_add(entry_charge);
 
             if stream_mut.chunks.len() == stream_mut.total as usize {
@@ -596,13 +841,28 @@ impl FragmentReassembler {
                     .saturating_sub(completed.charged_bytes);
                 let mut frame_bytes = Vec::with_capacity(completed.payload_bytes);
                 let mut all_chunks_rsr = true;
+                let mut all_chunks_bound_rsr = true;
+                let mut responders: Vec<[u8; SENDER_ID_SIZE]> = Vec::new();
                 for i in 0..completed.total {
-                    if let Some((chunk, chunk_rsr)) = completed.chunks.get(&i) {
-                        frame_bytes.extend_from_slice(chunk);
-                        all_chunks_rsr &= *chunk_rsr;
+                    if let Some(chunk) = completed.chunks.get(&i) {
+                        frame_bytes.extend_from_slice(&chunk.data);
+                        all_chunks_rsr &= chunk.is_rsr;
+                        match (chunk.is_rsr, chunk.rsr_responder) {
+                            (true, Some(resp)) => {
+                                if !responders.contains(&resp) {
+                                    responders.push(resp);
+                                }
+                            }
+                            _ => {
+                                all_chunks_bound_rsr = false;
+                            }
+                        }
                     } else {
                         return Err(WireError::InvalidFragment);
                     }
+                }
+                if !all_chunks_bound_rsr {
+                    responders.clear();
                 }
                 return Ok((
                     ReassemblyStatus::Completed {
@@ -611,11 +871,14 @@ impl FragmentReassembler {
                         frame_bytes,
                     },
                     all_chunks_rsr,
+                    responders,
+                    completed.created_at_ms,
                 ));
             }
 
             let received = stream_mut.chunks.len() as u16;
             let total = stream_mut.total;
+            let created_at = stream_mut.created_at_ms;
             return Ok((
                 ReassemblyStatus::InProgress {
                     fragment_id: fid,
@@ -623,6 +886,8 @@ impl FragmentReassembler {
                     total,
                 },
                 false,
+                Vec::new(),
+                created_at,
             ));
         }
 
@@ -661,7 +926,14 @@ impl FragmentReassembler {
 
         let total = fragment.total;
         let mut chunks = HashMap::new();
-        chunks.insert(fragment.index, (fragment.data, is_rsr));
+        chunks.insert(
+            fragment.index,
+            ChunkEntry {
+                data: fragment.data,
+                is_rsr,
+                rsr_responder: if is_rsr { rsr_responder } else { None },
+            },
+        );
         self.streams.insert(
             key,
             PendingStream {
@@ -673,6 +945,7 @@ impl FragmentReassembler {
                 charged_bytes: entry_charge,
                 created_at_ms: now_ms,
                 last_updated_ms: now_ms,
+                last_resync_request_ms: None,
                 chunks,
             },
         );
@@ -685,6 +958,8 @@ impl FragmentReassembler {
                 total,
             },
             false,
+            Vec::new(),
+            now_ms,
         ))
     }
 
@@ -698,18 +973,19 @@ impl FragmentReassembler {
         is_rsr: bool,
         now_ms: u64,
     ) -> Result<ReassemblyStatus, WireError> {
-        self.insert_scoped_inner(sender_id, fragment, is_broadcast, is_rsr, now_ms)
-            .map(|(status, _)| status)
+        self.insert_scoped_inner(sender_id, fragment, is_broadcast, is_rsr, None, now_ms)
+            .map(|(status, _, _, _)| status)
     }
 
-    /// Insert a full outer `MessageType::Fragment` packet, enforcing sender scoping,
-    /// broadcast consistency, `RequestSync` non-relayed/non-RSR rules, inner-type match,
-    /// and anti-RSR-smuggling (all chunks must carry outer `is_rsr` for inner `is_rsr`).
-    pub fn insert_packet(
+    /// Insert a full outer `MessageType::Fragment` packet with optional physical-link `rsr_responder`
+    /// attribution, returning the reassembled packet plus deduplicated bound RSR responders and
+    /// assembly start timestamp upon completion.
+    pub fn insert_packet_with_responder(
         &mut self,
         outer: &BitchatPacket,
+        rsr_responder: Option<[u8; SENDER_ID_SIZE]>,
         now_ms: u64,
-    ) -> Result<Option<BitchatPacket>, WireError> {
+    ) -> Result<Option<CompletedFragmentPacket>, WireError> {
         if outer.packet_type != MessageType::Fragment.as_u8() {
             return Err(WireError::InvalidFragment);
         }
@@ -732,8 +1008,16 @@ impl FragmentReassembler {
             .as_deref()
             .is_none_or(|r| r == BROADCAST_RECIPIENT_ID);
 
-        let (status, all_chunks_rsr) =
-            self.insert_scoped_inner(sender_id, fragment, is_broadcast, outer.is_rsr, now_ms)?;
+        let effective_responder = if outer.is_rsr { rsr_responder } else { None };
+        let (status, all_chunks_rsr, rsr_responders, assembly_started_at_ms) = self
+            .insert_scoped_inner(
+                sender_id,
+                fragment,
+                is_broadcast,
+                outer.is_rsr,
+                effective_responder,
+                now_ms,
+            )?;
 
         match status {
             ReassemblyStatus::Completed {
@@ -751,10 +1035,26 @@ impl FragmentReassembler {
                 if all_chunks_rsr {
                     inner.is_rsr = true;
                 }
-                Ok(Some(inner))
+                Ok(Some(CompletedFragmentPacket {
+                    packet: inner,
+                    rsr_responders,
+                    assembly_started_at_ms,
+                }))
             }
             ReassemblyStatus::InProgress { .. } | ReassemblyStatus::Duplicate { .. } => Ok(None),
         }
+    }
+
+    /// Insert a full outer `MessageType::Fragment` packet, enforcing sender scoping,
+    /// broadcast consistency, `RequestSync` non-relayed/non-RSR rules, inner-type match,
+    /// and anti-RSR-smuggling (all chunks must carry outer `is_rsr` for inner `is_rsr`).
+    pub fn insert_packet(
+        &mut self,
+        outer: &BitchatPacket,
+        now_ms: u64,
+    ) -> Result<Option<BitchatPacket>, WireError> {
+        self.insert_packet_with_responder(outer, None, now_ms)
+            .map(|opt| opt.map(|c| c.packet))
     }
 
     /// Insert a decoded fragment at timestamp `now_ms` (unscoped legacy convenience wrapper).

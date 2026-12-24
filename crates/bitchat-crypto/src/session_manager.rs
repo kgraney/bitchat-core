@@ -13,8 +13,18 @@ use crate::handshake::NoiseRole;
 use crate::keys::X25519Keypair;
 use crate::session::{NoiseSession, NoiseSessionState, MAX_PRIVATE_FILE_CIPHERTEXT_SIZE};
 
-/// Timeout for an in-progress Noise XX handshake before sweep expiration (10 seconds).
+/// Timeout for an in-progress initiator Noise XX handshake before sweep expiration (10 seconds).
 pub const HANDSHAKE_TIMEOUT_MS: u64 = 10_000;
+/// Timeout for an in-progress responder Noise XX handshake & quarantine rollback deadline (20 seconds, iOS).
+pub const HANDSHAKE_RESPONDER_TIMEOUT_MS: u64 = 20_000;
+/// Post-rollback anti-DoS cooldown suppressing fresh `msg1` against a restored live session (60 seconds).
+pub const QUARANTINE_ROLLBACK_COOLDOWN_MS: u64 = 60_000;
+/// Post-initiator completion grace window suppressing crossed `msg1` from the higher-ID peer (1 second).
+pub const INITIATOR_COMPLETION_GRACE_MS: u64 = 1_000;
+/// Recommended retry delay after handshake collision rollback (200 ms).
+pub const HANDSHAKE_COLLISION_RECOVERY_DELAY_MS: u64 = 200;
+/// Recommended retry delay after handshake rate-limit rejection (60 seconds).
+pub const HANDSHAKE_RATE_LIMIT_RECOVERY_DELAY_MS: u64 = 60_000;
 /// Receive-only retention window for a replaced established session (30 seconds).
 pub const PREVIOUS_SESSION_LIFETIME_MS: u64 = 30_000;
 /// Exact wire length of Noise XX message 1 (`-> e`, 32-byte X25519 ephemeral key).
@@ -34,8 +44,26 @@ pub const EARLY_CIPHERTEXT_MAX_PER_PEER: usize = 4;
 pub const EARLY_CIPHERTEXT_MAX_GLOBAL: usize = 32;
 /// Maximum aggregate early ciphertext bytes buffered globally (1 max private file + 256 KiB).
 pub const EARLY_CIPHERTEXT_MAX_BYTES: usize = MAX_PRIVATE_FILE_CIPHERTEXT_SIZE + 256 * 1024;
-/// Lifetime of buffered early ciphertexts before automatic purge (10 seconds).
+/// Lifetime of buffered early ciphertexts before automatic purge (10 seconds; iOS uses 20 seconds).
 pub const EARLY_CIPHERTEXT_LIFETIME_MS: u64 = HANDSHAKE_TIMEOUT_MS;
+pub const EARLY_CIPHERTEXT_LIFETIME_IOS_MS: u64 = HANDSHAKE_RESPONDER_TIMEOUT_MS;
+
+/// Why a quarantined prior Noise transport was restored back to the primary slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoiseSessionRestoreReason {
+    /// Responder failed terminally (e.g., identity mismatch) with no pending convergence retry.
+    Terminal,
+    /// Responder timed out or failed transiently and a local convergence retry is pending.
+    PendingConvergence,
+}
+
+/// Notification that a quarantined established transport was restored on rollback.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoiseRestoredSession {
+    pub peer_id: String,
+    pub authenticated_session: AuthenticatedNoiseSession,
+    pub reason: NoiseSessionRestoreReason,
+}
 
 /// Atomic generation snapshot of an authenticated Noise session.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +106,7 @@ pub struct NoiseHandshakeRecoveryRequest {
 pub struct NoiseExpiryReport {
     pub timed_out_peers: Vec<String>,
     pub recovery_requests: Vec<NoiseHandshakeRecoveryRequest>,
+    pub restored_sessions: Vec<NoiseRestoredSession>,
 }
 
 /// Prescribed action when decrypting an inbound `NOISE_ENCRYPTED` packet fails.
@@ -95,19 +124,51 @@ pub enum NoiseDecryptFailureAction {
     ClearSessionAndRehandshake,
 }
 
+/// Normalizes a Noise session slot key matching iOS `PeerID.toShort()`:
+/// - Strips optional `"noise:"` prefix
+/// - If the bare ID is 64 valid hex chars (32-byte static key), hashes it to its 16-char
+///   lowercase hex short peer ID (`SHA-256(pk)[..8]`)
+/// - Otherwise lowercases the bare ID.
+pub fn normalize_noise_slot_key(peer_id: &str) -> String {
+    let bare = peer_id.strip_prefix("noise:").unwrap_or(peer_id);
+    if bare.len() == 64 {
+        if let Ok(bytes) = hex::decode(bare) {
+            if bytes.len() == 32 {
+                return bitchat_wire::short_peer_id_hex(&bytes);
+            }
+        }
+    }
+    bare.to_ascii_lowercase()
+}
+
 /// Deterministic simultaneous-initiation collision tie-breaker.
 ///
 /// When both peers initiate simultaneously and we receive a 32-byte Message 1 while our own
 /// initiator handshake is in progress:
 /// - A stale local handshake ALWAYS yields (its Message 1 is lost, refusing would deadlock).
-/// - Otherwise the lexicographically larger peer ID yields to become responder (`local > remote`),
-///   matching Android `NoiseSessionManager.kt` and iOS `NoiseSessionManager.swift`.
+/// - Otherwise the lexicographically larger normalized short peer ID yields to become responder
+///   (`local > remote`), matching Android `NoiseSessionManager.kt` and iOS `NoiseSessionManager.swift`.
 pub fn should_yield_handshake_collision(
     local_peer_id: &str,
     remote_peer_id: &str,
     local_handshake_is_stale: bool,
 ) -> bool {
-    local_handshake_is_stale || local_peer_id > remote_peer_id
+    if local_handshake_is_stale {
+        return true;
+    }
+    let local_bare = local_peer_id
+        .strip_prefix("noise:")
+        .unwrap_or(local_peer_id);
+    let remote_bare = remote_peer_id
+        .strip_prefix("noise:")
+        .unwrap_or(remote_peer_id);
+    if local_bare.len() != 64 && remote_bare.len() != 64 {
+        return local_bare
+            .bytes()
+            .map(|b| b.to_ascii_lowercase())
+            .gt(remote_bare.bytes().map(|b| b.to_ascii_lowercase()));
+    }
+    normalize_noise_slot_key(local_peer_id) > normalize_noise_slot_key(remote_peer_id)
 }
 
 /// Classifies an inbound `NOISE_ENCRYPTED` decryption failure into a safe recovery action.
@@ -180,7 +241,8 @@ impl PeerBinding {
     /// Fails closed: an ID that cannot be bound to a static key must not start a handshake,
     /// because its completion would authenticate whichever key the remote side presented.
     fn parse(peer_id: &str) -> Result<Self, CryptoError> {
-        let bytes = hex::decode(peer_id).map_err(|_| CryptoError::PeerIdentityMismatch)?;
+        let bare = peer_id.strip_prefix("noise:").unwrap_or(peer_id);
+        let bytes = hex::decode(bare).map_err(|_| CryptoError::PeerIdentityMismatch)?;
         if let Ok(short) = <[u8; 8]>::try_from(bytes.as_slice()) {
             return Ok(Self::Short(short));
         }
@@ -208,6 +270,8 @@ struct ManagedSession {
     session: NoiseSession,
     is_initiator: bool,
     last_handshake_activity_ms: u64,
+    /// Optional hard non-extendable deadline (used for iOS responder quarantine rollback).
+    hard_handshake_deadline_ms: Option<u64>,
     handshake_msg1: Option<Vec<u8>>,
 }
 
@@ -221,14 +285,53 @@ impl ManagedSession {
     }
 
     fn is_handshake_stale(&self, now_ms: u64) -> bool {
-        self.is_handshaking()
-            && now_ms.saturating_sub(self.last_handshake_activity_ms) > HANDSHAKE_TIMEOUT_MS
+        if !self.is_handshaking() {
+            return false;
+        }
+        if let Some(deadline) = self.hard_handshake_deadline_ms {
+            return now_ms > deadline;
+        }
+        now_ms.saturating_sub(self.last_handshake_activity_ms) > HANDSHAKE_TIMEOUT_MS
+    }
+
+    fn is_handshake_stale_with_mode(&self, now_ms: u64, ios_quarantine_mode: bool) -> bool {
+        if !self.is_handshaking() {
+            return false;
+        }
+        if let Some(deadline) = self.hard_handshake_deadline_ms {
+            return now_ms > deadline;
+        }
+        let timeout = if ios_quarantine_mode && !self.is_initiator {
+            HANDSHAKE_RESPONDER_TIMEOUT_MS
+        } else {
+            HANDSHAKE_TIMEOUT_MS
+        };
+        now_ms.saturating_sub(self.last_handshake_activity_ms) > timeout
     }
 
     fn authenticated(&self) -> Option<AuthenticatedNoiseSession> {
         if !self.is_established() {
             return None;
         }
+        let remote_static_key = self.session.remote_static_public_key()?;
+        let session_token = self.session.handshake_hash()?;
+        if session_token == [0u8; SESSION_TOKEN_SIZE] {
+            return None;
+        }
+        Some(AuthenticatedNoiseSession {
+            remote_static_key,
+            session_token,
+        })
+    }
+}
+
+struct QuarantinedTransport {
+    session: NoiseSession,
+    rollback_deadline_ms: u64,
+}
+
+impl QuarantinedTransport {
+    fn authenticated(&self) -> Option<AuthenticatedNoiseSession> {
         let remote_static_key = self.session.remote_static_public_key()?;
         let session_token = self.session.handshake_hash()?;
         if session_token == [0u8; SESSION_TOKEN_SIZE] {
@@ -265,14 +368,21 @@ impl PreviousSession {
 }
 
 /// Sans-I/O multi-peer Noise XX session manager with deterministic collision tie-breaking,
-/// non-destructive replacement candidates, 30-second receive-only previous-session retention,
-/// generation-pinned encryption/decryption, and single-retry timeout recovery tokens.
+/// 64-to-16 hex slot normalization, non-destructive replacement candidates (or iOS
+/// `QuarantinedTransport` 20s rollback + 60s anti-DoS cooldown + 1s post-initiator grace),
+/// 30-second receive-only previous-session retention, generation-pinned encryption/decryption,
+/// and single-retry timeout recovery tokens.
 pub struct NoiseSessionManager {
     local_static: X25519Keypair,
     local_peer_id: String,
+    ios_quarantine_mode: bool,
     sessions: HashMap<String, ManagedSession>,
     replacement_candidates: HashMap<String, ManagedSession>,
     previous_sessions: HashMap<String, PreviousSession>,
+    quarantined_transports: HashMap<String, QuarantinedTransport>,
+    quarantine_rollback_cooldown_until: HashMap<String, u64>,
+    recent_initiator_completion: HashMap<String, u64>,
+    suppressed_initiation_recovery_at: HashMap<String, u64>,
     retry_on_timeout_peers: HashSet<String>,
     pending_recoveries: HashMap<String, u64>,
     next_recovery_token: u64,
@@ -282,14 +392,49 @@ impl NoiseSessionManager {
     pub fn new(local_static: X25519Keypair, local_peer_id: String) -> Self {
         Self {
             local_static,
-            local_peer_id,
+            local_peer_id: normalize_noise_slot_key(&local_peer_id),
+            ios_quarantine_mode: false,
             sessions: HashMap::new(),
             replacement_candidates: HashMap::new(),
             previous_sessions: HashMap::new(),
+            quarantined_transports: HashMap::new(),
+            quarantine_rollback_cooldown_until: HashMap::new(),
+            recent_initiator_completion: HashMap::new(),
+            suppressed_initiation_recovery_at: HashMap::new(),
             retry_on_timeout_peers: HashSet::new(),
             pending_recoveries: HashMap::new(),
             next_recovery_token: 0,
         }
+    }
+
+    /// Creates a `NoiseSessionManager` with iOS `QuarantinedTransport` rollback (non-extendable
+    /// 20s deadline, 60s anti-DoS cooldown, 1s post-initiator crossed-`msg1` suppression) enabled.
+    pub fn new_ios_quarantine(local_static: X25519Keypair, local_peer_id: String) -> Self {
+        let mut mgr = Self::new(local_static, local_peer_id);
+        mgr.ios_quarantine_mode = true;
+        mgr
+    }
+
+    pub fn set_ios_quarantine_mode(&mut self, enabled: bool) {
+        self.ios_quarantine_mode = enabled;
+    }
+
+    pub fn is_ios_quarantine_mode(&self) -> bool {
+        self.ios_quarantine_mode
+    }
+
+    pub fn has_quarantined_transport(&self, peer_id: &str) -> bool {
+        let slot = normalize_noise_slot_key(peer_id);
+        self.quarantined_transports.contains_key(&slot)
+    }
+
+    pub fn has_receive_session(&self, peer_id: &str) -> bool {
+        let slot = normalize_noise_slot_key(peer_id);
+        self.sessions
+            .get(&slot)
+            .is_some_and(ManagedSession::is_established)
+            || self.quarantined_transports.contains_key(&slot)
+            || self.previous_sessions.contains_key(&slot)
     }
 
     fn create_session(
@@ -308,30 +453,41 @@ impl NoiseSessionManager {
             session: NoiseSession::new_xx(role, self.local_static.clone(), expected_id, now_ms),
             is_initiator,
             last_handshake_activity_ms: now_ms,
+            hard_handshake_deadline_ms: None,
             handshake_msg1: None,
         })
+    }
+
+    fn issue_recovery_token(&mut self, slot: &str) -> NoiseHandshakeRecoveryRequest {
+        self.next_recovery_token = self.next_recovery_token.saturating_add(1);
+        let token = self.next_recovery_token;
+        self.pending_recoveries.insert(slot.to_owned(), token);
+        NoiseHandshakeRecoveryRequest {
+            peer_id: slot.to_owned(),
+            token,
+        }
     }
 
     /// Drops an established session that can no longer encrypt, so the peer reads as having no
     /// session and the next `initiate_handshake` starts a fresh one. A replacement handshake
     /// already in flight takes over the primary slot.
-    fn retire_established_session(&mut self, peer_id: &str) {
-        if !self.has_established_session(peer_id) {
+    fn retire_established_session(&mut self, slot: &str) {
+        if !self.has_established_session(slot) {
             return;
         }
-        self.sessions.remove(peer_id);
-        if let Some(candidate) = self.replacement_candidates.remove(peer_id) {
-            self.sessions.insert(peer_id.to_owned(), candidate);
+        self.sessions.remove(slot);
+        if let Some(candidate) = self.replacement_candidates.remove(slot) {
+            self.sessions.insert(slot.to_owned(), candidate);
         }
     }
 
-    fn retire_if_spent(&mut self, peer_id: &str, now_ms: u64) {
+    fn retire_if_spent(&mut self, slot: &str, now_ms: u64) {
         if self
             .sessions
-            .get(peer_id)
+            .get(slot)
             .is_some_and(|s| s.is_established() && s.session.is_spent(now_ms))
         {
-            self.retire_established_session(peer_id);
+            self.retire_established_session(slot);
         }
     }
 
@@ -353,31 +509,32 @@ impl NoiseSessionManager {
             if pending.clone().count() < MAX_PENDING_RESPONDER_HANDSHAKES {
                 return;
             }
-            let Some((is_candidate, peer_id)) = pending
+            let Some((is_candidate, slot)) = pending
                 .min_by_key(|(_, (id, s))| (s.last_handshake_activity_ms, id.as_str()))
                 .map(|(is_candidate, (id, _))| (is_candidate, id.clone()))
             else {
                 return;
             };
             if is_candidate {
-                self.replacement_candidates.remove(&peer_id);
+                self.replacement_candidates.remove(&slot);
             } else {
-                self.sessions.remove(&peer_id);
-                self.retry_on_timeout_peers.remove(&peer_id);
+                self.sessions.remove(&slot);
+                self.retry_on_timeout_peers.remove(&slot);
             }
         }
     }
 
-    fn clear_recovery_state(&mut self, peer_id: &str) {
-        self.retry_on_timeout_peers.remove(peer_id);
-        self.pending_recoveries.remove(peer_id);
+    fn clear_recovery_state(&mut self, slot: &str) {
+        self.retry_on_timeout_peers.remove(slot);
+        self.pending_recoveries.remove(slot);
+        self.suppressed_initiation_recovery_at.remove(slot);
     }
 
-    fn promote_replacement(&mut self, peer_id: &str, next: ManagedSession, now_ms: u64) {
-        if let Some(replaced) = self.sessions.insert(peer_id.to_owned(), next) {
+    fn promote_replacement(&mut self, slot: &str, next: ManagedSession, now_ms: u64) {
+        if let Some(replaced) = self.sessions.insert(slot.to_owned(), next) {
             if replaced.is_established() {
                 self.previous_sessions.insert(
-                    peer_id.to_owned(),
+                    slot.to_owned(),
                     PreviousSession {
                         session: replaced.session,
                         replaced_at_ms: now_ms,
@@ -387,12 +544,16 @@ impl NoiseSessionManager {
         }
     }
 
-    /// Removes all sessions, candidates, previous slots, and recovery state for `peer_id`.
+    /// Removes all sessions, candidates, previous/quarantined slots, and recovery state for `peer_id`.
     pub fn remove_session(&mut self, peer_id: &str) {
-        self.sessions.remove(peer_id);
-        self.replacement_candidates.remove(peer_id);
-        self.previous_sessions.remove(peer_id);
-        self.clear_recovery_state(peer_id);
+        let slot = normalize_noise_slot_key(peer_id);
+        self.sessions.remove(&slot);
+        self.replacement_candidates.remove(&slot);
+        self.previous_sessions.remove(&slot);
+        self.quarantined_transports.remove(&slot);
+        self.quarantine_rollback_cooldown_until.remove(&slot);
+        self.recent_initiator_completion.remove(&slot);
+        self.clear_recovery_state(&slot);
     }
 
     /// Zeroizes and clears all sessions across all peers (e.g., shutdown / panic wipe).
@@ -400,6 +561,10 @@ impl NoiseSessionManager {
         self.sessions.clear();
         self.replacement_candidates.clear();
         self.previous_sessions.clear();
+        self.quarantined_transports.clear();
+        self.quarantine_rollback_cooldown_until.clear();
+        self.recent_initiator_completion.clear();
+        self.suppressed_initiation_recovery_at.clear();
         self.retry_on_timeout_peers.clear();
         self.pending_recoveries.clear();
     }
@@ -411,40 +576,49 @@ impl NoiseSessionManager {
                 .values()
                 .any(ManagedSession::is_handshaking)
             || !self.previous_sessions.is_empty()
+            || !self.quarantined_transports.is_empty()
+            || !self.suppressed_initiation_recovery_at.is_empty()
     }
 
     pub fn has_established_session(&self, peer_id: &str) -> bool {
+        let slot = normalize_noise_slot_key(peer_id);
         self.sessions
-            .get(peer_id)
+            .get(&slot)
             .is_some_and(ManagedSession::is_established)
     }
 
     pub fn has_any_session(&self, peer_id: &str) -> bool {
-        self.sessions.contains_key(peer_id) || self.replacement_candidates.contains_key(peer_id)
+        let slot = normalize_noise_slot_key(peer_id);
+        self.sessions.contains_key(&slot)
+            || self.replacement_candidates.contains_key(&slot)
+            || self.quarantined_transports.contains_key(&slot)
     }
 
     /// Returns `true` when an inbound responder handshake (either primary or replacement) is
     /// currently waiting for Message 3 from `peer_id`.
     pub fn is_awaiting_responder_handshake_completion(&self, peer_id: &str) -> bool {
+        let slot = normalize_noise_slot_key(peer_id);
         let primary_waiting = self
             .sessions
-            .get(peer_id)
+            .get(&slot)
             .is_some_and(|s| s.is_handshaking() && !s.is_initiator);
         let candidate_waiting = self
             .replacement_candidates
-            .get(peer_id)
+            .get(&slot)
             .is_some_and(|s| s.is_handshaking() && !s.is_initiator);
         primary_waiting || candidate_waiting
     }
 
     pub fn session_state(&self, peer_id: &str) -> NoiseSessionState {
+        let slot = normalize_noise_slot_key(peer_id);
         self.sessions
-            .get(peer_id)
+            .get(&slot)
             .map_or(NoiseSessionState::Uninitialized, |s| s.session.state())
     }
 
     pub fn authenticated_session(&self, peer_id: &str) -> Option<AuthenticatedNoiseSession> {
-        self.sessions.get(peer_id)?.authenticated()
+        let slot = normalize_noise_slot_key(peer_id);
+        self.sessions.get(&slot)?.authenticated()
     }
 
     pub fn remote_static_key(&self, peer_id: &str) -> Option<[u8; 32]> {
@@ -492,8 +666,10 @@ impl NoiseSessionManager {
         retry_on_timeout: bool,
         now_ms: u64,
     ) -> Result<Option<Vec<u8>>, CryptoError> {
-        self.retire_if_spent(peer_id, now_ms);
-        if let Some(existing) = self.sessions.get(peer_id) {
+        let slot = normalize_noise_slot_key(peer_id);
+        self.retire_if_spent(&slot, now_ms);
+        self.quarantine_rollback_cooldown_until.remove(&slot);
+        if let Some(existing) = self.sessions.get(&slot) {
             if existing.is_established() {
                 if !replace_established {
                     return Ok(None);
@@ -501,28 +677,27 @@ impl NoiseSessionManager {
                 let mut candidate = self.create_session(peer_id, true, now_ms)?;
                 let msg = candidate.session.start_handshake(now_ms)?;
                 candidate.handshake_msg1 = Some(msg.clone());
-                self.replacement_candidates
-                    .insert(peer_id.to_owned(), candidate);
+                self.replacement_candidates.insert(slot, candidate);
                 return Ok(Some(msg));
             } else if existing.is_handshaking() {
-                if !existing.is_handshake_stale(now_ms) {
+                if !existing.is_handshake_stale_with_mode(now_ms, self.ios_quarantine_mode) {
                     return Ok(None);
                 }
-                self.remove_session(peer_id);
+                self.remove_session(&slot);
             } else {
-                self.remove_session(peer_id);
+                self.remove_session(&slot);
             }
         }
 
         let mut session = self.create_session(peer_id, true, now_ms)?;
         let msg = session.session.start_handshake(now_ms)?;
         session.handshake_msg1 = Some(msg.clone());
-        self.sessions.insert(peer_id.to_owned(), session);
-        self.pending_recoveries.remove(peer_id);
+        self.sessions.insert(slot.clone(), session);
+        self.pending_recoveries.remove(&slot);
         if retry_on_timeout {
-            self.retry_on_timeout_peers.insert(peer_id.to_owned());
+            self.retry_on_timeout_peers.insert(slot);
         } else {
-            self.retry_on_timeout_peers.remove(peer_id);
+            self.retry_on_timeout_peers.remove(&slot);
         }
         Ok(Some(msg))
     }
@@ -533,36 +708,35 @@ impl NoiseSessionManager {
         peer_id: &str,
         now_ms: u64,
     ) -> Result<Option<Vec<u8>>, CryptoError> {
-        if !self.has_established_session(peer_id) {
+        let slot = normalize_noise_slot_key(peer_id);
+        if !self.has_established_session(&slot) {
             return Err(CryptoError::NotEstablished);
         }
-        if let Some(existing_cand) = self.replacement_candidates.get(peer_id) {
+        if let Some(existing_cand) = self.replacement_candidates.get(&slot) {
             if existing_cand.is_handshaking() {
                 if !existing_cand.is_handshake_stale(now_ms) {
                     return Ok(None);
                 }
-                self.replacement_candidates.remove(peer_id);
+                self.replacement_candidates.remove(&slot);
             }
         }
         let mut next = self.create_session(peer_id, true, now_ms)?;
         let msg = next.session.start_handshake(now_ms)?;
         next.handshake_msg1 = Some(msg.clone());
-        self.replacement_candidates.insert(peer_id.to_owned(), next);
+        self.replacement_candidates.insert(slot, next);
         Ok(Some(msg))
     }
 
     /// Withdraws a reconnect candidate whose exact `message1` failed to transmit.
     pub fn abandon_reconnect_handshake(&mut self, peer_id: &str, message1: &[u8]) -> bool {
-        let should_remove = self
-            .replacement_candidates
-            .get(peer_id)
-            .is_some_and(|cand| {
-                cand.is_initiator
-                    && cand.is_handshaking()
-                    && cand.handshake_msg1.as_deref() == Some(message1)
-            });
+        let slot = normalize_noise_slot_key(peer_id);
+        let should_remove = self.replacement_candidates.get(&slot).is_some_and(|cand| {
+            cand.is_initiator
+                && cand.is_handshaking()
+                && cand.handshake_msg1.as_deref() == Some(message1)
+        });
         if should_remove {
-            self.replacement_candidates.remove(peer_id);
+            self.replacement_candidates.remove(&slot);
         }
         should_remove
     }
@@ -575,35 +749,37 @@ impl NoiseSessionManager {
         token: u64,
         now_ms: u64,
     ) -> Option<Vec<u8>> {
-        if self.pending_recoveries.get(peer_id).copied() != Some(token) {
+        let slot = normalize_noise_slot_key(peer_id);
+        if self.pending_recoveries.get(&slot).copied() != Some(token) {
             return None;
         }
-        self.pending_recoveries.remove(peer_id);
-        self.retire_if_spent(peer_id, now_ms);
+        self.pending_recoveries.remove(&slot);
+        self.retire_if_spent(&slot, now_ms);
 
-        if let Some(current) = self.sessions.get(peer_id) {
+        if let Some(current) = self.sessions.get(&slot) {
             if current.is_established() {
                 return None;
             }
             if current.is_handshaking() {
-                self.retry_on_timeout_peers.insert(peer_id.to_owned());
+                self.retry_on_timeout_peers.insert(slot);
                 return None;
             }
-            self.remove_session(peer_id);
+            self.remove_session(&slot);
         }
 
         let mut session = self.create_session(peer_id, true, now_ms).ok()?;
         let msg = session.session.start_handshake(now_ms).ok()?;
         session.handshake_msg1 = Some(msg.clone());
-        self.sessions.insert(peer_id.to_owned(), session);
-        self.retry_on_timeout_peers.remove(peer_id);
+        self.sessions.insert(slot.clone(), session);
+        self.retry_on_timeout_peers.remove(&slot);
         Some(msg)
     }
 
     /// Cancels an outstanding recovery token without starting a handshake.
     pub fn cancel_handshake_recovery(&mut self, peer_id: &str, token: u64) {
-        if self.pending_recoveries.get(peer_id).copied() == Some(token) {
-            self.pending_recoveries.remove(peer_id);
+        let slot = normalize_noise_slot_key(peer_id);
+        if self.pending_recoveries.get(&slot).copied() == Some(token) {
+            self.pending_recoveries.remove(&slot);
         }
     }
 
@@ -622,26 +798,60 @@ impl NoiseSessionManager {
     ) -> Result<NoiseHandshakeProcessingResult, CryptoError> {
         let is_msg1 = message.len() == HANDSHAKE_MESSAGE_1_SIZE;
         let mut is_replacement_candidate = false;
-        // Validate before touching any slot: every early return below must leave them intact.
+        // Validate original `peer_id` before normalizing slot key so 64-hex exact-key binding
+        // stays strictly enforced while 64-hex and 16-hex share one session slot.
         let binding = PeerBinding::parse(peer_id)?;
+        let slot = normalize_noise_slot_key(peer_id);
         let ignored = NoiseHandshakeProcessingResult {
             response: None,
             established_now: false,
             authenticated_remote_static_key: None,
             authenticated_session_token: None,
         };
-        // In-progress handshake displaced by a fresh Message 1; restored if that message is bad.
         let mut displaced: Option<ManagedSession> = None;
 
-        let mut active = if let Some(existing_cand) = self.replacement_candidates.remove(peer_id) {
+        // iOS quarantine anti-DoS cooldown & 1s post-initiator crossed-msg1 suppression.
+        if self.ios_quarantine_mode
+            && is_msg1
+            && self
+                .sessions
+                .get(&slot)
+                .is_some_and(ManagedSession::is_established)
+        {
+            if let Some(&until) = self.quarantine_rollback_cooldown_until.get(&slot) {
+                if now_ms < until {
+                    return Ok(ignored);
+                }
+                self.quarantine_rollback_cooldown_until.remove(&slot);
+            }
+            if self.local_peer_id < slot {
+                if let Some(&until) = self.suppressed_initiation_recovery_at.get(&slot) {
+                    if now_ms < until {
+                        return Ok(ignored);
+                    }
+                    self.suppressed_initiation_recovery_at.remove(&slot);
+                }
+                if let Some(&completed_at) = self.recent_initiator_completion.get(&slot) {
+                    if now_ms.saturating_sub(completed_at) < INITIATOR_COMPLETION_GRACE_MS {
+                        self.recent_initiator_completion.remove(&slot);
+                        self.suppressed_initiation_recovery_at.insert(
+                            slot,
+                            completed_at.saturating_add(INITIATOR_COMPLETION_GRACE_MS),
+                        );
+                        return Ok(ignored);
+                    }
+                    self.recent_initiator_completion.remove(&slot);
+                }
+            }
+        }
+
+        let mut active = if let Some(existing_cand) = self.replacement_candidates.remove(&slot) {
             is_replacement_candidate = true;
             if is_msg1 {
                 if existing_cand.is_initiator {
                     let stale = existing_cand.is_handshake_stale(now_ms);
-                    if !should_yield_handshake_collision(&self.local_peer_id, peer_id, stale) {
-                        // Keep our winning initiator candidate intact.
-                        self.replacement_candidates
-                            .insert(peer_id.to_owned(), existing_cand);
+                    if !should_yield_handshake_collision(&self.local_peer_id, &slot, stale) {
+                        self.replacement_candidates.insert(slot, existing_cand);
                         return Ok(ignored);
                     }
                 }
@@ -651,16 +861,16 @@ impl NoiseSessionManager {
                 existing_cand
             }
         } else {
-            let mut primary = self.sessions.remove(peer_id);
+            let mut primary = self.sessions.remove(&slot);
 
             // Simultaneous-initiation collision handling.
             if let Some(ref existing) = primary {
                 if existing.is_handshaking() && existing.is_initiator && is_msg1 {
                     let stale = existing.is_handshake_stale(now_ms);
-                    if should_yield_handshake_collision(&self.local_peer_id, peer_id, stale) {
+                    if should_yield_handshake_collision(&self.local_peer_id, &slot, stale) {
                         displaced = primary.take();
                     } else {
-                        self.sessions.insert(peer_id.to_owned(), primary.unwrap());
+                        self.sessions.insert(slot, primary.unwrap());
                         return Ok(ignored);
                     }
                 }
@@ -670,20 +880,40 @@ impl NoiseSessionManager {
                 None if !is_msg1 => return Err(CryptoError::InvalidState),
                 None => self.create_session(peer_id, false, now_ms)?,
                 Some(existing) if existing.is_established() => {
-                    // Put live session right back; run inbound responder as isolated candidate.
-                    self.sessions.insert(peer_id.to_owned(), existing);
                     if !is_msg1 {
+                        self.sessions.insert(slot, existing);
                         return Ok(ignored);
                     }
-                    is_replacement_candidate = true;
-                    self.create_session(peer_id, false, now_ms)?
+                    if self.ios_quarantine_mode {
+                        let deadline = now_ms.saturating_add(HANDSHAKE_RESPONDER_TIMEOUT_MS);
+                        self.quarantined_transports.insert(
+                            slot.clone(),
+                            QuarantinedTransport {
+                                session: existing.session,
+                                rollback_deadline_ms: deadline,
+                            },
+                        );
+                        let mut resp = self.create_session(peer_id, false, now_ms)?;
+                        resp.hard_handshake_deadline_ms = Some(deadline);
+                        resp
+                    } else {
+                        self.sessions.insert(slot.clone(), existing);
+                        is_replacement_candidate = true;
+                        self.create_session(peer_id, false, now_ms)?
+                    }
                 }
                 Some(existing)
                     if existing.is_handshaking() && !existing.is_initiator && is_msg1 =>
                 {
-                    // Restarted responder handshake replaces incomplete responder cleanly.
+                    let preserved_deadline = existing.hard_handshake_deadline_ms.or_else(|| {
+                        self.quarantined_transports
+                            .get(&slot)
+                            .map(|q| q.rollback_deadline_ms)
+                    });
                     displaced = Some(existing);
-                    self.create_session(peer_id, false, now_ms)?
+                    let mut resp = self.create_session(peer_id, false, now_ms)?;
+                    resp.hard_handshake_deadline_ms = preserved_deadline;
+                    resp
                 }
                 Some(existing) => existing,
             }
@@ -695,9 +925,6 @@ impl NoiseSessionManager {
                 resp
             }
             Err(err) => {
-                // `NoiseSession` rolls back a message that fails to verify and stays in
-                // `Handshaking`, so keep it. A new responder that rejected its first message
-                // yields to whatever it displaced. An identity mismatch is terminal.
                 let survivor = if active.is_handshaking() {
                     Some(active)
                 } else {
@@ -705,14 +932,29 @@ impl NoiseSessionManager {
                 };
                 match survivor {
                     Some(session) if is_replacement_candidate => {
-                        self.replacement_candidates
-                            .insert(peer_id.to_owned(), session);
+                        self.replacement_candidates.insert(slot, session);
                     }
                     Some(session) => {
-                        self.sessions.insert(peer_id.to_owned(), session);
+                        self.sessions.insert(slot, session);
                     }
                     None if !is_replacement_candidate => {
-                        self.retry_on_timeout_peers.remove(peer_id);
+                        if let Some(q) = self.quarantined_transports.remove(&slot) {
+                            self.sessions.insert(
+                                slot.clone(),
+                                ManagedSession {
+                                    session: q.session,
+                                    is_initiator: false,
+                                    last_handshake_activity_ms: now_ms,
+                                    hard_handshake_deadline_ms: None,
+                                    handshake_msg1: None,
+                                },
+                            );
+                            self.quarantine_rollback_cooldown_until.insert(
+                                slot.clone(),
+                                now_ms.saturating_add(QUARANTINE_ROLLBACK_COOLDOWN_MS),
+                            );
+                        }
+                        self.retry_on_timeout_peers.remove(&slot);
                     }
                     None => {}
                 }
@@ -727,7 +969,23 @@ impl NoiseSessionManager {
                 .ok_or(CryptoError::HandshakeFailed("missing remote static key"))?;
             if !binding.matches(&remote_static) {
                 if !is_replacement_candidate {
-                    self.retry_on_timeout_peers.remove(peer_id);
+                    if let Some(q) = self.quarantined_transports.remove(&slot) {
+                        self.sessions.insert(
+                            slot.clone(),
+                            ManagedSession {
+                                session: q.session,
+                                is_initiator: false,
+                                last_handshake_activity_ms: now_ms,
+                                hard_handshake_deadline_ms: None,
+                                handshake_msg1: None,
+                            },
+                        );
+                        self.quarantine_rollback_cooldown_until.insert(
+                            slot.clone(),
+                            now_ms.saturating_add(QUARANTINE_ROLLBACK_COOLDOWN_MS),
+                        );
+                    }
+                    self.retry_on_timeout_peers.remove(&slot);
                 }
                 return Err(CryptoError::PeerIdentityMismatch);
             }
@@ -737,12 +995,23 @@ impl NoiseSessionManager {
                 .filter(|h| *h != [0u8; SESSION_TOKEN_SIZE])
                 .ok_or(CryptoError::HandshakeFailed("missing handshake hash"))?;
 
+            let was_initiator = active.is_initiator;
+            self.quarantined_transports.remove(&slot);
+            self.quarantine_rollback_cooldown_until.remove(&slot);
             if is_replacement_candidate {
-                self.promote_replacement(peer_id, active, now_ms);
+                self.promote_replacement(&slot, active, now_ms);
             } else {
-                self.sessions.insert(peer_id.to_owned(), active);
+                self.sessions.insert(slot.clone(), active);
             }
-            self.clear_recovery_state(peer_id);
+            if self.ios_quarantine_mode {
+                if was_initiator {
+                    self.recent_initiator_completion
+                        .insert(slot.clone(), now_ms);
+                } else {
+                    self.recent_initiator_completion.remove(&slot);
+                }
+            }
+            self.clear_recovery_state(&slot);
 
             return Ok(NoiseHandshakeProcessingResult {
                 response,
@@ -757,10 +1026,9 @@ impl NoiseSessionManager {
             self.make_room_for_pending_responder();
         }
         if is_replacement_candidate {
-            self.replacement_candidates
-                .insert(peer_id.to_owned(), active);
+            self.replacement_candidates.insert(slot, active);
         } else {
-            self.sessions.insert(peer_id.to_owned(), active);
+            self.sessions.insert(slot, active);
         }
 
         Ok(NoiseHandshakeProcessingResult {
@@ -771,9 +1039,9 @@ impl NoiseSessionManager {
         })
     }
 
-    /// Expires stale primary handshakes, stale replacement candidates, and expired 30-second
-    /// previous sessions. Established sessions are only removed once past their lifetime or
-    /// message quota, when they can no longer encrypt anyway.
+    /// Expires stale primary handshakes, stale replacement candidates, expired quarantined
+    /// responders (restoring the prior transport + arming 60s anti-DoS cooldown), suppressed
+    /// crossed-`msg1` grace timers, and expired 30-second previous sessions.
     pub fn expire_stale_handshakes(&mut self, now_ms: u64) -> NoiseExpiryReport {
         let mut report = NoiseExpiryReport::default();
 
@@ -783,34 +1051,77 @@ impl NoiseSessionManager {
             .filter(|(_, s)| s.is_established() && s.session.is_spent(now_ms))
             .map(|(k, _)| k.clone())
             .collect();
-        for peer_id in spent {
-            self.retire_established_session(&peer_id);
+        for slot in spent {
+            self.retire_established_session(&slot);
         }
 
+        let ios_mode = self.ios_quarantine_mode;
         let expired_primary: Vec<String> = self
             .sessions
             .iter()
-            .filter(|(_, s)| s.is_handshake_stale(now_ms))
+            .filter(|(_, s)| s.is_handshake_stale_with_mode(now_ms, ios_mode))
             .map(|(k, _)| k.clone())
             .collect();
-        for peer_id in expired_primary {
-            self.sessions.remove(&peer_id);
-            report.timed_out_peers.push(peer_id.clone());
-            if self.retry_on_timeout_peers.remove(&peer_id) {
-                self.next_recovery_token = self.next_recovery_token.saturating_add(1);
-                let token = self.next_recovery_token;
-                self.pending_recoveries.insert(peer_id.clone(), token);
+        for slot in expired_primary {
+            self.sessions.remove(&slot);
+            report.timed_out_peers.push(slot.clone());
+            if let Some(q) = self.quarantined_transports.remove(&slot) {
+                let auth = q.authenticated();
+                self.sessions.insert(
+                    slot.clone(),
+                    ManagedSession {
+                        session: q.session,
+                        is_initiator: false,
+                        last_handshake_activity_ms: now_ms,
+                        hard_handshake_deadline_ms: None,
+                        handshake_msg1: None,
+                    },
+                );
+                self.quarantine_rollback_cooldown_until.insert(
+                    slot.clone(),
+                    now_ms.saturating_add(QUARANTINE_ROLLBACK_COOLDOWN_MS),
+                );
+                if let Some(authenticated_session) = auth {
+                    report.restored_sessions.push(NoiseRestoredSession {
+                        peer_id: slot.clone(),
+                        authenticated_session,
+                        reason: NoiseSessionRestoreReason::PendingConvergence,
+                    });
+                }
+                self.retry_on_timeout_peers.remove(&slot);
                 report
                     .recovery_requests
-                    .push(NoiseHandshakeRecoveryRequest { peer_id, token });
+                    .push(self.issue_recovery_token(&slot));
+            } else if self.retry_on_timeout_peers.remove(&slot) {
+                report
+                    .recovery_requests
+                    .push(self.issue_recovery_token(&slot));
+            }
+        }
+
+        let due_suppressed: Vec<String> = self
+            .suppressed_initiation_recovery_at
+            .iter()
+            .filter(|(_, &due_at)| now_ms >= due_at)
+            .map(|(k, _)| k.clone())
+            .collect();
+        for slot in due_suppressed {
+            self.suppressed_initiation_recovery_at.remove(&slot);
+            if self.has_established_session(&slot) {
+                report
+                    .recovery_requests
+                    .push(self.issue_recovery_token(&slot));
             }
         }
 
         self.replacement_candidates
-            .retain(|_, cand| !cand.is_handshake_stale(now_ms));
+            .retain(|_, cand| !cand.is_handshake_stale_with_mode(now_ms, ios_mode));
 
         self.previous_sessions
             .retain(|_, prev| !prev.is_expired(now_ms));
+
+        self.quarantine_rollback_cooldown_until
+            .retain(|_, &mut until| now_ms < until);
 
         report
     }
@@ -818,13 +1129,13 @@ impl NoiseSessionManager {
     /// Encrypts on the live session, retiring it when it reports that it is permanently unusable.
     fn encrypt_on_live_session(
         &mut self,
-        peer_id: &str,
+        slot: &str,
         plaintext: &[u8],
         now_ms: u64,
     ) -> Result<Vec<u8>, CryptoError> {
         let result = self
             .sessions
-            .get_mut(peer_id)
+            .get_mut(slot)
             .ok_or(CryptoError::SessionNotFound)?
             .session
             .encrypt(plaintext, now_ms);
@@ -834,7 +1145,7 @@ impl NoiseSessionManager {
                 | CryptoError::SessionExhausted
                 | CryptoError::NonceExceeded)
         ) {
-            self.retire_established_session(peer_id);
+            self.retire_established_session(slot);
         }
         result
     }
@@ -849,14 +1160,15 @@ impl NoiseSessionManager {
         plaintext: &[u8],
         now_ms: u64,
     ) -> Result<Vec<u8>, CryptoError> {
+        let slot = normalize_noise_slot_key(peer_id);
         let managed = self
             .sessions
-            .get(peer_id)
+            .get(&slot)
             .ok_or(CryptoError::SessionNotFound)?;
         if !managed.is_established() {
             return Err(CryptoError::NotEstablished);
         }
-        self.encrypt_on_live_session(peer_id, plaintext, now_ms)
+        self.encrypt_on_live_session(&slot, plaintext, now_ms)
     }
 
     /// Encrypts `plaintext` ONLY if the live established session still matches `expected`.
@@ -867,31 +1179,43 @@ impl NoiseSessionManager {
         expected: &AuthenticatedNoiseSession,
         now_ms: u64,
     ) -> Result<Vec<u8>, CryptoError> {
+        let slot = normalize_noise_slot_key(peer_id);
         let managed = self
             .sessions
-            .get(peer_id)
+            .get(&slot)
             .ok_or(CryptoError::SessionNotFound)?;
         let current = managed.authenticated().ok_or(CryptoError::NotEstablished)?;
         if current != *expected {
             return Err(CryptoError::SessionGenerationChanged);
         }
-        self.encrypt_on_live_session(peer_id, plaintext, now_ms)
+        self.encrypt_on_live_session(&slot, plaintext, now_ms)
     }
 
-    /// Decrypts `ciphertext` using the live session or, for in-flight packets sent before a
-    /// replacement switch, the 30-second receive-only previous session. Returns the exact
-    /// generation binding of the session that decrypted the packet.
+    /// Decrypts `ciphertext` using the live session, receive-only quarantined transport (while an
+    /// inbound responder handshakes in iOS quarantine mode), or 30-second previous session.
     pub fn decrypt_with_session(
         &mut self,
         peer_id: &str,
         ciphertext: &[u8],
         now_ms: u64,
     ) -> Result<NoiseDecryptionResult, CryptoError> {
+        let slot = normalize_noise_slot_key(peer_id);
         let managed = self
             .sessions
-            .get_mut(peer_id)
+            .get_mut(&slot)
             .ok_or(CryptoError::SessionNotFound)?;
         if !managed.is_established() {
+            if let Some(q) = self.quarantined_transports.get_mut(&slot) {
+                if let Ok(plaintext) = q.session.decrypt(ciphertext, now_ms) {
+                    if let Some(auth) = q.authenticated() {
+                        return Ok(NoiseDecryptionResult {
+                            plaintext,
+                            authenticated_session: auth,
+                            used_previous_session: true,
+                        });
+                    }
+                }
+            }
             return Err(CryptoError::NotEstablished);
         }
 
@@ -905,9 +1229,9 @@ impl NoiseSessionManager {
                 })
             }
             Err(primary_err) => {
-                if let Some(prev) = self.previous_sessions.get_mut(peer_id) {
+                if let Some(prev) = self.previous_sessions.get_mut(&slot) {
                     if prev.is_expired(now_ms) {
-                        self.previous_sessions.remove(peer_id);
+                        self.previous_sessions.remove(&slot);
                     } else if let Ok(plaintext) = prev.session.decrypt(ciphertext, now_ms) {
                         if let Some(auth) = prev.authenticated() {
                             return Ok(NoiseDecryptionResult {
@@ -919,7 +1243,7 @@ impl NoiseSessionManager {
                     }
                 }
                 if primary_err == CryptoError::SessionExpired {
-                    self.retire_established_session(peer_id);
+                    self.retire_established_session(&slot);
                 }
                 Err(primary_err)
             }

@@ -183,11 +183,36 @@ pub fn create_nip17_self_copy(
     original_message_id: Option<&str>,
     now_unix_secs: i64,
 ) -> Result<NostrEvent, NostrError> {
+    create_nip17_self_copy_with_wire_mode(
+        content,
+        peer_recipient_pubkey_hex,
+        sender_private_key_hex,
+        original_message_id,
+        None,
+        now_unix_secs,
+    )
+}
+
+/// Create a NIP-17 self-copy optionally attaching `["bitchat-wire", peer_wire_mode]` so linked
+/// devices learn the peer's negotiated wire mode without probing.
+pub fn create_nip17_self_copy_with_wire_mode(
+    content: &str,
+    peer_recipient_pubkey_hex: &str,
+    sender_private_key_hex: &str,
+    original_message_id: Option<&str>,
+    peer_wire_mode: Option<&str>,
+    now_unix_secs: i64,
+) -> Result<NostrEvent, NostrError> {
     let sender_pubkey_hex = derive_xonly_public_key_hex(sender_private_key_hex)?;
     let mut extra_tags = Vec::new();
     if let Some(mid) = original_message_id {
         if !mid.is_empty() {
             extra_tags.push(vec!["bitchat-mid".to_string(), mid.to_string()]);
+        }
+    }
+    if let Some(mode) = peer_wire_mode {
+        if !mode.is_empty() {
+            extra_tags.push(vec!["bitchat-wire".to_string(), mode.to_string()]);
         }
     }
     create_private_message_with_options(

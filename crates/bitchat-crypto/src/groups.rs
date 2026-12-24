@@ -452,6 +452,22 @@ pub fn open_group_message(
         .and_then(|b| <[u8; 8]>::try_from(b).ok())
         .map(i64::from_be_bytes)
         .ok_or(GroupCryptoError::MalformedPayload)?;
+    if let Some(raw_sig_v1) = get_fixed(INNER_FIELD_IOS_LEGACY_SIG) {
+        let sig_v1: [u8; 64] = raw_sig_v1
+            .try_into()
+            .map_err(|_| GroupCryptoError::MalformedPayload)?;
+        let signed_v1 = group_message_legacy_signing_content_v1(
+            &envelope.group_id,
+            envelope.epoch,
+            &message_id,
+            timestamp_ms,
+            &content,
+        );
+        if !ed25519_verify(&sender_signing_key, &signed_v1, &sig_v1) {
+            return Err(GroupCryptoError::BadSenderSignature);
+        }
+    }
+
     let signature_v2: [u8; 64] = get_fixed(INNER_FIELD_SIGNATURE_V2)
         .and_then(|b| b.try_into().ok())
         .ok_or(GroupCryptoError::MalformedPayload)?;
@@ -566,7 +582,9 @@ pub fn sign_group_state(
     })
 }
 
-/// Verifies admin authority, pinned signer key (when `existing` is `Some`), and signature v3.
+/// Verifies admin authority, pinned signer key (when `existing` is `Some`), legacy v1/v2
+/// signature (`0x07`, when present), and v3 signature (`0x0C`, always verified when present and
+/// required whenever routing/co-admin fields are present or `0x07` is absent).
 pub fn verify_group_state(state: &GroupStatePayload, existing: Option<&BitchatGroup>) -> bool {
     let authority = existing.unwrap_or(&state.group);
     if !authority.is_admin(&state.signer_fingerprint) {
@@ -583,12 +601,36 @@ pub fn verify_group_state(state: &GroupStatePayload, existing: Option<&BitchatGr
             return false;
         }
     }
-    let Some(content) =
-        group_state_signing_content_v3(&state.group, &state.key, &state.signer_fingerprint)
-    else {
-        return false;
-    };
-    ed25519_verify(&signer.signing_key, &content, &state.signature)
+    if let Some(legacy_sig) = state.ios_legacy_signature.as_ref() {
+        let Some(legacy_content) =
+            group_state_legacy_signing_content(&state.group, &state.key, &state.signer_fingerprint)
+        else {
+            return false;
+        };
+        if !ed25519_verify(&signer.signing_key, &legacy_content, legacy_sig) {
+            return false;
+        }
+    }
+    let has_member_routing = state
+        .group
+        .members
+        .iter()
+        .any(|m| m.nostr_pubkey_hex.is_some());
+    let requires_v3 = state.ios_legacy_signature.is_none()
+        || has_member_routing
+        || (existing.is_none()
+            && (state.group.admin_fingerprints.len() > 1
+                || state.signer_fingerprint != state.group.creator_fingerprint));
+    if state.has_signature_v3() {
+        let Some(content) =
+            group_state_signing_content_v3(&state.group, &state.key, &state.signer_fingerprint)
+        else {
+            return false;
+        };
+        ed25519_verify(&signer.signing_key, &content, &state.signature)
+    } else {
+        !requires_v3
+    }
 }
 
 pub fn sign_group_key_sync_request(

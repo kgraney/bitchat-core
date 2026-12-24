@@ -34,12 +34,15 @@ pub const MAX_ORPHAN_HISTORICAL_ANNOUNCEMENTS: usize = 64;
 pub const MAX_UNANNOUNCED_MESSAGE_RETRIES: u32 = 2;
 pub const MAX_UNANNOUNCED_TRACKING_ENTRIES: usize = 2_048;
 
+pub const PUBLIC_MESSAGE_MAX_BYTES: usize = 8 * 1024 * 1024;
 pub const GROUP_MESSAGE_CAPACITY: usize = 200;
 pub const GROUP_MESSAGE_MAX_BYTES: usize = 4 * 1024 * 1024;
 pub const FRAGMENT_CAPACITY: usize = 600;
 pub const FRAGMENT_MAX_BYTES: usize = 4 * 1024 * 1024;
+pub const IOS_FRAGMENT_MAX_BYTES: usize = 1024 * 1024;
 pub const FILE_TRANSFER_CAPACITY: usize = 200;
 pub const FILE_TRANSFER_MAX_BYTES: usize = 4 * 1024 * 1024;
+pub const IOS_FILE_TRANSFER_MAX_BYTES: usize = 32 * 1024 * 1024;
 /// Board posts have a store of their own so that no other type can evict them.
 pub const BOARD_POST_CAPACITY: usize = 200;
 /// Distinct prekey-bundle owners retained (one newest bundle each).
@@ -418,6 +421,14 @@ struct OrderedPacketStore {
 }
 
 impl OrderedPacketStore {
+    fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    fn values(&self) -> std::collections::hash_map::Values<'_, [u8; 16], StoredGossipPacket> {
+        self.map.values()
+    }
+
     fn is_empty(&self) -> bool {
         self.map.is_empty()
     }
@@ -428,11 +439,11 @@ impl OrderedPacketStore {
 
     fn insert(&mut self, entry: StoredGossipPacket) {
         let id = entry.packet_id;
-        let new_len = entry.packet.payload.len();
+        let new_len = entry.packet.retained_payload_bytes();
         if let Some(prev) = self.map.insert(id, entry) {
             self.total_payload_bytes = self
                 .total_payload_bytes
-                .saturating_sub(prev.packet.payload.len())
+                .saturating_sub(prev.packet.retained_payload_bytes())
                 .saturating_add(new_len);
         } else {
             self.order.push_back(id);
@@ -449,7 +460,7 @@ impl OrderedPacketStore {
             if let Some(removed) = self.map.remove(&oldest_id) {
                 self.total_payload_bytes = self
                     .total_payload_bytes
-                    .saturating_sub(removed.packet.payload.len());
+                    .saturating_sub(removed.packet.retained_payload_bytes());
             }
         }
     }
@@ -463,7 +474,7 @@ impl OrderedPacketStore {
             if let Some(removed) = self.map.remove(&oldest_id) {
                 self.total_payload_bytes = self
                     .total_payload_bytes
-                    .saturating_sub(removed.packet.payload.len());
+                    .saturating_sub(removed.packet.retained_payload_bytes());
             }
         }
     }
@@ -486,7 +497,7 @@ impl OrderedPacketStore {
             if let Some(removed) = self.map.remove(&id) {
                 self.total_payload_bytes = self
                     .total_payload_bytes
-                    .saturating_sub(removed.packet.payload.len());
+                    .saturating_sub(removed.packet.retained_payload_bytes());
             }
         }
         self.order.retain(|id| self.map.contains_key(id));
@@ -773,7 +784,8 @@ impl GossipSyncEngine {
                     packet,
                     fragment_stream_id: None,
                 });
-                self.messages.trim_by_count(cap);
+                self.messages
+                    .trim_by_count_and_bytes(cap, PUBLIC_MESSAGE_MAX_BYTES);
                 if let Some(sender_id) = sender {
                     if let Some(live) = self.latest_announcements.get(&sender_id).cloned() {
                         self.record_historical_announcement(
@@ -1756,6 +1768,93 @@ impl GossipSyncEngine {
         true
     }
 
+    /// Returns `true` when initial peer sync should be split into separate core (`Announce`/
+    /// `Message`/`GroupMessage`/`PrekeyBundle`/`BoardPost`) and media (`Fragment`/`FileTransfer`)
+    /// `REQUEST_SYNC` frames so media fragments cannot pull `since_timestamp` past older chat
+    /// (matches iOS `GossipSyncManager.shouldSplitInitialSync`).
+    pub fn should_split_initial_sync(
+        &self,
+        core_types: SyncTypeFlags,
+        media_types: SyncTypeFlags,
+        extra_board_count: usize,
+        now_ms: u64,
+    ) -> bool {
+        if media_types.is_empty() {
+            return false;
+        }
+        let mut media_count = 0usize;
+        if media_types.contains_type(MessageType::Fragment) {
+            media_count += self
+                .fragments
+                .values()
+                .filter(|e| is_servable(&e.packet, now_ms))
+                .count();
+        }
+        if media_types.contains_type(MessageType::FileTransfer) {
+            media_count += self
+                .file_transfers
+                .values()
+                .filter(|e| is_servable(&e.packet, now_ms))
+                .count();
+        }
+        if media_count == 0 {
+            return false;
+        }
+        let mut core_count = 0usize;
+        if core_types.contains_type(MessageType::Announce) {
+            core_count += self.latest_announcements.len();
+        }
+        if core_types.contains_type(MessageType::Message) {
+            core_count += self
+                .messages
+                .values()
+                .filter(|e| is_servable(&e.packet, now_ms))
+                .count();
+        }
+        if core_types.contains_type(MessageType::GroupMessage) {
+            core_count += self
+                .group_messages
+                .values()
+                .filter(|e| is_servable(&e.packet, now_ms))
+                .count();
+        }
+        if core_types.contains_type(MessageType::PrekeyBundle) {
+            core_count += self
+                .prekey_bundles
+                .values()
+                .filter(|e| is_servable(&e.packet, now_ms))
+                .count();
+        }
+        if core_types.contains_type(MessageType::BoardPost) {
+            core_count += self
+                .board_posts
+                .values()
+                .filter(|e| is_servable(&e.packet, now_ms))
+                .count()
+                .saturating_add(extra_board_count);
+        }
+        let p = gcs_derive_p(self.config.gcs_target_fpr);
+        let n_max = gcs_estimate_max_elements(self.config.gcs_max_bytes, p);
+        let cap = self.config.seen_capacity.max(1);
+        core_count.saturating_add(media_count) > n_max.min(cap)
+    }
+
+    /// Surgically evicts ONLY cached fragments matching `(sender_id, fragment_id)` (e.g., after a
+    /// poisoned or unparseable broadcast fragment reassembly), without disturbing other senders
+    /// sharing the same 64-bit `fragment_id`. Returns the number of evicted fragments.
+    pub fn remove_fragments_for_key(
+        &mut self,
+        sender_id: PeerIdBytes,
+        fragment_id: [u8; 8],
+    ) -> usize {
+        let before = self.fragments.len();
+        self.fragments.retain(|e| {
+            !(e.packet.sender_id.as_slice() == sender_id.as_slice()
+                && e.fragment_stream_id == Some(fragment_id))
+        });
+        before.saturating_sub(self.fragments.len())
+    }
+
     pub fn remove_group_messages_from(&mut self, peer: PeerIdBytes) -> bool {
         self.group_messages
             .retain(|e| e.packet.sender_id.as_slice() != peer.as_slice())
@@ -2263,6 +2362,19 @@ fn sender_id_to_lower_hex(sender_id: &[u8]) -> Option<String> {
 ///   least one valid message in Pass 2.
 pub fn validate_restored_gossip_archive<F>(
     input: &GossipArchiveRestoreInput,
+    verify_ed25519: F,
+) -> GossipArchiveRestorePlan
+where
+    F: FnMut(&[u8], &[u8], &[u8]) -> bool,
+{
+    validate_restored_gossip_archive_with_watermark(input, None, verify_ed25519)
+}
+
+/// Fail-closed 3-pass gossip archive validator with optional iOS `clearedThrough` watermark
+/// (`packet.timestamp > cleared_through_ms`) so messages cleared via `/clear` never resurface.
+pub fn validate_restored_gossip_archive_with_watermark<F>(
+    input: &GossipArchiveRestoreInput,
+    cleared_through_ms: Option<u64>,
     mut verify_ed25519: F,
 ) -> GossipArchiveRestorePlan
 where
@@ -2397,6 +2509,11 @@ where
         }
         if !is_broadcast_packet(packet) || !is_fresh_broadcast_packet(packet, input.now_ms) {
             continue;
+        }
+        if let Some(watermark) = cleared_through_ms {
+            if packet.timestamp <= watermark {
+                continue;
+            }
         }
         if packet.payload.len() > max_msg_payload {
             continue;

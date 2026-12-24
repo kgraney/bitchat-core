@@ -61,11 +61,16 @@ pub use courier::{
 pub use error::WireError;
 pub use file_packet::FilePacket;
 pub use fragment::{
-    compute_outbound_fragment_data_size, plan_outbound_fragments, split_frame_into_fragments,
-    ActiveFragmentStreamInfo, FragmentKey, FragmentPayload, FragmentReassembler,
-    FragmentReassemblerPolicy, ReassemblyStatus, ANDROID_ENTRY_OVERHEAD_BYTES, ANDROID_MAX_STREAMS,
-    ANDROID_MAX_TOTAL_BUFFERED_BYTES, DEFAULT_MAX_ASSEMBLY_LIFETIME_MS, FRAGMENT_HEADER_SIZE,
-    FRAGMENT_ID_SIZE, FRAGMENT_SIZE_THRESHOLD, MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE,
+    compute_outbound_fragment_data_size, compute_outbound_fragment_data_size_with_mtu,
+    plan_outbound_fragments, plan_outbound_fragments_with_options, split_frame_into_fragments,
+    ActiveFragmentStreamInfo, CompletedFragmentPacket, FragmentKey, FragmentPayload,
+    FragmentReassembler, FragmentReassemblerPolicy, OutboundFragmentPlan, ReassemblyStatus,
+    ANDROID_ENTRY_OVERHEAD_BYTES, ANDROID_MAX_STREAMS, ANDROID_MAX_TOTAL_BUFFERED_BYTES,
+    DEFAULT_MAX_ASSEMBLY_LIFETIME_MS, FRAGMENT_HEADER_SIZE, FRAGMENT_ID_SIZE,
+    FRAGMENT_RESYNC_RETRY_MS, FRAGMENT_RESYNC_STALL_MS, FRAGMENT_SCAN_PAUSE_THRESHOLD,
+    FRAGMENT_SIZE_THRESHOLD, FRAGMENT_SPACING_BROADCAST_MS, FRAGMENT_SPACING_DIRECTED_MS,
+    MAX_FRAGMENT_COUNT, MAX_FRAGMENT_DATA_SIZE, MAX_FRAGMENT_ID_FILTER_COUNT,
+    MIN_FRAGMENT_DATA_SIZE,
 };
 pub use gcs::{
     bucket as gcs_bucket, bucket_for_hash64 as gcs_bucket_for_hash64,

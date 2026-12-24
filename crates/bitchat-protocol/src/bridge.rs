@@ -1263,6 +1263,19 @@ pub struct GatewayCounters {
     pub downlinks_received: u64,
 }
 
+/// Maximum own kind-1 / kind-7 uplinks held while network activation is paused (iOS `GatewayService`).
+pub const GATEWAY_MAX_HELD_OWN_UPLINKS: usize = 20;
+
+/// Own Place Feed event held while gateway network activation is unavailable.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldOwnGatewayUplink {
+    pub event_id: String,
+    pub geohash: String,
+    pub kind: u32,
+    pub event_json: String,
+    pub mirror_to_default_relays: bool,
+}
+
 /// Sans-I/O Internet Gateway session state machine enforcing:
 /// - Full `[20000, 1, 7, 5]` kind support (including NIP-09 kind `5` deletions & NIP-40 expiry)
 /// - Verified-first uplink admission (Schnorr strictly BEFORE depositor quota)
@@ -1273,6 +1286,7 @@ pub struct GatewaySessionState {
     relay: CarrierRelayState,
     enabled: bool,
     counters: GatewayCounters,
+    held_own_uplinks: VecDeque<HeldOwnGatewayUplink>,
 }
 
 impl Default for GatewaySessionState {
@@ -1287,6 +1301,7 @@ impl GatewaySessionState {
             relay: CarrierRelayState::new(CarrierRelayConfig::gateway_default()),
             enabled: false,
             counters: GatewayCounters::default(),
+            held_own_uplinks: VecDeque::new(),
         }
     }
 
@@ -1316,10 +1331,40 @@ impl GatewaySessionState {
         self.relay.pending_downlink_count()
     }
 
+    pub fn held_own_uplink_count(&self) -> usize {
+        self.held_own_uplinks.len()
+    }
+
+    /// Holds an own kind-1 or kind-7 Place Feed uplink while network activation is paused.
+    /// Deduplicates by `event_id` and drops oldest past `GATEWAY_MAX_HELD_OWN_UPLINKS (20)`.
+    pub fn hold_own_uplink(&mut self, item: HeldOwnGatewayUplink) -> bool {
+        if !matches!(item.kind, 1 | 7) || item.event_id.is_empty() {
+            return false;
+        }
+        if self
+            .held_own_uplinks
+            .iter()
+            .any(|existing| existing.event_id == item.event_id)
+        {
+            return false;
+        }
+        while self.held_own_uplinks.len() >= GATEWAY_MAX_HELD_OWN_UPLINKS {
+            self.held_own_uplinks.pop_front();
+        }
+        self.held_own_uplinks.push_back(item);
+        true
+    }
+
+    /// Drains all held own uplinks in FIFO order for publication when network activation resumes.
+    pub fn drain_held_own_uplinks(&mut self) -> Vec<HeldOwnGatewayUplink> {
+        self.held_own_uplinks.drain(..).collect()
+    }
+
     pub fn wipe(&mut self) {
         self.enabled = false;
         self.relay.reset_all();
         self.counters = GatewayCounters::default();
+        self.held_own_uplinks.clear();
     }
 
     /// Evaluates an inbound `TO_GATEWAY` or `FROM_GATEWAY` carrier using caller-provided Schnorr

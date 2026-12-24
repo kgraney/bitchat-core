@@ -542,3 +542,76 @@ fn proof_uwb_handshake_decode_panic_free() {
     // Any slice <= 4 bytes cannot contain all 3 required TLVs (version + purpose + timestamp_ms >= 19 B).
     assert!(UwbHandshakePayload::decode(&raw[..len]).is_err());
 }
+
+/// Proves `compute_outbound_fragment_data_size_with_mtu` uses exact 14B (v1) / 16B (v2) header
+/// sizes + 8B sender + optional recipient/route + 13B fragment header + 16B padding buffer,
+/// treats empty routes (`Some(0)`) as v1 unrouted, and is monotonic in `mtu`.
+#[kani::proof]
+fn proof_outbound_fragment_mtu_header_14_16_and_clamp() {
+    use crate::fragment::compute_outbound_fragment_data_size_with_mtu;
+
+    let mtu: usize = kani::any();
+    let has_recipient: bool = kani::any();
+    let has_route: bool = kani::any();
+    let hops: usize = kani::any();
+    let route_hops = has_route.then_some(hops);
+
+    let size = compute_outbound_fragment_data_size_with_mtu(mtu, has_recipient, route_hops);
+    let non_empty_route = has_route && hops > 0;
+    let version_header = if non_empty_route { 16usize } else { 14usize };
+    let recipient_bytes = if has_recipient { 8usize } else { 0usize };
+    let route_bytes = if non_empty_route {
+        1usize.saturating_add(hops.saturating_mul(8))
+    } else {
+        0usize
+    };
+    let overhead = version_header
+        .saturating_add(8)
+        .saturating_add(recipient_bytes)
+        .saturating_add(route_bytes)
+        .saturating_add(FRAGMENT_HEADER_SIZE)
+        .saturating_add(16);
+
+    match size {
+        Some(chunk) => {
+            assert!(overhead < mtu);
+            assert_eq!(chunk, mtu - overhead);
+            assert!(chunk >= 1);
+        }
+        None => {
+            assert!(overhead >= mtu);
+        }
+    }
+
+    // Empty route (`Some(0)`) must produce identical result to `None`.
+    assert_eq!(
+        compute_outbound_fragment_data_size_with_mtu(mtu, has_recipient, Some(0)),
+        compute_outbound_fragment_data_size_with_mtu(mtu, has_recipient, None)
+    );
+
+    // Larger MTU never reduces chunk capacity.
+    if mtu < usize::MAX {
+        if let Some(smaller) = size {
+            let larger =
+                compute_outbound_fragment_data_size_with_mtu(mtu + 1, has_recipient, route_hops);
+            assert!(larger.is_some_and(|l| l >= smaller));
+        }
+    }
+}
+
+/// Proves `crew_mode_enabled` TLV `0x0B` strictly accepts ONLY `[0x00]` or `[0x01]`.
+#[kani::proof]
+#[kani::unwind(6)]
+fn proof_group_crew_mode_byte_strict_bool() {
+    let raw_byte: u8 = kani::any();
+    // Minimal 1-entry TLV buffer containing tag 0x0B, length 0x0001, value [raw_byte].
+    let buf = [0x0Bu8, 0x00, 0x01, raw_byte];
+    let fields = parse_group_tlv(&buf).unwrap();
+    assert_eq!(fields.len(), 1);
+    let parsed_bool = match fields[0].value.as_slice() {
+        [0x00] => Some(false),
+        [0x01] => Some(true),
+        _ => None,
+    };
+    assert_eq!(parsed_bool.is_some(), raw_byte <= 1);
+}

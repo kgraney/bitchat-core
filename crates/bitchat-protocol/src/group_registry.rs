@@ -629,6 +629,53 @@ impl GroupRegistry {
         imported
     }
 
+    /// Backup-restore merge matching iOS `GroupStore.restoreFromBackupBatch`:
+    /// imports unseen groups AND upgrades already-live groups whenever `backup.epoch >= current.epoch`
+    /// while preserving founder pinning (`has_same_creator`), departed-epoch floors, and strict
+    /// roster well-formedness.
+    pub fn restore_from_backup_snapshot(&mut self, snapshot: GroupRegistrySnapshot) -> usize {
+        for (gid, dep_epoch) in snapshot.departed_epochs {
+            let prev = self.departed_epoch(&gid).unwrap_or(0);
+            let floor = prev.max(dep_epoch);
+            self.departed_epochs.retain(|(id, _)| id != &gid);
+            if self.departed_epochs.len() >= GROUP_MAX_DEPARTED {
+                self.departed_epochs.pop_front();
+            }
+            self.departed_epochs.push_back((gid, floor));
+        }
+
+        let mut restored = 0;
+        for mut rec in snapshot.records {
+            if !is_strict_well_formed(&rec.group) {
+                continue;
+            }
+            if self.is_removed(&rec.group.group_id, rec.group.epoch) {
+                continue;
+            }
+            if let Some(pos) = self
+                .records
+                .iter()
+                .position(|live| live.group.group_id == rec.group.group_id)
+            {
+                let live = &self.records[pos];
+                if !live.group.has_same_creator(&rec.group) || live.group.epoch > rec.group.epoch {
+                    continue;
+                }
+                reconcile_record(&mut rec);
+                self.records[pos] = rec;
+                restored += 1;
+                continue;
+            }
+            if self.records.len() >= GROUP_MAX_GROUPS {
+                break;
+            }
+            reconcile_record(&mut rec);
+            self.records.push(rec);
+            restored += 1;
+        }
+        restored
+    }
+
     pub fn wipe(&mut self) {
         self.records.clear();
         self.departed_epochs.clear();

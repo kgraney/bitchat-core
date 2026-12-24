@@ -33,6 +33,118 @@ pub struct NostrFilter {
 }
 
 impl NostrFilter {
+    /// Named NIP-01 filter for kind-1059 gift wraps addressed to `pubkey`.
+    pub fn gift_wraps_for(
+        pubkey: impl Into<String>,
+        since: Option<i64>,
+        limit: Option<u32>,
+    ) -> Self {
+        let mut tag_filters = BTreeMap::new();
+        tag_filters.insert("p".to_string(), vec![pubkey.into()]);
+        Self {
+            kinds: Some(vec![1059]),
+            since,
+            limit: Some(limit.unwrap_or(100)),
+            tag_filters,
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for ephemeral geohash chat + presence (`kinds: [20000, 20001]`).
+    pub fn geohash_ephemeral(
+        geohash: impl Into<String>,
+        since: Option<i64>,
+        limit: Option<u32>,
+    ) -> Self {
+        let mut tag_filters = BTreeMap::new();
+        tag_filters.insert("g".to_string(), vec![geohash.into()]);
+        Self {
+            kinds: Some(vec![20000, 20001]),
+            since,
+            limit: Some(limit.unwrap_or(1000)),
+            tag_filters,
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for Place Feed notes (`kinds: [1]`) across `geohashes`.
+    pub fn geohash_notes(geohashes: Vec<String>, since: Option<i64>, limit: Option<u32>) -> Self {
+        let mut tag_filters = BTreeMap::new();
+        tag_filters.insert("g".to_string(), geohashes);
+        Self {
+            kinds: Some(vec![1]),
+            since,
+            limit: Some(limit.unwrap_or(200)),
+            tag_filters,
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for full Place Feed timeline (`kinds: [1, 7, 5]`) across `geohashes`.
+    pub fn geohash_feed(geohashes: Vec<String>, since: Option<i64>, limit: Option<u32>) -> Self {
+        let mut tag_filters = BTreeMap::new();
+        tag_filters.insert("g".to_string(), geohashes);
+        Self {
+            kinds: Some(vec![1, 7, 5]),
+            since,
+            limit: Some(limit.unwrap_or(200)),
+            tag_filters,
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for followed-author notes (`kinds: [1]`).
+    pub fn author_notes(pubkeys: Vec<String>, since: Option<i64>, limit: Option<u32>) -> Self {
+        Self {
+            authors: Some(pubkeys),
+            kinds: Some(vec![1]),
+            since,
+            limit: Some(limit.unwrap_or(150)),
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for author profiles (`kinds: [0]`, default `max(pubkeys.len()*2, 20)`).
+    pub fn author_profiles(pubkeys: Vec<String>, limit: Option<u32>) -> Self {
+        let default_limit = (pubkeys.len().saturating_mul(2)).max(20) as u32;
+        Self {
+            authors: Some(pubkeys),
+            kinds: Some(vec![0]),
+            limit: Some(limit.unwrap_or(default_limit)),
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for Internet Bridge rendezvous (`kinds: [20000, 20001]`, `#r`).
+    pub fn bridge_rendezvous(cells: Vec<String>, since: Option<i64>, limit: Option<u32>) -> Self {
+        let mut tag_filters = BTreeMap::new();
+        tag_filters.insert("r".to_string(), cells);
+        Self {
+            kinds: Some(vec![20000, 20001]),
+            since,
+            limit: Some(limit.unwrap_or(200)),
+            tag_filters,
+            ..Self::default()
+        }
+    }
+
+    /// Named NIP-01 filter for kind-1401 bridge courier drops (`#x`).
+    pub fn courier_drops(
+        recipient_tags_hex: Vec<String>,
+        since: Option<i64>,
+        limit: Option<u32>,
+    ) -> Self {
+        let mut tag_filters = BTreeMap::new();
+        tag_filters.insert("x".to_string(), recipient_tags_hex);
+        Self {
+            kinds: Some(vec![1401]),
+            since,
+            limit: Some(limit.unwrap_or(100)),
+            tag_filters,
+            ..Self::default()
+        }
+    }
+
     pub fn to_json_value(&self) -> Value {
         let mut obj = Map::new();
         if let Some(ref ids) = self.ids {
@@ -745,5 +857,312 @@ impl RelayInboundAdmissionGate {
     pub fn clear_all(&mut self) {
         self.dedup.clear();
         self.quarantine.clear_all();
+    }
+}
+
+/// Default per-relay bounded inbound frame queue caps matching iOS `NostrRelayInboundRouter`.
+pub const RELAY_INBOUND_QUEUE_MAX_FRAMES: usize = 256;
+pub const RELAY_INBOUND_QUEUE_MAX_BYTES: usize = 4 * 1024 * 1024;
+/// Subscription-scoped inbound event dedup high/low water marks (`4096 -> 3072`).
+pub const SUBSCRIPTION_DEDUP_MAX_ENTRIES: usize = 4_096;
+pub const SUBSCRIPTION_DEDUP_TRIM_TARGET: usize = 3_072;
+
+/// Computes the deterministic SHA-256 verification coalescing fingerprint across all NIP-01 fields
+/// (matches iOS `NostrRelayInboundRouter.VerificationFingerprint`).
+pub fn event_verification_fingerprint(event: &NostrEvent) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    let feed = |h: &mut Sha256, s: &[u8]| {
+        h.update((s.len() as u32).to_be_bytes());
+        h.update(s);
+    };
+    feed(&mut h, event.id.as_bytes());
+    feed(&mut h, event.pubkey.as_bytes());
+    h.update(event.created_at.to_be_bytes());
+    h.update(event.kind.to_be_bytes());
+    feed(&mut h, event.content.as_bytes());
+    h.update([u8::from(event.sig.is_some())]);
+    if let Some(ref sig) = event.sig {
+        feed(&mut h, sig.as_bytes());
+    }
+    h.update((event.tags.len() as u32).to_be_bytes());
+    for tag in &event.tags {
+        h.update((tag.len() as u32).to_be_bytes());
+        for item in tag {
+            feed(&mut h, item.as_bytes());
+        }
+    }
+    h.finalize().into()
+}
+
+/// Per-relay bounded inbound WebSocket frame queue (256 frames / 4 MiB, newest-wins shedding
+/// keeping >= 1 frame, dropping `> 256 KiB` frames pre-enqueue).
+#[derive(Debug, Clone)]
+pub struct BoundedRelayFrameQueue {
+    max_frames: usize,
+    max_bytes: usize,
+    max_single_frame_bytes: usize,
+    frames: VecDeque<String>,
+    total_bytes: usize,
+    dropped_oversized: u64,
+    dropped_overflow: u64,
+}
+
+impl Default for BoundedRelayFrameQueue {
+    fn default() -> Self {
+        Self::new(
+            RELAY_INBOUND_QUEUE_MAX_FRAMES,
+            RELAY_INBOUND_QUEUE_MAX_BYTES,
+            DEFAULT_MAX_INBOUND_RELAY_MESSAGE_BYTES,
+        )
+    }
+}
+
+impl BoundedRelayFrameQueue {
+    pub fn new(max_frames: usize, max_bytes: usize, max_single_frame_bytes: usize) -> Self {
+        Self {
+            max_frames: max_frames.max(1),
+            max_bytes: max_bytes.max(1),
+            max_single_frame_bytes: max_single_frame_bytes.max(1),
+            frames: VecDeque::new(),
+            total_bytes: 0,
+            dropped_oversized: 0,
+            dropped_overflow: 0,
+        }
+    }
+
+    pub fn enqueue(&mut self, frame: String) -> bool {
+        let len = frame.len();
+        if len > self.max_single_frame_bytes {
+            self.dropped_oversized = self.dropped_oversized.saturating_add(1);
+            return false;
+        }
+        while !self.frames.is_empty()
+            && (self.frames.len() >= self.max_frames
+                || self.total_bytes.saturating_add(len) > self.max_bytes)
+        {
+            if let Some(old) = self.frames.pop_front() {
+                self.total_bytes = self.total_bytes.saturating_sub(old.len());
+                self.dropped_overflow = self.dropped_overflow.saturating_add(1);
+            }
+        }
+        self.total_bytes = self.total_bytes.saturating_add(len);
+        self.frames.push_back(frame);
+        true
+    }
+
+    pub fn next_batch(&mut self, max_count: usize) -> Vec<String> {
+        let n = max_count.min(self.frames.len());
+        let mut out = Vec::with_capacity(n);
+        for _ in 0..n {
+            if let Some(f) = self.frames.pop_front() {
+                self.total_bytes = self.total_bytes.saturating_sub(f.len());
+                out.push(f);
+            }
+        }
+        out
+    }
+
+    pub fn len(&self) -> usize {
+        self.frames.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.frames.is_empty()
+    }
+
+    pub fn total_bytes(&self) -> usize {
+        self.total_bytes
+    }
+
+    pub fn dropped_oversized(&self) -> u64 {
+        self.dropped_oversized
+    }
+
+    pub fn dropped_overflow(&self) -> u64 {
+        self.dropped_overflow
+    }
+
+    pub fn clear(&mut self) {
+        self.frames.clear();
+        self.total_bytes = 0;
+    }
+}
+
+/// Token captured during precheck and verified on commit so subscription removals/resets
+/// racing with off-thread Schnorr verification never admit stale events.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InboundPrecheckFence {
+    pub reset_epoch: u64,
+    pub subscription_generation: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScopedInboundPrecheck {
+    Proceed(InboundPrecheckFence),
+    StaleSubscription,
+    Duplicate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScopedInboundCommit {
+    Admitted,
+    StaleSubscription,
+    Duplicate,
+}
+
+/// Subscription-scoped `(subscription_id, event_id)` deduplication & generation-fenced inbound
+/// admission tracker matching iOS `NostrRelayInboundRouter`.
+#[derive(Debug, Clone)]
+pub struct SubscriptionScopedInboundGate {
+    reset_epoch: u64,
+    next_seq: u64,
+    active_scopes: HashMap<String, (String, Vec<String>)>,
+    sub_generations: HashMap<String, u64>,
+    seen: HashMap<(String, String), u64>,
+    order: VecDeque<((String, String), u64)>,
+}
+
+impl Default for SubscriptionScopedInboundGate {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SubscriptionScopedInboundGate {
+    pub fn new() -> Self {
+        Self {
+            reset_epoch: 0,
+            next_seq: 0,
+            active_scopes: HashMap::new(),
+            sub_generations: HashMap::new(),
+            seen: HashMap::new(),
+            order: VecDeque::new(),
+        }
+    }
+
+    /// Registers or refreshes an active subscription scope `(context_key, allowed_relays)`.
+    pub fn register_subscription(
+        &mut self,
+        subscription_id: String,
+        context_key: String,
+        relay_urls: Vec<String>,
+    ) -> u64 {
+        let gen = self
+            .sub_generations
+            .entry(subscription_id.clone())
+            .and_modify(|g| *g = g.wrapping_add(1))
+            .or_insert(1);
+        let current_gen = *gen;
+        self.active_scopes
+            .insert(subscription_id, (context_key, relay_urls));
+        current_gen
+    }
+
+    /// Removes one subscription, purges its dedup entries, and bumps its generation fence.
+    pub fn remove_subscription(&mut self, subscription_id: &str) {
+        self.active_scopes.remove(subscription_id);
+        self.sub_generations
+            .entry(subscription_id.to_owned())
+            .and_modify(|g| *g = g.wrapping_add(1))
+            .or_insert(1);
+        self.seen.retain(|(sub, _), _| sub != subscription_id);
+        if self.sub_generations.len() > 2_048 {
+            let active = &self.active_scopes;
+            self.sub_generations.retain(|k, _| active.contains_key(k));
+        }
+    }
+
+    /// Resets all subscriptions & dedup state and increments `reset_epoch`.
+    pub fn reset_all(&mut self) {
+        self.reset_epoch = self.reset_epoch.wrapping_add(1);
+        self.active_scopes.clear();
+        self.seen.clear();
+        self.order.clear();
+    }
+
+    fn scope_allows(&self, subscription_id: &str, context_key: &str, relay_url: &str) -> bool {
+        let Some((expected_ctx, allowed_relays)) = self.active_scopes.get(subscription_id) else {
+            return false;
+        };
+        if expected_ctx != context_key {
+            return false;
+        }
+        allowed_relays.is_empty() || allowed_relays.iter().any(|r| r == relay_url)
+    }
+
+    /// Precheck before off-thread signature verification (does NOT insert into dedup).
+    pub fn precheck(
+        &self,
+        subscription_id: &str,
+        event_id: &str,
+        context_key: &str,
+        relay_url: &str,
+    ) -> ScopedInboundPrecheck {
+        if !self.scope_allows(subscription_id, context_key, relay_url) {
+            return ScopedInboundPrecheck::StaleSubscription;
+        }
+        if self
+            .seen
+            .contains_key(&(subscription_id.to_owned(), event_id.to_owned()))
+        {
+            return ScopedInboundPrecheck::Duplicate;
+        }
+        let gen = self
+            .sub_generations
+            .get(subscription_id)
+            .copied()
+            .unwrap_or(0);
+        ScopedInboundPrecheck::Proceed(InboundPrecheckFence {
+            reset_epoch: self.reset_epoch,
+            subscription_generation: gen,
+        })
+    }
+
+    /// Records a verified event only if `(reset_epoch, subscription_generation, scope)` still match.
+    pub fn record_verified(
+        &mut self,
+        subscription_id: &str,
+        event_id: &str,
+        context_key: &str,
+        relay_url: &str,
+        fence: InboundPrecheckFence,
+    ) -> ScopedInboundCommit {
+        if fence.reset_epoch != self.reset_epoch {
+            return ScopedInboundCommit::StaleSubscription;
+        }
+        let current_gen = self
+            .sub_generations
+            .get(subscription_id)
+            .copied()
+            .unwrap_or(0);
+        if current_gen != fence.subscription_generation
+            || !self.scope_allows(subscription_id, context_key, relay_url)
+        {
+            return ScopedInboundCommit::StaleSubscription;
+        }
+        let key = (subscription_id.to_owned(), event_id.to_owned());
+        if self.seen.contains_key(&key) {
+            return ScopedInboundCommit::Duplicate;
+        }
+        self.next_seq = self.next_seq.wrapping_add(1);
+        let seq = self.next_seq;
+        self.seen.insert(key.clone(), seq);
+        self.order.push_back((key, seq));
+        if self.seen.len() > SUBSCRIPTION_DEDUP_MAX_ENTRIES {
+            while self.seen.len() > SUBSCRIPTION_DEDUP_TRIM_TARGET {
+                let Some((old_key, old_seq)) = self.order.pop_front() else {
+                    break;
+                };
+                if self.seen.get(&old_key) == Some(&old_seq) {
+                    self.seen.remove(&old_key);
+                }
+            }
+        }
+        ScopedInboundCommit::Admitted
+    }
+
+    pub fn seen_count(&self) -> usize {
+        self.seen.len()
     }
 }

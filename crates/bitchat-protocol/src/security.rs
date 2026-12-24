@@ -24,14 +24,18 @@ pub const PACKET_FUTURE_SKEW_MS: u64 = ANNOUNCE_MAX_CLOCK_SKEW_MS;
 pub const LEAVE_CLOCK_SKEW_MS: u64 = 5 * 60 * 1_000;
 /// Default sliding-window duration for Noise handshake rate limiting (60 s).
 pub const DEFAULT_HANDSHAKE_RATE_WINDOW_MS: u64 = 60_000;
-/// Default max global Noise handshakes per minute.
+/// Default max global Noise handshakes per minute (Android default).
 pub const DEFAULT_MAX_GLOBAL_HANDSHAKES_PER_WINDOW: usize = 100;
+/// iOS canonical max global Noise handshakes per minute (`NoiseSecurityConstants.swift`).
+pub const IOS_MAX_GLOBAL_HANDSHAKES_PER_WINDOW: usize = 30;
 /// Default max per-peer Noise handshakes per minute.
 pub const DEFAULT_MAX_PEER_HANDSHAKES_PER_WINDOW: usize = 10;
 /// Default sliding-window duration for Noise encrypted-message rate limiting (1 s).
 pub const DEFAULT_MESSAGE_RATE_WINDOW_MS: u64 = 1_000;
-/// Default max global Noise messages per second.
+/// Default max global Noise messages per second (Android default).
 pub const DEFAULT_MAX_GLOBAL_MESSAGES_PER_WINDOW: usize = 1_000;
+/// iOS canonical max global Noise messages per second (`NoiseSecurityConstants.swift`).
+pub const IOS_MAX_GLOBAL_MESSAGES_PER_WINDOW: usize = 500;
 /// Default max per-peer Noise messages per second.
 pub const DEFAULT_MAX_PEER_MESSAGES_PER_WINDOW: usize = 100;
 
@@ -288,6 +292,20 @@ pub struct NoiseRateLimitConfig {
     pub message_window_ms: u64,
     pub max_global_messages: usize,
     pub max_peer_messages: usize,
+}
+
+impl NoiseRateLimitConfig {
+    /// Canonical iOS rate-limiter defaults (`30` global handshakes/min, `500` global msgs/sec).
+    pub const fn ios_defaults() -> Self {
+        Self {
+            handshake_window_ms: DEFAULT_HANDSHAKE_RATE_WINDOW_MS,
+            max_global_handshakes: IOS_MAX_GLOBAL_HANDSHAKES_PER_WINDOW,
+            max_peer_handshakes: DEFAULT_MAX_PEER_HANDSHAKES_PER_WINDOW,
+            message_window_ms: DEFAULT_MESSAGE_RATE_WINDOW_MS,
+            max_global_messages: IOS_MAX_GLOBAL_MESSAGES_PER_WINDOW,
+            max_peer_messages: DEFAULT_MAX_PEER_MESSAGES_PER_WINDOW,
+        }
+    }
 }
 
 impl Default for NoiseRateLimitConfig {

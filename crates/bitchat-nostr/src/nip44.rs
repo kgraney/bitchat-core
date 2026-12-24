@@ -211,3 +211,157 @@ pub fn decrypt(payload: &str, conversation_key: &[u8; 32]) -> Result<String, Nos
     padded.zeroize();
     String::from_utf8(unpadded?).map_err(|_| NostrError::InvalidUtf8)
 }
+
+/// Default bounded capacity of the generation-fenced NIP-44 conversation-key LRU cache
+/// (matches iOS `NostrProtocol.sharedKeyCacheLimit`).
+pub const SHARED_KEY_CACHE_CAPACITY: usize = 256;
+
+const SHARED_KEY_CACHE_DOMAIN: &[u8] = b"bitchat-nip44-shared-key-cache-v1";
+
+fn shared_key_cache_slot(private_key: &[u8], peer_xonly_pubkey: &[u8]) -> [u8; 32] {
+    use sha2::Digest;
+    let mut h = Sha256::new();
+    h.update(SHARED_KEY_CACHE_DOMAIN);
+    h.update((private_key.len() as u32).to_be_bytes());
+    h.update(private_key);
+    h.update((peer_xonly_pubkey.len() as u32).to_be_bytes());
+    h.update(peer_xonly_pubkey);
+    h.finalize().into()
+}
+
+/// Cached NIP-44 conversation key entry that zeroizes its secret bytes on drop.
+#[derive(Clone)]
+struct CachedSharedKey {
+    key: [u8; 32],
+    last_used_seq: u64,
+}
+
+impl Drop for CachedSharedKey {
+    fn drop(&mut self) {
+        self.key.zeroize();
+    }
+}
+
+/// Bounded LRU cache of derived NIP-44 v2 conversation keys with panic-safe generation fencing
+/// and zeroization on eviction, clear, and drop (matches iOS `NostrProtocol` shared-key cache).
+pub struct SharedKeyCache {
+    capacity: usize,
+    generation: u64,
+    next_seq: u64,
+    entries: std::collections::HashMap<[u8; 32], CachedSharedKey>,
+}
+
+impl Default for SharedKeyCache {
+    fn default() -> Self {
+        Self::new(SHARED_KEY_CACHE_CAPACITY)
+    }
+}
+
+impl Drop for SharedKeyCache {
+    fn drop(&mut self) {
+        self.clear();
+    }
+}
+
+impl SharedKeyCache {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            capacity: capacity.max(1),
+            generation: 0,
+            next_seq: 0,
+            entries: std::collections::HashMap::new(),
+        }
+    }
+
+    /// Current cache generation; bumped on every `clear()` so in-flight off-lock ECDH derivations
+    /// cannot repopulate keys wiped during panic mode.
+    pub fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// Looks up a cached conversation key and refreshes its LRU recency stamp.
+    pub fn get(&mut self, private_key: &[u8], peer_xonly_pubkey: &[u8]) -> Option<[u8; 32]> {
+        let slot = shared_key_cache_slot(private_key, peer_xonly_pubkey);
+        if let Some(entry) = self.entries.get_mut(&slot) {
+            self.next_seq = self.next_seq.wrapping_add(1);
+            entry.last_used_seq = self.next_seq;
+            return Some(entry.key);
+        }
+        None
+    }
+
+    /// Inserts a derived conversation key ONLY if `expected_generation` still matches the cache's
+    /// current generation (dropping stale derivations raced by a panic `clear()`).
+    pub fn insert_if_generation(
+        &mut self,
+        expected_generation: u64,
+        private_key: &[u8],
+        peer_xonly_pubkey: &[u8],
+        conversation_key: [u8; 32],
+    ) -> bool {
+        if expected_generation != self.generation {
+            let mut key = conversation_key;
+            key.zeroize();
+            return false;
+        }
+        let slot = shared_key_cache_slot(private_key, peer_xonly_pubkey);
+        self.next_seq = self.next_seq.wrapping_add(1);
+        let seq = self.next_seq;
+        if let Some(existing) = self.entries.get_mut(&slot) {
+            existing.key.zeroize();
+            existing.key = conversation_key;
+            existing.last_used_seq = seq;
+            return true;
+        }
+        if self.entries.len() >= self.capacity {
+            if let Some(lru_slot) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, entry)| entry.last_used_seq)
+                .map(|(k, _)| *k)
+            {
+                self.entries.remove(&lru_slot);
+            }
+        }
+        self.entries.insert(
+            slot,
+            CachedSharedKey {
+                key: conversation_key,
+                last_used_seq: seq,
+            },
+        );
+        true
+    }
+
+    /// Returns the cached conversation key or derives and caches it atomically.
+    pub fn get_or_derive(
+        &mut self,
+        private_key: &[u8],
+        peer_xonly_pubkey: &[u8],
+    ) -> Result<[u8; 32], NostrError> {
+        if let Some(key) = self.get(private_key, peer_xonly_pubkey) {
+            return Ok(key);
+        }
+        let gen = self.generation;
+        let derived = conversation_key(private_key, peer_xonly_pubkey)?;
+        let _ = self.insert_if_generation(gen, private_key, peer_xonly_pubkey, derived);
+        Ok(derived)
+    }
+
+    /// Zeroizes and removes all cached keys and increments the generation fence.
+    pub fn clear(&mut self) {
+        for entry in self.entries.values_mut() {
+            entry.key.zeroize();
+        }
+        self.entries.clear();
+        self.generation = self.generation.wrapping_add(1);
+    }
+}

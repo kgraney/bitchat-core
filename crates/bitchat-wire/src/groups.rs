@@ -938,12 +938,24 @@ pub struct GroupStatePayload {
 }
 
 impl GroupStatePayload {
+    /// Returns `true` if this state carries a v3 signature (`TLV 0x0C`).
+    pub fn has_signature_v3(&self) -> bool {
+        self.signature != [0u8; 64]
+    }
+
     pub fn encode(&self) -> Option<Vec<u8>> {
         let roster = encode_group_roster(&self.group.members)?;
         let creator = decode_fixed_hex_32(&self.group.creator_fingerprint)?;
-        let legacy_sig = self.ios_legacy_signature.as_ref()?;
+        let legacy_sig = self.ios_legacy_signature.as_ref();
+        if legacy_sig.is_none() && !self.has_signature_v3() {
+            return None;
+        }
         let epoch_bytes = self.group.epoch.to_be_bytes();
-        let routing = encode_group_routing(&self.group.members);
+        let routing = if self.has_signature_v3() {
+            encode_group_routing(&self.group.members)
+        } else {
+            None
+        };
         let carries_admin = group_state_carries_admin_fields(&self.group, &self.signer_fingerprint);
         let admins_bytes = if carries_admin {
             Some(encode_group_admins(&self.group.admin_fingerprints)?)
@@ -964,7 +976,9 @@ impl GroupStatePayload {
         fields.push((STATE_FIELD_EPOCH, &epoch_bytes));
         fields.push((STATE_FIELD_ROSTER, &roster));
         fields.push((STATE_FIELD_CREATOR, &creator));
-        fields.push((STATE_FIELD_IOS_LEGACY_SIG, legacy_sig));
+        if let Some(leg) = legacy_sig {
+            fields.push((STATE_FIELD_IOS_LEGACY_SIG, leg));
+        }
         if let Some(ref r) = routing {
             fields.push((STATE_FIELD_ROUTING, r));
         }
@@ -973,7 +987,9 @@ impl GroupStatePayload {
             fields.push((STATE_FIELD_SIGNER, signer_bytes.as_ref()?));
             fields.push((STATE_FIELD_CREW_MODE, &crew_byte));
         }
-        fields.push((STATE_FIELD_SIGNATURE_V3, &self.signature));
+        if self.has_signature_v3() {
+            fields.push((STATE_FIELD_SIGNATURE_V3, &self.signature));
+        }
         encode_group_tlv(&fields).ok()
     }
 
@@ -1005,17 +1021,44 @@ impl GroupStatePayload {
             return None;
         }
         let creator = hex::encode(creator_raw);
-        let signature: [u8; 64] = values[STATE_FIELD_SIGNATURE_V3 as usize]?.try_into().ok()?;
+        let ios_legacy_signature: Option<[u8; 64]> =
+            match values[STATE_FIELD_IOS_LEGACY_SIG as usize] {
+                Some(raw) => {
+                    let arr: [u8; 64] = raw.try_into().ok()?;
+                    if arr == [0u8; 64] {
+                        return None;
+                    }
+                    Some(arr)
+                }
+                None => None,
+            };
+        let (signature, has_v3_sig) = match values[STATE_FIELD_SIGNATURE_V3 as usize] {
+            Some(raw) => {
+                let arr: [u8; 64] = raw.try_into().ok()?;
+                if arr == [0u8; 64] {
+                    return None;
+                }
+                (arr, true)
+            }
+            None => {
+                // Rolling-upgrade compatibility: accept v1/v2 payloads carrying TLV 0x07 without 0x0C.
+                ios_legacy_signature?;
+                ([0u8; 64], false)
+            }
+        };
         let mut members = decode_group_roster(values[STATE_FIELD_ROSTER as usize]?)?;
         if let Some(raw_routing) = values[STATE_FIELD_ROUTING as usize] {
-            let routes = decode_group_routing(raw_routing)?;
-            for m in &mut members {
-                m.nostr_pubkey_hex = routes.get(&m.fingerprint).cloned();
+            if has_v3_sig {
+                let routes = decode_group_routing(raw_routing)?;
+                for m in &mut members {
+                    m.nostr_pubkey_hex = routes.get(&m.fingerprint).cloned();
+                }
+                // Reject repeated, unknown, or reordered routing entries.
+                if encode_group_routing(&members).as_deref() != Some(raw_routing) {
+                    return None;
+                }
             }
-            // Reject repeated, unknown, or reordered routing entries.
-            if encode_group_routing(&members).as_deref() != Some(raw_routing) {
-                return None;
-            }
+            // Rolling-upgrade rule: drop unsigned `0x08` memberRouting when `0x0C` is absent.
         }
 
         let raw_admins = match values[STATE_FIELD_ADMINS as usize] {
@@ -1025,9 +1068,10 @@ impl GroupStatePayload {
         let mut admins = Vec::with_capacity(raw_admins.len());
         let mut seen_admins = HashSet::with_capacity(raw_admins.len());
         for a in raw_admins {
-            if seen_admins.insert(a.clone()) {
-                admins.push(a);
+            if !seen_admins.insert(a.clone()) {
+                return None;
             }
+            admins.push(a);
         }
 
         let signer_fingerprint = match values[STATE_FIELD_SIGNER as usize] {
@@ -1041,12 +1085,11 @@ impl GroupStatePayload {
         };
 
         let crew_mode_enabled = match values[STATE_FIELD_CREW_MODE as usize] {
-            Some(b) => {
-                if b.len() != 1 {
-                    return None;
-                }
-                b[0] == 1
-            }
+            Some(b) => match b {
+                [0x00] => false,
+                [0x01] => true,
+                _ => return None,
+            },
             None => false,
         };
 
@@ -1066,7 +1109,7 @@ impl GroupStatePayload {
             group,
             key,
             signer_fingerprint,
-            ios_legacy_signature: None,
+            ios_legacy_signature,
             signature,
         })
     }

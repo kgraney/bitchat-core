@@ -91,13 +91,16 @@ pub use session::{
     MAX_PRIVATE_FILE_PLAINTEXT_SIZE, SESSION_TIMEOUT_MS,
 };
 pub use session_manager::{
-    classify_decrypt_failure, should_yield_handshake_collision, AuthenticatedNoiseSession,
-    DeferredNoiseCiphertext, EarlyCiphertextBuffer, NoiseDecryptFailureAction,
-    NoiseDecryptionResult, NoiseExpiryReport, NoiseHandshakeProcessingResult,
-    NoiseHandshakeRecoveryRequest, NoiseSessionManager, EARLY_CIPHERTEXT_LIFETIME_MS,
-    EARLY_CIPHERTEXT_MAX_BYTES, EARLY_CIPHERTEXT_MAX_GLOBAL, EARLY_CIPHERTEXT_MAX_PER_PEER,
-    HANDSHAKE_MESSAGE_1_SIZE, HANDSHAKE_TIMEOUT_MS, MAX_PENDING_RESPONDER_HANDSHAKES,
-    PREVIOUS_SESSION_LIFETIME_MS, SESSION_TOKEN_SIZE,
+    classify_decrypt_failure, normalize_noise_slot_key, should_yield_handshake_collision,
+    AuthenticatedNoiseSession, DeferredNoiseCiphertext, EarlyCiphertextBuffer,
+    NoiseDecryptFailureAction, NoiseDecryptionResult, NoiseExpiryReport,
+    NoiseHandshakeProcessingResult, NoiseHandshakeRecoveryRequest, NoiseRestoredSession,
+    NoiseSessionManager, NoiseSessionRestoreReason, EARLY_CIPHERTEXT_LIFETIME_IOS_MS,
+    EARLY_CIPHERTEXT_LIFETIME_MS, EARLY_CIPHERTEXT_MAX_BYTES, EARLY_CIPHERTEXT_MAX_GLOBAL,
+    EARLY_CIPHERTEXT_MAX_PER_PEER, HANDSHAKE_COLLISION_RECOVERY_DELAY_MS, HANDSHAKE_MESSAGE_1_SIZE,
+    HANDSHAKE_RATE_LIMIT_RECOVERY_DELAY_MS, HANDSHAKE_RESPONDER_TIMEOUT_MS, HANDSHAKE_TIMEOUT_MS,
+    INITIATOR_COMPLETION_GRACE_MS, MAX_PENDING_RESPONDER_HANDSHAKES, PREVIOUS_SESSION_LIFETIME_MS,
+    QUARANTINE_ROLLBACK_COOLDOWN_MS, SESSION_TOKEN_SIZE,
 };
 pub use symmetric::{sha256, NoiseSymmetricState};
 pub use triband::{

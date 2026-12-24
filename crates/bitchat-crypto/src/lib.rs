@@ -4,9 +4,11 @@ pub mod cipher;
 pub mod error;
 pub mod groups;
 pub mod handshake;
+pub mod identity_backup;
 pub mod keys;
 pub mod peer_rotation;
 pub mod remote_media;
+pub mod scrypt;
 pub mod session;
 pub mod session_manager;
 pub mod symmetric;
@@ -43,6 +45,19 @@ pub use groups::{
     GroupStateSigningPreimages, GroupStateTransitionDecision, SignedNostrBinding,
 };
 pub use handshake::{NoiseHandshakeState, NoisePattern, NoiseRole, NoiseTransportPair};
+pub use identity_backup::{
+    derive_device_link_key, device_link_aad, format_pairing_secret_from_bytes,
+    generate_pairing_secret, normalize_pairing_secret, open_device_link_v2, open_identity_backup,
+    seal_device_link_v2, seal_device_link_v2_deterministic, seal_identity_backup_v1_deterministic,
+    seal_identity_backup_v2, seal_identity_backup_v2_deterministic, validate_identity_backup_json,
+    validate_identity_key_material, IdentityBackupError, OpenedDeviceLink, OpenedIdentityBackup,
+    BACKUP_DEFAULT_V1_ITERATIONS, BACKUP_FORMAT_VERSION_V1, BACKUP_FORMAT_VERSION_V2,
+    BACKUP_KDF_ID_SCRYPT, BACKUP_MAX_ENCODED_UTF8_BYTES, BACKUP_MAX_V1_ITERATIONS,
+    BACKUP_MIN_PASSPHRASE_CHARS, BACKUP_MIN_V1_ITERATIONS, BACKUP_NONCE_LEN, BACKUP_SALT_LEN,
+    BACKUP_TAG_LEN, BACKUP_WIRE_PREFIX_V1, BACKUP_WIRE_PREFIX_V2, DEVICE_LINK_HOST,
+    DEVICE_LINK_MAX_UTF8_BYTES, DEVICE_LINK_OFFER_LIFETIME_SECS, DEVICE_LINK_PAIRING_SECRET_LEN,
+    DEVICE_LINK_SCHEME, DEVICE_LINK_VERSION,
+};
 pub use keys::{
     ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh, random_bytes,
     sign_packet, validate_x25519_public_key, verify_announcement_binding, verify_packet_signature,
@@ -60,6 +75,7 @@ pub use remote_media::{
     SealedRemoteMedia, REMOTE_MEDIA_NONCE_BYTES, REMOTE_MEDIA_OVERHEAD_BYTES,
     REMOTE_MEDIA_TAG_BYTES,
 };
+pub use scrypt::{scrypt_derive_key, ScryptBackupParameters, ScryptError};
 pub use session::{
     open_one_way_x, seal_one_way_x, NoiseSession, NoiseSessionState, MAX_HANDSHAKE_MESSAGE_SIZE,
     MAX_MESSAGES_PER_SESSION, MAX_MESSAGE_SIZE, MAX_PRIVATE_FILE_CIPHERTEXT_SIZE,

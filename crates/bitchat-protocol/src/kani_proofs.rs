@@ -1313,3 +1313,34 @@ fn proof_board_post_timestamps_and_relay_urgency() {
         assert_eq!(urgent_ttl, announce_ttl);
     }
 }
+
+/// Proves device-linking unlink safety: removing an active linked device unconditionally blocks
+/// implicit self-copy relinking until an explicit pairing confirmation or panic wipe resets it.
+#[kani::proof]
+#[kani::unwind(4)]
+fn proof_device_linking_unlink_blocks_implicit_relink() {
+    use crate::device_linking::{DeviceLinkingState, LinkedDeviceRecord};
+
+    let t0: u64 = kani::any();
+    let t1: u64 = kani::any();
+    let is_ios: bool = kani::any();
+    let plat = if is_ios { "iOS" } else { "macOS" };
+
+    let mut state = DeviceLinkingState::new();
+    state.record_linked_device(LinkedDeviceRecord {
+        id: String::from("d1"),
+        name: String::from("n1"),
+        platform: String::from(plat),
+        linked_at_ms: t0,
+    });
+    assert!(state.has_linked_devices());
+    assert!(!state.is_implicit_relink_blocked());
+
+    assert!(state.remove_linked_device("d1"));
+    assert!(!state.has_linked_devices());
+    assert!(state.is_implicit_relink_blocked());
+
+    // Any implicit relink attempt MUST fail while blocked.
+    assert!(!state.record_implicit_linked_device_if_needed(String::from("imp"), plat, t1));
+    assert!(!state.has_linked_devices());
+}

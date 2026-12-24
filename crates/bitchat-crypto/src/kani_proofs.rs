@@ -411,3 +411,39 @@ fn proof_channel_ciphertext_bounds_and_commitment_ct() {
     }
     assert_eq!(ab, expected);
 }
+
+/// Exhaustive symbolic proof over ALL `(cost_n, block_size_r, parallelization_p) ∈ u32^3`:
+/// `ScryptBackupParameters::is_valid_for_backup` never overflows, enforces power-of-2 `N`,
+/// and guarantees total scratch memory `<= 128 MiB` and work factor `<= 131_072 * 8 * 4`.
+#[kani::proof]
+fn proof_scrypt_backup_params_memory_and_work_bounds_no_overflow() {
+    use crate::scrypt::ScryptBackupParameters;
+
+    let cost_n: u32 = kani::any();
+    let block_size_r: u32 = kani::any();
+    let parallelization_p: u32 = kani::any();
+    let params = ScryptBackupParameters {
+        cost_n,
+        block_size_r,
+        parallelization_p,
+    };
+
+    if params.is_valid_for_backup() {
+        assert!(cost_n >= ScryptBackupParameters::MIN_COST_N);
+        assert!(cost_n <= ScryptBackupParameters::MAX_COST_N);
+        assert_eq!(cost_n.count_ones(), 1);
+        assert!(block_size_r >= ScryptBackupParameters::MIN_BLOCK_SIZE_R);
+        assert!(block_size_r <= ScryptBackupParameters::MAX_BLOCK_SIZE_R);
+        assert!(parallelization_p >= ScryptBackupParameters::MIN_PARALLELIZATION_P);
+        assert!(parallelization_p <= ScryptBackupParameters::MAX_PARALLELIZATION_P);
+
+        let exact_bytes: u128 = (u128::from(cost_n) + u128::from(parallelization_p) + 2)
+            * 128
+            * u128::from(block_size_r);
+        let exact_work: u128 =
+            u128::from(cost_n) * u128::from(block_size_r) * u128::from(parallelization_p);
+        assert!(exact_bytes <= u128::from(ScryptBackupParameters::MAX_MEMORY_BYTES));
+        assert!(exact_work <= u128::from(ScryptBackupParameters::MAX_WORK_FACTOR));
+    }
+    assert!(ScryptBackupParameters::STANDARD.is_valid_for_backup());
+}

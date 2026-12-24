@@ -1,6 +1,7 @@
 pub mod board;
 pub mod bridge;
 pub mod commands;
+pub mod device_linking;
 pub mod error;
 pub mod graph;
 pub mod group_registry;
@@ -53,6 +54,9 @@ pub use commands::{
     parse_slash_command, rank_mention_candidates, split_nickname_suffix, CommandSuggestion,
     ComposerCommandContext, ComposerCommandSuggestion, MentionEditResult, MentionQuery,
     ParsedSlashCommand,
+};
+pub use device_linking::{
+    DeviceLinkingState, LinkedDeviceRecord, PendingLinkOffer, DEVICE_LINK_OFFER_LIFETIME_MS,
 };
 pub use error::ProtocolError;
 pub use graph::{

@@ -22,6 +22,7 @@ pub mod packet;
 pub mod padding;
 pub mod peer;
 pub mod prekey_bundle;
+pub mod stream_assembler;
 pub mod sync;
 pub mod tlv;
 pub mod triband;
@@ -158,6 +159,11 @@ pub use peer::{
 };
 pub use prekey_bundle::{
     PrekeyBundle, PrekeyEntry, PREKEY_KEY_SIZE, PREKEY_MAX_COUNT, PREKEY_SIGNATURE_SIZE,
+};
+pub use stream_assembler::{
+    inspect_stream_prefix, NotificationStreamAssembler, StreamPrefixDecision,
+    STREAM_ASSEMBLER_COMPACT_MIN_OFFSET, STREAM_ASSEMBLER_MAX_BUFFER_BYTES,
+    STREAM_ASSEMBLER_MIN_PREFIX_BYTES, STREAM_ASSEMBLER_STALL_RESET_MS,
 };
 pub use sync::{RequestSyncPacket, SyncTypeFlags};
 pub use tlv::UnknownTlv;

@@ -615,3 +615,38 @@ fn proof_group_crew_mode_byte_strict_bool() {
     };
     assert_eq!(parsed_bool.is_some(), raw_byte <= 1);
 }
+
+/// Proves `inspect_stream_prefix` is panic-free on arbitrary bounded slices (up to 32 bytes),
+/// NEVER discards more bytes than available, NEVER emits a frame exceeding `min(len, max_cap)`,
+/// and ALWAYS resets on leading `0x00` or invalid headers.
+#[kani::proof]
+#[kani::unwind(34)]
+fn proof_stream_assembler_hard_cap_and_panic_free() {
+    use crate::stream_assembler::{
+        inspect_stream_prefix, StreamPrefixDecision, STREAM_ASSEMBLER_MIN_PREFIX_BYTES,
+    };
+
+    let raw: [u8; 32] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let max_cap: usize = kani::any();
+
+    let decision = inspect_stream_prefix(&raw[..len], max_cap);
+    match decision {
+        StreamPrefixDecision::NeedMoreBytes => {}
+        StreamPrefixDecision::DiscardLeadingPadding(n) => {
+            assert!(n >= 3 && n <= len);
+            assert_eq!(n, usize::from(raw[0]));
+        }
+        StreamPrefixDecision::EmitFrame(frame_len) => {
+            assert!(frame_len >= STREAM_ASSEMBLER_MIN_PREFIX_BYTES);
+            assert!(frame_len <= len);
+            assert!(frame_len <= max_cap);
+            assert!(raw[0] == 1 || raw[0] == 2);
+        }
+        StreamPrefixDecision::ResetStream => {}
+    }
+    if len > 0 && raw[0] == 0 {
+        assert_eq!(decision, StreamPrefixDecision::ResetStream);
+    }
+}

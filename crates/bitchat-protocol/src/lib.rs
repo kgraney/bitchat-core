@@ -1,3 +1,4 @@
+pub mod ble_policies;
 pub mod board;
 pub mod bridge;
 pub mod cashu_wallet;
@@ -27,6 +28,31 @@ pub mod vouch;
 #[cfg(kani)]
 mod kani_proofs;
 
+pub use ble_policies::{
+    ble_candidate_score, ble_dynamic_rssi_threshold, ble_failure_cooldown_ms,
+    ble_fanout_bypasses_subset, ble_fanout_subset_size, ble_is_fringe_rssi,
+    evaluate_ble_route_forwarding, is_safe_incoming_media_path, select_ble_fanout_targets,
+    select_redundant_links_to_retire, AcceptedMediaReceipt, BleConnectCandidate,
+    BleConnectionScheduler, BleDirectedRelaySpool, BleIngressLinkId, BleLinkTarget,
+    BleMeshPingTracker, BleNoiseSessionQueues, BleOutboundFragmentTransferScheduler,
+    BleOutboundTransferJob, BlePeerLinkSnapshot, BlePrivateMediaReceiptStore,
+    BleRedundantLinkDecision, BleRelayPriority, BleRouteForwardDecision, BleScheduledRelayStore,
+    BleSourceRouteFailureCache, BleTransferAudience, BleTransferSubmitOutcome, DirectedRelayEntry,
+    MediaReceiptLookup, PendingBlePrivateMessage, PendingBleTypedPayload, ScheduledBleRelay,
+    TombstoneMediaReceipt, BLE_CONNECT_COOLDOWN_LADDER_MS, BLE_CONNECT_RATE_LIMIT_MS,
+    BLE_DIRECTED_RELAY_CAP, BLE_DIRECTED_RELAY_MAX_BYTES, BLE_DIRECTED_RELAY_TTL_MS,
+    BLE_FRINGE_RSSI_MAX, BLE_FRINGE_RSSI_MIN, BLE_ISOLATED_RELAX_AFTER_MS, BLE_MAX_CANDIDATES,
+    BLE_MAX_CENTRAL_CONNECTIONS, BLE_MAX_CONCURRENT_FRAGMENT_TRANSFERS, BLE_MAX_FAILURE_ENTRIES,
+    BLE_MEDIA_MAX_PATHS_PER_DELETION, BLE_MEDIA_RECEIPT_MAX_ACCEPTED,
+    BLE_MEDIA_RECEIPT_MAX_TOMBSTONES, BLE_MEDIA_RECEIPT_TTL_MS,
+    BLE_PENDING_PRIVATE_MSG_CAP_PER_PEER, BLE_PENDING_PRIVATE_MSG_TTL_MS,
+    BLE_PENDING_TYPED_PAYLOAD_CAP_PER_PEER, BLE_PING_RATE_LIMIT_MAX, BLE_PING_RATE_WINDOW_MS,
+    BLE_PING_TIMEOUT_MS, BLE_PROTECTED_FRINGE_CANDIDATES, BLE_RESERVED_FRINGE_SLOTS,
+    BLE_ROUTE_CONFIRMATION_WINDOW_MS, BLE_ROUTE_PRUNE_AGE_MS, BLE_ROUTE_SUPPRESSION_WINDOW_MS,
+    BLE_SCHEDULED_RELAY_CAP, NOISE_PAYLOAD_NOSTR_ROUTE_EXCHANGE,
+    NOISE_PAYLOAD_TRIBAND_UWB_HANDSHAKE, NOISE_PAYLOAD_TRIBAND_WIFI_ACCEPT,
+    NOISE_PAYLOAD_TRIBAND_WIFI_OFFER, SAFE_INCOMING_MEDIA_DIRS,
+};
 pub use board::{
     board_post_timestamps_acceptable, board_tombstone_max_retain_ms, find_bridged_copy_note_id,
     is_bridged_board_copy, merge_unified_notices, BoardAlertsState, BoardIngestResult,

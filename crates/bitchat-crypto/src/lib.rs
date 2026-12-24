@@ -1,3 +1,4 @@
+pub mod board;
 pub mod channel_encryption;
 pub mod cipher;
 pub mod error;
@@ -15,6 +16,10 @@ pub mod vouch;
 #[cfg(kani)]
 mod kani_proofs;
 
+pub use board::{
+    sign_board_post, sign_board_tombstone, verify_board_post, verify_board_tombstone,
+    verify_board_wire,
+};
 pub use channel_encryption::{
     channel_key_commitment, constant_time_ascii_eq_ignore_case, create_channel_key_packet,
     decrypt_channel_message_with_key, derive_channel_key, encrypt_channel_message_with_key,

@@ -449,3 +449,39 @@ fn proof_vouch_attestation_codec_and_expiry_safety() {
     // Any buffer <= 6 bytes cannot satisfy all 4 required tags (144 B minimum).
     assert!(VouchAttestation::decode(&raw[..len]).is_err());
 }
+
+/// Proves `board_wire_urgent_flag` is completely panic-free over arbitrary bounded byte buffers,
+/// returns false for buffers shorter than 4 bytes, and `PostExpiry::duration_ms` is `None` iff
+/// `Permanent` and otherwise strictly positive and bounded by `BOARD_MAX_LIFETIME_MS`.
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_board_wire_urgent_flag_panic_free_and_expiry_bounds() {
+    use crate::board::{board_wire_urgent_flag, PostExpiry, BOARD_MAX_LIFETIME_MS};
+
+    let raw: [u8; 10] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let urgent = board_wire_urgent_flag(&raw[..len]);
+    if len < 4 {
+        assert!(!urgent);
+    }
+
+    let idx: u8 = kani::any();
+    kani::assume(idx < 5);
+    let expiry = match idx {
+        0 => PostExpiry::Hours1,
+        1 => PostExpiry::Hours6,
+        2 => PostExpiry::Hours24,
+        3 => PostExpiry::Days7,
+        _ => PostExpiry::Permanent,
+    };
+    match expiry.duration_ms() {
+        Some(ms) => {
+            assert!(!expiry.is_permanent());
+            assert!(ms > 0 && ms <= BOARD_MAX_LIFETIME_MS);
+        }
+        None => {
+            assert!(expiry.is_permanent());
+        }
+    }
+}

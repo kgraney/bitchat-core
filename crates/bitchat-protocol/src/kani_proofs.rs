@@ -1251,3 +1251,65 @@ fn proof_split_nickname_suffix_partition() {
         assert!(suffix.as_bytes()[1..].iter().all(|b| b.is_ascii_hexdigit()));
     }
 }
+
+/// Proves Bulletin Board timestamp validation (`±1h` clock skew, expiry, `BOARD_MAX_LIFETIME_MS`),
+/// tombstone retention capping, and urgent `BoardPost` relay TTL headroom over ALL symbolic inputs.
+#[kani::proof]
+fn proof_board_post_timestamps_and_relay_urgency() {
+    use crate::board::{
+        board_post_timestamps_acceptable, board_tombstone_max_retain_ms, BOARD_CLOCK_SKEW_MS,
+        BOARD_ORPHAN_TOMBSTONE_LIFETIME_MS,
+    };
+    use crate::relay::compute_relay_ttl_with_urgency;
+    use bitchat_wire::BOARD_MAX_LIFETIME_MS;
+
+    let created_at_ms: u64 = kani::any();
+    let expires_at_ms: u64 = kani::any();
+    let now_ms: u64 = kani::any();
+
+    let ok = board_post_timestamps_acceptable(created_at_ms, expires_at_ms, now_ms);
+    if expires_at_ms <= now_ms {
+        assert!(!ok);
+    }
+    if expires_at_ms <= created_at_ms {
+        assert!(!ok);
+    }
+    if (created_at_ms as i128) - (now_ms as i128) > (BOARD_CLOCK_SKEW_MS as i128) {
+        assert!(!ok);
+    }
+    if expires_at_ms > created_at_ms && (expires_at_ms - created_at_ms) > BOARD_MAX_LIFETIME_MS {
+        assert!(!ok);
+    }
+
+    let deleted_at_ms: u64 = kani::any();
+    let max_ret = board_tombstone_max_retain_ms(deleted_at_ms, now_ms);
+    assert!(max_ret <= deleted_at_ms.saturating_add(BOARD_ORPHAN_TOMBSTONE_LIFETIME_MS));
+    assert!(
+        max_ret
+            <= now_ms
+                .saturating_add(BOARD_ORPHAN_TOMBSTONE_LIFETIME_MS)
+                .saturating_add(BOARD_CLOCK_SKEW_MS)
+    );
+
+    // Urgent BoardPost relay TTL: never exceeds min(ttl, MAX_RELAY_TTL) - 1, None for ttl <= 1,
+    // and is monotonically >= non-urgent BoardPost TTL (matching Announce headroom).
+    let ttl: u8 = kani::any();
+    let degree: usize = kani::any();
+    let has_rec: bool = kani::any();
+    let urgent_ttl =
+        compute_relay_ttl_with_urgency(MessageType::BoardPost, ttl, has_rec, true, degree);
+    let normal_ttl =
+        compute_relay_ttl_with_urgency(MessageType::BoardPost, ttl, has_rec, false, degree);
+    let announce_ttl =
+        compute_relay_ttl_with_urgency(MessageType::Announce, ttl, has_rec, false, degree);
+    if ttl <= 1 {
+        assert_eq!(urgent_ttl, None);
+        assert_eq!(normal_ttl, None);
+    } else {
+        let u = urgent_ttl.unwrap();
+        let n = normal_ttl.unwrap();
+        assert!(u >= n);
+        assert!(u <= ttl.min(MAX_RELAY_TTL) - 1);
+        assert_eq!(urgent_ttl, announce_ttl);
+    }
+}

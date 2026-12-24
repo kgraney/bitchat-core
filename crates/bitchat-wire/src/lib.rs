@@ -1,5 +1,6 @@
 pub mod announce_v2;
 pub mod announcement;
+pub mod board;
 pub mod cashu;
 pub mod chat_message;
 pub mod compression;
@@ -33,6 +34,12 @@ pub use announce_v2::{
     PEER_ROTATION_ID_SIZE, PEER_ROTATION_TAG_SLOTS,
 };
 pub use announcement::{AnnouncementPacket, AuthenticatedPeerStatePacket};
+pub use board::{
+    board_wire_urgent_flag, is_valid_board_geohash, BoardPostPacket, BoardTombstonePacket,
+    BoardWire, PostExpiry, BOARD_CONTENT_MAX_BYTES, BOARD_GEOHASH_MAX_LEN, BOARD_MAX_LIFETIME_MS,
+    BOARD_NICKNAME_MAX_BYTES, BOARD_POST_ID_LEN, BOARD_POST_SIGNING_CONTEXT, BOARD_SIGNATURE_LEN,
+    BOARD_SIGNING_KEY_LEN, BOARD_TOMBSTONE_SIGNING_CONTEXT, BOARD_URGENT_FLAG,
+};
 pub use cashu::{
     cashu_bare_token, cashu_bare_token_with_max_len, cashu_decode_token,
     cashu_decode_token_with_max_len, cashu_extract_tokens, cashu_wallet_uri, cashu_web_redeem_uri,

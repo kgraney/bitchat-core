@@ -187,6 +187,24 @@ pub fn compute_relay_ttl(
     has_directed_recipient: bool,
     network_size: usize,
 ) -> Option<u8> {
+    compute_relay_ttl_with_urgency(
+        msg_type,
+        incoming_ttl,
+        has_directed_recipient,
+        false,
+        network_size,
+    )
+}
+
+/// Deterministic relay TTL policy matching iOS `RelayController.decide`, including announce-class
+/// headroom (`preferred = 7`) for urgent `BoardPost` notices.
+pub fn compute_relay_ttl_with_urgency(
+    msg_type: MessageType,
+    incoming_ttl: u8,
+    has_directed_recipient: bool,
+    is_urgent_board_post: bool,
+    network_size: usize,
+) -> Option<u8> {
     if matches!(msg_type, MessageType::RequestSync | MessageType::AnnounceV2) {
         return None;
     }
@@ -228,7 +246,9 @@ pub fn compute_relay_ttl(
     } else if network_size <= 2 {
         ttl_cap
     } else {
-        let preferred = if msg_type == MessageType::Announce {
+        let preferred = if msg_type == MessageType::Announce
+            || (msg_type == MessageType::BoardPost && is_urgent_board_post)
+        {
             7
         } else {
             6
@@ -364,9 +384,15 @@ impl RelayEngine {
             .recipient_id
             .as_deref()
             .is_some_and(|r| r != BROADCAST_RECIPIENT_ID.as_slice());
-        let Some(next_ttl) =
-            compute_relay_ttl(msg_type, packet.ttl, has_directed_recipient, network_size)
-        else {
+        let is_urgent_board_post = msg_type == MessageType::BoardPost
+            && bitchat_wire::board_wire_urgent_flag(&packet.payload);
+        let Some(next_ttl) = compute_relay_ttl_with_urgency(
+            msg_type,
+            packet.ttl,
+            has_directed_recipient,
+            is_urgent_board_post,
+            network_size,
+        ) else {
             return RelayDecision::Drop(DropReason::TtlExpired);
         };
         let mut relay_pkt = packet.clone();

@@ -1,3 +1,4 @@
+pub mod board;
 pub mod bridge;
 pub mod commands;
 pub mod error;
@@ -20,6 +21,15 @@ pub mod vouch;
 #[cfg(kani)]
 mod kani_proofs;
 
+pub use board::{
+    board_post_timestamps_acceptable, board_tombstone_max_retain_ms, find_bridged_copy_note_id,
+    is_bridged_board_copy, merge_unified_notices, BoardAlertsState, BoardIngestResult,
+    BoardPersistedEntry, BoardStore, BoardUrgentAlert, UnifiedNoticeItem, UnifiedNoticeNostrNote,
+    UnifiedNoticeSource, BOARD_ALERT_COLLAPSE_DELAY_MS, BOARD_ALERT_CONTENT_MAX_CHARS,
+    BOARD_ALERT_INLINE_RECENCY_MS, BOARD_CLOCK_SKEW_MS, BOARD_MAX_ORPHAN_TOMBSTONES,
+    BOARD_MAX_ORPHAN_TOMBSTONES_PER_AUTHOR, BOARD_MAX_POSTS, BOARD_MAX_POSTS_PER_AUTHOR,
+    BOARD_ORPHAN_TOMBSTONE_LIFETIME_MS, UNIFIED_NOTICE_BRIDGE_DEDUPE_WINDOW_SECS,
+};
 pub use bridge::{
     canonicalize_bridge_cell, canonicalize_geohash, classify_bridge_event,
     earliest_nip40_expiration_secs, evaluate_verified_first_uplink, is_carrier_event_fresh,
@@ -121,10 +131,10 @@ pub use privacy::{
     SHARE_PRECISION_WARNING_MIN_LEN,
 };
 pub use relay::{
-    adaptive_relay_probability, compute_relay_ttl, is_addressed_to_peer,
-    is_timestamp_within_standard_skew, DropReason, PacketDeduplicator, RelayDecision, RelayEngine,
-    DEFAULT_DEDUP_CAPACITY, DEFAULT_DEDUP_TTL_MS, FRAGMENT_RELAY_TTL_CAP_DENSE,
-    HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
+    adaptive_relay_probability, compute_relay_ttl, compute_relay_ttl_with_urgency,
+    is_addressed_to_peer, is_timestamp_within_standard_skew, DropReason, PacketDeduplicator,
+    RelayDecision, RelayEngine, DEFAULT_DEDUP_CAPACITY, DEFAULT_DEDUP_TTL_MS,
+    FRAGMENT_RELAY_TTL_CAP_DENSE, HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
 };
 pub use rich_text::{
     classify_channel_attention, extract_safe_urls, find_standalone_geohashes, tokenize_rich_text,

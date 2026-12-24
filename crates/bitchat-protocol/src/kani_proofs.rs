@@ -1186,3 +1186,52 @@ fn proof_live_voice_rate_quota_and_modular_distance() {
         assert!(dba > 0x8000);
     }
 }
+
+/// Proves UTF-16 mid-string mention query/completion boundary safety over symbolic cursor indices:
+/// non-collapsed ranges and out-of-bounds cursors always return `None`, and any valid query
+/// satisfies `start_utf16 < end_utf16 <= text_utf16_len`.
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_mention_query_utf16_bounds() {
+    use crate::commands::{complete_mention_utf16, mention_query_at_utf16};
+
+    let sample = "hi @al ok";
+    let len_u16 = 9u32;
+    let s: u32 = kani::any();
+    let e: u32 = kani::any();
+    kani::assume(s <= 12 && e <= 12);
+
+    let res = mention_query_at_utf16(sample, s, e);
+    if s != e || s > len_u16 {
+        assert!(res.is_none());
+    } else if let Some(q) = res {
+        assert!(q.start_utf16 < q.end_utf16);
+        assert!(q.end_utf16 <= len_u16);
+        let edited = complete_mention_utf16(sample, q.start_utf16, q.end_utf16, "bob")
+            .expect("valid query range must complete cleanly");
+        assert!(edited.cursor_utf16 <= edited.text.len() as u32);
+    }
+}
+
+/// Proves `split_nickname_suffix` never panics and preserves exact concatenation
+/// (`base + suffix == input`) on bounded symbolic ASCII nicknames.
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_split_nickname_suffix_partition() {
+    use crate::commands::split_nickname_suffix;
+
+    let bytes: [u8; 8] = kani::any();
+    for &b in &bytes {
+        kani::assume(b.is_ascii());
+    }
+    let len: usize = kani::any();
+    kani::assume(len <= bytes.len());
+    let s = core::str::from_utf8(&bytes[..len]).unwrap();
+    let (base, suffix) = split_nickname_suffix(s);
+    assert_eq!(base.len() + suffix.len(), s.len());
+    if !suffix.is_empty() {
+        assert_eq!(suffix.len(), 5);
+        assert_eq!(suffix.as_bytes()[0], b'#');
+        assert!(suffix.as_bytes()[1..].iter().all(|b| b.is_ascii_hexdigit()));
+    }
+}

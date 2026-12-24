@@ -4,10 +4,13 @@ pub mod error;
 pub mod graph;
 pub mod group_registry;
 pub mod groups_delivery;
+pub mod interactions;
 pub mod live_voice;
+pub mod nicknames;
 pub mod peer_registry;
 pub mod privacy;
 pub mod relay;
+pub mod rich_text;
 pub mod router;
 pub mod security;
 pub mod spam;
@@ -34,9 +37,12 @@ pub use bridge::{
     GATEWAY_PLACE_FEED_MAX_DOWNLINK_AGE_MS, RATE_WINDOW_MS,
 };
 pub use commands::{
-    apply_mention_suggestion, command_suggestions, extract_mention_query,
-    filter_mention_candidates, is_geohash_command_context, is_unannounced_nickname,
-    parse_slash_command, split_nickname_suffix, CommandSuggestion, ParsedSlashCommand,
+    append_mention_utf16, apply_mention_suggestion, command_suggestions, complete_mention_utf16,
+    composer_command_suggestions, extract_mention_query, filter_mention_candidates,
+    is_geohash_command_context, is_unannounced_nickname, mention_query_at_utf16,
+    parse_slash_command, rank_mention_candidates, split_nickname_suffix, CommandSuggestion,
+    ComposerCommandContext, ComposerCommandSuggestion, MentionEditResult, MentionQuery,
+    ParsedSlashCommand,
 };
 pub use error::ProtocolError;
 pub use graph::{
@@ -69,6 +75,14 @@ pub use groups_delivery::{
     GROUP_MESH_RESEND_WINDOW_MS, GROUP_OUTBOX_MAX_AGE_MS, GROUP_OUTBOX_MAX_ATTEMPTS,
     GROUP_OUTBOX_MAX_PER_GROUP, GROUP_OUTBOX_MAX_TOTAL, GROUP_OUTBOX_MAX_TOTAL_BYTES,
 };
+pub use interactions::{
+    aggregate_reactions, build_reply_target, can_reply_to_message, find_quoted_message_id,
+    is_own_message, is_reaction_removal, latest_message_id_for_preview, reaction_target_id,
+    reply_preview_for_message, should_notify_reaction, InteractionMessageKind,
+    MessageReactionCount, ReactionSummaryPlan, ReactionTargetGroup, ReplyPreviewLabels,
+    ReplyTargetPlan, TimelineMessageRef, CASHU_REPLY_PREVIEW, OWN_GEOHASH_SENDER_PREFIX,
+    SYSTEM_SENDER,
+};
 pub use live_voice::{
     burst_id_from_voice_filename, live_voice_public_frame_fresh, live_voice_rate_within_quota,
     live_voice_sequence_distance, LiveVoiceAction, LiveVoiceActiveTalker, LiveVoiceFinishedSummary,
@@ -78,6 +92,14 @@ pub use live_voice::{
     LIVE_VOICE_MAX_BUFFERED_PACKETS, LIVE_VOICE_MAX_BURST_BYTES,
     LIVE_VOICE_MAX_CONCURRENT_ASSEMBLIES, LIVE_VOICE_PUBLIC_FRAME_MAX_AGE_MS,
     LIVE_VOICE_RATE_INITIAL_CREDIT_MS,
+};
+pub use nicknames::{
+    canonical_nickname, canonical_nickname_base, clean_peer_nickname, disambiguated_display_name,
+    duplicate_base_names, find_geohash_pubkey_for_block, find_pubkey_by_short_id,
+    identity_suffix_4, parse_member_selector, peer_nickname_or_anonymous, resolve_member_selector,
+    resolve_peer_id_for_nickname, truncate_nickname_utf16_units, truncate_nickname_utf8_bytes,
+    MemberCandidate, MemberSelectionResult, MemberSelector, NamedPeerEntry, NicknameResolution,
+    NicknameSuffixMode,
 };
 pub use peer_registry::{
     evaluate_announce_trust, plan_announce_response, AnnounceResponsePlan, AnnounceTrustDecision,
@@ -103,6 +125,10 @@ pub use relay::{
     is_timestamp_within_standard_skew, DropReason, PacketDeduplicator, RelayDecision, RelayEngine,
     DEFAULT_DEDUP_CAPACITY, DEFAULT_DEDUP_TTL_MS, FRAGMENT_RELAY_TTL_CAP_DENSE,
     HIGH_DEGREE_THRESHOLD, MAX_RELAY_TTL, STANDARD_TIMESTAMP_SKEW_MS,
+};
+pub use rich_text::{
+    classify_channel_attention, extract_safe_urls, find_standalone_geohashes, tokenize_rich_text,
+    ChannelAttention, RichTextToken, RichTextTokenKind,
 };
 pub use router::{
     allows_extended_encoding_over_nostr, fits_standard_nip17_plaintext, handshake_retry_backoff_ms,

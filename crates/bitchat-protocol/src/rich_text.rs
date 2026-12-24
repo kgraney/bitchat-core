@@ -1,0 +1,817 @@
+//! Linear-time rich-text tokenizer (`@mention`, `#geohash`, `#hashtag`, safe `http(s)` URLs)
+//! and public-channel mention/reply attention classifier.
+//!
+//! Replaces platform regexes (`URLDetector.urlRegex`, `Patterns.WEB_URL`, ad-hoc `@mention`
+//! regexes) with a single zero-backtracking UTF-16-indexed engine shared across iOS and Android.
+
+use bitchat_wire::{parse_reaction, parse_reply};
+use icu_properties::props::GeneralCategory;
+use icu_properties::CodePointMapData;
+use url::Url;
+
+use crate::nicknames::canonical_nickname;
+
+/// Semantic category and normalized metadata of a rich-text token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RichTextTokenKind {
+    Mention {
+        base: String,
+        suffix: Option<String>,
+    },
+    Geohash {
+        geohash: String,
+    },
+    Hashtag {
+        tag: String,
+    },
+    Url {
+        display_text: String,
+        open_url: String,
+    },
+}
+
+/// One non-overlapping rich-text span located by UTF-16 code unit offsets `[start_utf16, end_utf16)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RichTextToken {
+    pub kind: RichTextTokenKind,
+    pub start_utf16: u32,
+    pub end_utf16: u32,
+    pub raw: String,
+    pub normalized: String,
+}
+
+/// Notification attention classification for an inbound public mesh or geohash message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ChannelAttention {
+    None,
+    Mention,
+    Reply,
+}
+
+#[derive(Debug, Clone)]
+struct ByteSpanToken {
+    start_byte: usize,
+    end_byte: usize,
+    priority: u8, // higher wins: Mention(4) > Url(3) > Geohash(2) > Hashtag(1)
+    kind: RichTextTokenKind,
+    normalized: String,
+}
+
+const PRIO_HASHTAG: u8 = 1;
+const PRIO_GEOHASH: u8 = 2;
+const PRIO_URL: u8 = 3;
+const PRIO_MENTION: u8 = 4;
+
+const GEOHASH_MIN_LEN: usize = 2;
+const GEOHASH_MAX_LEN: usize = 12;
+
+fn is_unicode_letter(c: char) -> bool {
+    c.is_alphabetic()
+}
+
+fn is_unicode_mark(c: char) -> bool {
+    let gc = CodePointMapData::<GeneralCategory>::new().get(c);
+    matches!(
+        gc,
+        GeneralCategory::NonspacingMark
+            | GeneralCategory::SpacingMark
+            | GeneralCategory::EnclosingMark
+    )
+}
+
+fn is_mention_starter(c: char) -> bool {
+    (is_unicode_letter(c) || c.is_ascii_digit() || c == '_') && !is_unicode_mark(c)
+}
+
+fn is_mention_body_char(c: char) -> bool {
+    is_unicode_letter(c) || is_unicode_mark(c) || c.is_ascii_digit() || c == '_'
+}
+
+fn is_geohash_byte(b: u8) -> bool {
+    matches!(
+        b.to_ascii_lowercase(),
+        b'0'..=b'9' | b'b'..=b'h' | b'j' | b'k' | b'm' | b'n' | b'p'..=b'z'
+    )
+}
+
+fn is_ascii_word_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+fn is_url_whitespace(c: char) -> bool {
+    c.is_whitespace()
+        || matches!(
+            c,
+            '\u{00A0}' | '\u{1680}' | '\u{2000}'
+                ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+        )
+}
+
+fn is_domain_label_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'-'
+}
+
+fn match_http_scheme_prefix(bytes: &[u8]) -> Option<usize> {
+    if bytes.len() >= 8 && bytes[..8].eq_ignore_ascii_case(b"https://") {
+        Some(8)
+    } else if bytes.len() >= 7 && bytes[..7].eq_ignore_ascii_case(b"http://") {
+        Some(7)
+    } else {
+        None
+    }
+}
+
+fn match_www_prefix(bytes: &[u8]) -> bool {
+    bytes.len() >= 4 && bytes[..4].eq_ignore_ascii_case(b"www.")
+}
+
+fn consume_url_end(text: &str, start: usize) -> usize {
+    let bytes = text.as_bytes();
+    let mut i = start;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b < 128 {
+            if b.is_ascii_whitespace() || matches!(b, b'<' | b'>' | b'"') {
+                return i;
+            }
+            i += 1;
+        } else {
+            let Some(ch) = text[i..].chars().next() else {
+                return i;
+            };
+            if is_url_whitespace(ch) {
+                return i;
+            }
+            i += ch.len_utf8();
+        }
+    }
+    i
+}
+
+/// Strips trailing sentence punctuation (`.,;:!?'"`) and unbalanced closing brackets (`)`, `]`, `}`)
+/// while preserving balanced parentheses in URLs such as Wikipedia links.
+fn trim_trailing_url_punctuation(slice: &str) -> &str {
+    let mut end = slice.len();
+    loop {
+        let current = &slice[..end];
+        let Some(last) = current.chars().next_back() else {
+            break;
+        };
+        if matches!(last, '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"') {
+            end -= last.len_utf8();
+            continue;
+        }
+        let open_pair = match last {
+            ')' => Some('('),
+            ']' => Some('['),
+            '}' => Some('{'),
+            _ => None,
+        };
+        if let Some(open) = open_pair {
+            let opens = current.chars().filter(|&c| c == open).count();
+            let closes = current.chars().filter(|&c| c == last).count();
+            if closes > opens {
+                end -= last.len_utf8();
+                continue;
+            }
+        }
+        break;
+    }
+    &slice[..end]
+}
+
+fn validate_safe_http_url(display_raw: &str, needs_https_scheme: bool) -> Option<String> {
+    if display_raw.is_empty() {
+        return None;
+    }
+    let candidate = if needs_https_scheme {
+        format!("https://{display_raw}")
+    } else {
+        display_raw.to_owned()
+    };
+    let parsed = Url::parse(&candidate).ok()?;
+    let scheme = parsed.scheme();
+    if scheme != "http" && scheme != "https" {
+        return None;
+    }
+    // Reject embedded credentials in bare/auto-detected links or missing/invalid host.
+    let host = parsed.host_str()?;
+    if host.is_empty() || host.starts_with('.') || host.ends_with('.') || host.contains("..") {
+        return None;
+    }
+    // Reject IP-less single labels (e.g. "http://localhost" is still ok ONLY for explicit scheme
+    // if host has valid labels, wait: require valid RFC labels without leading/trailing '-').
+    for label in host.split('.') {
+        if label.is_empty() || label.starts_with('-') || label.ends_with('-') {
+            return None;
+        }
+    }
+    // For implicit scheme (`www.` or bare domain), require a dot and >=2-char alphabetic TLD.
+    if needs_https_scheme {
+        let tld = host.rsplit('.').next()?;
+        if !host.contains('.') || tld.len() < 2 || !tld.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return None;
+        }
+    }
+    Some(parsed.as_str().to_owned())
+}
+
+fn scan_mentions(text: &str, out: &mut Vec<ByteSpanToken>) {
+    let bytes = text.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] != b'@' {
+            i += 1;
+            continue;
+        }
+        // Highlight lookbehind: reject `@` preceded by `[A-Za-z0-9_%+]` (allows `.` and `-`, e.g. `hello.@alice`).
+        if i > 0 {
+            let prev = bytes[i - 1];
+            if prev.is_ascii_alphanumeric() || matches!(prev, b'_' | b'%' | b'+') {
+                i += 1;
+                continue;
+            }
+        }
+        let body_start = i + 1;
+        let Some(first_ch) = text[body_start..].chars().next() else {
+            break;
+        };
+        if !is_mention_starter(first_ch) {
+            i += 1;
+            continue;
+        }
+        let mut cursor = body_start + first_ch.len_utf8();
+        while let Some(ch) = text[cursor..].chars().next() {
+            if is_mention_body_char(ch) {
+                cursor += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        let base_end = cursor;
+        let mut suffix: Option<String> = None;
+        if cursor + 5 <= bytes.len() && bytes[cursor] == b'#' {
+            let hex_slice = &bytes[cursor + 1..cursor + 5];
+            if hex_slice.iter().all(|b| b.is_ascii_hexdigit()) {
+                let after_hex = cursor + 5;
+                let followed_by_mark = text[after_hex..]
+                    .chars()
+                    .next()
+                    .is_some_and(is_unicode_mark);
+                if !followed_by_mark {
+                    suffix = Some(
+                        std::str::from_utf8(hex_slice)
+                            .unwrap_or_default()
+                            .to_ascii_lowercase(),
+                    );
+                    cursor = after_hex;
+                }
+            }
+        }
+        let base = text[body_start..base_end].to_owned();
+        let normalized = match &suffix {
+            Some(s) => format!("@{}#{s}", canonical_nickname(&base)),
+            None => format!("@{}", canonical_nickname(&base)),
+        };
+        out.push(ByteSpanToken {
+            start_byte: i,
+            end_byte: cursor,
+            priority: PRIO_MENTION,
+            kind: RichTextTokenKind::Mention { base, suffix },
+            normalized,
+        });
+        i = cursor;
+    }
+}
+
+fn scan_urls(text: &str, out: &mut Vec<ByteSpanToken>) {
+    let bytes = text.as_bytes();
+    let mut i = 0usize;
+    let mut prev_char: Option<char> = None;
+
+    while i < bytes.len() {
+        let Some(ch) = text[i..].chars().next() else {
+            break;
+        };
+        let ch_len = ch.len_utf8();
+
+        let lookbehind_blocked = prev_char
+            .is_some_and(|p| p.is_alphanumeric() || matches!(p, '_' | '@' | '.' | '-' | ':'));
+
+        if !lookbehind_blocked {
+            // 1. Explicit http:// or https:// (case-insensitive)
+            if let Some(prefix_len) = match_http_scheme_prefix(&bytes[i..]) {
+                let raw_end = consume_url_end(text, i + prefix_len);
+                if raw_end > i + prefix_len {
+                    let trimmed = trim_trailing_url_punctuation(&text[i..raw_end]);
+                    if trimmed.len() > prefix_len {
+                        if let Some(open_url) = validate_safe_http_url(trimmed, false) {
+                            let end = i + trimmed.len();
+                            out.push(ByteSpanToken {
+                                start_byte: i,
+                                end_byte: end,
+                                priority: PRIO_URL,
+                                kind: RichTextTokenKind::Url {
+                                    display_text: trimmed.to_owned(),
+                                    open_url: open_url.clone(),
+                                },
+                                normalized: open_url,
+                            });
+                            prev_char = trimmed.chars().next_back();
+                            i = end;
+                            continue;
+                        }
+                    }
+                }
+            }
+
+            // 2. www.<domain>
+            if match_www_prefix(&bytes[i..]) {
+                let raw_end = consume_url_end(text, i + 4);
+                if raw_end > i + 4 {
+                    let trimmed = trim_trailing_url_punctuation(&text[i..raw_end]);
+                    if trimmed.len() > 4 && !trimmed.contains('@') {
+                        if let Some(open_url) = validate_safe_http_url(trimmed, true) {
+                            let end = i + trimmed.len();
+                            out.push(ByteSpanToken {
+                                start_byte: i,
+                                end_byte: end,
+                                priority: PRIO_URL,
+                                kind: RichTextTokenKind::Url {
+                                    display_text: trimmed.to_owned(),
+                                    open_url: open_url.clone(),
+                                },
+                                normalized: open_url,
+                            });
+                            prev_char = trimmed.chars().next_back();
+                            i = end;
+                            continue;
+                        }
+                    }
+                }
+            }
+
+            // 3. Bare domain: label(.label)+ with >=2-letter TLD, optional /path
+            if is_domain_label_byte(bytes[i]) {
+                if let Some(raw_end) = match_bare_domain_span(text, i) {
+                    let trimmed = trim_trailing_url_punctuation(&text[i..raw_end]);
+                    // Never match emails (`user@domain.com` or `a.b@c.com`).
+                    let followed_by_at = bytes.get(i + trimmed.len()).is_some_and(|&b| b == b'@');
+                    if !followed_by_at && !trimmed.contains('@') {
+                        if let Some(open_url) = validate_safe_http_url(trimmed, true) {
+                            let end = i + trimmed.len();
+                            out.push(ByteSpanToken {
+                                start_byte: i,
+                                end_byte: end,
+                                priority: PRIO_URL,
+                                kind: RichTextTokenKind::Url {
+                                    display_text: trimmed.to_owned(),
+                                    open_url: open_url.clone(),
+                                },
+                                normalized: open_url,
+                            });
+                            prev_char = trimmed.chars().next_back();
+                            i = end;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+
+        prev_char = Some(ch);
+        i += ch_len;
+    }
+}
+
+fn match_bare_domain_span(text: &str, start: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut pos = start;
+    let mut labels = 0usize;
+    let mut last_label_start;
+    loop {
+        let label_start = pos;
+        while pos < bytes.len() && is_domain_label_byte(bytes[pos]) {
+            pos += 1;
+        }
+        if pos == label_start {
+            return None;
+        }
+        last_label_start = label_start;
+        labels += 1;
+        if pos + 1 < bytes.len() && bytes[pos] == b'.' && is_domain_label_byte(bytes[pos + 1]) {
+            pos += 1;
+        } else {
+            break;
+        }
+    }
+    if labels < 2 {
+        return None;
+    }
+    let tld = &bytes[last_label_start..pos];
+    if tld.len() < 2 || !tld.iter().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    // Reject immediately following word char or '@' (e.g., email address or `foo.bar_baz`).
+    if let Some(&next) = bytes.get(pos) {
+        if next == b'@' || next == b'_' || next.is_ascii_alphanumeric() {
+            return None;
+        }
+        if next == b'/' || next == b'?' || next == b'#' {
+            return Some(consume_url_end(text, pos));
+        }
+    }
+    Some(pos)
+}
+
+fn scan_geohashes_and_hashtags(text: &str, out: &mut Vec<ByteSpanToken>) {
+    let bytes = text.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] != b'#' {
+            i += 1;
+            continue;
+        }
+        let prev_ok = i == 0 || (!is_ascii_word_byte(bytes[i - 1]) && bytes[i - 1] != b'#');
+        if !prev_ok {
+            i += 1;
+            continue;
+        }
+        let mut cursor = i + 1;
+        while cursor < bytes.len() && is_ascii_word_byte(bytes[cursor]) {
+            cursor += 1;
+        }
+        let token_len = cursor - (i + 1);
+        if token_len == 0 {
+            i += 1;
+            continue;
+        }
+        let token_bytes = &bytes[i + 1..cursor];
+        let is_geohash = (GEOHASH_MIN_LEN..=GEOHASH_MAX_LEN).contains(&token_len)
+            && token_bytes.iter().all(|&b| is_geohash_byte(b));
+        let token_str = &text[i + 1..cursor];
+        if is_geohash {
+            let lower = token_str.to_ascii_lowercase();
+            out.push(ByteSpanToken {
+                start_byte: i,
+                end_byte: cursor,
+                priority: PRIO_GEOHASH,
+                kind: RichTextTokenKind::Geohash {
+                    geohash: lower.clone(),
+                },
+                normalized: format!("#{lower}"),
+            });
+        } else {
+            out.push(ByteSpanToken {
+                start_byte: i,
+                end_byte: cursor,
+                priority: PRIO_HASHTAG,
+                kind: RichTextTokenKind::Hashtag {
+                    tag: token_str.to_owned(),
+                },
+                normalized: format!("#{}", token_str.to_ascii_lowercase()),
+            });
+        }
+        i = cursor;
+    }
+}
+
+/// Converts byte offsets in `text` to UTF-16 code unit offsets in a single linear pass.
+fn resolve_utf16_tokens(text: &str, mut spans: Vec<ByteSpanToken>) -> Vec<RichTextToken> {
+    if spans.is_empty() {
+        return Vec::new();
+    }
+    // Sort by priority desc, then start asc, then longer span first, and greedily pick non-overlapping.
+    spans.sort_by(|a, b| {
+        b.priority
+            .cmp(&a.priority)
+            .then_with(|| a.start_byte.cmp(&b.start_byte))
+            .then_with(|| b.end_byte.cmp(&a.end_byte))
+    });
+    let mut accepted: Vec<ByteSpanToken> = Vec::with_capacity(spans.len());
+    for cand in spans {
+        let overlaps = accepted
+            .iter()
+            .any(|a| cand.start_byte < a.end_byte && cand.end_byte > a.start_byte);
+        if !overlaps {
+            accepted.push(cand);
+        }
+    }
+    accepted.sort_by_key(|t| t.start_byte);
+
+    // Single linear UTF-16 offset sweep over `text`.
+    let mut out = Vec::with_capacity(accepted.len());
+    let mut byte_cursor = 0usize;
+    let mut utf16_cursor = 0u32;
+
+    let advance_to = |target_byte: usize, byte_pos: &mut usize, utf16_pos: &mut u32| {
+        if target_byte > *byte_pos {
+            let delta: u32 = text[*byte_pos..target_byte]
+                .chars()
+                .map(|c| c.len_utf16() as u32)
+                .sum();
+            *utf16_pos = utf16_pos.saturating_add(delta);
+            *byte_pos = target_byte;
+        }
+    };
+
+    for tok in accepted {
+        advance_to(tok.start_byte, &mut byte_cursor, &mut utf16_cursor);
+        let start_utf16 = utf16_cursor;
+        advance_to(tok.end_byte, &mut byte_cursor, &mut utf16_cursor);
+        let end_utf16 = utf16_cursor;
+        out.push(RichTextToken {
+            kind: tok.kind,
+            start_utf16,
+            end_utf16,
+            raw: text[tok.start_byte..tok.end_byte].to_owned(),
+            normalized: tok.normalized,
+        });
+    }
+    out
+}
+
+/// Tokenizes `text` into non-overlapping rich-text spans (`Mention > Url > Geohash > Hashtag`)
+/// with exact UTF-16 code unit offsets.
+pub fn tokenize_rich_text(text: &str) -> Vec<RichTextToken> {
+    if text.is_empty() || !text.bytes().any(|b| matches!(b, b'@' | b'#' | b'.' | b':')) {
+        return Vec::new();
+    }
+    let mut spans = Vec::new();
+    if text.as_bytes().contains(&b'@') {
+        scan_mentions(text, &mut spans);
+    }
+    if text.as_bytes().contains(&b'.') || text.as_bytes().contains(&b':') {
+        scan_urls(text, &mut spans);
+    }
+    if text.as_bytes().contains(&b'#') {
+        scan_geohashes_and_hashtags(text, &mut spans);
+    }
+    resolve_utf16_tokens(text, spans)
+}
+
+/// Extracts only validated safe `http(s)` URL tokens from `text`.
+pub fn extract_safe_urls(text: &str) -> Vec<RichTextToken> {
+    if text.is_empty() || (!text.as_bytes().contains(&b'.') && !text.as_bytes().contains(&b':')) {
+        return Vec::new();
+    }
+    let mut spans = Vec::new();
+    scan_urls(text, &mut spans);
+    resolve_utf16_tokens(text, spans)
+}
+
+/// Extracts only standalone `#geohash` tokens (excluding geohashes embedded inside `@mentions` or URLs).
+pub fn find_standalone_geohashes(text: &str) -> Vec<RichTextToken> {
+    if text.is_empty() || !text.as_bytes().contains(&b'#') {
+        return Vec::new();
+    }
+    tokenize_rich_text(text)
+        .into_iter()
+        .filter(|t| matches!(t.kind, RichTextTokenKind::Geohash { .. }))
+        .collect()
+}
+
+fn matches_reply_identity(
+    candidate: &str,
+    my_canonical_nick: &str,
+    my_suffix: Option<&str>,
+) -> bool {
+    let cleaned = candidate
+        .trim()
+        .strip_prefix('@')
+        .unwrap_or(candidate.trim())
+        .trim();
+    if cleaned.is_empty() {
+        return false;
+    }
+    if let Some(hash_idx) = cleaned.rfind('#') {
+        if hash_idx > 0 {
+            let name = &cleaned[..hash_idx];
+            let suffix = &cleaned[hash_idx + 1..];
+            if canonical_nickname(name) != my_canonical_nick {
+                return false;
+            }
+            return my_suffix.is_none_or(|s| suffix.eq_ignore_ascii_case(s));
+        }
+    }
+    canonical_nickname(cleaned) == my_canonical_nick
+}
+
+fn is_strict_mention_word_char(c: char) -> bool {
+    is_unicode_letter(c) || c.is_ascii_digit() || c == '_'
+}
+
+/// Classifies whether an inbound public mesh or geohash message warrants a mention or reply alert
+/// for the local user.
+///
+/// - Reaction control messages (`[react:...]`) always return [`ChannelAttention::None`].
+/// - Checks quoted-reply header sender first (`> @sender: ...`) using NFC case-insensitive matching.
+/// - Scans reply body (or full text) for `@name` / `@name#xxxx` with strict word boundaries
+///   (`(?<![\p{L}0-9_])@([\p{L}0-9_]+)(?:#([0-9a-fA-F]{4}))?(?![\p{L}0-9_-])`).
+pub fn classify_channel_attention(
+    content: &str,
+    my_nickname: &str,
+    my_pubkey_suffix: Option<&str>,
+) -> ChannelAttention {
+    if parse_reaction(content).is_some() {
+        return ChannelAttention::None;
+    }
+    let trimmed_nick = my_nickname.trim();
+    if trimmed_nick.is_empty() {
+        return ChannelAttention::None;
+    }
+    let my_canonical = canonical_nickname(trimmed_nick);
+
+    let normalized_suffix: Option<String> = my_pubkey_suffix.and_then(|s| {
+        let t = s.trim();
+        let chars: Vec<char> = t.chars().collect();
+        if chars.len() >= 4 {
+            Some(
+                chars[chars.len() - 4..]
+                    .iter()
+                    .collect::<String>()
+                    .to_ascii_lowercase(),
+            )
+        } else {
+            None
+        }
+    });
+
+    let parsed_reply = parse_reply(content);
+    if let Some(ref reply) = parsed_reply {
+        if matches_reply_identity(
+            &reply.quoted_sender,
+            &my_canonical,
+            normalized_suffix.as_deref(),
+        ) {
+            return ChannelAttention::Reply;
+        }
+    }
+
+    let body = parsed_reply.as_ref().map_or(content, |r| r.body.as_str());
+    if !body.as_bytes().contains(&b'@') {
+        return ChannelAttention::None;
+    }
+
+    let bytes = body.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] != b'@' {
+            i += 1;
+            continue;
+        }
+        // Strict lookbehind: `(?<![\p{L}0-9_])`
+        if i > 0 {
+            if let Some(prev_ch) = body[..i].chars().next_back() {
+                if is_strict_mention_word_char(prev_ch) {
+                    i += 1;
+                    continue;
+                }
+            }
+        }
+        let body_start = i + 1;
+        let mut cursor = body_start;
+        while let Some(ch) = body[cursor..].chars().next() {
+            if is_strict_mention_word_char(ch) {
+                cursor += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        if cursor == body_start {
+            i += 1;
+            continue;
+        }
+        let name = &body[body_start..cursor];
+        let mut suffix: Option<&str> = None;
+        if cursor + 5 <= bytes.len()
+            && bytes[cursor] == b'#'
+            && bytes[cursor + 1..cursor + 5]
+                .iter()
+                .all(|b| b.is_ascii_hexdigit())
+        {
+            suffix = Some(&body[cursor + 1..cursor + 5]);
+            cursor += 5;
+        }
+        // Strict lookahead: `(?![\p{L}0-9_-])`
+        let lookahead_blocked = body[cursor..]
+            .chars()
+            .next()
+            .is_some_and(|c| is_strict_mention_word_char(c) || c == '-');
+        if !lookahead_blocked && canonical_nickname(name) == my_canonical {
+            let suffix_ok = match (suffix, normalized_suffix.as_deref()) {
+                (Some(s), Some(mine)) => s.eq_ignore_ascii_case(mine),
+                _ => true,
+            };
+            if suffix_ok {
+                return ChannelAttention::Mention;
+            }
+        }
+        i = cursor;
+    }
+
+    ChannelAttention::None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokenizer_precedence_utf16_offsets_and_safe_urls() {
+        // Emoji before tokens verifies UTF-16 surrogate pair indexing (`🔥` = 2 UTF-16 units).
+        let text =
+            "🔥 hello.@alice#a1B2 check HTTPS://Example.COM/wiki_(test). and #9q8yy #bitchat!";
+        let tokens = tokenize_rich_text(text);
+        assert_eq!(tokens.len(), 4);
+
+        assert_eq!(tokens[0].raw, "@alice#a1B2");
+        assert_eq!(tokens[0].start_utf16, 9); // "🔥 hello." = 2 + 7 = 9 UTF-16 units
+        assert_eq!(tokens[0].end_utf16, 20);
+        assert_eq!(
+            tokens[0].kind,
+            RichTextTokenKind::Mention {
+                base: "alice".into(),
+                suffix: Some("a1b2".into()),
+            }
+        );
+
+        assert_eq!(tokens[1].raw, "HTTPS://Example.COM/wiki_(test)");
+        assert_eq!(
+            tokens[1].kind,
+            RichTextTokenKind::Url {
+                display_text: "HTTPS://Example.COM/wiki_(test)".into(),
+                open_url: "https://example.com/wiki_(test)".into(),
+            }
+        );
+
+        assert_eq!(tokens[2].raw, "#9q8yy");
+        assert_eq!(
+            tokens[2].kind,
+            RichTextTokenKind::Geohash {
+                geohash: "9q8yy".into()
+            }
+        );
+
+        assert_eq!(tokens[3].raw, "#bitchat");
+        assert_eq!(
+            tokens[3].kind,
+            RichTextTokenKind::Hashtag {
+                tag: "bitchat".into()
+            }
+        );
+    }
+
+    #[test]
+    fn url_scanner_rejects_dangerous_schemes_emails_and_is_linear_on_adversarial_input() {
+        assert!(
+            extract_safe_urls("javascript:alert(1) file:///etc/passwd data:text/html,hi")
+                .is_empty()
+        );
+        assert!(extract_safe_urls("contact alice@example.com for details").is_empty());
+        assert!(extract_safe_urls("bad host -foo.com or foo-.com").is_empty());
+
+        let bare = extract_safe_urls("visit (www.bitchat.org/docs) or example.org!");
+        assert_eq!(bare.len(), 2);
+        assert_eq!(bare[0].raw, "www.bitchat.org/docs");
+        assert_eq!(bare[0].normalized, "https://www.bitchat.org/docs");
+        assert_eq!(bare[1].raw, "example.org");
+        assert_eq!(bare[1].normalized, "https://example.org/");
+
+        // Adversarial ReDoS input that would stall backtracking regexes finishes instantaneously.
+        let evil = format!("https://example.com/{}", "(".repeat(2_000));
+        let found = extract_safe_urls(&evil);
+        assert_eq!(found.len(), 1);
+    }
+
+    #[test]
+    fn channel_attention_ignores_reactions_and_distinguishes_reply_vs_mention() {
+        assert_eq!(
+            classify_channel_attention("[react:deadbeef:👍]", "alice", Some("1234")),
+            ChannelAttention::None
+        );
+        assert_eq!(
+            classify_channel_attention("> @alice#1234: hi\nsure thing", "Alice", Some("abcd1234")),
+            ChannelAttention::Reply
+        );
+        assert_eq!(
+            classify_channel_attention("> @bob: hi\ncc @alice!", "alice", Some("1234")),
+            ChannelAttention::Mention
+        );
+        // Suffix mismatch -> None
+        assert_eq!(
+            classify_channel_attention("hey @alice#9999", "alice", Some("1234")),
+            ChannelAttention::None
+        );
+        // Hyphenated word after @alice -> blocked by lookahead
+        assert_eq!(
+            classify_channel_attention("hey @alice-bot", "alice", None),
+            ChannelAttention::None
+        );
+        // Email -> blocked by lookbehind
+        assert_eq!(
+            classify_channel_attention("mail bob@alice.org", "alice", None),
+            ChannelAttention::None
+        );
+    }
+}

@@ -375,6 +375,343 @@ pub fn filter_mention_candidates(candidates: &[String], query: &str) -> Vec<Stri
     out
 }
 
+// ---------------------------------------------------------------------------
+// Mid-String UTF-16 Composer Mention & Command Suggestions
+// ---------------------------------------------------------------------------
+
+/// Active `@mention` being typed around the cursor (UTF-16 code unit indices `[start_utf16, end_utf16)`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MentionQuery {
+    pub start_utf16: u32,
+    pub end_utf16: u32,
+    pub query: String,
+}
+
+/// Resulting composer text and collapsed UTF-16 cursor index after completing or appending a mention.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MentionEditResult {
+    pub text: String,
+    pub cursor_utf16: u32,
+}
+
+/// Conversation context determining which slash commands are available in the composer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ComposerCommandContext {
+    pub is_channel: bool,
+    pub is_private: bool,
+    pub is_location: bool,
+}
+
+/// Rich composer command suggestion including listing vs chosen next-step state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComposerCommandSuggestion {
+    pub command: String,
+    pub aliases: Vec<String>,
+    pub syntax: Option<String>,
+    pub description: String,
+    pub is_listed: bool,
+    pub is_chosen: bool,
+}
+
+fn utf16_offset_to_byte(text: &str, target_utf16: u32) -> Option<usize> {
+    let mut u16_pos = 0u32;
+    for (byte_idx, ch) in text.char_indices() {
+        if u16_pos == target_utf16 {
+            return Some(byte_idx);
+        }
+        let step = ch.len_utf16() as u32;
+        if u16_pos + step > target_utf16 {
+            // Target landed inside a surrogate pair; not a valid UTF-8 boundary.
+            return None;
+        }
+        u16_pos += step;
+    }
+    (u16_pos == target_utf16).then_some(text.len())
+}
+
+fn byte_to_utf16_offset(text: &str, byte_idx: usize) -> u32 {
+    text[..byte_idx].chars().map(|c| c.len_utf16() as u32).sum()
+}
+
+/// Detects the active `@mention` query surrounding a collapsed UTF-16 cursor anywhere in `text`.
+///
+/// - Returns `None` when a selection range is non-empty (`sel_start_utf16 != sel_end_utf16`) or
+///   the cursor lands mid-surrogate-pair or out of bounds.
+/// - Rejects `@` inside a word (e.g. `someone@example.com`).
+/// - Extends `end_utf16` forward across `[alnum | '_' | '#']` so editing mid-word replaces the
+///   entire partial mention token cleanly.
+pub fn mention_query_at_utf16(
+    text: &str,
+    sel_start_utf16: u32,
+    sel_end_utf16: u32,
+) -> Option<MentionQuery> {
+    if sel_start_utf16 != sel_end_utf16 {
+        return None;
+    }
+    let cursor_byte = utf16_offset_to_byte(text, sel_start_utf16)?;
+
+    // Walk backwards from cursor to find `@`, aborting on whitespace.
+    let mut at_byte: Option<usize> = None;
+    for (byte_idx, ch) in text[..cursor_byte].char_indices().rev() {
+        if ch == '@' {
+            at_byte = Some(byte_idx);
+            break;
+        }
+        if ch.is_whitespace() {
+            return None;
+        }
+    }
+    let at_byte = at_byte?;
+
+    // Reject `@` preceded by letter/digit/`_`.
+    if at_byte > 0 {
+        if let Some(prev) = text[..at_byte].chars().next_back() {
+            if prev.is_alphanumeric() || prev == '_' {
+                return None;
+            }
+        }
+    }
+
+    // Walk forward from cursor across mention continuation chars (`alnum | '_' | '#'`).
+    let mut end_byte = cursor_byte;
+    for ch in text[cursor_byte..].chars() {
+        if ch.is_alphanumeric() || ch == '_' || ch == '#' {
+            end_byte += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+
+    Some(MentionQuery {
+        start_utf16: byte_to_utf16_offset(text, at_byte),
+        end_utf16: byte_to_utf16_offset(text, end_byte),
+        query: text[at_byte + 1..cursor_byte].to_owned(),
+    })
+}
+
+/// Replaces the `[start_utf16, end_utf16)` span with `@<nickname>` plus one trailing space
+/// (avoiding double spaces when `after` already starts with `' '`) and positions the cursor right
+/// after that space.
+pub fn complete_mention_utf16(
+    text: &str,
+    start_utf16: u32,
+    end_utf16: u32,
+    nickname: &str,
+) -> Option<MentionEditResult> {
+    if start_utf16 > end_utf16 {
+        return None;
+    }
+    let start_byte = utf16_offset_to_byte(text, start_utf16)?;
+    let end_byte = utf16_offset_to_byte(text, end_utf16)?;
+    let before = &text[..start_byte];
+    let after = &text[end_byte..];
+    let mention = format!("@{nickname}");
+    let spaced = if after.starts_with(' ') {
+        after.to_owned()
+    } else {
+        format!(" {after}")
+    };
+    let mention_u16: u32 = mention.chars().map(|c| c.len_utf16() as u32).sum();
+    let new_text = format!("{before}{mention}{spaced}");
+    Some(MentionEditResult {
+        text: new_text,
+        cursor_utf16: start_utf16.saturating_add(mention_u16).saturating_add(1),
+    })
+}
+
+/// Appends `@<nickname> ` to `text` (inserting a separating space when needed) and puts the cursor
+/// at the end of the resulting string.
+pub fn append_mention_utf16(text: &str, nickname: &str) -> MentionEditResult {
+    let sep = if text.is_empty() || text.chars().next_back().is_some_and(char::is_whitespace) {
+        ""
+    } else {
+        " "
+    };
+    let new_text = format!("{text}{sep}@{nickname} ");
+    let cursor_utf16: u32 = new_text.chars().map(|c| c.len_utf16() as u32).sum();
+    MentionEditResult {
+        text: new_text,
+        cursor_utf16,
+    }
+}
+
+/// Filters, deduplicates (case-insensitively, preserving first casing), excludes blank &
+/// unannounced `anon`/`anon#xxxx` names, matches substrings case-insensitively, and stably places
+/// prefix matches ahead of non-prefix substring matches while preserving caller order within each
+/// group.
+pub fn rank_mention_candidates(candidates: &[String], query: &str) -> Vec<String> {
+    let query_lower = query.to_lowercase();
+    let mut seen = HashSet::new();
+    let mut starting = Vec::new();
+    let mut containing = Vec::new();
+
+    for raw in candidates {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || is_unannounced_nickname(trimmed) {
+            continue;
+        }
+        let lower = trimmed.to_lowercase();
+        if !lower.contains(&query_lower) {
+            continue;
+        }
+        if !seen.insert(lower.clone()) {
+            continue;
+        }
+        if lower.starts_with(&query_lower) {
+            starting.push(trimmed.to_owned());
+        } else {
+            containing.push(trimmed.to_owned());
+        }
+    }
+
+    starting.extend(containing);
+    starting
+}
+
+fn composer_catalog(context: ComposerCommandContext) -> Vec<ComposerCommandSuggestion> {
+    let mut all = vec![
+        ComposerCommandSuggestion {
+            command: "/clear".into(),
+            aliases: Vec::new(),
+            syntax: None,
+            description: "clear chat messages".into(),
+            is_listed: true,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/hug".into(),
+            aliases: Vec::new(),
+            syntax: Some("<nickname>".into()),
+            description: "send someone a warm hug".into(),
+            is_listed: true,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/j".into(),
+            aliases: vec!["/join".into()],
+            syntax: Some("<channel> [password]".into()),
+            description: "join or create a channel".into(),
+            is_listed: true,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/pay".into(),
+            aliases: Vec::new(),
+            syntax: Some("<token> [public]".into()),
+            description: "send a Cashu ecash token".into(),
+            is_listed: true,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/slap".into(),
+            aliases: Vec::new(),
+            syntax: Some("<nickname>".into()),
+            description: "slap someone with a trout".into(),
+            is_listed: true,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/unblock".into(),
+            aliases: Vec::new(),
+            syntax: Some("<nickname>".into()),
+            description: "unblock a peer".into(),
+            is_listed: true,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/block".into(),
+            aliases: vec!["/ban".into()],
+            syntax: Some("[nickname]".into()),
+            description: "block or list blocked peers".into(),
+            is_listed: false,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/channels".into(),
+            aliases: Vec::new(),
+            syntax: None,
+            description: "show all discovered channels".into(),
+            is_listed: false,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/group".into(),
+            aliases: Vec::new(),
+            syntax: Some("<create|invite|remove|leave|list>".into()),
+            description: "manage private groups".into(),
+            is_listed: false,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/m".into(),
+            aliases: vec!["/msg".into()],
+            syntax: Some("<nickname> [message]".into()),
+            description: "send private message".into(),
+            is_listed: false,
+            is_chosen: false,
+        },
+        ComposerCommandSuggestion {
+            command: "/w".into(),
+            aliases: vec!["/who".into()],
+            syntax: None,
+            description: "see who's online".into(),
+            is_listed: false,
+            is_chosen: false,
+        },
+    ];
+    if context.is_channel {
+        all.push(ComposerCommandSuggestion {
+            command: "/pass".into(),
+            aliases: Vec::new(),
+            syntax: Some("[password]".into()),
+            description: "change channel password".into(),
+            is_listed: true,
+            is_chosen: false,
+        });
+    }
+    all.retain(|cmd| {
+        !(cmd.command == "/pay" && !context.is_private && context.is_location)
+            && !(cmd.command == "/group" && context.is_location)
+    });
+    all
+}
+
+/// Computes composer slash-command suggestions with `is_listed` / `is_chosen` trailing-space
+/// semantics matching Android `ComposerSuggestions.suggestCommands`.
+pub fn composer_command_suggestions(
+    input: &str,
+    context: ComposerCommandContext,
+) -> Vec<ComposerCommandSuggestion> {
+    if !input.starts_with('/') {
+        return Vec::new();
+    }
+    let typed = input.to_lowercase();
+    let word = typed.trim_end();
+    let catalog = composer_catalog(context);
+
+    if typed != word && !word.contains(' ') {
+        return catalog
+            .into_iter()
+            .filter(|cmd| cmd.command == word || cmd.aliases.iter().any(|a| a == word))
+            .map(|mut cmd| {
+                cmd.is_chosen = true;
+                cmd
+            })
+            .collect();
+    }
+
+    let mut listed: Vec<ComposerCommandSuggestion> = catalog
+        .into_iter()
+        .filter(|cmd| {
+            cmd.is_listed
+                && (cmd.command.starts_with(&typed)
+                    || cmd.aliases.iter().any(|a| a.starts_with(&typed)))
+        })
+        .collect();
+    listed.sort_by(|a, b| a.command.cmp(&b.command));
+    listed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -544,6 +881,59 @@ mod tests {
         assert_eq!(
             filter_mention_candidates(&candidates, "a"),
             vec!["alex", "alice", "Anon1234"]
+        );
+    }
+
+    #[test]
+    fn mid_string_utf16_mentions_ranking_and_composer_commands() {
+        // Surrogate pair emoji (`🔥` = 2 UTF-16 units) before `@al|ic` mid-string.
+        let s = "🔥 @alic how";
+        // "🔥 " = 3 UTF-16 units, "@al" ends at 6, "@alic" ends at 8.
+        let q = mention_query_at_utf16(s, 6, 6).expect("query");
+        assert_eq!(
+            q,
+            MentionQuery {
+                start_utf16: 3,
+                end_utf16: 8,
+                query: "al".into(),
+            }
+        );
+        // Non-collapsed selection -> None.
+        assert_eq!(mention_query_at_utf16(s, 4, 6), None);
+        // Mid-surrogate-pair cursor -> None.
+        assert_eq!(mention_query_at_utf16(s, 1, 1), None);
+        // Complete mid-string without double space.
+        let completed = complete_mention_utf16(s, q.start_utf16, q.end_utf16, "alice").unwrap();
+        assert_eq!(completed.text, "🔥 @alice how");
+        assert_eq!(completed.cursor_utf16, 10);
+
+        let appended = append_mention_utf16("hello", "alice");
+        assert_eq!(appended.text, "hello @alice ");
+        assert_eq!(appended.cursor_utf16, 13);
+
+        // Prefix-first stable partition preserving caller order.
+        let ranked = rank_mention_candidates(
+            &["zara".into(), "eliza".into(), "bob".into(), "zed".into()],
+            "z",
+        );
+        assert_eq!(ranked, vec!["zara", "zed", "eliza"]);
+
+        // Composer commands: listed vs chosen next-step on trailing space.
+        let base_cmds: Vec<String> =
+            composer_command_suggestions("/", ComposerCommandContext::default())
+                .into_iter()
+                .map(|c| c.command)
+                .collect();
+        assert_eq!(
+            base_cmds,
+            vec!["/clear", "/hug", "/j", "/pay", "/slap", "/unblock"]
+        );
+        let chosen = composer_command_suggestions("/ban ", ComposerCommandContext::default());
+        assert_eq!(chosen.len(), 1);
+        assert_eq!(chosen[0].command, "/block");
+        assert!(chosen[0].is_chosen);
+        assert!(
+            composer_command_suggestions("/hug a", ComposerCommandContext::default()).is_empty()
         );
     }
 }

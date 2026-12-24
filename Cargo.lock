@@ -221,6 +221,8 @@ dependencies = [
  "icu_properties",
  "proptest",
  "thiserror",
+ "unicode-segmentation",
+ "url",
 ]
 
 [[package]]

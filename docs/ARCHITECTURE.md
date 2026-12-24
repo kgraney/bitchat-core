@@ -34,7 +34,7 @@
    - Every decoder enforces bounded allocations, per-type payload/frame caps, DEFLATE expansion limits, bounded CBOR nesting depth (Cashu), and bounded stream/dedup/LRU caches.
 
 5. **Thin Vendored FFI Boundary**
-   - `bitchat-ffi` exposes immutable value types (`Sendable` in Swift 6, `data class` in Kotlin) and 51 `Mutex`-guarded stateful objects via **UniFFI 0.29**.
+   - `bitchat-ffi` exposes immutable value types (`Sendable` in Swift 6, `data class` in Kotlin) and 51 `Mutex`-guarded stateful objects via **UniFFI 0.33**.
    - Prebuilt binaries are generated reproducibly with pinned toolchains, golden-snapshot-verified bindings, `PROVENANCE.json`, and `SHA256SUMS` (see [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md)).
 
 ---
@@ -101,7 +101,7 @@ flowchart TD
 | [`crates/bitchat-nostr`](../crates/bitchat-nostr) | Nostr keys, BIP-340 Schnorr, Bech32, NIP-01/09/10/13/17/25/40/44/59/92, verify-before-dedup relay admission & quarantine, legacy `v2:`, `bitchat1:`, geohash, relay/HTTPS SSRF hardening, strict anti-eclipse geo-relay CSV validation, Place Feed, Blossom, Favorites & Friend Invites, event dedup, peer interop, kind-10050 resolver | `k256`, `ed25519-dalek`, `chacha20`, `chacha20poly1305`, `hkdf`, `hmac`, `sha2`, `base64`, `hex`, `serde`, `serde_json`, `url`, `zeroize`, `subtle`, `getrandom`, `bitchat-wire` |
 | [`crates/bitchat-crypto`](../crates/bitchat-crypto) | Noise Protocol (`25519_ChaChaPoly_SHA256`), replay window, `NoiseSession`, Ed25519, peer-ID binding, verification QR/challenge-response, Groups & Crews AEAD/epoch state, Blossom AES-256-GCM remote media, peer ID rotation & courier tags, PBKDF2-HMAC-SHA256 + AES-256-GCM channel encryption | `x25519-dalek`, `ed25519-dalek`, `chacha20poly1305`, `aes-gcm`, `k256`, `hkdf`, `hmac`, `sha2`, `base64`, `hex`, `serde`, `serde_json`, `subtle`, `zeroize`, `getrandom`, `bitchat-wire` |
 | [`crates/bitchat-protocol`](../crates/bitchat-protocol) | `MeshTopologyGraph`, `RelayEngine`, `PacketDeduplicator`, `GossipSyncEngine`, `RequestSyncTracker`, 3-pass gossip archive validator, `MessageRouter`, `SpamFilter`, `LiveVoiceReassembler`, security/link-auth/rate-limiter/peer-state `0x21`/private-media framing, geohash/remote-media privacy & `LiveLocationAccessPolicy` / `PrivacyMode`, Bridge & Gateway (`CarrierRelayState`, `BridgeTimelineTracker`, `GatewaySession`, `BridgeSession`), Groups & Crews (`GroupRegistry`, `GroupInboxBuffer`, `GroupOutboxQueue`, `GroupKeyDeliveryTracker`, `CrewRadarState`, `GroupMeshResendTracker`), nicknames/disambiguation, rich-text/URL tokenization, reactions/quoted replies, and IRC/mid-string composer commands | `bitchat-wire`, `icu_normalizer`, `icu_properties`, `unicode-segmentation`, `url`, `thiserror` |
-| [`crates/bitchat-ffi`](../crates/bitchat-ffi) | UniFFI 0.29 proc-macro bindings (`cdylib` + `staticlib`) exported across 14 modules to Swift, Kotlin, and Python | `uniffi`, `hex`, `thiserror`, `zeroize`, all four core crates |
+| [`crates/bitchat-ffi`](../crates/bitchat-ffi) | UniFFI 0.33 proc-macro bindings (`cdylib` + `staticlib`) exported across 14 modules to Swift, Kotlin, and Python | `uniffi`, `hex`, `thiserror`, `zeroize`, all four core crates |
 | [`tools/uniffi-bindgen`](../tools/uniffi-bindgen) | Workspace CLI wrapping `uniffi::uniffi_bindgen_main()` for deterministic binding generation | `uniffi` (`cli`) |
 
 ---

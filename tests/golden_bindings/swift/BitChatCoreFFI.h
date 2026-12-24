@@ -50,9 +50,9 @@ typedef void (*UniffiRustFutureContinuationCallback)(uint64_t, int8_t
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_FREE
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_FREE
-typedef void (*UniffiForeignFutureFree)(uint64_t
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_DROPPED_CALLBACK
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_DROPPED_CALLBACK
+typedef void (*UniffiForeignFutureDroppedCallback)(uint64_t
     );
 
 #endif
@@ -62,3941 +62,3933 @@ typedef void (*UniffiCallbackInterfaceFree)(uint64_t
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE
-typedef struct UniffiForeignFuture {
-    uint64_t handle;
-    UniffiForeignFutureFree _Nonnull free;
-} UniffiForeignFuture;
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_CLONE
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_CLONE
+typedef uint64_t (*UniffiCallbackInterfaceClone)(uint64_t
+    );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U8
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U8
-typedef struct UniffiForeignFutureStructU8 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_DROPPED_CALLBACK_STRUCT
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_DROPPED_CALLBACK_STRUCT
+typedef struct UniffiForeignFutureDroppedCallbackStruct {
+    uint64_t handle;
+    UniffiForeignFutureDroppedCallback _Nonnull free;
+} UniffiForeignFutureDroppedCallbackStruct;
+
+#endif
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U8
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U8
+typedef struct UniffiForeignFutureResultU8 {
     uint8_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructU8;
+} UniffiForeignFutureResultU8;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U8
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U8
-typedef void (*UniffiForeignFutureCompleteU8)(uint64_t, UniffiForeignFutureStructU8
+typedef void (*UniffiForeignFutureCompleteU8)(uint64_t, UniffiForeignFutureResultU8
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I8
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I8
-typedef struct UniffiForeignFutureStructI8 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I8
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I8
+typedef struct UniffiForeignFutureResultI8 {
     int8_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructI8;
+} UniffiForeignFutureResultI8;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I8
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I8
-typedef void (*UniffiForeignFutureCompleteI8)(uint64_t, UniffiForeignFutureStructI8
+typedef void (*UniffiForeignFutureCompleteI8)(uint64_t, UniffiForeignFutureResultI8
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U16
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U16
-typedef struct UniffiForeignFutureStructU16 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U16
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U16
+typedef struct UniffiForeignFutureResultU16 {
     uint16_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructU16;
+} UniffiForeignFutureResultU16;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U16
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U16
-typedef void (*UniffiForeignFutureCompleteU16)(uint64_t, UniffiForeignFutureStructU16
+typedef void (*UniffiForeignFutureCompleteU16)(uint64_t, UniffiForeignFutureResultU16
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I16
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I16
-typedef struct UniffiForeignFutureStructI16 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I16
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I16
+typedef struct UniffiForeignFutureResultI16 {
     int16_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructI16;
+} UniffiForeignFutureResultI16;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I16
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I16
-typedef void (*UniffiForeignFutureCompleteI16)(uint64_t, UniffiForeignFutureStructI16
+typedef void (*UniffiForeignFutureCompleteI16)(uint64_t, UniffiForeignFutureResultI16
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U32
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U32
-typedef struct UniffiForeignFutureStructU32 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U32
+typedef struct UniffiForeignFutureResultU32 {
     uint32_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructU32;
+} UniffiForeignFutureResultU32;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U32
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U32
-typedef void (*UniffiForeignFutureCompleteU32)(uint64_t, UniffiForeignFutureStructU32
+typedef void (*UniffiForeignFutureCompleteU32)(uint64_t, UniffiForeignFutureResultU32
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I32
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I32
-typedef struct UniffiForeignFutureStructI32 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I32
+typedef struct UniffiForeignFutureResultI32 {
     int32_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructI32;
+} UniffiForeignFutureResultI32;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I32
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I32
-typedef void (*UniffiForeignFutureCompleteI32)(uint64_t, UniffiForeignFutureStructI32
+typedef void (*UniffiForeignFutureCompleteI32)(uint64_t, UniffiForeignFutureResultI32
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U64
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_U64
-typedef struct UniffiForeignFutureStructU64 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_U64
+typedef struct UniffiForeignFutureResultU64 {
     uint64_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructU64;
+} UniffiForeignFutureResultU64;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U64
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_U64
-typedef void (*UniffiForeignFutureCompleteU64)(uint64_t, UniffiForeignFutureStructU64
+typedef void (*UniffiForeignFutureCompleteU64)(uint64_t, UniffiForeignFutureResultU64
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I64
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_I64
-typedef struct UniffiForeignFutureStructI64 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_I64
+typedef struct UniffiForeignFutureResultI64 {
     int64_t returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructI64;
+} UniffiForeignFutureResultI64;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I64
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_I64
-typedef void (*UniffiForeignFutureCompleteI64)(uint64_t, UniffiForeignFutureStructI64
+typedef void (*UniffiForeignFutureCompleteI64)(uint64_t, UniffiForeignFutureResultI64
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F32
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F32
-typedef struct UniffiForeignFutureStructF32 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_F32
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_F32
+typedef struct UniffiForeignFutureResultF32 {
     float returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructF32;
+} UniffiForeignFutureResultF32;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F32
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F32
-typedef void (*UniffiForeignFutureCompleteF32)(uint64_t, UniffiForeignFutureStructF32
+typedef void (*UniffiForeignFutureCompleteF32)(uint64_t, UniffiForeignFutureResultF32
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F64
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_F64
-typedef struct UniffiForeignFutureStructF64 {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_F64
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_F64
+typedef struct UniffiForeignFutureResultF64 {
     double returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructF64;
+} UniffiForeignFutureResultF64;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F64
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_F64
-typedef void (*UniffiForeignFutureCompleteF64)(uint64_t, UniffiForeignFutureStructF64
+typedef void (*UniffiForeignFutureCompleteF64)(uint64_t, UniffiForeignFutureResultF64
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_POINTER
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_POINTER
-typedef struct UniffiForeignFutureStructPointer {
-    void*_Nonnull returnValue;
-    RustCallStatus callStatus;
-} UniffiForeignFutureStructPointer;
-
-#endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_POINTER
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_POINTER
-typedef void (*UniffiForeignFutureCompletePointer)(uint64_t, UniffiForeignFutureStructPointer
-    );
-
-#endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_RUST_BUFFER
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_RUST_BUFFER
-typedef struct UniffiForeignFutureStructRustBuffer {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_RUST_BUFFER
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_RUST_BUFFER
+typedef struct UniffiForeignFutureResultRustBuffer {
     RustBuffer returnValue;
     RustCallStatus callStatus;
-} UniffiForeignFutureStructRustBuffer;
+} UniffiForeignFutureResultRustBuffer;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_RUST_BUFFER
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_RUST_BUFFER
-typedef void (*UniffiForeignFutureCompleteRustBuffer)(uint64_t, UniffiForeignFutureStructRustBuffer
+typedef void (*UniffiForeignFutureCompleteRustBuffer)(uint64_t, UniffiForeignFutureResultRustBuffer
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_VOID
-#define UNIFFI_FFIDEF_FOREIGN_FUTURE_STRUCT_VOID
-typedef struct UniffiForeignFutureStructVoid {
+#ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_VOID
+#define UNIFFI_FFIDEF_FOREIGN_FUTURE_RESULT_VOID
+typedef struct UniffiForeignFutureResultVoid {
     RustCallStatus callStatus;
-} UniffiForeignFutureStructVoid;
+} UniffiForeignFutureResultVoid;
 
 #endif
 #ifndef UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_VOID
 #define UNIFFI_FFIDEF_FOREIGN_FUTURE_COMPLETE_VOID
-typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureStructVoid
+typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureResultVoid
     );
 
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BLOSSOMSERVERPOOL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BLOSSOMSERVERPOOL
-void*_Nonnull uniffi_bitchat_core_fn_clone_blossomserverpool(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BLOSSOMSERVERPOOL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BLOSSOMSERVERPOOL
-void uniffi_bitchat_core_fn_free_blossomserverpool(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_blossomserverpool_new(int64_t cooldown_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_blossomserverpool_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
-int8_t uniffi_bitchat_core_fn_method_blossomserverpool_is_cooled_down(void*_Nonnull ptr, RustBuffer base_url, RustBuffer content_type, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
-RustBuffer uniffi_bitchat_core_fn_method_blossomserverpool_last_working_server(void*_Nonnull ptr, RustBuffer content_type, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
-RustBuffer uniffi_bitchat_core_fn_method_blossomserverpool_ordered_candidates(void*_Nonnull ptr, RustBuffer base_urls, RustBuffer content_type, int8_t is_custom_server, int8_t prefer_last_working, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
-void uniffi_bitchat_core_fn_method_blossomserverpool_record_failure(void*_Nonnull ptr, RustBuffer base_url, RustBuffer content_type, int8_t is_custom_server, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
-void uniffi_bitchat_core_fn_method_blossomserverpool_record_success(void*_Nonnull ptr, RustBuffer base_url, RustBuffer content_type, int8_t is_custom_server, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
-void uniffi_bitchat_core_fn_method_blossomserverpool_reset_for_panic(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDIDSET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDIDSET
-void*_Nonnull uniffi_bitchat_core_fn_clone_boundedidset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDIDSET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDIDSET
-void uniffi_bitchat_core_fn_free_boundedidset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDIDSET_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDIDSET_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_boundedidset_new(uint32_t capacity, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_ADD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_ADD
-int8_t uniffi_bitchat_core_fn_method_boundedidset_add(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CLEAR
-void uniffi_bitchat_core_fn_method_boundedidset_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CONTAINS
-int8_t uniffi_bitchat_core_fn_method_boundedidset_contains(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_SIZE
-uint32_t uniffi_bitchat_core_fn_method_boundedidset_size(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDRATETRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDRATETRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_boundedratetracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDRATETRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDRATETRACKER
-void uniffi_bitchat_core_fn_free_boundedratetracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDRATETRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDRATETRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_boundedratetracker_new(uint32_t max_events_per_window, uint64_t window_ms, uint32_t max_tracked_keys, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_ALLOW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_ALLOW
-int8_t uniffi_bitchat_core_fn_method_boundedratetracker_allow(void*_Nonnull ptr, RustBuffer key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_CLEAR
-void uniffi_bitchat_core_fn_method_boundedratetracker_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_TRACKED_KEY_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_TRACKED_KEY_COUNT
-uint32_t uniffi_bitchat_core_fn_method_boundedratetracker_tracked_key_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGESESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGESESSION
-void*_Nonnull uniffi_bitchat_core_fn_clone_bridgesession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGESESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGESESSION
-void uniffi_bitchat_core_fn_free_bridgesession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGESESSION_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGESESSION_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_bridgesession_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_MESH_CARRIER_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_MESH_CARRIER_BYTES
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_admit_mesh_carrier_bytes(void*_Nonnull ptr, RustBuffer carrier_bytes, RustBuffer from_peer_id, int8_t directed_to_us, int8_t relays_connected, int8_t sender_is_blocked, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_VERIFIED_RENDEZVOUS_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_VERIFIED_RENDEZVOUS_EVENT
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_admit_verified_rendezvous_event(void*_Nonnull ptr, RustBuffer event_id, RustBuffer pubkey, RustBuffer cell, RustBuffer classified, int8_t is_own_event, int8_t is_sender_blocked, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_INBOUND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_INBOUND
-int8_t uniffi_bitchat_core_fn_method_bridgesession_allow_inbound(void*_Nonnull ptr, RustBuffer signer_pubkey, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_SIGNATURE_ATTEMPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_SIGNATURE_ATTEMPT
-int8_t uniffi_bitchat_core_fn_method_bridgesession_allow_signature_attempt(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_CLEAR_PENDING_DOWNLINKS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_CLEAR_PENDING_DOWNLINKS
-void uniffi_bitchat_core_fn_method_bridgesession_clear_pending_downlinks(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_COUNTERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_COUNTERS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_counters(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_DUE_DOWNLINKS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_DUE_DOWNLINKS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_drain_due_downlinks(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_QUEUED_UPLINKS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_QUEUED_UPLINKS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_drain_queued_uplinks(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ENQUEUE_DOWNLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ENQUEUE_DOWNLINK
-int8_t uniffi_bitchat_core_fn_method_bridgesession_enqueue_downlink(void*_Nonnull ptr, RustBuffer item, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_EVICT_RADIO_ALIASES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_EVICT_RADIO_ALIASES
-void uniffi_bitchat_core_fn_method_bridgesession_evict_radio_aliases(void*_Nonnull ptr, RustBuffer dead_event_ids, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_OBSERVED_RADIO_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_OBSERVED_RADIO_MESSAGE
-int8_t uniffi_bitchat_core_fn_method_bridgesession_has_observed_radio_message(void*_Nonnull ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_PUBLISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_PUBLISHED
-int8_t uniffi_bitchat_core_fn_method_bridgesession_has_published(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_DOWNLINKS_RECEIVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_DOWNLINKS_RECEIVED
-void uniffi_bitchat_core_fn_method_bridgesession_increment_downlinks_received(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_RENDEZVOUS_INJECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_RENDEZVOUS_INJECTED
-void uniffi_bitchat_core_fn_method_bridgesession_increment_rendezvous_injected(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_ENABLED
-int8_t uniffi_bitchat_core_fn_method_bridgesession_is_enabled(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_NEARBY_ONLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_NEARBY_ONLY
-int8_t uniffi_bitchat_core_fn_method_bridgesession_is_nearby_only(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_DOWNLINK_EMITTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_DOWNLINK_EMITTED
-void uniffi_bitchat_core_fn_method_bridgesession_mark_downlink_emitted(void*_Nonnull ptr, RustBuffer event_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_INJECTED_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_INJECTED_EVENT
-int8_t uniffi_bitchat_core_fn_method_bridgesession_mark_injected_event(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_PUBLISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_PUBLISHED
-int8_t uniffi_bitchat_core_fn_method_bridgesession_mark_published(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_RECEIVED_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_RECEIVED_EVENT
-int8_t uniffi_bitchat_core_fn_method_bridgesession_mark_received_event(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_UPLINK_SENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_UPLINK_SENT
-void uniffi_bitchat_core_fn_method_bridgesession_mark_uplink_sent(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_next_downlink_drain_delay_ms(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_PARTICIPANT_PRUNE_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_PARTICIPANT_PRUNE_DELAY_MS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_next_participant_prune_delay_ms(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ON_AUTHENTICATED_RADIO_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ON_AUTHENTICATED_RADIO_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_on_authenticated_radio_message(void*_Nonnull ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PENDING_DOWNLINK_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PENDING_DOWNLINK_COUNT
-uint32_t uniffi_bitchat_core_fn_method_bridgesession_pending_downlink_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_POP_NEXT_DOWNLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_POP_NEXT_DOWNLINK
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_pop_next_downlink(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PRUNE_PARTICIPANTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PRUNE_PARTICIPANTS
-int8_t uniffi_bitchat_core_fn_method_bridgesession_prune_participants(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_QUEUED_UPLINK_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_QUEUED_UPLINK_COUNT
-uint32_t uniffi_bitchat_core_fn_method_bridgesession_queued_uplink_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_PARTICIPANT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_PARTICIPANT
-void uniffi_bitchat_core_fn_method_bridgesession_record_participant(void*_Nonnull ptr, RustBuffer pubkey, RustBuffer nickname, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_RADIO_ALIAS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_RADIO_ALIAS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_record_radio_alias(void*_Nonnull ptr, RustBuffer event_id, RustBuffer radio_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_UPLINK_PUBLISH_RESULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_UPLINK_PUBLISH_RESULT
-void uniffi_bitchat_core_fn_method_bridgesession_record_uplink_publish_result(void*_Nonnull ptr, RustBuffer depositor, RustBuffer scope, RustBuffer event_id, int64_t created_at_secs, RustBuffer event_json, int8_t published, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PARTICIPANT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PARTICIPANT
-int8_t uniffi_bitchat_core_fn_method_bridgesession_remove_participant(void*_Nonnull ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
-void uniffi_bitchat_core_fn_method_bridgesession_remove_pending_downlinks_by_radio_hint(void*_Nonnull ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_ENABLED
-void uniffi_bitchat_core_fn_method_bridgesession_set_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_NEARBY_ONLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_NEARBY_ONLY
-void uniffi_bitchat_core_fn_method_bridgesession_set_nearby_only(void*_Nonnull ptr, int8_t nearby_only, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SORTED_PARTICIPANTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SORTED_PARTICIPANTS
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_sorted_participants(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
-int8_t uniffi_bitchat_core_fn_method_bridgesession_verify_directed_carrier_bytes_for_relay(void*_Nonnull ptr, RustBuffer carrier_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_RENDEZVOUS_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_RENDEZVOUS_EVENT
-RustBuffer uniffi_bitchat_core_fn_method_bridgesession_verify_rendezvous_event(void*_Nonnull ptr, RustBuffer event, RustBuffer subscribed_cells, uint64_t now_ms, int8_t already_verified, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_WIPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_WIPE
-void uniffi_bitchat_core_fn_method_bridgesession_wipe(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGETIMELINETRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGETIMELINETRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_bridgetimelinetracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGETIMELINETRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGETIMELINETRACKER
-void uniffi_bitchat_core_fn_free_bridgetimelinetracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGETIMELINETRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGETIMELINETRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_bridgetimelinetracker_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ALLOW_INBOUND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ALLOW_INBOUND
-int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_allow_inbound(void*_Nonnull ptr, RustBuffer signer_pubkey, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_CLEAR_ON_DISABLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_CLEAR_ON_DISABLE
-void uniffi_bitchat_core_fn_method_bridgetimelinetracker_clear_on_disable(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_EVICT_RADIO_ALIASES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_EVICT_RADIO_ALIASES
-void uniffi_bitchat_core_fn_method_bridgetimelinetracker_evict_radio_aliases(void*_Nonnull ptr, RustBuffer dead_event_ids, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_HAS_OBSERVED_RADIO_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_HAS_OBSERVED_RADIO_MESSAGE
-int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_has_observed_radio_message(void*_Nonnull ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_INJECTED_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_INJECTED_EVENT
-int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_injected_event(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_RECEIVED_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_RECEIVED_EVENT
-int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_received_event(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_NEXT_PARTICIPANT_PRUNE_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_NEXT_PARTICIPANT_PRUNE_DELAY_MS
-RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_next_participant_prune_delay_ms(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ON_AUTHENTICATED_RADIO_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ON_AUTHENTICATED_RADIO_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_on_authenticated_radio_message(void*_Nonnull ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_PRUNE_PARTICIPANTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_PRUNE_PARTICIPANTS
-int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_prune_participants(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_PARTICIPANT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_PARTICIPANT
-void uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_participant(void*_Nonnull ptr, RustBuffer pubkey, RustBuffer nickname, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_RADIO_ALIAS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_RADIO_ALIAS
-RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_radio_alias(void*_Nonnull ptr, RustBuffer event_id, RustBuffer radio_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_REMOVE_PARTICIPANT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_REMOVE_PARTICIPANT
-int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_remove_participant(void*_Nonnull ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RESET_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RESET_ALL
-void uniffi_bitchat_core_fn_method_bridgetimelinetracker_reset_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_SORTED_PARTICIPANTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_SORTED_PARTICIPANTS
-RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_sorted_participants(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CARRIERRELAYSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CARRIERRELAYSTATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_carrierrelaystate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CARRIERRELAYSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CARRIERRELAYSTATE
-void uniffi_bitchat_core_fn_free_carrierrelaystate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_BRIDGE_DEFAULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_BRIDGE_DEFAULT
-void*_Nonnull uniffi_bitchat_core_fn_constructor_carrierrelaystate_bridge_default(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_GATEWAY_DEFAULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_GATEWAY_DEFAULT
-void*_Nonnull uniffi_bitchat_core_fn_constructor_carrierrelaystate_gateway_default(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_carrierrelaystate_new(RustBuffer config, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_SIGNATURE_ATTEMPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_SIGNATURE_ATTEMPT
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_allow_signature_attempt(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_UPLINK_DEPOSIT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_UPLINK_DEPOSIT
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_allow_uplink_deposit(void*_Nonnull ptr, RustBuffer depositor, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_PENDING_DOWNLINKS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_PENDING_DOWNLINKS
-void uniffi_bitchat_core_fn_method_carrierrelaystate_clear_pending_downlinks(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_QUEUES_AND_RATE_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_QUEUES_AND_RATE_STATE
-void uniffi_bitchat_core_fn_method_carrierrelaystate_clear_queues_and_rate_state(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_DOWNLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_DOWNLINK
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_downlink(void*_Nonnull ptr, RustBuffer item, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_UPLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_UPLINK
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_uplink(void*_Nonnull ptr, RustBuffer item, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_MESH_BROADCAST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_MESH_BROADCAST
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_mesh_broadcast(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_PUBLISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_PUBLISHED
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_published(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_REBROADCAST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_REBROADCAST
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_rebroadcast(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_RELAYED_DIRECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_RELAYED_DIRECTED
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_relayed_directed(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_DOWNLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_DOWNLINK
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_downlink(void*_Nonnull ptr, RustBuffer event_id, int8_t allow_published_event, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_UPLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_UPLINK
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_uplink(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_RELAYED_OR_KNOWN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_RELAYED_OR_KNOWN
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_relayed_or_known(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_FRESH
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_fresh(void*_Nonnull ptr, int64_t created_at_secs, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_MESH_BROADCAST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_MESH_BROADCAST
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_mesh_broadcast(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_PUBLISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_PUBLISHED
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_published(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_REBROADCAST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_REBROADCAST
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_rebroadcast(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_RELAYED_DIRECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_RELAYED_DIRECTED
-int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_relayed_directed(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_NEXT_DOWNLINK_DRAIN_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_NEXT_DOWNLINK_DRAIN_DELAY_MS
-RustBuffer uniffi_bitchat_core_fn_method_carrierrelaystate_next_downlink_drain_delay_ms(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_PENDING_DOWNLINK_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_PENDING_DOWNLINK_COUNT
-uint32_t uniffi_bitchat_core_fn_method_carrierrelaystate_pending_downlink_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_POP_NEXT_DOWNLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_POP_NEXT_DOWNLINK
-RustBuffer uniffi_bitchat_core_fn_method_carrierrelaystate_pop_next_downlink(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_QUEUED_UPLINK_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_QUEUED_UPLINK_COUNT
-uint32_t uniffi_bitchat_core_fn_method_carrierrelaystate_queued_uplink_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RECORD_DOWNLINK_EMITTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RECORD_DOWNLINK_EMITTED
-void uniffi_bitchat_core_fn_method_carrierrelaystate_record_downlink_emitted(void*_Nonnull ptr, RustBuffer event_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
-void uniffi_bitchat_core_fn_method_carrierrelaystate_remove_pending_downlinks_by_radio_hint(void*_Nonnull ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RESET_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RESET_ALL
-void uniffi_bitchat_core_fn_method_carrierrelaystate_reset_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_TAKE_QUEUED_UPLINKS_FOR_DRAIN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_TAKE_QUEUED_UPLINKS_FOR_DRAIN
-RustBuffer uniffi_bitchat_core_fn_method_carrierrelaystate_take_queued_uplinks_for_drain(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CHANNELENCRYPTIONSTORE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CHANNELENCRYPTIONSTORE
-void*_Nonnull uniffi_bitchat_core_fn_clone_channelencryptionstore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CHANNELENCRYPTIONSTORE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CHANNELENCRYPTIONSTORE
-void uniffi_bitchat_core_fn_free_channelencryptionstore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CHANNELENCRYPTIONSTORE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CHANNELENCRYPTIONSTORE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_channelencryptionstore_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ACTIVE_CHANNELS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ACTIVE_CHANNELS
-RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_active_channels(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CALCULATE_KEY_COMMITMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CALCULATE_KEY_COMMITMENT
-RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_calculate_key_commitment(void*_Nonnull ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CLEAR
-void uniffi_bitchat_core_fn_method_channelencryptionstore_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_DECRYPT_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_DECRYPT_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_decrypt_message(void*_Nonnull ptr, RustBuffer encrypted_data, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ENCRYPT_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ENCRYPT_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_encrypt_message(void*_Nonnull ptr, RustBuffer message, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_GET_CHANNEL_PASSWORD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_GET_CHANNEL_PASSWORD
-RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_get_channel_password(void*_Nonnull ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_HAS_CHANNEL_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_HAS_CHANNEL_KEY
-int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_has_channel_key(void*_Nonnull ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_REMOVE_CHANNEL_PASSWORD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_REMOVE_CHANNEL_PASSWORD
-int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_remove_channel_password(void*_Nonnull ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_SET_CHANNEL_PASSWORD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_SET_CHANNEL_PASSWORD
-int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_set_channel_password(void*_Nonnull ptr, RustBuffer password, RustBuffer channel, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_VERIFY_KEY_COMMITMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_VERIFY_KEY_COMMITMENT
-int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_verify_key_commitment(void*_Nonnull ptr, RustBuffer channel, RustBuffer commitment, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CREWRADARSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CREWRADARSTATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_crewradarstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CREWRADARSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CREWRADARSTATE
-void uniffi_bitchat_core_fn_free_crewradarstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CREWRADARSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CREWRADARSTATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_crewradarstate_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ACTIVE_SHARES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ACTIVE_SHARES
-RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_active_shares(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ALL_PINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ALL_PINS
-RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_all_pins(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_end_expired_shares(void*_Nonnull ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_IS_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_IS_SHARING
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_is_sharing(void*_Nonnull ptr, RustBuffer conversation_id, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
-RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_next_expiry_ms(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
-RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_pins_for_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_prune_expired(void*_Nonnull ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RECORD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RECORD
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_record(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer fingerprint, RustBuffer nickname, RustBuffer location, RustBuffer check_in, int64_t timestamp_ms, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_REMOVE_GROUP
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_remove_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_retain_members(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer fingerprints, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_START_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_START_SHARING
-RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_start_sharing(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer duration, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_stop_all_sharing(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_SHARING
-int8_t uniffi_bitchat_core_fn_method_crewradarstate_stop_sharing(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_WIPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_WIPE
-void uniffi_bitchat_core_fn_method_crewradarstate_wipe(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRESOLVERSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRESOLVERSTATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_dmrelaylistresolverstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRESOLVERSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRESOLVERSTATE
-void uniffi_bitchat_core_fn_free_dmrelaylistresolverstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_dmrelaylistresolverstate_new(uint64_t query_cooldown_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
-RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
-RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_finish_lookup(void*_Nonnull ptr, RustBuffer pubkey_hex, RustBuffer subscription_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
-uint64_t uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_generation(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
-RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_on_event(void*_Nonnull ptr, RustBuffer pubkey_hex, RustBuffer subscription_id, uint64_t lookup_generation, RustBuffer event, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
-RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_request_lookup(void*_Nonnull ptr, RustBuffer pubkey_hex, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRETRYSCHEDULE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRETRYSCHEDULE
-void*_Nonnull uniffi_bitchat_core_fn_clone_dmrelaylistretryschedule(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRETRYSCHEDULE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRETRYSCHEDULE
-void uniffi_bitchat_core_fn_free_dmrelaylistretryschedule(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_dmrelaylistretryschedule_new(uint64_t initial_delay_ms, uint64_t max_delay_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
-RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistretryschedule_on_result(void*_Nonnull ptr, int8_t accepted, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
-void uniffi_bitchat_core_fn_method_dmrelaylistretryschedule_reset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_EARLYCIPHERTEXTBUFFER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_EARLYCIPHERTEXTBUFFER
-void*_Nonnull uniffi_bitchat_core_fn_clone_earlyciphertextbuffer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_EARLYCIPHERTEXTBUFFER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_EARLYCIPHERTEXTBUFFER
-void uniffi_bitchat_core_fn_free_earlyciphertextbuffer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_EARLYCIPHERTEXTBUFFER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_EARLYCIPHERTEXTBUFFER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_earlyciphertextbuffer_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR
-void uniffi_bitchat_core_fn_method_earlyciphertextbuffer_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR_PEER
-void uniffi_bitchat_core_fn_method_earlyciphertextbuffer_clear_peer(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DEFER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DEFER
-int8_t uniffi_bitchat_core_fn_method_earlyciphertextbuffer_defer(void*_Nonnull ptr, RustBuffer peer_id, uint64_t packet_timestamp_ms, RustBuffer payload, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DRAIN_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DRAIN_FOR_PEER
-RustBuffer uniffi_bitchat_core_fn_method_earlyciphertextbuffer_drain_for_peer(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_PURGE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_PURGE_EXPIRED
-void uniffi_bitchat_core_fn_method_earlyciphertextbuffer_purge_expired(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_BYTES
-uint64_t uniffi_bitchat_core_fn_method_earlyciphertextbuffer_total_bytes(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_COUNT
-uint64_t uniffi_bitchat_core_fn_method_earlyciphertextbuffer_total_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITENOTIFICATIONQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITENOTIFICATIONQUEUE
-void*_Nonnull uniffi_bitchat_core_fn_clone_favoritenotificationqueue(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITENOTIFICATIONQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITENOTIFICATIONQUEUE
-void uniffi_bitchat_core_fn_free_favoritenotificationqueue(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITENOTIFICATIONQUEUE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITENOTIFICATIONQUEUE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_favoritenotificationqueue_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CANCEL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CANCEL
-int8_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_cancel(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CLEAR
-void uniffi_bitchat_core_fn_method_favoritenotificationqueue_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_ENQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_ENQUEUE
-void uniffi_bitchat_core_fn_method_favoritenotificationqueue_enqueue(void*_Nonnull ptr, RustBuffer peer_id, int8_t is_favorite, RustBuffer cached_nostr_npub, RustBuffer sender_nostr_pubkey_hex, RustBuffer custom_favorite_payload, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_LEN
-uint64_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_ALL
-RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_FOR_PEER
-RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_for_peer(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PRUNE_MISMATCHED_SENDER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PRUNE_MISMATCHED_SENDER
-uint64_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_prune_mismatched_sender(void*_Nonnull ptr, RustBuffer current_sender_pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_ALL_READY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_ALL_READY
-RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_all_ready(void*_Nonnull ptr, RustBuffer current_sender_pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_READY_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_READY_FOR_PEER
-RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_ready_for_peer(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer current_sender_pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITESSTORE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITESSTORE
-void*_Nonnull uniffi_bitchat_core_fn_clone_favoritesstore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITESSTORE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITESSTORE
-void uniffi_bitchat_core_fn_free_favoritesstore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_FROM_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_FROM_JSON
-void*_Nonnull uniffi_bitchat_core_fn_constructor_favoritesstore_from_json(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_favoritesstore_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ADD_FAVORITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ADD_FAVORITE
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_add_favorite(void*_Nonnull ptr, RustBuffer noise_public_key, RustBuffer peer_nickname, RustBuffer peer_nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ALL
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_ALL
-void uniffi_bitchat_core_fn_method_favoritesstore_clear_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_RELATIONSHIP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_RELATIONSHIP
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_clear_relationship(void*_Nonnull ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ESTABLISH_MUTUAL_FAVORITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ESTABLISH_MUTUAL_FAVORITE
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_establish_mutual_favorite(void*_Nonnull ptr, RustBuffer noise_public_key, RustBuffer peer_nickname, RustBuffer peer_nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_NOSTR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_NOSTR_PUBKEY
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_find_by_nostr_pubkey(void*_Nonnull ptr, RustBuffer npub_or_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_SHORT_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_SHORT_PEER_ID
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_find_by_short_peer_id(void*_Nonnull ptr, RustBuffer short_peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_GET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_GET
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_get(void*_Nonnull ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_favoritesstore_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_FAVORITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_FAVORITE
-int8_t uniffi_bitchat_core_fn_method_favoritesstore_is_favorite(void*_Nonnull ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_MUTUAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_MUTUAL
-int8_t uniffi_bitchat_core_fn_method_favoritesstore_is_mutual(void*_Nonnull ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_LEN
-uint64_t uniffi_bitchat_core_fn_method_favoritesstore_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_MUTUAL_FAVORITES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_MUTUAL_FAVORITES
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_mutual_favorites(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_OUR_FAVORITES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_OUR_FAVORITES
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_our_favorites(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_REMOVE_FAVORITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_REMOVE_FAVORITE
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_remove_favorite(void*_Nonnull ptr, RustBuffer noise_public_key, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_TO_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_TO_JSON
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_to_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_NOSTR_PUBLIC_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_NOSTR_PUBLIC_KEY
-int8_t uniffi_bitchat_core_fn_method_favoritesstore_update_nostr_public_key(void*_Nonnull ptr, RustBuffer noise_public_key, RustBuffer nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_PEER_FAVORITED_US
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_PEER_FAVORITED_US
-RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_update_peer_favorited_us(void*_Nonnull ptr, RustBuffer noise_public_key, int8_t favorited, RustBuffer peer_nickname, RustBuffer peer_nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FRAGMENTREASSEMBLER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FRAGMENTREASSEMBLER
-void*_Nonnull uniffi_bitchat_core_fn_clone_fragmentreassembler(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_fragmentreassembler(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FRAGMENTREASSEMBLER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FRAGMENTREASSEMBLER
-void uniffi_bitchat_core_fn_free_fragmentreassembler(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_fragmentreassembler(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_ANDROID_COMPAT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_ANDROID_COMPAT
-void*_Nonnull uniffi_bitchat_core_fn_constructor_fragmentreassembler_android_compat(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_fragmentreassembler_android_compat(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_CANONICAL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_CANONICAL
-void*_Nonnull uniffi_bitchat_core_fn_constructor_fragmentreassembler_canonical(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_fragmentreassembler_canonical(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_fragmentreassembler_new(RustBuffer limits, uint32_t max_streams, uint64_t stream_ttl_ms, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_fragmentreassembler_new(RustBuffer limits, uint32_t max_streams, uint64_t stream_ttl_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_WITH_POLICY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FRAGMENTREASSEMBLER_WITH_POLICY
-void*_Nonnull uniffi_bitchat_core_fn_constructor_fragmentreassembler_with_policy(RustBuffer policy, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_fragmentreassembler_with_policy(RustBuffer policy, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_ACTIVE_FRAGMENT_IDS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_ACTIVE_FRAGMENT_IDS
-RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_active_fragment_ids(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_active_fragment_ids(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_COUNT
-uint64_t uniffi_bitchat_core_fn_method_fragmentreassembler_active_stream_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_fragmentreassembler_active_stream_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_INFOS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_INFOS
-RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_active_stream_infos(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_active_stream_infos(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_CLEAR
-void uniffi_bitchat_core_fn_method_fragmentreassembler_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_fragmentreassembler_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_INSERT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_INSERT
-RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_insert(void*_Nonnull ptr, RustBuffer fragment, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_insert(uint64_t ptr, RustBuffer fragment, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_INSERT_PACKET
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_INSERT_PACKET
-RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_insert_packet(void*_Nonnull ptr, RustBuffer outer_packet, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_insert_packet(uint64_t ptr, RustBuffer outer_packet, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_INSERT_SCOPED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_INSERT_SCOPED
-RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_insert_scoped(void*_Nonnull ptr, RustBuffer sender_id, RustBuffer fragment, int8_t is_broadcast, int8_t is_rsr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_fragmentreassembler_insert_scoped(uint64_t ptr, RustBuffer sender_id, RustBuffer fragment, int8_t is_broadcast, int8_t is_rsr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_PRUNE_EXPIRED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_PRUNE_EXPIRED
-uint64_t uniffi_bitchat_core_fn_method_fragmentreassembler_prune_expired(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_fragmentreassembler_prune_expired(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_TOTAL_BUFFERED_BYTES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FRAGMENTREASSEMBLER_TOTAL_BUFFERED_BYTES
-uint64_t uniffi_bitchat_core_fn_method_fragmentreassembler_total_buffered_bytes(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_fragmentreassembler_total_buffered_bytes(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOICEBURSTPACKETIZER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOICEBURSTPACKETIZER
+uint64_t uniffi_bitchat_core_fn_clone_voiceburstpacketizer(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VOICEBURSTPACKETIZER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VOICEBURSTPACKETIZER
+void uniffi_bitchat_core_fn_free_voiceburstpacketizer(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_voiceburstpacketizer_new(RustBuffer burst_id, uint32_t budget, RustBuffer group_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
+RustBuffer uniffi_bitchat_core_fn_method_voiceburstpacketizer_add_frame(uint64_t ptr, RustBuffer frame, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
+uint16_t uniffi_bitchat_core_fn_method_voiceburstpacketizer_data_packet_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
+uint64_t uniffi_bitchat_core_fn_method_voiceburstpacketizer_dropped_frame_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_FLUSH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_FLUSH
+RustBuffer uniffi_bitchat_core_fn_method_voiceburstpacketizer_flush(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
+uint16_t uniffi_bitchat_core_fn_method_voiceburstpacketizer_next_sequence(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDIDSET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDIDSET
+uint64_t uniffi_bitchat_core_fn_clone_boundedidset(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDIDSET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDIDSET
+void uniffi_bitchat_core_fn_free_boundedidset(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDIDSET_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDIDSET_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_boundedidset_new(uint32_t capacity, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_ADD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_ADD
+int8_t uniffi_bitchat_core_fn_method_boundedidset_add(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CLEAR
+void uniffi_bitchat_core_fn_method_boundedidset_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_CONTAINS
+int8_t uniffi_bitchat_core_fn_method_boundedidset_contains(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDIDSET_SIZE
+uint32_t uniffi_bitchat_core_fn_method_boundedidset_size(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDRATETRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BOUNDEDRATETRACKER
+uint64_t uniffi_bitchat_core_fn_clone_boundedratetracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDRATETRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BOUNDEDRATETRACKER
+void uniffi_bitchat_core_fn_free_boundedratetracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDRATETRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BOUNDEDRATETRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_boundedratetracker_new(uint32_t max_events_per_window, uint64_t window_ms, uint32_t max_tracked_keys, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_ALLOW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_ALLOW
+int8_t uniffi_bitchat_core_fn_method_boundedratetracker_allow(uint64_t ptr, RustBuffer key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_CLEAR
+void uniffi_bitchat_core_fn_method_boundedratetracker_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_TRACKED_KEY_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BOUNDEDRATETRACKER_TRACKED_KEY_COUNT
+uint32_t uniffi_bitchat_core_fn_method_boundedratetracker_tracked_key_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGESESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGESESSION
+uint64_t uniffi_bitchat_core_fn_clone_bridgesession(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGESESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGESESSION
+void uniffi_bitchat_core_fn_free_bridgesession(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGESESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGESESSION_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_bridgesession_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_MESH_CARRIER_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_MESH_CARRIER_BYTES
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_admit_mesh_carrier_bytes(uint64_t ptr, RustBuffer carrier_bytes, RustBuffer from_peer_id, int8_t directed_to_us, int8_t relays_connected, int8_t sender_is_blocked, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_VERIFIED_RENDEZVOUS_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ADMIT_VERIFIED_RENDEZVOUS_EVENT
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_admit_verified_rendezvous_event(uint64_t ptr, RustBuffer event_id, RustBuffer pubkey, RustBuffer cell, RustBuffer classified, int8_t is_own_event, int8_t is_sender_blocked, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_INBOUND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_INBOUND
+int8_t uniffi_bitchat_core_fn_method_bridgesession_allow_inbound(uint64_t ptr, RustBuffer signer_pubkey, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_SIGNATURE_ATTEMPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ALLOW_SIGNATURE_ATTEMPT
+int8_t uniffi_bitchat_core_fn_method_bridgesession_allow_signature_attempt(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_CLEAR_PENDING_DOWNLINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_CLEAR_PENDING_DOWNLINKS
+void uniffi_bitchat_core_fn_method_bridgesession_clear_pending_downlinks(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_COUNTERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_COUNTERS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_counters(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_DUE_DOWNLINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_DUE_DOWNLINKS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_drain_due_downlinks(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_QUEUED_UPLINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_DRAIN_QUEUED_UPLINKS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_drain_queued_uplinks(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ENQUEUE_DOWNLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ENQUEUE_DOWNLINK
+int8_t uniffi_bitchat_core_fn_method_bridgesession_enqueue_downlink(uint64_t ptr, RustBuffer item, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_EVICT_RADIO_ALIASES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_EVICT_RADIO_ALIASES
+void uniffi_bitchat_core_fn_method_bridgesession_evict_radio_aliases(uint64_t ptr, RustBuffer dead_event_ids, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_OBSERVED_RADIO_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_OBSERVED_RADIO_MESSAGE
+int8_t uniffi_bitchat_core_fn_method_bridgesession_has_observed_radio_message(uint64_t ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_PUBLISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_HAS_PUBLISHED
+int8_t uniffi_bitchat_core_fn_method_bridgesession_has_published(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_DOWNLINKS_RECEIVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_DOWNLINKS_RECEIVED
+void uniffi_bitchat_core_fn_method_bridgesession_increment_downlinks_received(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_RENDEZVOUS_INJECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_INCREMENT_RENDEZVOUS_INJECTED
+void uniffi_bitchat_core_fn_method_bridgesession_increment_rendezvous_injected(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_ENABLED
+int8_t uniffi_bitchat_core_fn_method_bridgesession_is_enabled(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_NEARBY_ONLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_IS_NEARBY_ONLY
+int8_t uniffi_bitchat_core_fn_method_bridgesession_is_nearby_only(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_DOWNLINK_EMITTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_DOWNLINK_EMITTED
+void uniffi_bitchat_core_fn_method_bridgesession_mark_downlink_emitted(uint64_t ptr, RustBuffer event_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_INJECTED_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_INJECTED_EVENT
+int8_t uniffi_bitchat_core_fn_method_bridgesession_mark_injected_event(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_PUBLISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_PUBLISHED
+int8_t uniffi_bitchat_core_fn_method_bridgesession_mark_published(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_RECEIVED_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_RECEIVED_EVENT
+int8_t uniffi_bitchat_core_fn_method_bridgesession_mark_received_event(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_UPLINK_SENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_MARK_UPLINK_SENT
+void uniffi_bitchat_core_fn_method_bridgesession_mark_uplink_sent(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_next_downlink_drain_delay_ms(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_PARTICIPANT_PRUNE_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_NEXT_PARTICIPANT_PRUNE_DELAY_MS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_next_participant_prune_delay_ms(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ON_AUTHENTICATED_RADIO_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_ON_AUTHENTICATED_RADIO_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_on_authenticated_radio_message(uint64_t ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PENDING_DOWNLINK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PENDING_DOWNLINK_COUNT
+uint32_t uniffi_bitchat_core_fn_method_bridgesession_pending_downlink_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_POP_NEXT_DOWNLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_POP_NEXT_DOWNLINK
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_pop_next_downlink(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PRUNE_PARTICIPANTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_PRUNE_PARTICIPANTS
+int8_t uniffi_bitchat_core_fn_method_bridgesession_prune_participants(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_QUEUED_UPLINK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_QUEUED_UPLINK_COUNT
+uint32_t uniffi_bitchat_core_fn_method_bridgesession_queued_uplink_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_PARTICIPANT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_PARTICIPANT
+void uniffi_bitchat_core_fn_method_bridgesession_record_participant(uint64_t ptr, RustBuffer pubkey, RustBuffer nickname, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_RADIO_ALIAS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_RADIO_ALIAS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_record_radio_alias(uint64_t ptr, RustBuffer event_id, RustBuffer radio_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_UPLINK_PUBLISH_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_RECORD_UPLINK_PUBLISH_RESULT
+void uniffi_bitchat_core_fn_method_bridgesession_record_uplink_publish_result(uint64_t ptr, RustBuffer depositor, RustBuffer scope, RustBuffer event_id, int64_t created_at_secs, RustBuffer event_json, int8_t published, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PARTICIPANT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PARTICIPANT
+int8_t uniffi_bitchat_core_fn_method_bridgesession_remove_participant(uint64_t ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
+void uniffi_bitchat_core_fn_method_bridgesession_remove_pending_downlinks_by_radio_hint(uint64_t ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_ENABLED
+void uniffi_bitchat_core_fn_method_bridgesession_set_enabled(uint64_t ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_NEARBY_ONLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SET_NEARBY_ONLY
+void uniffi_bitchat_core_fn_method_bridgesession_set_nearby_only(uint64_t ptr, int8_t nearby_only, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SORTED_PARTICIPANTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_SORTED_PARTICIPANTS
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_sorted_participants(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
+int8_t uniffi_bitchat_core_fn_method_bridgesession_verify_directed_carrier_bytes_for_relay(uint64_t ptr, RustBuffer carrier_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_RENDEZVOUS_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_VERIFY_RENDEZVOUS_EVENT
+RustBuffer uniffi_bitchat_core_fn_method_bridgesession_verify_rendezvous_event(uint64_t ptr, RustBuffer event, RustBuffer subscribed_cells, uint64_t now_ms, int8_t already_verified, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_WIPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGESESSION_WIPE
+void uniffi_bitchat_core_fn_method_bridgesession_wipe(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGETIMELINETRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BRIDGETIMELINETRACKER
+uint64_t uniffi_bitchat_core_fn_clone_bridgetimelinetracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGETIMELINETRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BRIDGETIMELINETRACKER
+void uniffi_bitchat_core_fn_free_bridgetimelinetracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGETIMELINETRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BRIDGETIMELINETRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_bridgetimelinetracker_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ALLOW_INBOUND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ALLOW_INBOUND
+int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_allow_inbound(uint64_t ptr, RustBuffer signer_pubkey, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_CLEAR_ON_DISABLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_CLEAR_ON_DISABLE
+void uniffi_bitchat_core_fn_method_bridgetimelinetracker_clear_on_disable(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_EVICT_RADIO_ALIASES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_EVICT_RADIO_ALIASES
+void uniffi_bitchat_core_fn_method_bridgetimelinetracker_evict_radio_aliases(uint64_t ptr, RustBuffer dead_event_ids, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_HAS_OBSERVED_RADIO_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_HAS_OBSERVED_RADIO_MESSAGE
+int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_has_observed_radio_message(uint64_t ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_INJECTED_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_INJECTED_EVENT
+int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_injected_event(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_RECEIVED_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_MARK_RECEIVED_EVENT
+int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_mark_received_event(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_NEXT_PARTICIPANT_PRUNE_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_NEXT_PARTICIPANT_PRUNE_DELAY_MS
+RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_next_participant_prune_delay_ms(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ON_AUTHENTICATED_RADIO_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_ON_AUTHENTICATED_RADIO_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_on_authenticated_radio_message(uint64_t ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_PRUNE_PARTICIPANTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_PRUNE_PARTICIPANTS
+int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_prune_participants(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_PARTICIPANT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_PARTICIPANT
+void uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_participant(uint64_t ptr, RustBuffer pubkey, RustBuffer nickname, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_RADIO_ALIAS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RECORD_RADIO_ALIAS
+RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_record_radio_alias(uint64_t ptr, RustBuffer event_id, RustBuffer radio_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_REMOVE_PARTICIPANT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_REMOVE_PARTICIPANT
+int8_t uniffi_bitchat_core_fn_method_bridgetimelinetracker_remove_participant(uint64_t ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RESET_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_RESET_ALL
+void uniffi_bitchat_core_fn_method_bridgetimelinetracker_reset_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_SORTED_PARTICIPANTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BRIDGETIMELINETRACKER_SORTED_PARTICIPANTS
+RustBuffer uniffi_bitchat_core_fn_method_bridgetimelinetracker_sorted_participants(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CARRIERRELAYSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CARRIERRELAYSTATE
+uint64_t uniffi_bitchat_core_fn_clone_carrierrelaystate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CARRIERRELAYSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CARRIERRELAYSTATE
+void uniffi_bitchat_core_fn_free_carrierrelaystate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_BRIDGE_DEFAULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_BRIDGE_DEFAULT
+uint64_t uniffi_bitchat_core_fn_constructor_carrierrelaystate_bridge_default(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_GATEWAY_DEFAULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_GATEWAY_DEFAULT
+uint64_t uniffi_bitchat_core_fn_constructor_carrierrelaystate_gateway_default(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CARRIERRELAYSTATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_carrierrelaystate_new(RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_SIGNATURE_ATTEMPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_SIGNATURE_ATTEMPT
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_allow_signature_attempt(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_UPLINK_DEPOSIT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ALLOW_UPLINK_DEPOSIT
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_allow_uplink_deposit(uint64_t ptr, RustBuffer depositor, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_PENDING_DOWNLINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_PENDING_DOWNLINKS
+void uniffi_bitchat_core_fn_method_carrierrelaystate_clear_pending_downlinks(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_QUEUES_AND_RATE_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_CLEAR_QUEUES_AND_RATE_STATE
+void uniffi_bitchat_core_fn_method_carrierrelaystate_clear_queues_and_rate_state(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_DOWNLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_DOWNLINK
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_downlink(uint64_t ptr, RustBuffer item, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_UPLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_ENQUEUE_UPLINK
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_enqueue_uplink(uint64_t ptr, RustBuffer item, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_MESH_BROADCAST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_MESH_BROADCAST
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_mesh_broadcast(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_PUBLISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_PUBLISHED
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_published(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_REBROADCAST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_REBROADCAST
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_rebroadcast(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_RELAYED_DIRECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_HAS_RELAYED_DIRECTED
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_has_relayed_directed(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_DOWNLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_DOWNLINK
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_downlink(uint64_t ptr, RustBuffer event_id, int8_t allow_published_event, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_UPLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_HANDLED_FOR_UPLINK
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_handled_for_uplink(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_RELAYED_OR_KNOWN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_ALREADY_RELAYED_OR_KNOWN
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_already_relayed_or_known(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_IS_FRESH
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_is_fresh(uint64_t ptr, int64_t created_at_secs, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_MESH_BROADCAST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_MESH_BROADCAST
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_mesh_broadcast(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_PUBLISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_PUBLISHED
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_published(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_REBROADCAST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_REBROADCAST
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_rebroadcast(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_RELAYED_DIRECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_MARK_RELAYED_DIRECTED
+int8_t uniffi_bitchat_core_fn_method_carrierrelaystate_mark_relayed_directed(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_NEXT_DOWNLINK_DRAIN_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_NEXT_DOWNLINK_DRAIN_DELAY_MS
+RustBuffer uniffi_bitchat_core_fn_method_carrierrelaystate_next_downlink_drain_delay_ms(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_PENDING_DOWNLINK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_PENDING_DOWNLINK_COUNT
+uint32_t uniffi_bitchat_core_fn_method_carrierrelaystate_pending_downlink_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_POP_NEXT_DOWNLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_POP_NEXT_DOWNLINK
+RustBuffer uniffi_bitchat_core_fn_method_carrierrelaystate_pop_next_downlink(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_QUEUED_UPLINK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_QUEUED_UPLINK_COUNT
+uint32_t uniffi_bitchat_core_fn_method_carrierrelaystate_queued_uplink_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RECORD_DOWNLINK_EMITTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RECORD_DOWNLINK_EMITTED
+void uniffi_bitchat_core_fn_method_carrierrelaystate_record_downlink_emitted(uint64_t ptr, RustBuffer event_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_REMOVE_PENDING_DOWNLINKS_BY_RADIO_HINT
+void uniffi_bitchat_core_fn_method_carrierrelaystate_remove_pending_downlinks_by_radio_hint(uint64_t ptr, RustBuffer stable_message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RESET_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_RESET_ALL
+void uniffi_bitchat_core_fn_method_carrierrelaystate_reset_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_TAKE_QUEUED_UPLINKS_FOR_DRAIN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CARRIERRELAYSTATE_TAKE_QUEUED_UPLINKS_FOR_DRAIN
+RustBuffer uniffi_bitchat_core_fn_method_carrierrelaystate_take_queued_uplinks_for_drain(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GATEWAYSESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GATEWAYSESSION
-void*_Nonnull uniffi_bitchat_core_fn_clone_gatewaysession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_gatewaysession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GATEWAYSESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GATEWAYSESSION
-void uniffi_bitchat_core_fn_free_gatewaysession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_gatewaysession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GATEWAYSESSION_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GATEWAYSESSION_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_gatewaysession_new(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_gatewaysession_new(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_ADMIT_MESH_CARRIER_BYTES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_ADMIT_MESH_CARRIER_BYTES
-RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_admit_mesh_carrier_bytes(void*_Nonnull ptr, RustBuffer carrier_bytes, RustBuffer from_peer_id, int8_t directed_to_us, int8_t relays_connected, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_admit_mesh_carrier_bytes(uint64_t ptr, RustBuffer carrier_bytes, RustBuffer from_peer_id, int8_t directed_to_us, int8_t relays_connected, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_COUNTERS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_COUNTERS
-RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_counters(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_counters(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_DRAIN_DUE_DOWNLINKS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_DRAIN_DUE_DOWNLINKS
-RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_drain_due_downlinks(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_drain_due_downlinks(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_DRAIN_QUEUED_UPLINKS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_DRAIN_QUEUED_UPLINKS
-RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_drain_queued_uplinks(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_drain_queued_uplinks(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_ENQUEUE_RELAY_DOWNLINK_JSON
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_ENQUEUE_RELAY_DOWNLINK_JSON
-int8_t uniffi_bitchat_core_fn_method_gatewaysession_enqueue_relay_downlink_json(void*_Nonnull ptr, RustBuffer geohash, RustBuffer event_json, int8_t signature_already_verified, RustBuffer live_location_token, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_gatewaysession_enqueue_relay_downlink_json(uint64_t ptr, RustBuffer geohash, RustBuffer event_json, int8_t signature_already_verified, RustBuffer live_location_token, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_HAS_SEEN_OUTBOUND_EVENT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_HAS_SEEN_OUTBOUND_EVENT
-int8_t uniffi_bitchat_core_fn_method_gatewaysession_has_seen_outbound_event(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_gatewaysession_has_seen_outbound_event(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_IS_ENABLED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_IS_ENABLED
-int8_t uniffi_bitchat_core_fn_method_gatewaysession_is_enabled(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_gatewaysession_is_enabled(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_MARK_DOWNLINK_EMITTED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_MARK_DOWNLINK_EMITTED
-void uniffi_bitchat_core_fn_method_gatewaysession_mark_downlink_emitted(void*_Nonnull ptr, RustBuffer event_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_gatewaysession_mark_downlink_emitted(uint64_t ptr, RustBuffer event_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_MARK_PUBLISHED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_MARK_PUBLISHED
-int8_t uniffi_bitchat_core_fn_method_gatewaysession_mark_published(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_gatewaysession_mark_published(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_MARK_UPLINK_SENT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_MARK_UPLINK_SENT
-void uniffi_bitchat_core_fn_method_gatewaysession_mark_uplink_sent(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_gatewaysession_mark_uplink_sent(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
-RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_next_downlink_drain_delay_ms(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_next_downlink_drain_delay_ms(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_PENDING_DOWNLINK_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_PENDING_DOWNLINK_COUNT
-uint32_t uniffi_bitchat_core_fn_method_gatewaysession_pending_downlink_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_gatewaysession_pending_downlink_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_POP_NEXT_DOWNLINK
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_POP_NEXT_DOWNLINK
-RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_pop_next_downlink(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_gatewaysession_pop_next_downlink(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_QUEUED_UPLINK_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_QUEUED_UPLINK_COUNT
-uint32_t uniffi_bitchat_core_fn_method_gatewaysession_queued_uplink_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_gatewaysession_queued_uplink_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_RECORD_UPLINK_PUBLISH_RESULT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_RECORD_UPLINK_PUBLISH_RESULT
-void uniffi_bitchat_core_fn_method_gatewaysession_record_uplink_publish_result(void*_Nonnull ptr, RustBuffer depositor, RustBuffer scope, RustBuffer event_id, int64_t created_at_secs, RustBuffer event_json, int8_t published, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_gatewaysession_record_uplink_publish_result(uint64_t ptr, RustBuffer depositor, RustBuffer scope, RustBuffer event_id, int64_t created_at_secs, RustBuffer event_json, int8_t published, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_SET_ENABLED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_SET_ENABLED
-void uniffi_bitchat_core_fn_method_gatewaysession_set_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_gatewaysession_set_enabled(uint64_t ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
-int8_t uniffi_bitchat_core_fn_method_gatewaysession_verify_directed_carrier_bytes_for_relay(void*_Nonnull ptr, RustBuffer carrier_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_gatewaysession_verify_directed_carrier_bytes_for_relay(uint64_t ptr, RustBuffer carrier_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_WIPE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GATEWAYSESSION_WIPE
-void uniffi_bitchat_core_fn_method_gatewaysession_wipe(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_gatewaysession_wipe(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GOSSIPSYNCENGINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GOSSIPSYNCENGINE
-void*_Nonnull uniffi_bitchat_core_fn_clone_gossipsyncengine(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TOKENBUCKETLIMITER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TOKENBUCKETLIMITER
+uint64_t uniffi_bitchat_core_fn_clone_tokenbucketlimiter(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GOSSIPSYNCENGINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GOSSIPSYNCENGINE
-void uniffi_bitchat_core_fn_free_gossipsyncengine(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TOKENBUCKETLIMITER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TOKENBUCKETLIMITER
+void uniffi_bitchat_core_fn_free_tokenbucketlimiter(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_gossipsyncengine_new(RustBuffer local_peer_id, RustBuffer config, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_tokenbucketlimiter_new(uint32_t capacity_per_minute, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_gossipsyncengine_with_defaults(RustBuffer local_peer_id, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_ALLOW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_ALLOW
+int8_t uniffi_bitchat_core_fn_method_tokenbucketlimiter_allow(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_archive_snapshot(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_build_gcs_request_payload(void*_Nonnull ptr, uint64_t types_raw, uint32_t seen_capacity, uint32_t gcs_max_bytes, double gcs_target_fpr, uint64_t wall_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_build_sync_request(void*_Nonnull ptr, RustBuffer target_peer_id, RustBuffer types_raw, RustBuffer fragment_id_filter, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_CLEAR
-void uniffi_bitchat_core_fn_method_gossipsyncengine_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_handle_sync_request(void*_Nonnull ptr, RustBuffer from_peer_id, RustBuffer request, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_has_fresh_media_candidates(void*_Nonnull ptr, uint64_t wall_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_is_peer_rate_limited(void*_Nonnull ptr, RustBuffer peer_id, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_messages_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_on_public_packet_seen(void*_Nonnull ptr, RustBuffer packet, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_on_public_packet_seen_at(void*_Nonnull ptr, RustBuffer packet, uint64_t wall_now_ms, uint64_t mono_now_ms, RustBuffer seen_capacity_override, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_plan_sync_response(void*_Nonnull ptr, RustBuffer from_peer_id, RustBuffer request, uint64_t wall_now_ms, int8_t enforce_rate_limit, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_prune_expired(void*_Nonnull ptr, uint64_t wall_now_ms, uint64_t mono_now_ms, RustBuffer seen_capacity_override, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
-void uniffi_bitchat_core_fn_method_gossipsyncengine_prune_expired_requests(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
-void uniffi_bitchat_core_fn_method_gossipsyncengine_register_broadcast_request(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
-void uniffi_bitchat_core_fn_method_gossipsyncengine_register_unicast_request(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_all_public_messages(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_announcement_for_peer(void*_Nonnull ptr, RustBuffer peer_id, uint64_t wall_now_ms, uint64_t mono_now_ms, RustBuffer seen_capacity_override, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_group_messages_from(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_public_messages_from(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_restore_archive_snapshot(void*_Nonnull ptr, RustBuffer restored_messages, RustBuffer restored_announcements, uint32_t seen_capacity, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
-int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_try_consume_peer_response_quota(void*_Nonnull ptr, RustBuffer peer_id, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
-RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_validate_rsr(void*_Nonnull ptr, RustBuffer responder_peer_id, RustBuffer packet, RustBuffer fragment_original_type, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPINBOXBUFFER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPINBOXBUFFER
-void*_Nonnull uniffi_bitchat_core_fn_clone_groupinboxbuffer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPINBOXBUFFER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPINBOXBUFFER
-void uniffi_bitchat_core_fn_free_groupinboxbuffer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPINBOXBUFFER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPINBOXBUFFER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_groupinboxbuffer_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CAN_REQUEST_KEY_SYNC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CAN_REQUEST_KEY_SYNC
-int8_t uniffi_bitchat_core_fn_method_groupinboxbuffer_can_request_key_sync(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer admin_fingerprint, uint64_t now_ms, int8_t ignore_cooldown, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CLEAR
-void uniffi_bitchat_core_fn_method_groupinboxbuffer_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_INVITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_INVITE
-int8_t uniffi_bitchat_core_fn_method_groupinboxbuffer_enqueue_awaiting_invite(void*_Nonnull ptr, RustBuffer conversation_id, uint32_t epoch, RustBuffer payload, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_KEY
-RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_enqueue_awaiting_key(void*_Nonnull ptr, RustBuffer conversation_id, uint32_t epoch, RustBuffer payload, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_MARK_KEY_SYNC_REQUESTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_MARK_KEY_SYNC_REQUESTED
-void uniffi_bitchat_core_fn_method_groupinboxbuffer_mark_key_sync_requested(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer admin_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_NEXT_RETRY_AT_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_NEXT_RETRY_AT_MS
-RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_next_retry_at_ms(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ON_STATE_ACCEPTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ON_STATE_ACCEPTED
-RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_on_state_accepted(void*_Nonnull ptr, RustBuffer conversation_id, uint32_t new_epoch, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_PENDING_EPOCHS_FOR_RECONNECT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_PENDING_EPOCHS_FOR_RECONNECT
-RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_pending_epochs_for_reconnect(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_POP_DUE_KEY_RETRIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_POP_DUE_KEY_RETRIES
-RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_pop_due_key_retries(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_RECORD_TEXTLESS_CHECK_IN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_RECORD_TEXTLESS_CHECK_IN
-int8_t uniffi_bitchat_core_fn_method_groupinboxbuffer_record_textless_check_in(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_REMOVE_GROUP
-void uniffi_bitchat_core_fn_method_groupinboxbuffer_remove_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPKEYDELIVERYTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPKEYDELIVERYTRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_groupkeydeliverytracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPKEYDELIVERYTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPKEYDELIVERYTRACKER
-void uniffi_bitchat_core_fn_free_groupkeydeliverytracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPKEYDELIVERYTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPKEYDELIVERYTRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_groupkeydeliverytracker_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_BEGIN_ATTEMPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_BEGIN_ATTEMPT
-RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_begin_attempt(void*_Nonnull ptr, RustBuffer recipient, RustBuffer attempt, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CAN_BEGIN_ATTEMPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CAN_BEGIN_ATTEMPT
-RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_can_begin_attempt(void*_Nonnull ptr, RustBuffer recipient, RustBuffer attempt, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CLEAR
-void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_COMPLETE_ATTEMPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_COMPLETE_ATTEMPT
-RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_complete_attempt(void*_Nonnull ptr, RustBuffer recipient, uint64_t generation, RustBuffer attempt, int8_t accepted, int8_t is_still_owed, int8_t relay_connected, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_FORGET_REMOVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_FORGET_REMOVED
-int8_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_forget_removed(void*_Nonnull ptr, RustBuffer recipient, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_LOOKUP_REMOVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_LOOKUP_REMOVED
-RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_lookup_removed(void*_Nonnull ptr, RustBuffer recipient, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_ANSWER_KEY_SYNC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_ANSWER_KEY_SYNC
-int8_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_may_answer_key_sync(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer sender_fingerprint, uint64_t request_timestamp_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_REPLAY_ON_RECONNECT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_REPLAY_ON_RECONNECT
-int8_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_may_replay_on_reconnect(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_NEXT_RETRY_AT_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_NEXT_RETRY_AT_MS
-RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_next_retry_at_ms(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_PENDING_CLEARED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_PENDING_CLEARED
-void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_on_pending_cleared(void*_Nonnull ptr, RustBuffer recipient, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_RELAY_DISCONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_RELAY_DISCONNECTED
-uint64_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_on_relay_disconnected(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_RELAY_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_RELAY_GENERATION
-uint64_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_relay_generation(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMEMBER_REMOVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMEMBER_REMOVAL
-void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_remember_removal(void*_Nonnull ptr, RustBuffer recipient, RustBuffer member, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMOVE_GROUP
-void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_remove_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPMESHRESENDTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPMESHRESENDTRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_groupmeshresendtracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPMESHRESENDTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPMESHRESENDTRACKER
-void uniffi_bitchat_core_fn_free_groupmeshresendtracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPMESHRESENDTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPMESHRESENDTRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_groupmeshresendtracker_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_CLEAR
-void uniffi_bitchat_core_fn_method_groupmeshresendtracker_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_REMOVE_GROUP
-void uniffi_bitchat_core_fn_method_groupmeshresendtracker_remove_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_SELECT_RECONNECT_RESENDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_SELECT_RECONNECT_RESENDS
-RustBuffer uniffi_bitchat_core_fn_method_groupmeshresendtracker_select_reconnect_resends(void*_Nonnull ptr, RustBuffer candidates, int64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPOUTBOXQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPOUTBOXQUEUE
-void*_Nonnull uniffi_bitchat_core_fn_clone_groupoutboxqueue(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPOUTBOXQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPOUTBOXQUEUE
-void uniffi_bitchat_core_fn_free_groupoutboxqueue(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPOUTBOXQUEUE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPOUTBOXQUEUE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_groupoutboxqueue_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ADD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ADD
-RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_add(void*_Nonnull ptr, RustBuffer entry, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_CLEAR
-void uniffi_bitchat_core_fn_method_groupoutboxqueue_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ENTRIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ENTRIES
-RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_entries(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_FIND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_FIND
-RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_find(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer message_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_MARK_SENT_OVER_MESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_MARK_SENT_OVER_MESH
-int8_t uniffi_bitchat_core_fn_method_groupoutboxqueue_mark_sent_over_mesh(void*_Nonnull ptr, RustBuffer keys, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PREPEND_RESTORED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PREPEND_RESTORED
-void uniffi_bitchat_core_fn_method_groupoutboxqueue_prepend_restored(void*_Nonnull ptr, RustBuffer restored, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PRUNE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PRUNE
-RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_prune(void*_Nonnull ptr, uint64_t now_ms, RustBuffer active_groups, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_RECORD_RELAY_RESULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_RECORD_RELAY_RESULT
-RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_record_relay_result(void*_Nonnull ptr, RustBuffer conversation_id, RustBuffer message_id, RustBuffer fingerprint, int8_t accepted, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_REMOVE_GROUP
-RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_remove_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPREGISTRY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPREGISTRY
-void*_Nonnull uniffi_bitchat_core_fn_clone_groupregistry(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPREGISTRY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPREGISTRY
-void uniffi_bitchat_core_fn_free_groupregistry(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPREGISTRY_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPREGISTRY_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_groupregistry_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_CLEAR_PENDING_KEY_DELIVERIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_CLEAR_PENDING_KEY_DELIVERIES
-uint32_t uniffi_bitchat_core_fn_method_groupregistry_clear_pending_key_deliveries(void*_Nonnull ptr, RustBuffer group_id, RustBuffer fingerprints, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_DEPARTED_EPOCH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_DEPARTED_EPOCH
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_departed_epoch(void*_Nonnull ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_EXPORT_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_EXPORT_SNAPSHOT
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_export_snapshot(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IMPORT_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IMPORT_SNAPSHOT
-uint32_t uniffi_bitchat_core_fn_method_groupregistry_import_snapshot(void*_Nonnull ptr, RustBuffer snapshot, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_groupregistry_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_REMOVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_REMOVED
-int8_t uniffi_bitchat_core_fn_method_groupregistry_is_removed(void*_Nonnull ptr, RustBuffer group_id, uint32_t through_epoch, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_LEN
-uint32_t uniffi_bitchat_core_fn_method_groupregistry_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_PARTICIPATED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_PARTICIPATED
-int8_t uniffi_bitchat_core_fn_method_groupregistry_mark_participated(void*_Nonnull ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_SEEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_SEEN
-int8_t uniffi_bitchat_core_fn_method_groupregistry_mark_seen(void*_Nonnull ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_PENDING_FINGERPRINTS_MATCHING_SHORT_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_PENDING_FINGERPRINTS_MATCHING_SHORT_PEER_ID
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_pending_fingerprints_matching_short_peer_id(void*_Nonnull ptr, RustBuffer short_peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_CONVERSATION_ID
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_record_by_conversation_id(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_GROUP_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_GROUP_ID
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_record_by_group_id(void*_Nonnull ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_PENDING_KEY_DELIVERIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_PENDING_KEY_DELIVERIES
-int8_t uniffi_bitchat_core_fn_method_groupregistry_record_pending_key_deliveries(void*_Nonnull ptr, RustBuffer group_id, RustBuffer deliveries, uint32_t epoch, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_VERIFIED_MEMBER_NOSTR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_VERIFIED_MEMBER_NOSTR_PUBKEY
-int8_t uniffi_bitchat_core_fn_method_groupregistry_record_verified_member_nostr_pubkey(void*_Nonnull ptr, RustBuffer group_id, RustBuffer member_fingerprint, RustBuffer signing_key, RustBuffer nostr_pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORDS
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_records(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_REMOVE_GROUP
-int8_t uniffi_bitchat_core_fn_method_groupregistry_remove_group(void*_Nonnull ptr, RustBuffer group_id, uint32_t through_epoch, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_ROTATE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_ROTATE_KEY
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_rotate_key(void*_Nonnull ptr, RustBuffer group_id, RustBuffer new_key, RustBuffer members, RustBuffer admin_fingerprints, RustBuffer own_fingerprint, RustBuffer invited_fingerprints, RustBuffer crew_mode_enabled, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPDATE_MEMBER_NOSTR_PUBKEYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPDATE_MEMBER_NOSTR_PUBKEYS
-uint32_t uniffi_bitchat_core_fn_method_groupregistry_update_member_nostr_pubkeys(void*_Nonnull ptr, RustBuffer group_id, RustBuffer updates, int8_t overwrite_existing, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPSERT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPSERT
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_upsert(void*_Nonnull ptr, RustBuffer group, RustBuffer key, int8_t is_unsolicited, int64_t added_at_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_VERIFIED_MEMBERS_FOR_NOSTR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_VERIFIED_MEMBERS_FOR_NOSTR_PUBKEY
-RustBuffer uniffi_bitchat_core_fn_method_groupregistry_verified_members_for_nostr_pubkey(void*_Nonnull ptr, RustBuffer nostr_pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_WIPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_WIPE
-void uniffi_bitchat_core_fn_method_groupregistry_wipe(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LINKAUTHSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LINKAUTHSTATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_linkauthstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LINKAUTHSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LINKAUTHSTATE
-void uniffi_bitchat_core_fn_free_linkauthstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_linkauthstate_new(uint64_t minimum_retry_interval_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_linkauthstate_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_AUTHENTICATED_LINKS_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_AUTHENTICATED_LINKS_FOR_PEER
-RustBuffer uniffi_bitchat_core_fn_method_linkauthstate_authenticated_links_for_peer(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_CLEAR_ALL_INCLUDING_COOLDOWNS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_CLEAR_ALL_INCLUDING_COOLDOWNS
-void uniffi_bitchat_core_fn_method_linkauthstate_clear_all_including_cooldowns(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_IS_AUTHENTICATED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_IS_AUTHENTICATED
-int8_t uniffi_bitchat_core_fn_method_linkauthstate_is_authenticated(void*_Nonnull ptr, RustBuffer link_id, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_MARK_AUTHENTICATED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_MARK_AUTHENTICATED
-void uniffi_bitchat_core_fn_method_linkauthstate_mark_authenticated(void*_Nonnull ptr, RustBuffer link_id, RustBuffer relay_address, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REBIND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REBIND
-int8_t uniffi_bitchat_core_fn_method_linkauthstate_permit_rebind(void*_Nonnull ptr, RustBuffer link_uuid, uint64_t now_ms, uint64_t cooldown_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REDUNDANT_RETIREMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REDUNDANT_RETIREMENT
-int8_t uniffi_bitchat_core_fn_method_linkauthstate_permit_redundant_retirement(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, uint64_t cooldown_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RELEASE_REVALIDATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RELEASE_REVALIDATION
-void uniffi_bitchat_core_fn_method_linkauthstate_release_revalidation(void*_Nonnull ptr, RustBuffer reservation, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_REMOVE_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_REMOVE_ALL
-void uniffi_bitchat_core_fn_method_linkauthstate_remove_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RESERVE_REVALIDATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RESERVE_REVALIDATION
-RustBuffer uniffi_bitchat_core_fn_method_linkauthstate_reserve_revalidation(void*_Nonnull ptr, RustBuffer link_id, RustBuffer peer_id, int8_t has_established_session, RustBuffer covering_link_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINK
-void uniffi_bitchat_core_fn_method_linkauthstate_retire_link(void*_Nonnull ptr, RustBuffer link_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINKS_OWNED_BY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINKS_OWNED_BY
-RustBuffer uniffi_bitchat_core_fn_method_linkauthstate_retire_links_owned_by(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_PEER_PROOFS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_PEER_PROOFS
-void uniffi_bitchat_core_fn_method_linkauthstate_retire_peer_proofs(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LIVELOCATIONACCESSPOLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LIVELOCATIONACCESSPOLICY
-void*_Nonnull uniffi_bitchat_core_fn_clone_livelocationaccesspolicy(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LIVELOCATIONACCESSPOLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LIVELOCATIONACCESSPOLICY
-void uniffi_bitchat_core_fn_free_livelocationaccesspolicy(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LIVELOCATIONACCESSPOLICY_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LIVELOCATIONACCESSPOLICY_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_livelocationaccesspolicy_new(int8_t initial_enabled, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
-int8_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_accepts_token(void*_Nonnull ptr, RustBuffer token, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
-RustBuffer uniffi_bitchat_core_fn_method_livelocationaccesspolicy_capture_token(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
-int64_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_current_generation(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
-int64_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_invalidate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
-int8_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_is_enabled(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
-RustBuffer uniffi_bitchat_core_fn_method_livelocationaccesspolicy_set_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_RESET
+void uniffi_bitchat_core_fn_method_tokenbucketlimiter_reset(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LIVEVOICEREASSEMBLER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LIVEVOICEREASSEMBLER
-void*_Nonnull uniffi_bitchat_core_fn_clone_livevoicereassembler(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_livevoicereassembler(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LIVEVOICEREASSEMBLER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LIVEVOICEREASSEMBLER
-void uniffi_bitchat_core_fn_free_livevoicereassembler(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_livevoicereassembler(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LIVEVOICEREASSEMBLER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LIVEVOICEREASSEMBLER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_livevoicereassembler_new(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_livevoicereassembler_new(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_ABSORB_NOTE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_ABSORB_NOTE
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_absorb_note(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer scope, RustBuffer file_name, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_absorb_note(uint64_t ptr, RustBuffer peer_id, RustBuffer scope, RustBuffer file_name, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_COUNT
-uint32_t uniffi_bitchat_core_fn_method_livevoicereassembler_active_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_livevoicereassembler_active_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_TALKERS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_TALKERS
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_active_talkers(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_active_talkers(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_DISCARD_GROUP
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_DISCARD_GROUP
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_discard_group(void*_Nonnull ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_discard_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_FINALIZE_KEY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_FINALIZE_KEY
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_finalize_key(void*_Nonnull ptr, RustBuffer key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_finalize_key(uint64_t ptr, RustBuffer key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_FINISHED_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_FINISHED_COUNT
-uint32_t uniffi_bitchat_core_fn_method_livevoicereassembler_finished_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_livevoicereassembler_finished_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_INGEST_PACKET
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_INGEST_PACKET
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_ingest_packet(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer nickname, RustBuffer scope, RustBuffer payload, uint64_t packet_timestamp_ms, RustBuffer fallback_message_id, RustBuffer existing_group_note_message_id, int8_t enforce_public_freshness, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_ingest_packet(uint64_t ptr, RustBuffer peer_id, RustBuffer nickname, RustBuffer scope, RustBuffer payload, uint64_t packet_timestamp_ms, RustBuffer fallback_message_id, RustBuffer existing_group_note_message_id, int8_t enforce_public_freshness, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_NEXT_DEADLINE_MS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_NEXT_DEADLINE_MS
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_next_deadline_ms(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_next_deadline_ms(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_RESET
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_RESET
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_reset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_reset(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_TICK
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_TICK
-RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_tick(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_livevoicereassembler_tick(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_UPDATE_ACTIVE_MESSAGE_ID
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVEVOICEREASSEMBLER_UPDATE_ACTIVE_MESSAGE_ID
-int8_t uniffi_bitchat_core_fn_method_livevoicereassembler_update_active_message_id(void*_Nonnull ptr, RustBuffer key, RustBuffer new_message_id, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_livevoicereassembler_update_active_message_id(uint64_t ptr, RustBuffer key, RustBuffer new_message_id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHPEERREGISTRY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHPEERREGISTRY
-void*_Nonnull uniffi_bitchat_core_fn_clone_meshpeerregistry(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CHANNELENCRYPTIONSTORE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CHANNELENCRYPTIONSTORE
+uint64_t uniffi_bitchat_core_fn_clone_channelencryptionstore(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHPEERREGISTRY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHPEERREGISTRY
-void uniffi_bitchat_core_fn_free_meshpeerregistry(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CHANNELENCRYPTIONSTORE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CHANNELENCRYPTIONSTORE
+void uniffi_bitchat_core_fn_free_channelencryptionstore(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHPEERREGISTRY_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHPEERREGISTRY_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_meshpeerregistry_new(uint64_t stale_peer_timeout_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ACTIVE_PEER_IDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ACTIVE_PEER_IDS
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_active_peer_ids(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADD_OR_UPDATE_LEGACY_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADD_OR_UPDATE_LEGACY_PEER
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_add_or_update_legacy_peer(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer nickname, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADVERTISED_BRIDGE_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADVERTISED_BRIDGE_GEOHASH
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_advertised_bridge_geohash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ALL_PEERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ALL_PEERS
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_all_peers(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_APPLY_AUTHENTICATED_PEER_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_APPLY_AUTHENTICATED_PEER_STATE
-int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_apply_authenticated_peer_state(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer authenticated_noise_public_key, RustBuffer authenticated_signing_public_key, uint64_t authenticated_capabilities_raw, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEANUP_STALE_PEERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEANUP_STALE_PEERS
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_cleanup_stale_peers(void*_Nonnull ptr, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEAR
-void uniffi_bitchat_core_fn_method_meshpeerregistry_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_EVALUATE_ANNOUNCE_TRUST_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_EVALUATE_ANNOUNCE_TRUST_FOR_PEER
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_evaluate_announce_trust_for_peer(void*_Nonnull ptr, RustBuffer peer_id, int8_t has_signature, int8_t signature_valid, RustBuffer announced_noise_key, RustBuffer announced_signing_key, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_HISTORICAL_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_HISTORICAL_PEER
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_get_historical_peer(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_PEER
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_get_peer(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_HAS_ANNOUNCED_TO
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_HAS_ANNOUNCED_TO
-int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_has_announced_to(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_PEER_AUTHENTICATED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_PEER_AUTHENTICATED
-int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_is_peer_authenticated(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_MARK_ANNOUNCED_TO
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_MARK_ANNOUNCED_TO
-void uniffi_bitchat_core_fn_method_meshpeerregistry_mark_announced_to(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_PROMOTE_HISTORICAL_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_PROMOTE_HISTORICAL_PEER
-void uniffi_bitchat_core_fn_method_meshpeerregistry_promote_historical_peer(void*_Nonnull ptr, RustBuffer peer_id, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_RECORD_HISTORICAL_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_RECORD_HISTORICAL_PEER
-int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_record_historical_peer(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer nickname, RustBuffer noise_public_key, RustBuffer signing_public_key, uint64_t announced_at_ms, int8_t from_live_peer, int8_t force_replace, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_REMOVE_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_REMOVE_PEER
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_remove_peer(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_LAST_SEEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_LAST_SEEN
-void uniffi_bitchat_core_fn_method_meshpeerregistry_update_last_seen(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_PEER_INFO
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_PEER_INFO
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_update_peer_info(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer nickname, RustBuffer noise_public_key, RustBuffer signing_public_key, int8_t is_verified, RustBuffer capabilities_raw, int8_t has_verified_announcement, RustBuffer verified_announcement_noise_public_key, RustBuffer bridge_geohash, uint64_t verified_announcement_at_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_RSSI
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_RSSI
-void uniffi_bitchat_core_fn_method_meshpeerregistry_update_rssi(void*_Nonnull ptr, RustBuffer peer_id, int32_t rssi, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_VERIFIED_PEERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_VERIFIED_PEERS
-RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_verified_peers(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHTOPOLOGYGRAPH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHTOPOLOGYGRAPH
-void*_Nonnull uniffi_bitchat_core_fn_clone_meshtopologygraph(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHTOPOLOGYGRAPH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHTOPOLOGYGRAPH
-void uniffi_bitchat_core_fn_free_meshtopologygraph(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_meshtopologygraph_new(uint64_t entry_ttl_ms, uint64_t failure_cooldown_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_meshtopologygraph_with_defaults(RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CHANNELENCRYPTIONSTORE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CHANNELENCRYPTIONSTORE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_channelencryptionstore_new(RustCallStatus *_Nonnull out_status
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_FIND_SOURCE_ROUTE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_FIND_SOURCE_ROUTE
-RustBuffer uniffi_bitchat_core_fn_method_meshtopologygraph_find_source_route(void*_Nonnull ptr, RustBuffer from_peer, RustBuffer to_peer, uint32_t max_intermediate_hops, int8_t require_v2_capable, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ACTIVE_CHANNELS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ACTIVE_CHANNELS
+RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_active_channels(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_CONFIRMED_EDGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_CONFIRMED_EDGE
-int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_has_confirmed_edge(void*_Nonnull ptr, RustBuffer peer_a, RustBuffer peer_b, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CALCULATE_KEY_COMMITMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CALCULATE_KEY_COMMITMENT
+RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_calculate_key_commitment(uint64_t ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_RECENT_ROUTE_FAILURE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_RECENT_ROUTE_FAILURE
-int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_has_recent_route_failure(void*_Nonnull ptr, RustBuffer from_peer, RustBuffer to_peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_CLEAR
+void uniffi_bitchat_core_fn_method_channelencryptionstore_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_IS_V2_CAPABLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_IS_V2_CAPABLE
-int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_is_v2_capable(void*_Nonnull ptr, RustBuffer peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_DECRYPT_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_DECRYPT_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_decrypt_message(uint64_t ptr, RustBuffer encrypted_data, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_MARK_V2_CAPABLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_MARK_V2_CAPABLE
-void uniffi_bitchat_core_fn_method_meshtopologygraph_mark_v2_capable(void*_Nonnull ptr, RustBuffer peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ENCRYPT_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_ENCRYPT_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_encrypt_message(uint64_t ptr, RustBuffer message, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PLAN_SOURCE_ROUTE_FOR_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PLAN_SOURCE_ROUTE_FOR_PACKET
-RustBuffer uniffi_bitchat_core_fn_method_meshtopologygraph_plan_source_route_for_packet(void*_Nonnull ptr, RustBuffer packet, RustBuffer local_peer_id, RustBuffer directly_connected_peers, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_GET_CHANNEL_PASSWORD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_GET_CHANNEL_PASSWORD
+RustBuffer uniffi_bitchat_core_fn_method_channelencryptionstore_get_channel_password(uint64_t ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PRUNE_EXPIRED
-void uniffi_bitchat_core_fn_method_meshtopologygraph_prune_expired(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_HAS_CHANNEL_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_HAS_CHANNEL_KEY
+int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_has_channel_key(uint64_t ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_RECORD_ROUTE_FAILURE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_RECORD_ROUTE_FAILURE
-void uniffi_bitchat_core_fn_method_meshtopologygraph_record_route_failure(void*_Nonnull ptr, RustBuffer from_peer, RustBuffer to_peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_REMOVE_CHANNEL_PASSWORD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_REMOVE_CHANNEL_PASSWORD
+int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_remove_channel_password(uint64_t ptr, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_REMOVE_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_REMOVE_PEER
-void uniffi_bitchat_core_fn_method_meshtopologygraph_remove_peer(void*_Nonnull ptr, RustBuffer peer, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_SET_CHANNEL_PASSWORD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_SET_CHANNEL_PASSWORD
+int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_set_channel_password(uint64_t ptr, RustBuffer password, RustBuffer channel, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_SNAPSHOT
-RustBuffer uniffi_bitchat_core_fn_method_meshtopologygraph_snapshot(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_VERIFY_KEY_COMMITMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CHANNELENCRYPTIONSTORE_VERIFY_KEY_COMMITMENT
+int8_t uniffi_bitchat_core_fn_method_channelencryptionstore_verify_key_commitment(uint64_t ptr, RustBuffer channel, RustBuffer commitment, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_FROM_ANNOUNCEMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_FROM_ANNOUNCEMENT
-int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_update_from_announcement(void*_Nonnull ptr, RustBuffer origin, RustBuffer nickname, RustBuffer neighbors, int8_t has_capabilities_tlv, uint64_t packet_timestamp_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_EARLYCIPHERTEXTBUFFER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_EARLYCIPHERTEXTBUFFER
+uint64_t uniffi_bitchat_core_fn_clone_earlyciphertextbuffer(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_LOCAL_NEIGHBORS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_LOCAL_NEIGHBORS
-int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_update_local_neighbors(void*_Nonnull ptr, RustBuffer local_peer_id, RustBuffer neighbors, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_EARLYCIPHERTEXTBUFFER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_EARLYCIPHERTEXTBUFFER
+void uniffi_bitchat_core_fn_free_earlyciphertextbuffer(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESSAGEROUTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESSAGEROUTER
-void*_Nonnull uniffi_bitchat_core_fn_clone_messagerouter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESSAGEROUTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESSAGEROUTER
-void uniffi_bitchat_core_fn_free_messagerouter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_messagerouter_new(uint64_t message_ttl_ms, uint64_t failover_delay_ms, uint32_t max_send_attempts, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_messagerouter_with_defaults(RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_EARLYCIPHERTEXTBUFFER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_EARLYCIPHERTEXTBUFFER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_earlyciphertextbuffer_new(RustCallStatus *_Nonnull out_status
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_NOSTR_RECIPIENT_NPUB_CHANGED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_NOSTR_RECIPIENT_NPUB_CHANGED
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_nostr_recipient_npub_changed(void*_Nonnull ptr, RustBuffer peer_key, RustBuffer current_npub, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR
+void uniffi_bitchat_core_fn_method_earlyciphertextbuffer_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_RECEIPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_RECEIPT
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_receipt(void*_Nonnull ptr, RustBuffer peer_key, RustBuffer message_id, int8_t is_read, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR_PEER
+void uniffi_bitchat_core_fn_method_earlyciphertextbuffer_clear_peer(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_FAILED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_FAILED
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_transport_failed(void*_Nonnull ptr, RustBuffer peer_key, RustBuffer message_id, RustBuffer transport, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DEFER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DEFER
+int8_t uniffi_bitchat_core_fn_method_earlyciphertextbuffer_defer(uint64_t ptr, RustBuffer peer_id, uint64_t packet_timestamp_ms, RustBuffer payload, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_SENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_SENT
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_transport_sent(void*_Nonnull ptr, RustBuffer peer_key, RustBuffer message_id, RustBuffer transport, RustBuffer accepted_nostr_recipient, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DRAIN_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_DRAIN_FOR_PEER
+RustBuffer uniffi_bitchat_core_fn_method_earlyciphertextbuffer_drain_for_peer(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_PENDING_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_PENDING_COUNT
-uint64_t uniffi_bitchat_core_fn_method_messagerouter_pending_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_PURGE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_PURGE_EXPIRED
+void uniffi_bitchat_core_fn_method_earlyciphertextbuffer_purge_expired(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SEND_PRIVATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SEND_PRIVATE
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_send_private(void*_Nonnull ptr, RustBuffer peer_key, RustBuffer message_id, RustBuffer content, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_BYTES
+uint64_t uniffi_bitchat_core_fn_method_earlyciphertextbuffer_total_bytes(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_BRIDGE_COURIER_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_BRIDGE_COURIER_ENABLED
-void uniffi_bitchat_core_fn_method_messagerouter_set_bridge_courier_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_NOSTR_ALLOWED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_NOSTR_ALLOWED
-void uniffi_bitchat_core_fn_method_messagerouter_set_nostr_allowed(void*_Nonnull ptr, int8_t allowed, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_TICK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_TICK
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_tick(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_UPDATE_PEER_REACHABILITY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_UPDATE_PEER_REACHABILITY
-RustBuffer uniffi_bitchat_core_fn_method_messagerouter_update_peer_reachability(void*_Nonnull ptr, RustBuffer peer_key, RustBuffer reachability, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISERATELIMITER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISERATELIMITER
-void*_Nonnull uniffi_bitchat_core_fn_clone_noiseratelimiter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISERATELIMITER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISERATELIMITER
-void uniffi_bitchat_core_fn_free_noiseratelimiter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_noiseratelimiter_new(RustBuffer config, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_noiseratelimiter_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_HANDSHAKE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_HANDSHAKE
-int8_t uniffi_bitchat_core_fn_method_noiseratelimiter_allow_handshake(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_MESSAGE
-int8_t uniffi_bitchat_core_fn_method_noiseratelimiter_allow_message(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_ALL
-void uniffi_bitchat_core_fn_method_noiseratelimiter_reset_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_PEER
-void uniffi_bitchat_core_fn_method_noiseratelimiter_reset_peer(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_HANDSHAKE_PEER_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_HANDSHAKE_PEER_COUNT
-uint32_t uniffi_bitchat_core_fn_method_noiseratelimiter_tracked_handshake_peer_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_MESSAGE_PEER_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_MESSAGE_PEER_COUNT
-uint32_t uniffi_bitchat_core_fn_method_noiseratelimiter_tracked_message_peer_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_COUNT
+uint64_t uniffi_bitchat_core_fn_method_earlyciphertextbuffer_total_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISESESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISESESSION
-void*_Nonnull uniffi_bitchat_core_fn_clone_noisesession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_noisesession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISESESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISESESSION
-void uniffi_bitchat_core_fn_free_noisesession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_noisesession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISESESSION_NEW_IK
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISESESSION_NEW_IK
-void*_Nonnull uniffi_bitchat_core_fn_constructor_noisesession_new_ik(RustBuffer role, RustBuffer local_static_private_key, RustBuffer remote_static_public_key, RustBuffer expected_remote_peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_noisesession_new_ik(RustBuffer role, RustBuffer local_static_private_key, RustBuffer remote_static_public_key, RustBuffer expected_remote_peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISESESSION_NEW_XX
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISESESSION_NEW_XX
-void*_Nonnull uniffi_bitchat_core_fn_constructor_noisesession_new_xx(RustBuffer role, RustBuffer local_static_private_key, RustBuffer expected_remote_peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_noisesession_new_xx(RustBuffer role, RustBuffer local_static_private_key, RustBuffer expected_remote_peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_DECRYPT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_DECRYPT
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_decrypt(void*_Nonnull ptr, RustBuffer ciphertext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_decrypt(uint64_t ptr, RustBuffer ciphertext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_ENCRYPT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_ENCRYPT
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_encrypt(void*_Nonnull ptr, RustBuffer plaintext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_encrypt(uint64_t ptr, RustBuffer plaintext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_HANDSHAKE_HASH
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_HANDSHAKE_HASH
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_handshake_hash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_handshake_hash(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_IS_ESTABLISHED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_IS_ESTABLISHED
-int8_t uniffi_bitchat_core_fn_method_noisesession_is_established(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesession_is_established(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_NEEDS_RENEGOTIATION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_NEEDS_RENEGOTIATION
-int8_t uniffi_bitchat_core_fn_method_noisesession_needs_renegotiation(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesession_needs_renegotiation(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_PROCESS_HANDSHAKE_MESSAGE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_PROCESS_HANDSHAKE_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_process_handshake_message(void*_Nonnull ptr, RustBuffer message, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_process_handshake_message(uint64_t ptr, RustBuffer message, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_REMOTE_PEER_ID
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_REMOTE_PEER_ID
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_remote_peer_id(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_remote_peer_id(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_REMOTE_STATIC_PUBLIC_KEY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_REMOTE_STATIC_PUBLIC_KEY
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_remote_static_public_key(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_remote_static_public_key(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_RESET
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_RESET
-void uniffi_bitchat_core_fn_method_noisesession_reset(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_noisesession_reset(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_START_HANDSHAKE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_START_HANDSHAKE
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_start_handshake(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_start_handshake(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_STATE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSION_STATE
-RustBuffer uniffi_bitchat_core_fn_method_noisesession_state(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesession_state(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISESESSIONMANAGER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISESESSIONMANAGER
-void*_Nonnull uniffi_bitchat_core_fn_clone_noisesessionmanager(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_noisesessionmanager(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISESESSIONMANAGER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISESESSIONMANAGER
-void uniffi_bitchat_core_fn_free_noisesessionmanager(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_noisesessionmanager(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISESESSIONMANAGER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISESESSIONMANAGER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_noisesessionmanager_new(RustBuffer local_static_private_key, RustBuffer local_peer_id, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_noisesessionmanager_new(RustBuffer local_static_private_key, RustBuffer local_peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ABANDON_RECONNECT_HANDSHAKE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ABANDON_RECONNECT_HANDSHAKE
-int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_abandon_reconnect_handshake(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer message1, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_abandon_reconnect_handshake(uint64_t ptr, RustBuffer peer_id, RustBuffer message1, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ACTIVE_SESSION_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ACTIVE_SESSION_COUNT
-uint64_t uniffi_bitchat_core_fn_method_noisesessionmanager_active_session_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_noisesessionmanager_active_session_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_AUTHENTICATED_SESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_AUTHENTICATED_SESSION
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_authenticated_session(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_authenticated_session(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_CANCEL_HANDSHAKE_RECOVERY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_CANCEL_HANDSHAKE_RECOVERY
-void uniffi_bitchat_core_fn_method_noisesessionmanager_cancel_handshake_recovery(void*_Nonnull ptr, RustBuffer peer_id, uint64_t token, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_noisesessionmanager_cancel_handshake_recovery(uint64_t ptr, RustBuffer peer_id, uint64_t token, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_CLEAR
-void uniffi_bitchat_core_fn_method_noisesessionmanager_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_noisesessionmanager_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_DECRYPT_WITH_SESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_DECRYPT_WITH_SESSION
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_decrypt_with_session(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer ciphertext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_decrypt_with_session(uint64_t ptr, RustBuffer peer_id, RustBuffer ciphertext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ENCRYPT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ENCRYPT
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_encrypt(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer plaintext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_encrypt(uint64_t ptr, RustBuffer peer_id, RustBuffer plaintext, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ENCRYPT_FOR_SESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_ENCRYPT_FOR_SESSION
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_encrypt_for_session(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer plaintext, RustBuffer expected_session, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_encrypt_for_session(uint64_t ptr, RustBuffer peer_id, RustBuffer plaintext, RustBuffer expected_session, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_EXPIRE_STALE_HANDSHAKES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_EXPIRE_STALE_HANDSHAKES
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_expire_stale_handshakes(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_expire_stale_handshakes(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_HAS_ANY_SESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_HAS_ANY_SESSION
-int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_has_any_session(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_has_any_session(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_HAS_ESTABLISHED_SESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_HAS_ESTABLISHED_SESSION
-int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_has_established_session(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_has_established_session(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_INITIATE_HANDSHAKE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_INITIATE_HANDSHAKE
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_initiate_handshake(void*_Nonnull ptr, RustBuffer peer_id, int8_t replace_established, int8_t retry_on_timeout, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_initiate_handshake(uint64_t ptr, RustBuffer peer_id, int8_t replace_established, int8_t retry_on_timeout, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_INITIATE_RECONNECT_HANDSHAKE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_INITIATE_RECONNECT_HANDSHAKE
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_initiate_reconnect_handshake(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_initiate_reconnect_handshake(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_IS_AWAITING_RESPONDER_HANDSHAKE_COMPLETION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_IS_AWAITING_RESPONDER_HANDSHAKE_COMPLETION
-int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_is_awaiting_responder_handshake_completion(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_is_awaiting_responder_handshake_completion(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_NEEDS_SWEEP
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_NEEDS_SWEEP
-int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_needs_sweep(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_noisesessionmanager_needs_sweep(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_PREPARE_HANDSHAKE_RECOVERY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_PREPARE_HANDSHAKE_RECOVERY
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_prepare_handshake_recovery(void*_Nonnull ptr, RustBuffer peer_id, uint64_t token, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_prepare_handshake_recovery(uint64_t ptr, RustBuffer peer_id, uint64_t token, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_PREVIOUS_SESSION_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_PREVIOUS_SESSION_COUNT
-uint64_t uniffi_bitchat_core_fn_method_noisesessionmanager_previous_session_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_noisesessionmanager_previous_session_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_PROCESS_HANDSHAKE_MESSAGE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_PROCESS_HANDSHAKE_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_process_handshake_message(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer message, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_process_handshake_message(uint64_t ptr, RustBuffer peer_id, RustBuffer message, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_REMOVE_SESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_REMOVE_SESSION
-void uniffi_bitchat_core_fn_method_noisesessionmanager_remove_session(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_noisesessionmanager_remove_session(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_REPLACEMENT_CANDIDATE_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_REPLACEMENT_CANDIDATE_COUNT
-uint64_t uniffi_bitchat_core_fn_method_noisesessionmanager_replacement_candidate_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_noisesessionmanager_replacement_candidate_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_SESSION_STATE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_SESSION_STATE
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_session_state(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_session_state(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_SESSIONS_NEEDING_REKEY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISESESSIONMANAGER_SESSIONS_NEEDING_REKEY
-RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_sessions_needing_rekey(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTREVENTDEDUPLICATOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTREVENTDEDUPLICATOR
-void*_Nonnull uniffi_bitchat_core_fn_clone_nostreventdeduplicator(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTREVENTDEDUPLICATOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTREVENTDEDUPLICATOR
-void uniffi_bitchat_core_fn_free_nostreventdeduplicator(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_nostreventdeduplicator_new(uint32_t max_capacity, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_nostreventdeduplicator_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
-void uniffi_bitchat_core_fn_method_nostreventdeduplicator_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
-int8_t uniffi_bitchat_core_fn_method_nostreventdeduplicator_contains(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
-int8_t uniffi_bitchat_core_fn_method_nostreventdeduplicator_is_duplicate(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
-uint32_t uniffi_bitchat_core_fn_method_nostreventdeduplicator_size(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_STATS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_STATS
-RustBuffer uniffi_bitchat_core_fn_method_nostreventdeduplicator_stats(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERINTEROPSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERINTEROPSTATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_nostrpeerinteropstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERINTEROPSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERINTEROPSTATE
-void uniffi_bitchat_core_fn_free_nostrpeerinteropstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_nostrpeerinteropstate_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_account_dm_pubkey(void*_Nonnull ptr, RustBuffer conv_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_all_modes(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
-void uniffi_bitchat_core_fn_method_nostrpeerinteropstate_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_dm_relays(void*_Nonnull ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_encode_storage_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
-int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_is_own_outgoing_rumor(void*_Nonnull ptr, RustBuffer rumor_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
-int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_load_storage_json(void*_Nonnull ptr, RustBuffer json_bytes, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_MODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_MODE
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_mode(void*_Nonnull ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
-int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_account_dm_alias(void*_Nonnull ptr, RustBuffer conv_key, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
-int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_dm_relays(void*_Nonnull ptr, RustBuffer relays, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
-int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_mode(void*_Nonnull ptr, RustBuffer mode, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
-int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_own_outgoing_rumor(void*_Nonnull ptr, RustBuffer rumor_id, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERROUTESTORE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERROUTESTORE
-void*_Nonnull uniffi_bitchat_core_fn_clone_nostrpeerroutestore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERROUTESTORE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERROUTESTORE
-void uniffi_bitchat_core_fn_free_nostrpeerroutestore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
-void*_Nonnull uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_from_json(RustBuffer raw, uint32_t max_routes, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_new(uint32_t max_routes, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ALL
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_CLEAR
-void uniffi_bitchat_core_fn_method_nostrpeerroutestore_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_nostrpeerroutestore_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_LEN
-uint64_t uniffi_bitchat_core_fn_method_nostrpeerroutestore_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_REMOVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_REMOVE
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_remove(void*_Nonnull ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_noise_key(void*_Nonnull ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_nostr_pubkey(void*_Nonnull ptr, RustBuffer npub_or_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_short_peer_id(void*_Nonnull ptr, RustBuffer short_peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_TO_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_TO_JSON
-RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_to_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_UPSERT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_UPSERT
-int8_t uniffi_bitchat_core_fn_method_nostrpeerroutestore_upsert(void*_Nonnull ptr, RustBuffer peer_noise_public_key, RustBuffer nostr_pubkey_or_npub, RustBuffer peer_nickname, int64_t now_ms, int8_t authenticated_over_noise, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PACKETDEDUPLICATOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PACKETDEDUPLICATOR
-void*_Nonnull uniffi_bitchat_core_fn_clone_packetdeduplicator(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PACKETDEDUPLICATOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PACKETDEDUPLICATOR
-void uniffi_bitchat_core_fn_free_packetdeduplicator(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_packetdeduplicator_new(uint32_t capacity, uint64_t ttl_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_packetdeduplicator_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT
-int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert(void*_Nonnull ptr, RustBuffer packet_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT_KEY
-int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert_key(void*_Nonnull ptr, RustBuffer key_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CLEAR
-void uniffi_bitchat_core_fn_method_packetdeduplicator_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS
-int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_contains(void*_Nonnull ptr, RustBuffer packet_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS_KEY
-int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_contains_key(void*_Nonnull ptr, RustBuffer key_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_LEN
-uint64_t uniffi_bitchat_core_fn_method_packetdeduplicator_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_PRUNE_EXPIRED
-void uniffi_bitchat_core_fn_method_packetdeduplicator_prune_expired(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PEERSTATECOORDINATORSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PEERSTATECOORDINATORSTATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_peerstatecoordinatorstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PEERSTATECOORDINATORSTATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PEERSTATECOORDINATORSTATE
-void uniffi_bitchat_core_fn_free_peerstatecoordinatorstate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PEERSTATECOORDINATORSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PEERSTATECOORDINATORSTATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_peerstatecoordinatorstate_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR
-int8_t uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR_ALL
-void uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_COMMIT_RECEIVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_COMMIT_RECEIVED
-RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_commit_received(void*_Nonnull ptr, RustBuffer peer_id, uint64_t generation_seq, RustBuffer state, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_INSTALL_OR_GET_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_INSTALL_OR_GET_SESSION
-RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_install_or_get_session(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer remote_static, RustBuffer session_token, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_IS_GENERATION_AWAITING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_IS_GENERATION_AWAITING
-int8_t uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_is_generation_awaiting(void*_Nonnull ptr, RustBuffer peer_id, uint64_t generation_seq, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_MARK_TIMED_OUT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_MARK_TIMED_OUT
-int8_t uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_mark_timed_out(void*_Nonnull ptr, RustBuffer peer_id, uint64_t generation_seq, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_PREFLIGHT_RECEIVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_PREFLIGHT_RECEIVE
-RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_preflight_receive(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer remote_static, RustBuffer session_token, RustBuffer state, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_STATUS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_STATUS
-RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_status(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer remote_static, RustBuffer session_token, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGEVENTQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGEVENTQUEUE
-void*_Nonnull uniffi_bitchat_core_fn_clone_pendingeventqueue(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGEVENTQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGEVENTQUEUE
-void uniffi_bitchat_core_fn_free_pendingeventqueue(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_pendingeventqueue_new(uint32_t capacity, uint32_t max_retries, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_CLEAR
-void uniffi_bitchat_core_fn_method_pendingeventqueue_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_ENQUEUE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_ENQUEUE
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_enqueue(void*_Nonnull ptr, RustBuffer event, RustBuffer relay_keys, RustBuffer encoded_message, RustBuffer live_location_token, int8_t requires_location_authorization, RustBuffer owner, uint64_t now_ms, RustBuffer expires_at_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_FINISH_IN_FLIGHT_WRITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_FINISH_IN_FLIGHT_WRITE
-int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_finish_in_flight_write(void*_Nonnull ptr, RustBuffer event_id, RustBuffer relay_key, uint64_t write_token, int8_t succeeded, int8_t pool_still_tracked, int8_t location_authorized, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_IN_FLIGHT_FOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_IN_FLIGHT_FOR
-int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_has_in_flight_for(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_PENDING_FOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_PENDING_FOR
-int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_has_pending_for(void*_Nonnull ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_LEN
-uint32_t uniffi_bitchat_core_fn_method_pendingeventqueue_len(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_MARK_DELIVERED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_MARK_DELIVERED
-int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_mark_delivered(void*_Nonnull ptr, uint64_t queue_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_OVERFLOW_DROP_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_OVERFLOW_DROP_COUNT
-uint64_t uniffi_bitchat_core_fn_method_pendingeventqueue_overflow_drop_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_PENDING_FOR_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_PENDING_FOR_RELAY
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_pending_for_relay(void*_Nonnull ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RECORD_IN_FLIGHT_WRITE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RECORD_IN_FLIGHT_WRITE
-uint64_t uniffi_bitchat_core_fn_method_pendingeventqueue_record_in_flight_write(void*_Nonnull ptr, RustBuffer event, RustBuffer encoded_message, RustBuffer relay_key, uint64_t connection_id, int8_t requires_location_authorization, uint64_t enqueued_at_ms, RustBuffer expires_at_ms, uint32_t retry_count, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE
-int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_remove(void*_Nonnull ptr, uint64_t queue_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_BY_OWNER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_BY_OWNER
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_by_owner(void*_Nonnull ptr, RustBuffer owner, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_LIVE_LOCATION_EVENTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_LIVE_LOCATION_EVENTS
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_live_location_events(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_relay(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY_FOR_OWNERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY_FOR_OWNERS
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_relay_for_owners(void*_Nonnull ptr, RustBuffer relay_key, RustBuffer owners, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REQUEUE_IN_FLIGHT_FOR_CONNECTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REQUEUE_IN_FLIGHT_FOR_CONNECTION
-uint32_t uniffi_bitchat_core_fn_method_pendingeventqueue_requeue_in_flight_for_connection(void*_Nonnull ptr, RustBuffer relay_key, uint64_t connection_id, int8_t pool_still_tracked, int8_t location_authorized, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RESOLVE_FIRE_AND_FORGET_OK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RESOLVE_FIRE_AND_FORGET_OK
-RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_resolve_fire_and_forget_ok(void*_Nonnull ptr, RustBuffer event_id, RustBuffer relay_key, int8_t accepted, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGGIFTWRAPTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGGIFTWRAPTRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_pendinggiftwraptracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGGIFTWRAPTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGGIFTWRAPTRACKER
-void uniffi_bitchat_core_fn_free_pendinggiftwraptracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_pendinggiftwraptracker_new(uint32_t capacity, int8_t refresh_on_duplicate, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CLEAR
-void uniffi_bitchat_core_fn_method_pendinggiftwraptracker_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CONTAINS
-int8_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_contains(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_LEN
-uint32_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REGISTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REGISTER
-void uniffi_bitchat_core_fn_method_pendinggiftwraptracker_register(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REMOVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REMOVE
-int8_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_remove(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDDELETIONTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDDELETIONTRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_placefeeddeletiontracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDDELETIONTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDDELETIONTRACKER
-void uniffi_bitchat_core_fn_free_placefeeddeletiontracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_placefeeddeletiontracker_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
-void uniffi_bitchat_core_fn_method_placefeeddeletiontracker_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
-int8_t uniffi_bitchat_core_fn_method_placefeeddeletiontracker_consume_if_deleted(void*_Nonnull ptr, RustBuffer event_id, RustBuffer author_pubkey, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
-int8_t uniffi_bitchat_core_fn_method_placefeeddeletiontracker_is_deleted(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
-void uniffi_bitchat_core_fn_method_placefeeddeletiontracker_record_deleted(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
-void uniffi_bitchat_core_fn_method_placefeeddeletiontracker_record_pending_deletion(void*_Nonnull ptr, RustBuffer target_id, RustBuffer deleter_pubkey, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDSESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDSESSION
-void*_Nonnull uniffi_bitchat_core_fn_clone_placefeedsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDSESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDSESSION
-void uniffi_bitchat_core_fn_free_placefeedsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDSESSION_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDSESSION_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_placefeedsession_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
-void uniffi_bitchat_core_fn_method_placefeedsession_clear_timeline_data(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
-void uniffi_bitchat_core_fn_method_placefeedsession_close_missing_target_sub(void*_Nonnull ptr, RustBuffer sub_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
-void uniffi_bitchat_core_fn_method_placefeedsession_commit_deletion_watch_ids(void*_Nonnull ptr, RustBuffer ids, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_has_any_expiring_post(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_ingest_verified_event(void*_Nonnull ptr, RustBuffer event, int8_t from_relay, int8_t allow_historical_gateway_forward, int8_t is_sender_blocked, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_initial_load_complete(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_DELETED
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_is_deleted(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_is_live_missing_target_sub(void*_Nonnull ptr, RustBuffer sub_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_is_own_pubkey(void*_Nonnull ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_next_deletion_watch_ids(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_note_missing_target_arrived(void*_Nonnull ptr, RustBuffer sub_id, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_on_primary_eose(void*_Nonnull ptr, int8_t any_relay_connected, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_OPEN_PLACE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_OPEN_PLACE
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_open_place(void*_Nonnull ptr, RustBuffer geohash, RustBuffer location_name, int8_t is_live_derived, int8_t include_neighbors, int8_t has_active_subscription, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_plan_local_gateway_forwards(void*_Nonnull ptr, RustBuffer event, RustBuffer cell, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_plan_reaction_toggle(void*_Nonnull ptr, RustBuffer emoji, RustBuffer post_id, RustBuffer post_geohash, RustBuffer own_target_cell_pubkey, RustBuffer own_public_pubkey, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_prepare_refresh(void*_Nonnull ptr, int8_t include_neighbors, int8_t preserve_timeline, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
-uint32_t uniffi_bitchat_core_fn_method_placefeedsession_prune_expired_posts(void*_Nonnull ptr, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_record_optimistic_post(void*_Nonnull ptr, RustBuffer event, RustBuffer geohash, RustBuffer nickname, int8_t urgent, int8_t teleported, RustBuffer expires_at_secs, RustBuffer reply_to, RustBuffer attachments, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_record_optimistic_post_deleted(void*_Nonnull ptr, RustBuffer post_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
-int8_t uniffi_bitchat_core_fn_method_placefeedsession_record_optimistic_reaction_added(void*_Nonnull ptr, RustBuffer target_id, RustBuffer emoji, RustBuffer actor_pubkey, RustBuffer reaction_event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
-void uniffi_bitchat_core_fn_method_placefeedsession_record_retracted_reaction_event(void*_Nonnull ptr, RustBuffer target_id, RustBuffer emoji, RustBuffer actor_pubkey, RustBuffer reaction_event_id, int8_t finalize_removal, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
-void uniffi_bitchat_core_fn_method_placefeedsession_remember_own_cell_pubkey(void*_Nonnull ptr, RustBuffer pubkey_hex, RustBuffer cell, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RESET_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RESET_ALL
-void uniffi_bitchat_core_fn_method_placefeedsession_reset_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
-void uniffi_bitchat_core_fn_method_placefeedsession_rollback_missing_target_fetch(void*_Nonnull ptr, RustBuffer sub_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
-uint64_t uniffi_bitchat_core_fn_method_placefeedsession_session_generation(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
-void uniffi_bitchat_core_fn_method_placefeedsession_set_own_identities(void*_Nonnull ptr, RustBuffer center_geohash, RustBuffer cell_pubkeys, RustBuffer public_pubkey, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_STATE
-void uniffi_bitchat_core_fn_method_placefeedsession_set_state(void*_Nonnull ptr, RustBuffer state, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SNAPSHOT
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_snapshot(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_start_missing_target_fetch(void*_Nonnull ptr, RustBuffer sub_id, int8_t is_live_sweep, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_STATE
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_state(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_subscribed_geohashes(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_target_geohash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
-RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_thread_geohash(void*_Nonnull ptr, RustBuffer reply, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PUBLISHCONFIRMATIONTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PUBLISHCONFIRMATIONTRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_publishconfirmationtracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PUBLISHCONFIRMATIONTRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PUBLISHCONFIRMATIONTRACKER
-void uniffi_bitchat_core_fn_free_publishconfirmationtracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_publishconfirmationtracker_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_CLEAR
-void uniffi_bitchat_core_fn_method_publishconfirmationtracker_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_EXPECT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_EXPECT
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_expect(void*_Nonnull ptr, RustBuffer event_id, RustBuffer connected_relays, RustBuffer connecting_relays, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_FAIL_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_FAIL_ALL
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_fail_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_HAS_PENDING_FOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_HAS_PENDING_FOR
-int8_t uniffi_bitchat_core_fn_method_publishconfirmationtracker_has_pending_for(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_ANSWER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_ANSWER
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_answer(void*_Nonnull ptr, RustBuffer event_id, RustBuffer relay_key, int8_t accepted, int8_t socket_connected, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_CONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_CONNECTED
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_relay_connected(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_GONE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_GONE
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_relay_gone(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_TIMEOUT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_TIMEOUT
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_timeout(void*_Nonnull ptr, RustBuffer event_id, RustBuffer expected_token, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_WRITE_FINISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_WRITE_FINISHED
-RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_write_finished(void*_Nonnull ptr, RustBuffer event_id, RustBuffer relay_key, uint64_t token, int8_t succeeded, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_noisesessionmanager_sessions_needing_rekey(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_QRVERIFICATIONSESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_QRVERIFICATIONSESSION
-void*_Nonnull uniffi_bitchat_core_fn_clone_qrverificationsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_qrverificationsession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_QRVERIFICATIONSESSION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_QRVERIFICATIONSESSION
-void uniffi_bitchat_core_fn_free_qrverificationsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_qrverificationsession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_QRVERIFICATIONSESSION_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_QRVERIFICATIONSESSION_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_qrverificationsession_new(uint64_t pending_timeout_ms, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_qrverificationsession_new(uint64_t pending_timeout_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_BEGIN_VERIFICATION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_BEGIN_VERIFICATION
-RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_begin_verification(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer qr_noise_key_hex, RustBuffer qr_sign_key_hex, int8_t has_established_session, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_begin_verification(uint64_t ptr, RustBuffer peer_id, RustBuffer qr_noise_key_hex, RustBuffer qr_sign_key_hex, int8_t has_established_session, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_CLEAR
-void uniffi_bitchat_core_fn_method_qrverificationsession_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_qrverificationsession_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_HAS_UNSENT_PENDING
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_HAS_UNSENT_PENDING
-int8_t uniffi_bitchat_core_fn_method_qrverificationsession_has_unsent_pending(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_qrverificationsession_has_unsent_pending(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_HANDSHAKE_REQUIRED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_HANDSHAKE_REQUIRED
-void uniffi_bitchat_core_fn_method_qrverificationsession_on_handshake_required(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_qrverificationsession_on_handshake_required(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_PEER_AUTHENTICATED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_PEER_AUTHENTICATED
-RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_on_peer_authenticated(void*_Nonnull ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_on_peer_authenticated(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_PEER_DISCONNECTED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_PEER_DISCONNECTED
-void uniffi_bitchat_core_fn_method_qrverificationsession_on_peer_disconnected(void*_Nonnull ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_qrverificationsession_on_peer_disconnected(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_CHALLENGE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_CHALLENGE
-RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_on_receive_challenge(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer payload, RustBuffer my_noise_key_hex, RustBuffer peer_fingerprint, int8_t peer_is_already_verified, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_on_receive_challenge(uint64_t ptr, RustBuffer peer_id, RustBuffer payload, RustBuffer my_noise_key_hex, RustBuffer peer_fingerprint, int8_t peer_is_already_verified, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_RESPONSE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_RESPONSE
-RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_on_receive_response(void*_Nonnull ptr, RustBuffer peer_id, RustBuffer payload, RustBuffer active_session_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_on_receive_response(uint64_t ptr, RustBuffer peer_id, RustBuffer payload, RustBuffer active_session_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_PENDING_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_PENDING_COUNT
-uint64_t uniffi_bitchat_core_fn_method_qrverificationsession_pending_count(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_method_qrverificationsession_pending_count(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_PRUNE_EXPIRED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_QRVERIFICATIONSESSION_PRUNE_EXPIRED
-RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_prune_expired(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYENGINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYENGINE
-void*_Nonnull uniffi_bitchat_core_fn_clone_relayengine(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYENGINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYENGINE
-void uniffi_bitchat_core_fn_free_relayengine(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYENGINE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYENGINE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_relayengine_new(RustBuffer local_peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_DEDUP_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_DEDUP_LEN
-uint64_t uniffi_bitchat_core_fn_method_relayengine_dedup_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_EVALUATE_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_EVALUATE_RELAY
-RustBuffer uniffi_bitchat_core_fn_method_relayengine_evaluate_relay(void*_Nonnull ptr, RustBuffer packet, uint32_t network_size, uint64_t now_ms, double random_unit, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_IS_RELAY_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_IS_RELAY_ENABLED
-int8_t uniffi_bitchat_core_fn_method_relayengine_is_relay_enabled(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
-void uniffi_bitchat_core_fn_method_relayengine_prune_dedup_expired(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_SET_RELAY_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_SET_RELAY_ENABLED
-void uniffi_bitchat_core_fn_method_relayengine_set_relay_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYEOSEREGISTRY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYEOSEREGISTRY
-void*_Nonnull uniffi_bitchat_core_fn_clone_relayeoseregistry(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYEOSEREGISTRY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYEOSEREGISTRY
-void uniffi_bitchat_core_fn_free_relayeoseregistry(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_relayeoseregistry_new(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CLEAR
-void uniffi_bitchat_core_fn_method_relayeoseregistry_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CONSUME_GRACE_SCHEDULE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CONSUME_GRACE_SCHEDULE
-int8_t uniffi_bitchat_core_fn_method_relayeoseregistry_consume_grace_schedule(void*_Nonnull ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_DROP_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_DROP_RELAY
-RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_drop_relay(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_GET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_GET
-RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_get(void*_Nonnull ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_REQ_WRITE_SUCCEEDED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_REQ_WRITE_SUCCEEDED
-void uniffi_bitchat_core_fn_method_relayeoseregistry_mark_req_write_succeeded(void*_Nonnull ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SEND_FAILED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SEND_FAILED
-RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_mark_send_failed(void*_Nonnull ptr, RustBuffer subscription_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SUBSCRIBED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SUBSCRIBED
-int8_t uniffi_bitchat_core_fn_method_relayeoseregistry_mark_subscribed(void*_Nonnull ptr, RustBuffer subscription_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_RECORD_EOSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_RECORD_EOSE
-RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_record_eose(void*_Nonnull ptr, RustBuffer subscription_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REGISTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REGISTER
-RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_register(void*_Nonnull ptr, RustBuffer subscription_id, RustBuffer relay_keys, uint64_t epoch, int8_t allows_grace, int8_t keeps_targets_until_first_send, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REMOVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REMOVE
-RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_remove(void*_Nonnull ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYINBOUNDADMISSIONGATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYINBOUNDADMISSIONGATE
-void*_Nonnull uniffi_bitchat_core_fn_clone_relayinboundadmissiongate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYINBOUNDADMISSIONGATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYINBOUNDADMISSIONGATE
-void uniffi_bitchat_core_fn_free_relayinboundadmissiongate(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_relayinboundadmissiongate_new(uint32_t dedup_capacity, RustBuffer config, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_relayinboundadmissiongate_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
-RustBuffer uniffi_bitchat_core_fn_method_relayinboundadmissiongate_admit_event(void*_Nonnull ptr, RustBuffer relay_key, RustBuffer event, RustBuffer filter, RustBuffer allowed_relays, int8_t observe_only, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
-void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
-void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_all_quarantines(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
-void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_dedup(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
-void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_relay_quarantine(void*_Nonnull ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
-int8_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_contains(void*_Nonnull ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
-uint64_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
-RustBuffer uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_stats(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
-int8_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_is_quarantined(void*_Nonnull ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
-void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_on_connected(void*_Nonnull ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
-void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_on_disconnected(void*_Nonnull ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
-uint64_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_remaining_cooldown_ms(void*_Nonnull ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_SPAMFILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_SPAMFILTER
-void*_Nonnull uniffi_bitchat_core_fn_clone_spamfilter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_SPAMFILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_SPAMFILTER
-void uniffi_bitchat_core_fn_free_spamfilter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_spamfilter_new(RustBuffer config, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_spamfilter_with_defaults(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CHECK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CHECK
-RustBuffer uniffi_bitchat_core_fn_method_spamfilter_check(void*_Nonnull ptr, RustBuffer sender_key, RustBuffer message_id, RustBuffer content, int64_t timestamp_ms, int64_t now_ms, int8_t is_text, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CONFIG
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CONFIG
-RustBuffer uniffi_bitchat_core_fn_method_spamfilter_config(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_IS_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_IS_ENABLED
-int8_t uniffi_bitchat_core_fn_method_spamfilter_is_enabled(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_RESET
-void uniffi_bitchat_core_fn_method_spamfilter_reset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_CONFIG
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_CONFIG
-void uniffi_bitchat_core_fn_method_spamfilter_set_config(void*_Nonnull ptr, RustBuffer config, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_ENABLED
-void uniffi_bitchat_core_fn_method_spamfilter_set_enabled(void*_Nonnull ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_WAS_HIDDEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_WAS_HIDDEN
-int8_t uniffi_bitchat_core_fn_method_spamfilter_was_hidden(void*_Nonnull ptr, RustBuffer message_id, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_qrverificationsession_prune_expired(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_STANDARDRUMORCLOCK
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_STANDARDRUMORCLOCK
-void*_Nonnull uniffi_bitchat_core_fn_clone_standardrumorclock(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_standardrumorclock(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_STANDARDRUMORCLOCK
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_STANDARDRUMORCLOCK
-void uniffi_bitchat_core_fn_free_standardrumorclock(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_standardrumorclock(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_STANDARDRUMORCLOCK_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_STANDARDRUMORCLOCK_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_standardrumorclock_new(uint32_t capacity, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_standardrumorclock_new(uint32_t capacity, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_STANDARDRUMORCLOCK_WITH_DEFAULTS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_STANDARDRUMORCLOCK_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_standardrumorclock_with_defaults(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_standardrumorclock_with_defaults(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_CLEAR
-void uniffi_bitchat_core_fn_method_standardrumorclock_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_standardrumorclock_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_IS_EMPTY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_IS_EMPTY
-int8_t uniffi_bitchat_core_fn_method_standardrumorclock_is_empty(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_standardrumorclock_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_LEN
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_LEN
-uint32_t uniffi_bitchat_core_fn_method_standardrumorclock_len(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_standardrumorclock_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_NEXT_CREATED_AT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_STANDARDRUMORCLOCK_NEXT_CREATED_AT
-int64_t uniffi_bitchat_core_fn_method_standardrumorclock_next_created_at(void*_Nonnull ptr, RustBuffer recipient_pubkey_hex, RustBuffer content, int64_t now_secs, RustCallStatus *_Nonnull out_status
+int64_t uniffi_bitchat_core_fn_method_standardrumorclock_next_created_at(uint64_t ptr, RustBuffer recipient_pubkey_hex, RustBuffer content, int64_t now_secs, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TOKENBUCKETLIMITER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TOKENBUCKETLIMITER
-void*_Nonnull uniffi_bitchat_core_fn_clone_tokenbucketlimiter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITENOTIFICATIONQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITENOTIFICATIONQUEUE
+uint64_t uniffi_bitchat_core_fn_clone_favoritenotificationqueue(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TOKENBUCKETLIMITER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TOKENBUCKETLIMITER
-void uniffi_bitchat_core_fn_free_tokenbucketlimiter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITENOTIFICATIONQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITENOTIFICATIONQUEUE
+void uniffi_bitchat_core_fn_free_favoritenotificationqueue(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_tokenbucketlimiter_new(uint32_t capacity_per_minute, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_ALLOW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_ALLOW
-int8_t uniffi_bitchat_core_fn_method_tokenbucketlimiter_allow(void*_Nonnull ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TOKENBUCKETLIMITER_RESET
-void uniffi_bitchat_core_fn_method_tokenbucketlimiter_reset(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TORFAILUREWAVETRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TORFAILUREWAVETRACKER
-void*_Nonnull uniffi_bitchat_core_fn_clone_torfailurewavetracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TORFAILUREWAVETRACKER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TORFAILUREWAVETRACKER
-void uniffi_bitchat_core_fn_free_torfailurewavetracker(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TORFAILUREWAVETRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TORFAILUREWAVETRACKER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_torfailurewavetracker_new(RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITENOTIFICATIONQUEUE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITENOTIFICATIONQUEUE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_favoritenotificationqueue_new(RustCallStatus *_Nonnull out_status
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CLEAR_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CLEAR_ALL
-void uniffi_bitchat_core_fn_method_torfailurewavetracker_clear_all(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CANCEL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CANCEL
+int8_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_cancel(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CONSECUTIVE_STALLED_RESTARTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CONSECUTIVE_STALLED_RESTARTS
-uint32_t uniffi_bitchat_core_fn_method_torfailurewavetracker_consecutive_stalled_restarts(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_CLEAR
+void uniffi_bitchat_core_fn_method_favoritenotificationqueue_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_FAILED_WAVE_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_FAILED_WAVE_COUNT
-uint32_t uniffi_bitchat_core_fn_method_torfailurewavetracker_failed_wave_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_ENQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_ENQUEUE
+void uniffi_bitchat_core_fn_method_favoritenotificationqueue_enqueue(uint64_t ptr, RustBuffer peer_id, int8_t is_favorite, RustBuffer cached_nostr_npub, RustBuffer sender_nostr_pubkey_hex, RustBuffer custom_favorite_payload, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_DM_POOL_CONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_DM_POOL_CONNECTED
-void uniffi_bitchat_core_fn_method_torfailurewavetracker_on_dm_pool_connected(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_STANDING_DM_POOL_FAILED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_STANDING_DM_POOL_FAILED
-RustBuffer uniffi_bitchat_core_fn_method_torfailurewavetracker_on_standing_dm_pool_failed(void*_Nonnull ptr, RustBuffer pool_key, uint32_t eligible_standing_count, int8_t tor_ready, int8_t tor_foreground, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_LEN
+uint64_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_RESET_FOR_RECOVERY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_RESET_FOR_RECOVERY
-void uniffi_bitchat_core_fn_method_torfailurewavetracker_reset_for_recovery(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_ALL
+RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PEEK_FOR_PEER
+RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_peek_for_peer(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PRUNE_MISMATCHED_SENDER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_PRUNE_MISMATCHED_SENDER
+uint64_t uniffi_bitchat_core_fn_method_favoritenotificationqueue_prune_mismatched_sender(uint64_t ptr, RustBuffer current_sender_pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_ALL_READY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_ALL_READY
+RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_all_ready(uint64_t ptr, RustBuffer current_sender_pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_READY_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITENOTIFICATIONQUEUE_TAKE_READY_FOR_PEER
+RustBuffer uniffi_bitchat_core_fn_method_favoritenotificationqueue_take_ready_for_peer(uint64_t ptr, RustBuffer peer_id, RustBuffer current_sender_pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITESSTORE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_FAVORITESSTORE
+uint64_t uniffi_bitchat_core_fn_clone_favoritesstore(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITESSTORE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_FAVORITESSTORE
+void uniffi_bitchat_core_fn_free_favoritesstore(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_FROM_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_FROM_JSON
+uint64_t uniffi_bitchat_core_fn_constructor_favoritesstore_from_json(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_FAVORITESSTORE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_favoritesstore_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ADD_FAVORITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ADD_FAVORITE
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_add_favorite(uint64_t ptr, RustBuffer noise_public_key, RustBuffer peer_nickname, RustBuffer peer_nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ALL
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_ALL
+void uniffi_bitchat_core_fn_method_favoritesstore_clear_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_RELATIONSHIP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_CLEAR_RELATIONSHIP
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_clear_relationship(uint64_t ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ESTABLISH_MUTUAL_FAVORITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_ESTABLISH_MUTUAL_FAVORITE
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_establish_mutual_favorite(uint64_t ptr, RustBuffer noise_public_key, RustBuffer peer_nickname, RustBuffer peer_nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_NOSTR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_NOSTR_PUBKEY
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_find_by_nostr_pubkey(uint64_t ptr, RustBuffer npub_or_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_SHORT_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_FIND_BY_SHORT_PEER_ID
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_find_by_short_peer_id(uint64_t ptr, RustBuffer short_peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_GET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_GET
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_get(uint64_t ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_favoritesstore_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_FAVORITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_FAVORITE
+int8_t uniffi_bitchat_core_fn_method_favoritesstore_is_favorite(uint64_t ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_MUTUAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_IS_MUTUAL
+int8_t uniffi_bitchat_core_fn_method_favoritesstore_is_mutual(uint64_t ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_LEN
+uint64_t uniffi_bitchat_core_fn_method_favoritesstore_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_MUTUAL_FAVORITES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_MUTUAL_FAVORITES
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_mutual_favorites(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_OUR_FAVORITES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_OUR_FAVORITES
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_our_favorites(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_REMOVE_FAVORITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_REMOVE_FAVORITE
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_remove_favorite(uint64_t ptr, RustBuffer noise_public_key, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_TO_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_TO_JSON
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_to_json(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_NOSTR_PUBLIC_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_NOSTR_PUBLIC_KEY
+int8_t uniffi_bitchat_core_fn_method_favoritesstore_update_nostr_public_key(uint64_t ptr, RustBuffer noise_public_key, RustBuffer nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_PEER_FAVORITED_US
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_FAVORITESSTORE_UPDATE_PEER_FAVORITED_US
+RustBuffer uniffi_bitchat_core_fn_method_favoritesstore_update_peer_favorited_us(uint64_t ptr, RustBuffer noise_public_key, int8_t favorited, RustBuffer peer_nickname, RustBuffer peer_nostr_pubkey, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERROUTESTORE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERROUTESTORE
+uint64_t uniffi_bitchat_core_fn_clone_nostrpeerroutestore(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERROUTESTORE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERROUTESTORE
+void uniffi_bitchat_core_fn_free_nostrpeerroutestore(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
+uint64_t uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_from_json(RustBuffer raw, uint32_t max_routes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_new(uint32_t max_routes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_nostrpeerroutestore_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ALL
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_CLEAR
+void uniffi_bitchat_core_fn_method_nostrpeerroutestore_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_nostrpeerroutestore_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_LEN
+uint64_t uniffi_bitchat_core_fn_method_nostrpeerroutestore_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_REMOVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_REMOVE
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_remove(uint64_t ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_noise_key(uint64_t ptr, RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_nostr_pubkey(uint64_t ptr, RustBuffer npub_or_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_route_for_short_peer_id(uint64_t ptr, RustBuffer short_peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_TO_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_TO_JSON
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerroutestore_to_json(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_UPSERT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERROUTESTORE_UPSERT
+int8_t uniffi_bitchat_core_fn_method_nostrpeerroutestore_upsert(uint64_t ptr, RustBuffer peer_noise_public_key, RustBuffer nostr_pubkey_or_npub, RustBuffer peer_nickname, int64_t now_ms, int8_t authenticated_over_noise, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CREWRADARSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_CREWRADARSTATE
+uint64_t uniffi_bitchat_core_fn_clone_crewradarstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CREWRADARSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_CREWRADARSTATE
+void uniffi_bitchat_core_fn_free_crewradarstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CREWRADARSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_CREWRADARSTATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_crewradarstate_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ACTIVE_SHARES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ACTIVE_SHARES
+RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_active_shares(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ALL_PINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_ALL_PINS
+RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_all_pins(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_end_expired_shares(uint64_t ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_IS_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_IS_SHARING
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_is_sharing(uint64_t ptr, RustBuffer conversation_id, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
+RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_next_expiry_ms(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
+RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_pins_for_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_prune_expired(uint64_t ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RECORD
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_record(uint64_t ptr, RustBuffer conversation_id, RustBuffer fingerprint, RustBuffer nickname, RustBuffer location, RustBuffer check_in, int64_t timestamp_ms, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_REMOVE_GROUP
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_remove_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_retain_members(uint64_t ptr, RustBuffer conversation_id, RustBuffer fingerprints, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_START_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_START_SHARING
+RustBuffer uniffi_bitchat_core_fn_method_crewradarstate_start_sharing(uint64_t ptr, RustBuffer conversation_id, RustBuffer duration, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_stop_all_sharing(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_STOP_SHARING
+int8_t uniffi_bitchat_core_fn_method_crewradarstate_stop_sharing(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_WIPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_CREWRADARSTATE_WIPE
+void uniffi_bitchat_core_fn_method_crewradarstate_wipe(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPINBOXBUFFER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPINBOXBUFFER
+uint64_t uniffi_bitchat_core_fn_clone_groupinboxbuffer(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPINBOXBUFFER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPINBOXBUFFER
+void uniffi_bitchat_core_fn_free_groupinboxbuffer(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPINBOXBUFFER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPINBOXBUFFER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_groupinboxbuffer_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CAN_REQUEST_KEY_SYNC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CAN_REQUEST_KEY_SYNC
+int8_t uniffi_bitchat_core_fn_method_groupinboxbuffer_can_request_key_sync(uint64_t ptr, RustBuffer conversation_id, RustBuffer admin_fingerprint, uint64_t now_ms, int8_t ignore_cooldown, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_CLEAR
+void uniffi_bitchat_core_fn_method_groupinboxbuffer_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_INVITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_INVITE
+int8_t uniffi_bitchat_core_fn_method_groupinboxbuffer_enqueue_awaiting_invite(uint64_t ptr, RustBuffer conversation_id, uint32_t epoch, RustBuffer payload, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ENQUEUE_AWAITING_KEY
+RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_enqueue_awaiting_key(uint64_t ptr, RustBuffer conversation_id, uint32_t epoch, RustBuffer payload, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_MARK_KEY_SYNC_REQUESTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_MARK_KEY_SYNC_REQUESTED
+void uniffi_bitchat_core_fn_method_groupinboxbuffer_mark_key_sync_requested(uint64_t ptr, RustBuffer conversation_id, RustBuffer admin_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_NEXT_RETRY_AT_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_NEXT_RETRY_AT_MS
+RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_next_retry_at_ms(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ON_STATE_ACCEPTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_ON_STATE_ACCEPTED
+RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_on_state_accepted(uint64_t ptr, RustBuffer conversation_id, uint32_t new_epoch, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_PENDING_EPOCHS_FOR_RECONNECT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_PENDING_EPOCHS_FOR_RECONNECT
+RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_pending_epochs_for_reconnect(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_POP_DUE_KEY_RETRIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_POP_DUE_KEY_RETRIES
+RustBuffer uniffi_bitchat_core_fn_method_groupinboxbuffer_pop_due_key_retries(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_RECORD_TEXTLESS_CHECK_IN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_RECORD_TEXTLESS_CHECK_IN
+int8_t uniffi_bitchat_core_fn_method_groupinboxbuffer_record_textless_check_in(uint64_t ptr, RustBuffer conversation_id, RustBuffer message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPINBOXBUFFER_REMOVE_GROUP
+void uniffi_bitchat_core_fn_method_groupinboxbuffer_remove_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPKEYDELIVERYTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPKEYDELIVERYTRACKER
+uint64_t uniffi_bitchat_core_fn_clone_groupkeydeliverytracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPKEYDELIVERYTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPKEYDELIVERYTRACKER
+void uniffi_bitchat_core_fn_free_groupkeydeliverytracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPKEYDELIVERYTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPKEYDELIVERYTRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_groupkeydeliverytracker_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_BEGIN_ATTEMPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_BEGIN_ATTEMPT
+RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_begin_attempt(uint64_t ptr, RustBuffer recipient, RustBuffer attempt, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CAN_BEGIN_ATTEMPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CAN_BEGIN_ATTEMPT
+RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_can_begin_attempt(uint64_t ptr, RustBuffer recipient, RustBuffer attempt, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_CLEAR
+void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_COMPLETE_ATTEMPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_COMPLETE_ATTEMPT
+RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_complete_attempt(uint64_t ptr, RustBuffer recipient, uint64_t generation, RustBuffer attempt, int8_t accepted, int8_t is_still_owed, int8_t relay_connected, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_FORGET_REMOVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_FORGET_REMOVED
+int8_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_forget_removed(uint64_t ptr, RustBuffer recipient, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_LOOKUP_REMOVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_LOOKUP_REMOVED
+RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_lookup_removed(uint64_t ptr, RustBuffer recipient, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_ANSWER_KEY_SYNC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_ANSWER_KEY_SYNC
+int8_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_may_answer_key_sync(uint64_t ptr, RustBuffer conversation_id, RustBuffer sender_fingerprint, uint64_t request_timestamp_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_REPLAY_ON_RECONNECT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_MAY_REPLAY_ON_RECONNECT
+int8_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_may_replay_on_reconnect(uint64_t ptr, RustBuffer conversation_id, RustBuffer fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_NEXT_RETRY_AT_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_NEXT_RETRY_AT_MS
+RustBuffer uniffi_bitchat_core_fn_method_groupkeydeliverytracker_next_retry_at_ms(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_PENDING_CLEARED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_PENDING_CLEARED
+void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_on_pending_cleared(uint64_t ptr, RustBuffer recipient, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_RELAY_DISCONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_ON_RELAY_DISCONNECTED
+uint64_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_on_relay_disconnected(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_RELAY_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_RELAY_GENERATION
+uint64_t uniffi_bitchat_core_fn_method_groupkeydeliverytracker_relay_generation(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMEMBER_REMOVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMEMBER_REMOVAL
+void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_remember_removal(uint64_t ptr, RustBuffer recipient, RustBuffer member, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPKEYDELIVERYTRACKER_REMOVE_GROUP
+void uniffi_bitchat_core_fn_method_groupkeydeliverytracker_remove_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPMESHRESENDTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPMESHRESENDTRACKER
+uint64_t uniffi_bitchat_core_fn_clone_groupmeshresendtracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPMESHRESENDTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPMESHRESENDTRACKER
+void uniffi_bitchat_core_fn_free_groupmeshresendtracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPMESHRESENDTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPMESHRESENDTRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_groupmeshresendtracker_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_CLEAR
+void uniffi_bitchat_core_fn_method_groupmeshresendtracker_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_REMOVE_GROUP
+void uniffi_bitchat_core_fn_method_groupmeshresendtracker_remove_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_SELECT_RECONNECT_RESENDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPMESHRESENDTRACKER_SELECT_RECONNECT_RESENDS
+RustBuffer uniffi_bitchat_core_fn_method_groupmeshresendtracker_select_reconnect_resends(uint64_t ptr, RustBuffer candidates, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPOUTBOXQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPOUTBOXQUEUE
+uint64_t uniffi_bitchat_core_fn_clone_groupoutboxqueue(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPOUTBOXQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPOUTBOXQUEUE
+void uniffi_bitchat_core_fn_free_groupoutboxqueue(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPOUTBOXQUEUE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPOUTBOXQUEUE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_groupoutboxqueue_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ADD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ADD
+RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_add(uint64_t ptr, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_CLEAR
+void uniffi_bitchat_core_fn_method_groupoutboxqueue_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ENTRIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_ENTRIES
+RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_entries(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_FIND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_FIND
+RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_find(uint64_t ptr, RustBuffer conversation_id, RustBuffer message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_MARK_SENT_OVER_MESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_MARK_SENT_OVER_MESH
+int8_t uniffi_bitchat_core_fn_method_groupoutboxqueue_mark_sent_over_mesh(uint64_t ptr, RustBuffer keys, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PREPEND_RESTORED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PREPEND_RESTORED
+void uniffi_bitchat_core_fn_method_groupoutboxqueue_prepend_restored(uint64_t ptr, RustBuffer restored, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PRUNE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_PRUNE
+RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_prune(uint64_t ptr, uint64_t now_ms, RustBuffer active_groups, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_RECORD_RELAY_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_RECORD_RELAY_RESULT
+RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_record_relay_result(uint64_t ptr, RustBuffer conversation_id, RustBuffer message_id, RustBuffer fingerprint, int8_t accepted, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPOUTBOXQUEUE_REMOVE_GROUP
+RustBuffer uniffi_bitchat_core_fn_method_groupoutboxqueue_remove_group(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPREGISTRY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GROUPREGISTRY
+uint64_t uniffi_bitchat_core_fn_clone_groupregistry(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPREGISTRY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GROUPREGISTRY
+void uniffi_bitchat_core_fn_free_groupregistry(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPREGISTRY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GROUPREGISTRY_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_groupregistry_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_CLEAR_PENDING_KEY_DELIVERIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_CLEAR_PENDING_KEY_DELIVERIES
+uint32_t uniffi_bitchat_core_fn_method_groupregistry_clear_pending_key_deliveries(uint64_t ptr, RustBuffer group_id, RustBuffer fingerprints, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_DEPARTED_EPOCH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_DEPARTED_EPOCH
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_departed_epoch(uint64_t ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_EXPORT_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_EXPORT_SNAPSHOT
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_export_snapshot(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IMPORT_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IMPORT_SNAPSHOT
+uint32_t uniffi_bitchat_core_fn_method_groupregistry_import_snapshot(uint64_t ptr, RustBuffer snapshot, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_groupregistry_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_REMOVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_IS_REMOVED
+int8_t uniffi_bitchat_core_fn_method_groupregistry_is_removed(uint64_t ptr, RustBuffer group_id, uint32_t through_epoch, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_LEN
+uint32_t uniffi_bitchat_core_fn_method_groupregistry_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_PARTICIPATED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_PARTICIPATED
+int8_t uniffi_bitchat_core_fn_method_groupregistry_mark_participated(uint64_t ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_SEEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_MARK_SEEN
+int8_t uniffi_bitchat_core_fn_method_groupregistry_mark_seen(uint64_t ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_PENDING_FINGERPRINTS_MATCHING_SHORT_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_PENDING_FINGERPRINTS_MATCHING_SHORT_PEER_ID
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_pending_fingerprints_matching_short_peer_id(uint64_t ptr, RustBuffer short_peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_CONVERSATION_ID
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_record_by_conversation_id(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_GROUP_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_BY_GROUP_ID
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_record_by_group_id(uint64_t ptr, RustBuffer group_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_PENDING_KEY_DELIVERIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_PENDING_KEY_DELIVERIES
+int8_t uniffi_bitchat_core_fn_method_groupregistry_record_pending_key_deliveries(uint64_t ptr, RustBuffer group_id, RustBuffer deliveries, uint32_t epoch, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_VERIFIED_MEMBER_NOSTR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORD_VERIFIED_MEMBER_NOSTR_PUBKEY
+int8_t uniffi_bitchat_core_fn_method_groupregistry_record_verified_member_nostr_pubkey(uint64_t ptr, RustBuffer group_id, RustBuffer member_fingerprint, RustBuffer signing_key, RustBuffer nostr_pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_RECORDS
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_records(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_REMOVE_GROUP
+int8_t uniffi_bitchat_core_fn_method_groupregistry_remove_group(uint64_t ptr, RustBuffer group_id, uint32_t through_epoch, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_ROTATE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_ROTATE_KEY
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_rotate_key(uint64_t ptr, RustBuffer group_id, RustBuffer new_key, RustBuffer members, RustBuffer admin_fingerprints, RustBuffer own_fingerprint, RustBuffer invited_fingerprints, RustBuffer crew_mode_enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPDATE_MEMBER_NOSTR_PUBKEYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPDATE_MEMBER_NOSTR_PUBKEYS
+uint32_t uniffi_bitchat_core_fn_method_groupregistry_update_member_nostr_pubkeys(uint64_t ptr, RustBuffer group_id, RustBuffer updates, int8_t overwrite_existing, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPSERT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_UPSERT
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_upsert(uint64_t ptr, RustBuffer group, RustBuffer key, int8_t is_unsolicited, int64_t added_at_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_VERIFIED_MEMBERS_FOR_NOSTR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_VERIFIED_MEMBERS_FOR_NOSTR_PUBKEY
+RustBuffer uniffi_bitchat_core_fn_method_groupregistry_verified_members_for_nostr_pubkey(uint64_t ptr, RustBuffer nostr_pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_WIPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GROUPREGISTRY_WIPE
+void uniffi_bitchat_core_fn_method_groupregistry_wipe(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BLOSSOMSERVERPOOL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_BLOSSOMSERVERPOOL
+uint64_t uniffi_bitchat_core_fn_clone_blossomserverpool(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BLOSSOMSERVERPOOL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_BLOSSOMSERVERPOOL
+void uniffi_bitchat_core_fn_free_blossomserverpool(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_blossomserverpool_new(int64_t cooldown_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_blossomserverpool_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
+int8_t uniffi_bitchat_core_fn_method_blossomserverpool_is_cooled_down(uint64_t ptr, RustBuffer base_url, RustBuffer content_type, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
+RustBuffer uniffi_bitchat_core_fn_method_blossomserverpool_last_working_server(uint64_t ptr, RustBuffer content_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
+RustBuffer uniffi_bitchat_core_fn_method_blossomserverpool_ordered_candidates(uint64_t ptr, RustBuffer base_urls, RustBuffer content_type, int8_t is_custom_server, int8_t prefer_last_working, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
+void uniffi_bitchat_core_fn_method_blossomserverpool_record_failure(uint64_t ptr, RustBuffer base_url, RustBuffer content_type, int8_t is_custom_server, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
+void uniffi_bitchat_core_fn_method_blossomserverpool_record_success(uint64_t ptr, RustBuffer base_url, RustBuffer content_type, int8_t is_custom_server, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
+void uniffi_bitchat_core_fn_method_blossomserverpool_reset_for_panic(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRESOLVERSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRESOLVERSTATE
+uint64_t uniffi_bitchat_core_fn_clone_dmrelaylistresolverstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRESOLVERSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRESOLVERSTATE
+void uniffi_bitchat_core_fn_free_dmrelaylistresolverstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_dmrelaylistresolverstate_new(uint64_t query_cooldown_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
+RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
+RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_finish_lookup(uint64_t ptr, RustBuffer pubkey_hex, RustBuffer subscription_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
+uint64_t uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_generation(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
+RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_on_event(uint64_t ptr, RustBuffer pubkey_hex, RustBuffer subscription_id, uint64_t lookup_generation, RustBuffer event, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
+RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistresolverstate_request_lookup(uint64_t ptr, RustBuffer pubkey_hex, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRETRYSCHEDULE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_DMRELAYLISTRETRYSCHEDULE
+uint64_t uniffi_bitchat_core_fn_clone_dmrelaylistretryschedule(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRETRYSCHEDULE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_DMRELAYLISTRETRYSCHEDULE
+void uniffi_bitchat_core_fn_free_dmrelaylistretryschedule(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_dmrelaylistretryschedule_new(uint64_t initial_delay_ms, uint64_t max_delay_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
+RustBuffer uniffi_bitchat_core_fn_method_dmrelaylistretryschedule_on_result(uint64_t ptr, int8_t accepted, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
+void uniffi_bitchat_core_fn_method_dmrelaylistretryschedule_reset(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTREVENTDEDUPLICATOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTREVENTDEDUPLICATOR
+uint64_t uniffi_bitchat_core_fn_clone_nostreventdeduplicator(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTREVENTDEDUPLICATOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTREVENTDEDUPLICATOR
+void uniffi_bitchat_core_fn_free_nostreventdeduplicator(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_nostreventdeduplicator_new(uint32_t max_capacity, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_nostreventdeduplicator_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
+void uniffi_bitchat_core_fn_method_nostreventdeduplicator_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
+int8_t uniffi_bitchat_core_fn_method_nostreventdeduplicator_contains(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
+int8_t uniffi_bitchat_core_fn_method_nostreventdeduplicator_is_duplicate(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
+uint32_t uniffi_bitchat_core_fn_method_nostreventdeduplicator_size(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_STATS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTREVENTDEDUPLICATOR_STATS
+RustBuffer uniffi_bitchat_core_fn_method_nostreventdeduplicator_stats(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERINTEROPSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOSTRPEERINTEROPSTATE
+uint64_t uniffi_bitchat_core_fn_clone_nostrpeerinteropstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERINTEROPSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOSTRPEERINTEROPSTATE
+void uniffi_bitchat_core_fn_free_nostrpeerinteropstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_nostrpeerinteropstate_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_account_dm_pubkey(uint64_t ptr, RustBuffer conv_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_all_modes(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
+void uniffi_bitchat_core_fn_method_nostrpeerinteropstate_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_dm_relays(uint64_t ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_encode_storage_json(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
+int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_is_own_outgoing_rumor(uint64_t ptr, RustBuffer rumor_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
+int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_load_storage_json(uint64_t ptr, RustBuffer json_bytes, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_MODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_MODE
+RustBuffer uniffi_bitchat_core_fn_method_nostrpeerinteropstate_mode(uint64_t ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
+int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_account_dm_alias(uint64_t ptr, RustBuffer conv_key, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
+int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_dm_relays(uint64_t ptr, RustBuffer relays, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
+int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_mode(uint64_t ptr, RustBuffer mode, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
+int8_t uniffi_bitchat_core_fn_method_nostrpeerinteropstate_record_own_outgoing_rumor(uint64_t ptr, RustBuffer rumor_id, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDDELETIONTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDDELETIONTRACKER
+uint64_t uniffi_bitchat_core_fn_clone_placefeeddeletiontracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDDELETIONTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDDELETIONTRACKER
+void uniffi_bitchat_core_fn_free_placefeeddeletiontracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_placefeeddeletiontracker_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
+void uniffi_bitchat_core_fn_method_placefeeddeletiontracker_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
+int8_t uniffi_bitchat_core_fn_method_placefeeddeletiontracker_consume_if_deleted(uint64_t ptr, RustBuffer event_id, RustBuffer author_pubkey, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
+int8_t uniffi_bitchat_core_fn_method_placefeeddeletiontracker_is_deleted(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
+void uniffi_bitchat_core_fn_method_placefeeddeletiontracker_record_deleted(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
+void uniffi_bitchat_core_fn_method_placefeeddeletiontracker_record_pending_deletion(uint64_t ptr, RustBuffer target_id, RustBuffer deleter_pubkey, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VERIFIEDEVENTFILTER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VERIFIEDEVENTFILTER
-void*_Nonnull uniffi_bitchat_core_fn_clone_verifiedeventfilter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_verifiedeventfilter(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VERIFIEDEVENTFILTER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VERIFIEDEVENTFILTER
-void uniffi_bitchat_core_fn_free_verifiedeventfilter(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_verifiedeventfilter(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VERIFIEDEVENTFILTER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VERIFIEDEVENTFILTER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_verifiedeventfilter_new(uint32_t capacity, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_verifiedeventfilter_new(uint32_t capacity, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VERIFIEDEVENTFILTER_WITH_DEFAULTS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VERIFIEDEVENTFILTER_WITH_DEFAULTS
-void*_Nonnull uniffi_bitchat_core_fn_constructor_verifiedeventfilter_with_defaults(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_verifiedeventfilter_with_defaults(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VERIFIEDEVENTFILTER_ADMIT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VERIFIEDEVENTFILTER_ADMIT
-int8_t uniffi_bitchat_core_fn_method_verifiedeventfilter_admit(void*_Nonnull ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_verifiedeventfilter_admit(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VERIFIEDEVENTFILTER_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VERIFIEDEVENTFILTER_CLEAR
-void uniffi_bitchat_core_fn_method_verifiedeventfilter_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_verifiedeventfilter_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VERIFIEDEVENTFILTER_SIZE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VERIFIEDEVENTFILTER_SIZE
-uint32_t uniffi_bitchat_core_fn_method_verifiedeventfilter_size(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_verifiedeventfilter_size(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOICEBURSTPACKETIZER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOICEBURSTPACKETIZER
-void*_Nonnull uniffi_bitchat_core_fn_clone_voiceburstpacketizer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDSESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PLACEFEEDSESSION
+uint64_t uniffi_bitchat_core_fn_clone_placefeedsession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VOICEBURSTPACKETIZER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VOICEBURSTPACKETIZER
-void uniffi_bitchat_core_fn_free_voiceburstpacketizer(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDSESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PLACEFEEDSESSION
+void uniffi_bitchat_core_fn_free_placefeedsession(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_voiceburstpacketizer_new(RustBuffer burst_id, uint32_t budget, RustBuffer group_id, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDSESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PLACEFEEDSESSION_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_placefeedsession_new(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
-RustBuffer uniffi_bitchat_core_fn_method_voiceburstpacketizer_add_frame(void*_Nonnull ptr, RustBuffer frame, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
+void uniffi_bitchat_core_fn_method_placefeedsession_clear_timeline_data(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
-uint16_t uniffi_bitchat_core_fn_method_voiceburstpacketizer_data_packet_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
+void uniffi_bitchat_core_fn_method_placefeedsession_close_missing_target_sub(uint64_t ptr, RustBuffer sub_id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
-uint64_t uniffi_bitchat_core_fn_method_voiceburstpacketizer_dropped_frame_count(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
+void uniffi_bitchat_core_fn_method_placefeedsession_commit_deletion_watch_ids(uint64_t ptr, RustBuffer ids, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_FLUSH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_FLUSH
-RustBuffer uniffi_bitchat_core_fn_method_voiceburstpacketizer_flush(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_has_any_expiring_post(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
-uint16_t uniffi_bitchat_core_fn_method_voiceburstpacketizer_next_sequence(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_ingest_verified_event(uint64_t ptr, RustBuffer event, int8_t from_relay, int8_t allow_historical_gateway_forward, int8_t is_sender_blocked, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_initial_load_complete(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_DELETED
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_is_deleted(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_is_live_missing_target_sub(uint64_t ptr, RustBuffer sub_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_is_own_pubkey(uint64_t ptr, RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_next_deletion_watch_ids(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_note_missing_target_arrived(uint64_t ptr, RustBuffer sub_id, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_on_primary_eose(uint64_t ptr, int8_t any_relay_connected, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_OPEN_PLACE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_OPEN_PLACE
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_open_place(uint64_t ptr, RustBuffer geohash, RustBuffer location_name, int8_t is_live_derived, int8_t include_neighbors, int8_t has_active_subscription, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_plan_local_gateway_forwards(uint64_t ptr, RustBuffer event, RustBuffer cell, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_plan_reaction_toggle(uint64_t ptr, RustBuffer emoji, RustBuffer post_id, RustBuffer post_geohash, RustBuffer own_target_cell_pubkey, RustBuffer own_public_pubkey, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_prepare_refresh(uint64_t ptr, int8_t include_neighbors, int8_t preserve_timeline, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
+uint32_t uniffi_bitchat_core_fn_method_placefeedsession_prune_expired_posts(uint64_t ptr, int64_t now_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_record_optimistic_post(uint64_t ptr, RustBuffer event, RustBuffer geohash, RustBuffer nickname, int8_t urgent, int8_t teleported, RustBuffer expires_at_secs, RustBuffer reply_to, RustBuffer attachments, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_record_optimistic_post_deleted(uint64_t ptr, RustBuffer post_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
+int8_t uniffi_bitchat_core_fn_method_placefeedsession_record_optimistic_reaction_added(uint64_t ptr, RustBuffer target_id, RustBuffer emoji, RustBuffer actor_pubkey, RustBuffer reaction_event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
+void uniffi_bitchat_core_fn_method_placefeedsession_record_retracted_reaction_event(uint64_t ptr, RustBuffer target_id, RustBuffer emoji, RustBuffer actor_pubkey, RustBuffer reaction_event_id, int8_t finalize_removal, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
+void uniffi_bitchat_core_fn_method_placefeedsession_remember_own_cell_pubkey(uint64_t ptr, RustBuffer pubkey_hex, RustBuffer cell, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RESET_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_RESET_ALL
+void uniffi_bitchat_core_fn_method_placefeedsession_reset_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
+void uniffi_bitchat_core_fn_method_placefeedsession_rollback_missing_target_fetch(uint64_t ptr, RustBuffer sub_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
+uint64_t uniffi_bitchat_core_fn_method_placefeedsession_session_generation(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
+void uniffi_bitchat_core_fn_method_placefeedsession_set_own_identities(uint64_t ptr, RustBuffer center_geohash, RustBuffer cell_pubkeys, RustBuffer public_pubkey, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SET_STATE
+void uniffi_bitchat_core_fn_method_placefeedsession_set_state(uint64_t ptr, RustBuffer state, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SNAPSHOT
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_snapshot(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_start_missing_target_fetch(uint64_t ptr, RustBuffer sub_id, int8_t is_live_sweep, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_STATE
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_state(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_subscribed_geohashes(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_target_geohash(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
+RustBuffer uniffi_bitchat_core_fn_method_placefeedsession_thread_geohash(uint64_t ptr, RustBuffer reply, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LIVELOCATIONACCESSPOLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LIVELOCATIONACCESSPOLICY
+uint64_t uniffi_bitchat_core_fn_clone_livelocationaccesspolicy(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LIVELOCATIONACCESSPOLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LIVELOCATIONACCESSPOLICY
+void uniffi_bitchat_core_fn_free_livelocationaccesspolicy(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LIVELOCATIONACCESSPOLICY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LIVELOCATIONACCESSPOLICY_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_livelocationaccesspolicy_new(int8_t initial_enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
+int8_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_accepts_token(uint64_t ptr, RustBuffer token, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
+RustBuffer uniffi_bitchat_core_fn_method_livelocationaccesspolicy_capture_token(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
+int64_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_current_generation(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
+int64_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_invalidate(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
+int8_t uniffi_bitchat_core_fn_method_livelocationaccesspolicy_is_enabled(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
+RustBuffer uniffi_bitchat_core_fn_method_livelocationaccesspolicy_set_enabled(uint64_t ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GOSSIPSYNCENGINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_GOSSIPSYNCENGINE
+uint64_t uniffi_bitchat_core_fn_clone_gossipsyncengine(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GOSSIPSYNCENGINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_GOSSIPSYNCENGINE
+void uniffi_bitchat_core_fn_free_gossipsyncengine(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_gossipsyncengine_new(RustBuffer local_peer_id, RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_gossipsyncengine_with_defaults(RustBuffer local_peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_archive_snapshot(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_build_gcs_request_payload(uint64_t ptr, uint64_t types_raw, uint32_t seen_capacity, uint32_t gcs_max_bytes, double gcs_target_fpr, uint64_t wall_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_build_sync_request(uint64_t ptr, RustBuffer target_peer_id, RustBuffer types_raw, RustBuffer fragment_id_filter, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_CLEAR
+void uniffi_bitchat_core_fn_method_gossipsyncengine_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_handle_sync_request(uint64_t ptr, RustBuffer from_peer_id, RustBuffer request, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_has_fresh_media_candidates(uint64_t ptr, uint64_t wall_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_is_peer_rate_limited(uint64_t ptr, RustBuffer peer_id, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_messages_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_on_public_packet_seen(uint64_t ptr, RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_on_public_packet_seen_at(uint64_t ptr, RustBuffer packet, uint64_t wall_now_ms, uint64_t mono_now_ms, RustBuffer seen_capacity_override, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_plan_sync_response(uint64_t ptr, RustBuffer from_peer_id, RustBuffer request, uint64_t wall_now_ms, int8_t enforce_rate_limit, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_prune_expired(uint64_t ptr, uint64_t wall_now_ms, uint64_t mono_now_ms, RustBuffer seen_capacity_override, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
+void uniffi_bitchat_core_fn_method_gossipsyncengine_prune_expired_requests(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
+void uniffi_bitchat_core_fn_method_gossipsyncengine_register_broadcast_request(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
+void uniffi_bitchat_core_fn_method_gossipsyncengine_register_unicast_request(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_all_public_messages(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_announcement_for_peer(uint64_t ptr, RustBuffer peer_id, uint64_t wall_now_ms, uint64_t mono_now_ms, RustBuffer seen_capacity_override, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_group_messages_from(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_remove_public_messages_from(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_restore_archive_snapshot(uint64_t ptr, RustBuffer restored_messages, RustBuffer restored_announcements, uint32_t seen_capacity, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
+int8_t uniffi_bitchat_core_fn_method_gossipsyncengine_try_consume_peer_response_quota(uint64_t ptr, RustBuffer peer_id, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
+RustBuffer uniffi_bitchat_core_fn_method_gossipsyncengine_validate_rsr(uint64_t ptr, RustBuffer responder_peer_id, RustBuffer packet, RustBuffer fragment_original_type, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LINKAUTHSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_LINKAUTHSTATE
+uint64_t uniffi_bitchat_core_fn_clone_linkauthstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LINKAUTHSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_LINKAUTHSTATE
+void uniffi_bitchat_core_fn_free_linkauthstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_linkauthstate_new(uint64_t minimum_retry_interval_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_linkauthstate_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_AUTHENTICATED_LINKS_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_AUTHENTICATED_LINKS_FOR_PEER
+RustBuffer uniffi_bitchat_core_fn_method_linkauthstate_authenticated_links_for_peer(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_CLEAR_ALL_INCLUDING_COOLDOWNS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_CLEAR_ALL_INCLUDING_COOLDOWNS
+void uniffi_bitchat_core_fn_method_linkauthstate_clear_all_including_cooldowns(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_IS_AUTHENTICATED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_IS_AUTHENTICATED
+int8_t uniffi_bitchat_core_fn_method_linkauthstate_is_authenticated(uint64_t ptr, RustBuffer link_id, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_MARK_AUTHENTICATED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_MARK_AUTHENTICATED
+void uniffi_bitchat_core_fn_method_linkauthstate_mark_authenticated(uint64_t ptr, RustBuffer link_id, RustBuffer relay_address, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REBIND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REBIND
+int8_t uniffi_bitchat_core_fn_method_linkauthstate_permit_rebind(uint64_t ptr, RustBuffer link_uuid, uint64_t now_ms, uint64_t cooldown_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REDUNDANT_RETIREMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_PERMIT_REDUNDANT_RETIREMENT
+int8_t uniffi_bitchat_core_fn_method_linkauthstate_permit_redundant_retirement(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, uint64_t cooldown_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RELEASE_REVALIDATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RELEASE_REVALIDATION
+void uniffi_bitchat_core_fn_method_linkauthstate_release_revalidation(uint64_t ptr, RustBuffer reservation, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_REMOVE_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_REMOVE_ALL
+void uniffi_bitchat_core_fn_method_linkauthstate_remove_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RESERVE_REVALIDATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RESERVE_REVALIDATION
+RustBuffer uniffi_bitchat_core_fn_method_linkauthstate_reserve_revalidation(uint64_t ptr, RustBuffer link_id, RustBuffer peer_id, int8_t has_established_session, RustBuffer covering_link_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINK
+void uniffi_bitchat_core_fn_method_linkauthstate_retire_link(uint64_t ptr, RustBuffer link_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINKS_OWNED_BY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_LINKS_OWNED_BY
+RustBuffer uniffi_bitchat_core_fn_method_linkauthstate_retire_links_owned_by(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_PEER_PROOFS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_LINKAUTHSTATE_RETIRE_PEER_PROOFS
+void uniffi_bitchat_core_fn_method_linkauthstate_retire_peer_proofs(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHPEERREGISTRY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHPEERREGISTRY
+uint64_t uniffi_bitchat_core_fn_clone_meshpeerregistry(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHPEERREGISTRY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHPEERREGISTRY
+void uniffi_bitchat_core_fn_free_meshpeerregistry(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHPEERREGISTRY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHPEERREGISTRY_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_meshpeerregistry_new(uint64_t stale_peer_timeout_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ACTIVE_PEER_IDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ACTIVE_PEER_IDS
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_active_peer_ids(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADD_OR_UPDATE_LEGACY_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADD_OR_UPDATE_LEGACY_PEER
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_add_or_update_legacy_peer(uint64_t ptr, RustBuffer peer_id, RustBuffer nickname, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADVERTISED_BRIDGE_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ADVERTISED_BRIDGE_GEOHASH
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_advertised_bridge_geohash(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ALL_PEERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_ALL_PEERS
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_all_peers(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_APPLY_AUTHENTICATED_PEER_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_APPLY_AUTHENTICATED_PEER_STATE
+int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_apply_authenticated_peer_state(uint64_t ptr, RustBuffer peer_id, RustBuffer authenticated_noise_public_key, RustBuffer authenticated_signing_public_key, uint64_t authenticated_capabilities_raw, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEANUP_STALE_PEERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEANUP_STALE_PEERS
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_cleanup_stale_peers(uint64_t ptr, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_CLEAR
+void uniffi_bitchat_core_fn_method_meshpeerregistry_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_EVALUATE_ANNOUNCE_TRUST_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_EVALUATE_ANNOUNCE_TRUST_FOR_PEER
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_evaluate_announce_trust_for_peer(uint64_t ptr, RustBuffer peer_id, int8_t has_signature, int8_t signature_valid, RustBuffer announced_noise_key, RustBuffer announced_signing_key, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_HISTORICAL_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_HISTORICAL_PEER
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_get_historical_peer(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_GET_PEER
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_get_peer(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_HAS_ANNOUNCED_TO
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_HAS_ANNOUNCED_TO
+int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_has_announced_to(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_PEER_AUTHENTICATED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_IS_PEER_AUTHENTICATED
+int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_is_peer_authenticated(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_MARK_ANNOUNCED_TO
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_MARK_ANNOUNCED_TO
+void uniffi_bitchat_core_fn_method_meshpeerregistry_mark_announced_to(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_PROMOTE_HISTORICAL_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_PROMOTE_HISTORICAL_PEER
+void uniffi_bitchat_core_fn_method_meshpeerregistry_promote_historical_peer(uint64_t ptr, RustBuffer peer_id, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_RECORD_HISTORICAL_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_RECORD_HISTORICAL_PEER
+int8_t uniffi_bitchat_core_fn_method_meshpeerregistry_record_historical_peer(uint64_t ptr, RustBuffer peer_id, RustBuffer nickname, RustBuffer noise_public_key, RustBuffer signing_public_key, uint64_t announced_at_ms, int8_t from_live_peer, int8_t force_replace, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_REMOVE_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_REMOVE_PEER
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_remove_peer(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, uint64_t mono_now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_LAST_SEEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_LAST_SEEN
+void uniffi_bitchat_core_fn_method_meshpeerregistry_update_last_seen(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_PEER_INFO
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_PEER_INFO
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_update_peer_info(uint64_t ptr, RustBuffer peer_id, RustBuffer nickname, RustBuffer noise_public_key, RustBuffer signing_public_key, int8_t is_verified, RustBuffer capabilities_raw, int8_t has_verified_announcement, RustBuffer verified_announcement_noise_public_key, RustBuffer bridge_geohash, uint64_t verified_announcement_at_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_RSSI
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_UPDATE_RSSI
+void uniffi_bitchat_core_fn_method_meshpeerregistry_update_rssi(uint64_t ptr, RustBuffer peer_id, int32_t rssi, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_VERIFIED_PEERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHPEERREGISTRY_VERIFIED_PEERS
+RustBuffer uniffi_bitchat_core_fn_method_meshpeerregistry_verified_peers(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHTOPOLOGYGRAPH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESHTOPOLOGYGRAPH
+uint64_t uniffi_bitchat_core_fn_clone_meshtopologygraph(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHTOPOLOGYGRAPH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESHTOPOLOGYGRAPH
+void uniffi_bitchat_core_fn_free_meshtopologygraph(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_meshtopologygraph_new(uint64_t entry_ttl_ms, uint64_t failure_cooldown_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESHTOPOLOGYGRAPH_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_meshtopologygraph_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_FIND_SOURCE_ROUTE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_FIND_SOURCE_ROUTE
+RustBuffer uniffi_bitchat_core_fn_method_meshtopologygraph_find_source_route(uint64_t ptr, RustBuffer from_peer, RustBuffer to_peer, uint32_t max_intermediate_hops, int8_t require_v2_capable, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_CONFIRMED_EDGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_CONFIRMED_EDGE
+int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_has_confirmed_edge(uint64_t ptr, RustBuffer peer_a, RustBuffer peer_b, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_RECENT_ROUTE_FAILURE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_HAS_RECENT_ROUTE_FAILURE
+int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_has_recent_route_failure(uint64_t ptr, RustBuffer from_peer, RustBuffer to_peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_IS_V2_CAPABLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_IS_V2_CAPABLE
+int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_is_v2_capable(uint64_t ptr, RustBuffer peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_MARK_V2_CAPABLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_MARK_V2_CAPABLE
+void uniffi_bitchat_core_fn_method_meshtopologygraph_mark_v2_capable(uint64_t ptr, RustBuffer peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PLAN_SOURCE_ROUTE_FOR_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PLAN_SOURCE_ROUTE_FOR_PACKET
+RustBuffer uniffi_bitchat_core_fn_method_meshtopologygraph_plan_source_route_for_packet(uint64_t ptr, RustBuffer packet, RustBuffer local_peer_id, RustBuffer directly_connected_peers, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_PRUNE_EXPIRED
+void uniffi_bitchat_core_fn_method_meshtopologygraph_prune_expired(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_RECORD_ROUTE_FAILURE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_RECORD_ROUTE_FAILURE
+void uniffi_bitchat_core_fn_method_meshtopologygraph_record_route_failure(uint64_t ptr, RustBuffer from_peer, RustBuffer to_peer, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_REMOVE_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_REMOVE_PEER
+void uniffi_bitchat_core_fn_method_meshtopologygraph_remove_peer(uint64_t ptr, RustBuffer peer, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_SNAPSHOT
+RustBuffer uniffi_bitchat_core_fn_method_meshtopologygraph_snapshot(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_FROM_ANNOUNCEMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_FROM_ANNOUNCEMENT
+int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_update_from_announcement(uint64_t ptr, RustBuffer origin, RustBuffer nickname, RustBuffer neighbors, int8_t has_capabilities_tlv, uint64_t packet_timestamp_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_LOCAL_NEIGHBORS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESHTOPOLOGYGRAPH_UPDATE_LOCAL_NEIGHBORS
+int8_t uniffi_bitchat_core_fn_method_meshtopologygraph_update_local_neighbors(uint64_t ptr, RustBuffer local_peer_id, RustBuffer neighbors, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESSAGEROUTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_MESSAGEROUTER
+uint64_t uniffi_bitchat_core_fn_clone_messagerouter(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESSAGEROUTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_MESSAGEROUTER
+void uniffi_bitchat_core_fn_free_messagerouter(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_messagerouter_new(uint64_t message_ttl_ms, uint64_t failover_delay_ms, uint32_t max_send_attempts, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_MESSAGEROUTER_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_messagerouter_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_NOSTR_RECIPIENT_NPUB_CHANGED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_NOSTR_RECIPIENT_NPUB_CHANGED
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_nostr_recipient_npub_changed(uint64_t ptr, RustBuffer peer_key, RustBuffer current_npub, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_RECEIPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_RECEIPT
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_receipt(uint64_t ptr, RustBuffer peer_key, RustBuffer message_id, int8_t is_read, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_FAILED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_FAILED
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_transport_failed(uint64_t ptr, RustBuffer peer_key, RustBuffer message_id, RustBuffer transport, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_SENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_ON_TRANSPORT_SENT
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_on_transport_sent(uint64_t ptr, RustBuffer peer_key, RustBuffer message_id, RustBuffer transport, RustBuffer accepted_nostr_recipient, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_PENDING_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_PENDING_COUNT
+uint64_t uniffi_bitchat_core_fn_method_messagerouter_pending_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SEND_PRIVATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SEND_PRIVATE
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_send_private(uint64_t ptr, RustBuffer peer_key, RustBuffer message_id, RustBuffer content, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_BRIDGE_COURIER_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_BRIDGE_COURIER_ENABLED
+void uniffi_bitchat_core_fn_method_messagerouter_set_bridge_courier_enabled(uint64_t ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_NOSTR_ALLOWED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_SET_NOSTR_ALLOWED
+void uniffi_bitchat_core_fn_method_messagerouter_set_nostr_allowed(uint64_t ptr, int8_t allowed, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_TICK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_TICK
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_tick(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_UPDATE_PEER_REACHABILITY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_MESSAGEROUTER_UPDATE_PEER_REACHABILITY
+RustBuffer uniffi_bitchat_core_fn_method_messagerouter_update_peer_reachability(uint64_t ptr, RustBuffer peer_key, RustBuffer reachability, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISERATELIMITER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_NOISERATELIMITER
+uint64_t uniffi_bitchat_core_fn_clone_noiseratelimiter(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISERATELIMITER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_NOISERATELIMITER
+void uniffi_bitchat_core_fn_free_noiseratelimiter(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_noiseratelimiter_new(RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_NOISERATELIMITER_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_noiseratelimiter_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_HANDSHAKE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_HANDSHAKE
+int8_t uniffi_bitchat_core_fn_method_noiseratelimiter_allow_handshake(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_ALLOW_MESSAGE
+int8_t uniffi_bitchat_core_fn_method_noiseratelimiter_allow_message(uint64_t ptr, RustBuffer peer_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_ALL
+void uniffi_bitchat_core_fn_method_noiseratelimiter_reset_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_RESET_PEER
+void uniffi_bitchat_core_fn_method_noiseratelimiter_reset_peer(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_HANDSHAKE_PEER_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_HANDSHAKE_PEER_COUNT
+uint32_t uniffi_bitchat_core_fn_method_noiseratelimiter_tracked_handshake_peer_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_MESSAGE_PEER_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_NOISERATELIMITER_TRACKED_MESSAGE_PEER_COUNT
+uint32_t uniffi_bitchat_core_fn_method_noiseratelimiter_tracked_message_peer_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PACKETDEDUPLICATOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PACKETDEDUPLICATOR
+uint64_t uniffi_bitchat_core_fn_clone_packetdeduplicator(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PACKETDEDUPLICATOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PACKETDEDUPLICATOR
+void uniffi_bitchat_core_fn_free_packetdeduplicator(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_packetdeduplicator_new(uint32_t capacity, uint64_t ttl_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PACKETDEDUPLICATOR_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_packetdeduplicator_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT
+int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert(uint64_t ptr, RustBuffer packet_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT_KEY
+int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_check_and_insert_key(uint64_t ptr, RustBuffer key_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CLEAR
+void uniffi_bitchat_core_fn_method_packetdeduplicator_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS
+int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_contains(uint64_t ptr, RustBuffer packet_id, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_CONTAINS_KEY
+int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_contains_key(uint64_t ptr, RustBuffer key_bytes, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_packetdeduplicator_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_LEN
+uint64_t uniffi_bitchat_core_fn_method_packetdeduplicator_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PACKETDEDUPLICATOR_PRUNE_EXPIRED
+void uniffi_bitchat_core_fn_method_packetdeduplicator_prune_expired(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PEERSTATECOORDINATORSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PEERSTATECOORDINATORSTATE
+uint64_t uniffi_bitchat_core_fn_clone_peerstatecoordinatorstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PEERSTATECOORDINATORSTATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PEERSTATECOORDINATORSTATE
+void uniffi_bitchat_core_fn_free_peerstatecoordinatorstate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PEERSTATECOORDINATORSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PEERSTATECOORDINATORSTATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_peerstatecoordinatorstate_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR
+int8_t uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear(uint64_t ptr, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_CLEAR_ALL
+void uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_clear_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_COMMIT_RECEIVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_COMMIT_RECEIVED
+RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_commit_received(uint64_t ptr, RustBuffer peer_id, uint64_t generation_seq, RustBuffer state, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_INSTALL_OR_GET_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_INSTALL_OR_GET_SESSION
+RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_install_or_get_session(uint64_t ptr, RustBuffer peer_id, RustBuffer remote_static, RustBuffer session_token, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_IS_GENERATION_AWAITING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_IS_GENERATION_AWAITING
+int8_t uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_is_generation_awaiting(uint64_t ptr, RustBuffer peer_id, uint64_t generation_seq, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_MARK_TIMED_OUT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_MARK_TIMED_OUT
+int8_t uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_mark_timed_out(uint64_t ptr, RustBuffer peer_id, uint64_t generation_seq, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_PREFLIGHT_RECEIVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_PREFLIGHT_RECEIVE
+RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_preflight_receive(uint64_t ptr, RustBuffer peer_id, RustBuffer remote_static, RustBuffer session_token, RustBuffer state, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PEERSTATECOORDINATORSTATE_STATUS
+RustBuffer uniffi_bitchat_core_fn_method_peerstatecoordinatorstate_status(uint64_t ptr, RustBuffer peer_id, RustBuffer remote_static, RustBuffer session_token, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYENGINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYENGINE
+uint64_t uniffi_bitchat_core_fn_clone_relayengine(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYENGINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYENGINE
+void uniffi_bitchat_core_fn_free_relayengine(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYENGINE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYENGINE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_relayengine_new(RustBuffer local_peer_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_DEDUP_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_DEDUP_LEN
+uint64_t uniffi_bitchat_core_fn_method_relayengine_dedup_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_EVALUATE_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_EVALUATE_RELAY
+RustBuffer uniffi_bitchat_core_fn_method_relayengine_evaluate_relay(uint64_t ptr, RustBuffer packet, uint32_t network_size, uint64_t now_ms, double random_unit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_IS_RELAY_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_IS_RELAY_ENABLED
+int8_t uniffi_bitchat_core_fn_method_relayengine_is_relay_enabled(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
+void uniffi_bitchat_core_fn_method_relayengine_prune_dedup_expired(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_SET_RELAY_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYENGINE_SET_RELAY_ENABLED
+void uniffi_bitchat_core_fn_method_relayengine_set_relay_enabled(uint64_t ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_SPAMFILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_SPAMFILTER
+uint64_t uniffi_bitchat_core_fn_clone_spamfilter(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_SPAMFILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_SPAMFILTER
+void uniffi_bitchat_core_fn_free_spamfilter(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_spamfilter_new(RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_SPAMFILTER_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_spamfilter_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CHECK
+RustBuffer uniffi_bitchat_core_fn_method_spamfilter_check(uint64_t ptr, RustBuffer sender_key, RustBuffer message_id, RustBuffer content, int64_t timestamp_ms, int64_t now_ms, int8_t is_text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_CONFIG
+RustBuffer uniffi_bitchat_core_fn_method_spamfilter_config(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_IS_ENABLED
+int8_t uniffi_bitchat_core_fn_method_spamfilter_is_enabled(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_RESET
+void uniffi_bitchat_core_fn_method_spamfilter_reset(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_CONFIG
+void uniffi_bitchat_core_fn_method_spamfilter_set_config(uint64_t ptr, RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_SET_ENABLED
+void uniffi_bitchat_core_fn_method_spamfilter_set_enabled(uint64_t ptr, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_WAS_HIDDEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_SPAMFILTER_WAS_HIDDEN
+int8_t uniffi_bitchat_core_fn_method_spamfilter_was_hidden(uint64_t ptr, RustBuffer message_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYINBOUNDADMISSIONGATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYINBOUNDADMISSIONGATE
+uint64_t uniffi_bitchat_core_fn_clone_relayinboundadmissiongate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYINBOUNDADMISSIONGATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYINBOUNDADMISSIONGATE
+void uniffi_bitchat_core_fn_free_relayinboundadmissiongate(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_relayinboundadmissiongate_new(uint32_t dedup_capacity, RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
+uint64_t uniffi_bitchat_core_fn_constructor_relayinboundadmissiongate_with_defaults(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
+RustBuffer uniffi_bitchat_core_fn_method_relayinboundadmissiongate_admit_event(uint64_t ptr, RustBuffer relay_key, RustBuffer event, RustBuffer filter, RustBuffer allowed_relays, int8_t observe_only, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
+void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
+void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_all_quarantines(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
+void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_dedup(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
+void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_clear_relay_quarantine(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
+int8_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_contains(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
+uint64_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
+RustBuffer uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_stats(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
+int8_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_is_quarantined(uint64_t ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
+void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_on_connected(uint64_t ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
+void uniffi_bitchat_core_fn_method_relayinboundadmissiongate_on_disconnected(uint64_t ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
+uint64_t uniffi_bitchat_core_fn_method_relayinboundadmissiongate_remaining_cooldown_ms(uint64_t ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGEVENTQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGEVENTQUEUE
+uint64_t uniffi_bitchat_core_fn_clone_pendingeventqueue(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGEVENTQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGEVENTQUEUE
+void uniffi_bitchat_core_fn_free_pendingeventqueue(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_pendingeventqueue_new(uint32_t capacity, uint32_t max_retries, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_CLEAR
+void uniffi_bitchat_core_fn_method_pendingeventqueue_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_ENQUEUE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_ENQUEUE
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_enqueue(uint64_t ptr, RustBuffer event, RustBuffer relay_keys, RustBuffer encoded_message, RustBuffer live_location_token, int8_t requires_location_authorization, RustBuffer owner, uint64_t now_ms, RustBuffer expires_at_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_FINISH_IN_FLIGHT_WRITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_FINISH_IN_FLIGHT_WRITE
+int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_finish_in_flight_write(uint64_t ptr, RustBuffer event_id, RustBuffer relay_key, uint64_t write_token, int8_t succeeded, int8_t pool_still_tracked, int8_t location_authorized, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_IN_FLIGHT_FOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_IN_FLIGHT_FOR
+int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_has_in_flight_for(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_PENDING_FOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_HAS_PENDING_FOR
+int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_has_pending_for(uint64_t ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_LEN
+uint32_t uniffi_bitchat_core_fn_method_pendingeventqueue_len(uint64_t ptr, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_MARK_DELIVERED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_MARK_DELIVERED
+int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_mark_delivered(uint64_t ptr, uint64_t queue_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_OVERFLOW_DROP_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_OVERFLOW_DROP_COUNT
+uint64_t uniffi_bitchat_core_fn_method_pendingeventqueue_overflow_drop_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_PENDING_FOR_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_PENDING_FOR_RELAY
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_pending_for_relay(uint64_t ptr, RustBuffer relay_key, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RECORD_IN_FLIGHT_WRITE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RECORD_IN_FLIGHT_WRITE
+uint64_t uniffi_bitchat_core_fn_method_pendingeventqueue_record_in_flight_write(uint64_t ptr, RustBuffer event, RustBuffer encoded_message, RustBuffer relay_key, uint64_t connection_id, int8_t requires_location_authorization, uint64_t enqueued_at_ms, RustBuffer expires_at_ms, uint32_t retry_count, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE
+int8_t uniffi_bitchat_core_fn_method_pendingeventqueue_remove(uint64_t ptr, uint64_t queue_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_BY_OWNER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_BY_OWNER
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_by_owner(uint64_t ptr, RustBuffer owner, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_LIVE_LOCATION_EVENTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_LIVE_LOCATION_EVENTS
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_live_location_events(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_relay(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY_FOR_OWNERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REMOVE_RELAY_FOR_OWNERS
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_remove_relay_for_owners(uint64_t ptr, RustBuffer relay_key, RustBuffer owners, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REQUEUE_IN_FLIGHT_FOR_CONNECTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_REQUEUE_IN_FLIGHT_FOR_CONNECTION
+uint32_t uniffi_bitchat_core_fn_method_pendingeventqueue_requeue_in_flight_for_connection(uint64_t ptr, RustBuffer relay_key, uint64_t connection_id, int8_t pool_still_tracked, int8_t location_authorized, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RESOLVE_FIRE_AND_FORGET_OK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGEVENTQUEUE_RESOLVE_FIRE_AND_FORGET_OK
+RustBuffer uniffi_bitchat_core_fn_method_pendingeventqueue_resolve_fire_and_forget_ok(uint64_t ptr, RustBuffer event_id, RustBuffer relay_key, int8_t accepted, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGGIFTWRAPTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PENDINGGIFTWRAPTRACKER
+uint64_t uniffi_bitchat_core_fn_clone_pendinggiftwraptracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGGIFTWRAPTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PENDINGGIFTWRAPTRACKER
+void uniffi_bitchat_core_fn_free_pendinggiftwraptracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_pendinggiftwraptracker_new(uint32_t capacity, int8_t refresh_on_duplicate, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CLEAR
+void uniffi_bitchat_core_fn_method_pendinggiftwraptracker_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_CONTAINS
+int8_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_contains(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_IS_EMPTY
+int8_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_is_empty(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_LEN
+uint32_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_len(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REGISTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REGISTER
+void uniffi_bitchat_core_fn_method_pendinggiftwraptracker_register(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REMOVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PENDINGGIFTWRAPTRACKER_REMOVE
+int8_t uniffi_bitchat_core_fn_method_pendinggiftwraptracker_remove(uint64_t ptr, RustBuffer event_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PUBLISHCONFIRMATIONTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_PUBLISHCONFIRMATIONTRACKER
+uint64_t uniffi_bitchat_core_fn_clone_publishconfirmationtracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PUBLISHCONFIRMATIONTRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_PUBLISHCONFIRMATIONTRACKER
+void uniffi_bitchat_core_fn_free_publishconfirmationtracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_publishconfirmationtracker_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_CLEAR
+void uniffi_bitchat_core_fn_method_publishconfirmationtracker_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_EXPECT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_EXPECT
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_expect(uint64_t ptr, RustBuffer event_id, RustBuffer connected_relays, RustBuffer connecting_relays, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_FAIL_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_FAIL_ALL
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_fail_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_HAS_PENDING_FOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_HAS_PENDING_FOR
+int8_t uniffi_bitchat_core_fn_method_publishconfirmationtracker_has_pending_for(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_ANSWER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_ANSWER
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_answer(uint64_t ptr, RustBuffer event_id, RustBuffer relay_key, int8_t accepted, int8_t socket_connected, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_CONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_CONNECTED
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_relay_connected(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_GONE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_RELAY_GONE
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_relay_gone(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_TIMEOUT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_TIMEOUT
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_timeout(uint64_t ptr, RustBuffer event_id, RustBuffer expected_token, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_WRITE_FINISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_WRITE_FINISHED
+RustBuffer uniffi_bitchat_core_fn_method_publishconfirmationtracker_on_write_finished(uint64_t ptr, RustBuffer event_id, RustBuffer relay_key, uint64_t token, int8_t succeeded, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYEOSEREGISTRY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_RELAYEOSEREGISTRY
+uint64_t uniffi_bitchat_core_fn_clone_relayeoseregistry(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYEOSEREGISTRY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_RELAYEOSEREGISTRY
+void uniffi_bitchat_core_fn_free_relayeoseregistry(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_relayeoseregistry_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CLEAR
+void uniffi_bitchat_core_fn_method_relayeoseregistry_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CONSUME_GRACE_SCHEDULE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_CONSUME_GRACE_SCHEDULE
+int8_t uniffi_bitchat_core_fn_method_relayeoseregistry_consume_grace_schedule(uint64_t ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_DROP_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_DROP_RELAY
+RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_drop_relay(uint64_t ptr, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_GET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_GET
+RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_get(uint64_t ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_REQ_WRITE_SUCCEEDED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_REQ_WRITE_SUCCEEDED
+void uniffi_bitchat_core_fn_method_relayeoseregistry_mark_req_write_succeeded(uint64_t ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SEND_FAILED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SEND_FAILED
+RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_mark_send_failed(uint64_t ptr, RustBuffer subscription_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SUBSCRIBED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_MARK_SUBSCRIBED
+int8_t uniffi_bitchat_core_fn_method_relayeoseregistry_mark_subscribed(uint64_t ptr, RustBuffer subscription_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_RECORD_EOSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_RECORD_EOSE
+RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_record_eose(uint64_t ptr, RustBuffer subscription_id, RustBuffer relay_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REGISTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REGISTER
+RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_register(uint64_t ptr, RustBuffer subscription_id, RustBuffer relay_keys, uint64_t epoch, int8_t allows_grace, int8_t keeps_targets_until_first_send, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REMOVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_RELAYEOSEREGISTRY_REMOVE
+RustBuffer uniffi_bitchat_core_fn_method_relayeoseregistry_remove(uint64_t ptr, RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TORFAILUREWAVETRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_TORFAILUREWAVETRACKER
+uint64_t uniffi_bitchat_core_fn_clone_torfailurewavetracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TORFAILUREWAVETRACKER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_TORFAILUREWAVETRACKER
+void uniffi_bitchat_core_fn_free_torfailurewavetracker(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TORFAILUREWAVETRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_TORFAILUREWAVETRACKER_NEW
+uint64_t uniffi_bitchat_core_fn_constructor_torfailurewavetracker_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CLEAR_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CLEAR_ALL
+void uniffi_bitchat_core_fn_method_torfailurewavetracker_clear_all(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CONSECUTIVE_STALLED_RESTARTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_CONSECUTIVE_STALLED_RESTARTS
+uint32_t uniffi_bitchat_core_fn_method_torfailurewavetracker_consecutive_stalled_restarts(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_FAILED_WAVE_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_FAILED_WAVE_COUNT
+uint32_t uniffi_bitchat_core_fn_method_torfailurewavetracker_failed_wave_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_DM_POOL_CONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_DM_POOL_CONNECTED
+void uniffi_bitchat_core_fn_method_torfailurewavetracker_on_dm_pool_connected(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_STANDING_DM_POOL_FAILED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_ON_STANDING_DM_POOL_FAILED
+RustBuffer uniffi_bitchat_core_fn_method_torfailurewavetracker_on_standing_dm_pool_failed(uint64_t ptr, RustBuffer pool_key, uint32_t eligible_standing_count, int8_t tor_ready, int8_t tor_foreground, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_RESET_FOR_RECOVERY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_TORFAILUREWAVETRACKER_RESET_FOR_RECOVERY
+void uniffi_bitchat_core_fn_method_torfailurewavetracker_reset_for_recovery(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOUCHSTORE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CLONE_VOUCHSTORE
-void*_Nonnull uniffi_bitchat_core_fn_clone_vouchstore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_clone_vouchstore(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VOUCHSTORE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FREE_VOUCHSTORE
-void uniffi_bitchat_core_fn_free_vouchstore(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_free_vouchstore(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VOUCHSTORE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_CONSTRUCTOR_VOUCHSTORE_NEW
-void*_Nonnull uniffi_bitchat_core_fn_constructor_vouchstore_new(RustCallStatus *_Nonnull out_status
+uint64_t uniffi_bitchat_core_fn_constructor_vouchstore_new(RustCallStatus *_Nonnull out_status
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_AUTHENTICATED_SIGNING_KEY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_AUTHENTICATED_SIGNING_KEY
-RustBuffer uniffi_bitchat_core_fn_method_vouchstore_authenticated_signing_key(void*_Nonnull ptr, RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_vouchstore_authenticated_signing_key(uint64_t ptr, RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_CLEAR
-void uniffi_bitchat_core_fn_method_vouchstore_clear(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_vouchstore_clear(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_EXPORT_VOUCHES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_EXPORT_VOUCHES
-RustBuffer uniffi_bitchat_core_fn_method_vouchstore_export_vouches(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_vouchstore_export_vouches(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_IMPORT_VOUCHES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_IMPORT_VOUCHES
-void uniffi_bitchat_core_fn_method_vouchstore_import_vouches(void*_Nonnull ptr, RustBuffer rows, RustCallStatus *_Nonnull out_status
+void uniffi_bitchat_core_fn_method_vouchstore_import_vouches(uint64_t ptr, RustBuffer rows, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_IS_VERIFIED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_IS_VERIFIED
-int8_t uniffi_bitchat_core_fn_method_vouchstore_is_verified(void*_Nonnull ptr, RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_vouchstore_is_verified(uint64_t ptr, RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_IS_VOUCHED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_IS_VOUCHED
-int8_t uniffi_bitchat_core_fn_method_vouchstore_is_vouched(void*_Nonnull ptr, RustBuffer fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_vouchstore_is_vouched(uint64_t ptr, RustBuffer fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_MARK_BATCH_SENT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_MARK_BATCH_SENT
-int8_t uniffi_bitchat_core_fn_method_vouchstore_mark_batch_sent(void*_Nonnull ptr, RustBuffer target_peer_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_vouchstore_mark_batch_sent(uint64_t ptr, RustBuffer target_peer_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_RECORD_VERIFIED_VOUCHES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_RECORD_VERIFIED_VOUCHES
-RustBuffer uniffi_bitchat_core_fn_method_vouchstore_record_verified_vouches(void*_Nonnull ptr, RustBuffer voucher_fingerprint, RustBuffer entries, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_vouchstore_record_verified_vouches(uint64_t ptr, RustBuffer voucher_fingerprint, RustBuffer entries, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_RESOLVE_AUTHOR_TRUST
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_RESOLVE_AUTHOR_TRUST
-RustBuffer uniffi_bitchat_core_fn_method_vouchstore_resolve_author_trust(void*_Nonnull ptr, RustBuffer fingerprint, int8_t is_favorite, int8_t include_favorite, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_vouchstore_resolve_author_trust(uint64_t ptr, RustBuffer fingerprint, int8_t is_favorite, int8_t include_favorite, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_SELECT_OUTBOUND_BATCH_CANDIDATES
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_SELECT_OUTBOUND_BATCH_CANDIDATES
-RustBuffer uniffi_bitchat_core_fn_method_vouchstore_select_outbound_batch_candidates(void*_Nonnull ptr, RustBuffer target_peer_fingerprint, uint64_t target_peer_caps_raw, RustBuffer candidates, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_vouchstore_select_outbound_batch_candidates(uint64_t ptr, RustBuffer target_peer_fingerprint, uint64_t target_peer_caps_raw, RustBuffer candidates, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_SET_AUTHENTICATED_SIGNING_KEY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_SET_AUTHENTICATED_SIGNING_KEY
-int8_t uniffi_bitchat_core_fn_method_vouchstore_set_authenticated_signing_key(void*_Nonnull ptr, RustBuffer fingerprint, RustBuffer signing_key, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_vouchstore_set_authenticated_signing_key(uint64_t ptr, RustBuffer fingerprint, RustBuffer signing_key, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_SET_VERIFIED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_SET_VERIFIED
-int8_t uniffi_bitchat_core_fn_method_vouchstore_set_verified(void*_Nonnull ptr, RustBuffer fingerprint, int8_t verified, RustCallStatus *_Nonnull out_status
+int8_t uniffi_bitchat_core_fn_method_vouchstore_set_verified(uint64_t ptr, RustBuffer fingerprint, int8_t verified, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_VALID_VOUCHER_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_VALID_VOUCHER_COUNT
-uint32_t uniffi_bitchat_core_fn_method_vouchstore_valid_voucher_count(void*_Nonnull ptr, RustBuffer vouchee_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+uint32_t uniffi_bitchat_core_fn_method_vouchstore_valid_voucher_count(uint64_t ptr, RustBuffer vouchee_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_VALID_VOUCHERS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_METHOD_VOUCHSTORE_VALID_VOUCHERS
-RustBuffer uniffi_bitchat_core_fn_method_vouchstore_valid_vouchers(void*_Nonnull ptr, RustBuffer vouchee_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_bitchat_core_fn_method_vouchstore_valid_vouchers(uint64_t ptr, RustBuffer vouchee_fingerprint, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ADTS_FRAME_AAC_16K_MONO
@@ -4010,77 +4002,10 @@ RustBuffer uniffi_bitchat_core_fn_func_android_compat_decode_limits(RustCallStat
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_AUTH_HEADER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_AUTH_HEADER
-RustBuffer uniffi_bitchat_core_fn_func_blossom_build_auth_header(RustBuffer action, RustBuffer sha256_hex, int64_t now_unix_secs, RustBuffer expiration_unix_secs, RustBuffer signer_private_key_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
-RustBuffer uniffi_bitchat_core_fn_func_blossom_build_upload_auth_header(RustBuffer sha256_hex, int64_t now_unix_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_CREATE_AUTH_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_CREATE_AUTH_EVENT
-RustBuffer uniffi_bitchat_core_fn_func_blossom_create_auth_event(RustBuffer action, RustBuffer sha256_hex, int64_t now_unix_secs, int64_t expiration_unix_secs, RustBuffer signer_private_key_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
-RustBuffer uniffi_bitchat_core_fn_func_blossom_default_public_media_servers(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_SERVERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_SERVERS
-RustBuffer uniffi_bitchat_core_fn_func_blossom_default_servers(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
-RustBuffer uniffi_bitchat_core_fn_func_blossom_parse_upload_response(RustBuffer body_bytes, RustBuffer expected_sha256_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
-RustBuffer uniffi_bitchat_core_fn_func_blossom_resolve_upload_targets(RustBuffer custom_server_url, RustBuffer pool, int8_t allow_onion, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_CELL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_CELL
-RustBuffer uniffi_bitchat_core_fn_func_bridge_canonicalize_cell(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_GEOHASH
-RustBuffer uniffi_bitchat_core_fn_func_bridge_canonicalize_geohash(RustBuffer raw, uint32_t max_len, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
-RustBuffer uniffi_bitchat_core_fn_func_bridge_capture_outbound_policy(int8_t enabled, int8_t nearby_only, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CLASSIFY_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CLASSIFY_EVENT
-RustBuffer uniffi_bitchat_core_fn_func_bridge_classify_event(RustBuffer event_id, RustBuffer pubkey, uint32_t kind, int64_t created_at_secs, RustBuffer content, RustBuffer tags, RustBuffer cell, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
-int8_t uniffi_bitchat_core_fn_func_bridge_policy_permits_publication(RustBuffer policy_at_send, RustBuffer current_policy, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CANONICAL_DECODE_LIMITS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CANONICAL_DECODE_LIMITS
 RustBuffer uniffi_bitchat_core_fn_func_canonical_decode_limits(RustCallStatus *_Nonnull out_status
     
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CARRIER_IS_EVENT_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CARRIER_IS_EVENT_FRESH
-int8_t uniffi_bitchat_core_fn_func_carrier_is_event_fresh(int64_t created_at_secs, uint64_t now_ms, uint64_t max_age_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CASHU_BARE_TOKEN
@@ -4118,6 +4043,550 @@ RustBuffer uniffi_bitchat_core_fn_func_cashu_wallet_uri(RustBuffer token, RustCa
 RustBuffer uniffi_bitchat_core_fn_func_cashu_web_redeem_uri(RustBuffer token, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
+RustBuffer uniffi_bitchat_core_fn_func_compute_outbound_fragment_data_size(int8_t has_recipient, RustBuffer route_hop_count, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_PACKET_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_PACKET_ID
+RustBuffer uniffi_bitchat_core_fn_func_compute_packet_id(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CORE_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CORE_VERSION
+RustBuffer uniffi_bitchat_core_fn_func_core_version(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCE_V2
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCE_V2
+RustBuffer uniffi_bitchat_core_fn_func_decode_announce_v2(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCEMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCEMENT
+RustBuffer uniffi_bitchat_core_fn_func_decode_announcement(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_AUTHENTICATED_PEER_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_AUTHENTICATED_PEER_STATE
+RustBuffer uniffi_bitchat_core_fn_func_decode_authenticated_peer_state(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_CHAT_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_CHAT_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_func_decode_chat_message(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_COURIER_ENVELOPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_COURIER_ENVELOPE
+RustBuffer uniffi_bitchat_core_fn_func_decode_courier_envelope(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FILE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FILE_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_decode_file_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_ID_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_ID_FILTER
+RustBuffer uniffi_bitchat_core_fn_func_decode_fragment_id_filter(RustBuffer filter, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_decode_fragment_payload(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_MESH_PING_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_MESH_PING_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_decode_mesh_ping_payload(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOISE_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOISE_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_decode_noise_payload(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOSTR_CARRIER_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOSTR_CARRIER_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_decode_nostr_carrier_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_decode_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET_WITH_LIMITS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET_WITH_LIMITS
+RustBuffer uniffi_bitchat_core_fn_func_decode_packet_with_limits(RustBuffer data, RustBuffer limits, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES
+uint64_t uniffi_bitchat_core_fn_func_decode_peer_capabilities(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
+RustBuffer uniffi_bitchat_core_fn_func_decode_peer_capabilities_canonical(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PREKEY_BUNDLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PREKEY_BUNDLE
+RustBuffer uniffi_bitchat_core_fn_func_decode_prekey_bundle(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PRIVATE_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PRIVATE_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_func_decode_private_message(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REMOTE_MEDIA_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REMOTE_MEDIA_KEY
+RustBuffer uniffi_bitchat_core_fn_func_decode_remote_media_key(RustBuffer key_b64url, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REQUEST_SYNC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REQUEST_SYNC
+RustBuffer uniffi_bitchat_core_fn_func_decode_request_sync(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_VOICE_BURST_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_VOICE_BURST_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_decode_voice_burst_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCE_V2
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCE_V2
+RustBuffer uniffi_bitchat_core_fn_func_encode_announce_v2(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCEMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCEMENT
+RustBuffer uniffi_bitchat_core_fn_func_encode_announcement(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
+RustBuffer uniffi_bitchat_core_fn_func_encode_authenticated_peer_state(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_CHAT_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_CHAT_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_func_encode_chat_message(RustBuffer payload, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_COURIER_ENVELOPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_COURIER_ENVELOPE
+RustBuffer uniffi_bitchat_core_fn_func_encode_courier_envelope(RustBuffer envelope, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FILE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FILE_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_encode_file_packet(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_ID_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_ID_FILTER
+RustBuffer uniffi_bitchat_core_fn_func_encode_fragment_id_filter(RustBuffer fragment_ids, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_encode_fragment_payload(RustBuffer fragment, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_MESH_PING_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_MESH_PING_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_encode_mesh_ping_payload(RustBuffer payload, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOISE_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOISE_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_encode_noise_payload(RustBuffer payload, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOSTR_CARRIER_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOSTR_CARRIER_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_encode_nostr_carrier_packet(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_encode_packet(RustBuffer packet, int8_t padding, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET_FOR_SIGNING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET_FOR_SIGNING
+RustBuffer uniffi_bitchat_core_fn_func_encode_packet_for_signing(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PEER_CAPABILITIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PEER_CAPABILITIES
+RustBuffer uniffi_bitchat_core_fn_func_encode_peer_capabilities(uint64_t raw_value, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PREKEY_BUNDLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PREKEY_BUNDLE
+RustBuffer uniffi_bitchat_core_fn_func_encode_prekey_bundle(RustBuffer bundle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PRIVATE_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PRIVATE_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_func_encode_private_message(RustBuffer packet, int8_t allow_extended_content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REACTION
+RustBuffer uniffi_bitchat_core_fn_func_encode_reaction(RustBuffer emoji, RustBuffer target_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
+RustBuffer uniffi_bitchat_core_fn_func_encode_remote_media_descriptor(RustBuffer descriptor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY
+RustBuffer uniffi_bitchat_core_fn_func_encode_reply(RustBuffer sender, RustBuffer snippet, RustBuffer body, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY_BOUNDED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY_BOUNDED
+RustBuffer uniffi_bitchat_core_fn_func_encode_reply_bounded(RustBuffer sender, RustBuffer snippet, RustBuffer body, uint32_t max_utf8_bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REQUEST_SYNC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REQUEST_SYNC
+RustBuffer uniffi_bitchat_core_fn_func_encode_request_sync(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_VOICE_BURST_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_VOICE_BURST_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_encode_voice_burst_packet(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_EXPECTED_FRAME_LENGTH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_EXPECTED_FRAME_LENGTH
+RustBuffer uniffi_bitchat_core_fn_func_expected_frame_length(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_BUILD_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_BUILD_FILTER
+RustBuffer uniffi_bitchat_core_fn_func_gcs_build_filter(RustBuffer ids, uint32_t max_bytes, double target_fpr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_CONTAINS_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_CONTAINS_ID
+int8_t uniffi_bitchat_core_fn_func_gcs_contains_id(RustBuffer sorted_values, uint32_t m, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DECODE_TO_SORTED_SET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DECODE_TO_SORTED_SET
+RustBuffer uniffi_bitchat_core_fn_func_gcs_decode_to_sorted_set(uint8_t p, uint32_t m, RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DERIVE_P
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DERIVE_P
+uint8_t uniffi_bitchat_core_fn_func_gcs_derive_p(double target_fpr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
+int8_t uniffi_bitchat_core_fn_func_is_stable_private_media_id(RustBuffer candidate, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
+uint64_t uniffi_bitchat_core_fn_func_max_deflate_ratio_for_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_FRAME_BYTES_FOR_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_FRAME_BYTES_FOR_TYPE
+uint64_t uniffi_bitchat_core_fn_func_max_frame_bytes_for_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
+uint64_t uniffi_bitchat_core_fn_func_max_payload_bytes_for_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
+RustBuffer uniffi_bitchat_core_fn_func_media_format_utc_timestamp(int64_t unix_secs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_IS_SAFE_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_IS_SAFE_FILENAME
+int8_t uniffi_bitchat_core_fn_func_media_is_safe_filename(RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_CATEGORY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_CATEGORY
+RustBuffer uniffi_bitchat_core_fn_func_media_mime_category(RustBuffer mime, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
+RustBuffer uniffi_bitchat_core_fn_func_media_mime_default_extension(RustBuffer mime, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
+int8_t uniffi_bitchat_core_fn_func_media_mime_matches_magic_bytes(RustBuffer mime, RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
+RustBuffer uniffi_bitchat_core_fn_func_media_outgoing_image_filename(int64_t unix_secs, RustBuffer uuid, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
+RustBuffer uniffi_bitchat_core_fn_func_media_outgoing_voice_filename(int64_t unix_secs, RustBuffer uuid, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_PARSE_ALLOWED_MIME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_PARSE_ALLOWED_MIME
+RustBuffer uniffi_bitchat_core_fn_func_media_parse_allowed_mime(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
+RustBuffer uniffi_bitchat_core_fn_func_media_sanitize_incoming_filename(RustBuffer raw, RustBuffer mime, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
+RustBuffer uniffi_bitchat_core_fn_func_media_validate_incoming_file_packet(RustBuffer file, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_MESSAGE_STABLE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_MESSAGE_STABLE_ID
+RustBuffer uniffi_bitchat_core_fn_func_mesh_message_stable_id(RustBuffer sender_id_hex, uint64_t timestamp_ms, RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_PING_HOP_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_PING_HOP_COUNT
+RustBuffer uniffi_bitchat_core_fn_func_mesh_ping_hop_count(uint8_t origin_ttl, uint8_t received_ttl, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESSAGE_TYPE_DESCRIPTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESSAGE_TYPE_DESCRIPTION
+RustBuffer uniffi_bitchat_core_fn_func_message_type_description(uint8_t packet_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
+int8_t uniffi_bitchat_core_fn_func_nostr_carrier_has_valid_geohash(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
+uint64_t uniffi_bitchat_core_fn_func_optimal_wire_block_size(uint64_t data_size, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PAD_PKCS7
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PAD_PKCS7
+RustBuffer uniffi_bitchat_core_fn_func_pad_pkcs7(RustBuffer data, uint64_t target_size, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REACTION
+RustBuffer uniffi_bitchat_core_fn_func_parse_reaction(RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
+RustBuffer uniffi_bitchat_core_fn_func_parse_remote_media_descriptor(RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REPLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REPLY
+RustBuffer uniffi_bitchat_core_fn_func_parse_reply(RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLAN_OUTBOUND_FRAGMENTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLAN_OUTBOUND_FRAGMENTS
+RustBuffer uniffi_bitchat_core_fn_func_plan_outbound_fragments(RustBuffer packet, RustBuffer fragment_id, uint32_t max_fragments, RustBuffer max_frame_bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
+RustBuffer uniffi_bitchat_core_fn_func_prekey_bundle_signable_bytes(RustBuffer bundle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVATE_MEDIA_STABLE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVATE_MEDIA_STABLE_ID
+RustBuffer uniffi_bitchat_core_fn_func_private_media_stable_id(RustBuffer sender_peer_id, RustBuffer recipient_peer_id, RustBuffer file_name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT
+RustBuffer uniffi_bitchat_core_fn_func_public_key_fingerprint(RustBuffer public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
+RustBuffer uniffi_bitchat_core_fn_func_public_key_fingerprint_hex(RustBuffer public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_KIND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_KIND
+RustBuffer uniffi_bitchat_core_fn_func_remote_media_kind(RustBuffer descriptor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
+RustBuffer uniffi_bitchat_core_fn_func_remote_media_local_file_name(RustBuffer descriptor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_BODY_OF
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_BODY_OF
+RustBuffer uniffi_bitchat_core_fn_func_reply_body_of(RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_MATCHES_SNIPPET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_MATCHES_SNIPPET
+int8_t uniffi_bitchat_core_fn_func_reply_matches_snippet(RustBuffer snippet, RustBuffer preview, RustBuffer raw_body, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SINGLE_LINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SINGLE_LINE
+RustBuffer uniffi_bitchat_core_fn_func_reply_single_line(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SNIPPET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SNIPPET
+RustBuffer uniffi_bitchat_core_fn_func_reply_snippet(RustBuffer preview, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RETAINED_PAYLOAD_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RETAINED_PAYLOAD_BYTES
+uint64_t uniffi_bitchat_core_fn_func_retained_payload_bytes(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_BYTES
+RustBuffer uniffi_bitchat_core_fn_func_short_peer_id_bytes(RustBuffer public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_HEX
+RustBuffer uniffi_bitchat_core_fn_func_short_peer_id_hex(RustBuffer public_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_BLOCK_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_BLOCK_SIZE
+uint64_t uniffi_bitchat_core_fn_func_signing_block_size(uint64_t data_size, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
+RustBuffer uniffi_bitchat_core_fn_func_signing_preimages_for_verification(RustBuffer packet, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
+RustBuffer uniffi_bitchat_core_fn_func_split_frame_into_fragments(RustBuffer frame_bytes, uint8_t original_type, RustBuffer fragment_id, uint32_t chunk_size, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
+RustBuffer uniffi_bitchat_core_fn_func_sync_type_flags_bit_for_message_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
+int8_t uniffi_bitchat_core_fn_func_sync_type_flags_contains_type(uint64_t flags_raw, uint8_t packet_type, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_DECODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_DECODE
+RustBuffer uniffi_bitchat_core_fn_func_sync_type_flags_decode(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_ENCODE
+RustBuffer uniffi_bitchat_core_fn_func_sync_type_flags_encode(uint64_t flags_raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
+uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_fragments_and_files(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
+uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_from_message_types(RustBuffer packet_types, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
+uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_from_raw(uint64_t raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
+uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_known_mask(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
+uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_public_messages(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_UNPAD_PKCS7
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_UNPAD_PKCS7
+RustBuffer uniffi_bitchat_core_fn_func_unpad_pkcs7(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_CELL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_CELL
+RustBuffer uniffi_bitchat_core_fn_func_bridge_canonicalize_cell(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CANONICALIZE_GEOHASH
+RustBuffer uniffi_bitchat_core_fn_func_bridge_canonicalize_geohash(RustBuffer raw, uint32_t max_len, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
+RustBuffer uniffi_bitchat_core_fn_func_bridge_capture_outbound_policy(int8_t enabled, int8_t nearby_only, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CLASSIFY_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_CLASSIFY_EVENT
+RustBuffer uniffi_bitchat_core_fn_func_bridge_classify_event(RustBuffer event_id, RustBuffer pubkey, uint32_t kind, int64_t created_at_secs, RustBuffer content, RustBuffer tags, RustBuffer cell, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
+int8_t uniffi_bitchat_core_fn_func_bridge_policy_permits_publication(RustBuffer policy_at_send, RustBuffer current_policy, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CARRIER_IS_EVENT_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CARRIER_IS_EVENT_FRESH
+int8_t uniffi_bitchat_core_fn_func_carrier_is_event_fresh(int64_t created_at_secs, uint64_t now_ms, uint64_t max_age_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_IS_EVENT_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_IS_EVENT_FRESH
+int8_t uniffi_bitchat_core_fn_func_gateway_is_event_fresh(uint32_t kind, int64_t created_at_secs, RustBuffer expiration_secs, uint64_t now_ms, int8_t is_downlink, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
+int8_t uniffi_bitchat_core_fn_func_gateway_validate_event_structure(uint32_t kind, RustBuffer content, RustBuffer tags, RustBuffer canonical_geohash, int64_t created_at_secs, uint64_t now_ms, int8_t is_downlink, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPOSER_APPEND_MENTION_UTF16
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPOSER_APPEND_MENTION_UTF16
 RustBuffer uniffi_bitchat_core_fn_func_composer_append_mention_utf16(RustBuffer text, RustBuffer nickname, RustCallStatus *_Nonnull out_status
@@ -4143,150 +4612,159 @@ RustBuffer uniffi_bitchat_core_fn_func_composer_mention_query_at_utf16(RustBuffe
 RustBuffer uniffi_bitchat_core_fn_func_composer_rank_mention_candidates(RustBuffer candidates, RustBuffer query, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
-RustBuffer uniffi_bitchat_core_fn_func_compute_outbound_fragment_data_size(int8_t has_recipient, RustBuffer route_hop_count, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_AGGREGATE_REACTIONS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_AGGREGATE_REACTIONS
+RustBuffer uniffi_bitchat_core_fn_func_interaction_aggregate_reactions(RustBuffer messages, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_PACKET_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_COMPUTE_PACKET_ID
-RustBuffer uniffi_bitchat_core_fn_func_compute_packet_id(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_BUILD_REPLY_TARGET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_BUILD_REPLY_TARGET
+RustBuffer uniffi_bitchat_core_fn_func_interaction_build_reply_target(RustBuffer message, RustBuffer labels, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
-RustBuffer uniffi_bitchat_core_fn_func_contact_canonical_conversation_id(RustBuffer raw, RustBuffer snapshot, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_CAN_REPLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_CAN_REPLY
+int8_t uniffi_bitchat_core_fn_func_interaction_can_reply(RustBuffer message, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
-RustBuffer uniffi_bitchat_core_fn_func_contact_conversation_id_for_fingerprint(RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
+RustBuffer uniffi_bitchat_core_fn_func_interaction_find_quoted_message_id(RustBuffer messages, RustBuffer reply_message_id, RustBuffer quoted_sender, RustBuffer quoted_snippet, RustBuffer labels, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
-RustBuffer uniffi_bitchat_core_fn_func_contact_conversation_id_for_noise_key(RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_OWN_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_OWN_MESSAGE
+int8_t uniffi_bitchat_core_fn_func_interaction_is_own_message(RustBuffer message, RustBuffer my_peer_id, RustBuffer my_nickname, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
-RustBuffer uniffi_bitchat_core_fn_func_contact_fingerprint_from_conversation_id(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_REACTION_REMOVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_REACTION_REMOVAL
+int8_t uniffi_bitchat_core_fn_func_interaction_is_reaction_removal(RustBuffer message, RustBuffer conversation, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_CONVERSATION_ID
-int8_t uniffi_bitchat_core_fn_func_contact_is_conversation_id(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
+RustBuffer uniffi_bitchat_core_fn_func_interaction_latest_message_id_for_preview(RustBuffer messages, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_MESH_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_MESH_PEER_ID
-int8_t uniffi_bitchat_core_fn_func_contact_is_mesh_peer_id(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REACTION_TARGET_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REACTION_TARGET_ID
+RustBuffer uniffi_bitchat_core_fn_func_interaction_reaction_target_id(RustBuffer message, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOISE_KEY_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOISE_KEY_HEX
-int8_t uniffi_bitchat_core_fn_func_contact_is_noise_key_hex(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REPLY_PREVIEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REPLY_PREVIEW
+RustBuffer uniffi_bitchat_core_fn_func_interaction_reply_preview(RustBuffer message, RustBuffer labels, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOSTR_ALIAS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOSTR_ALIAS
-int8_t uniffi_bitchat_core_fn_func_contact_is_nostr_alias(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
+int8_t uniffi_bitchat_core_fn_func_interaction_should_notify_reaction(RustBuffer message, RustBuffer conversation, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
-RustBuffer uniffi_bitchat_core_fn_func_contact_nostr_alias_for_pubkey(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
+RustBuffer uniffi_bitchat_core_fn_func_live_voice_burst_id_from_filename(RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
-RustBuffer uniffi_bitchat_core_fn_func_contact_nostr_pubkey_hex_strict(RustBuffer value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
+int8_t uniffi_bitchat_core_fn_func_live_voice_public_frame_fresh(uint64_t packet_timestamp_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NPUB_FROM_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NPUB_FROM_HEX
-RustBuffer uniffi_bitchat_core_fn_func_contact_npub_from_hex(RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
+int8_t uniffi_bitchat_core_fn_func_live_voice_rate_within_quota(uint32_t received_bytes, uint64_t started_at_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
-RustBuffer uniffi_bitchat_core_fn_func_contact_order_private_message_ids_by_arrival(RustBuffer message_ids, RustBuffer sequences, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL
+RustBuffer uniffi_bitchat_core_fn_func_nickname_canonical(RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
-RustBuffer uniffi_bitchat_core_fn_func_contact_peer_id_for_noise_key_hex(RustBuffer noise_key_hex, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL_BASE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL_BASE
+RustBuffer uniffi_bitchat_core_fn_func_nickname_canonical_base(RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE
-RustBuffer uniffi_bitchat_core_fn_func_contact_resolve(RustBuffer raw, RustBuffer snapshot, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CLEAN_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CLEAN_PEER
+RustBuffer uniffi_bitchat_core_fn_func_nickname_clean_peer(RustBuffer raw, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
-RustBuffer uniffi_bitchat_core_fn_func_contact_resolve_display_name(RustBuffer live_nickname, RustBuffer favorite_nickname, RustBuffer cached_fingerprint_nickname, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
+RustBuffer uniffi_bitchat_core_fn_func_nickname_disambiguated_display_name(RustBuffer peer_id, RustBuffer raw_nickname, RustBuffer duplicate_bases, RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CORE_VERSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CORE_VERSION
-RustBuffer uniffi_bitchat_core_fn_func_core_version(RustCallStatus *_Nonnull out_status
-    
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
+RustBuffer uniffi_bitchat_core_fn_func_nickname_duplicate_base_names(RustBuffer display_names, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_DECODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_DECODE
-RustBuffer uniffi_bitchat_core_fn_func_crew_checkin_decode(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
+RustBuffer uniffi_bitchat_core_fn_func_nickname_find_geohash_pubkey_for_block(RustBuffer query, RustBuffer participants, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_ENCODE
-RustBuffer uniffi_bitchat_core_fn_func_crew_checkin_encode(RustBuffer payload, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
+RustBuffer uniffi_bitchat_core_fn_func_nickname_find_pubkey_by_short_id(RustBuffer short_id, RustBuffer participants, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_FALLBACK_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_FALLBACK_TEXT
-RustBuffer uniffi_bitchat_core_fn_func_crew_checkin_fallback_text(RustBuffer status, RustBuffer battery_percent, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_IDENTITY_SUFFIX_4
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_IDENTITY_SUFFIX_4
+RustBuffer uniffi_bitchat_core_fn_func_nickname_identity_suffix_4(RustBuffer peer_id, RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_CREATE_SIGNED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_CREATE_SIGNED
-RustBuffer uniffi_bitchat_core_fn_func_crew_invite_create_signed(RustBuffer group_id, RustBuffer group_name, int8_t crew_mode_enabled, RustBuffer inviter_nickname, RustBuffer inviter_noise_public_key, RustBuffer inviter_signing_public_key, RustBuffer invite_token, RustBuffer inviter_nostr_private_key_hex, RustBuffer ed25519_signing_seed, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_OR_ANONYMOUS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_OR_ANONYMOUS
+RustBuffer uniffi_bitchat_core_fn_func_nickname_or_anonymous(RustBuffer raw, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_DEEP_LINK_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_DEEP_LINK_URL
-RustBuffer uniffi_bitchat_core_fn_func_crew_invite_deep_link_url(RustBuffer invite, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
+RustBuffer uniffi_bitchat_core_fn_func_nickname_parse_member_selector(RustBuffer raw, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_PARSE_FROM_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_PARSE_FROM_TEXT
-RustBuffer uniffi_bitchat_core_fn_func_crew_invite_parse_from_text(RustBuffer input, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
+RustBuffer uniffi_bitchat_core_fn_func_nickname_resolve_member_selector(RustBuffer raw_query, RustBuffer members, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_UNIVERSAL_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_UNIVERSAL_URL
-RustBuffer uniffi_bitchat_core_fn_func_crew_invite_universal_url(RustBuffer invite, int8_t use_fragment, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_PEER_ID
+RustBuffer uniffi_bitchat_core_fn_func_nickname_resolve_peer_id(RustBuffer query, RustBuffer peers, RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_DECODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_DECODE
-RustBuffer uniffi_bitchat_core_fn_func_crew_location_decode(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
+RustBuffer uniffi_bitchat_core_fn_func_nickname_truncate_utf16_units(RustBuffer name, uint32_t max_units, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_ENCODE
-RustBuffer uniffi_bitchat_core_fn_func_crew_location_encode(RustBuffer beacon, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
+RustBuffer uniffi_bitchat_core_fn_func_nickname_truncate_utf8_bytes(RustBuffer name, uint32_t max_bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_FROM_DEGREES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_FROM_DEGREES
-RustBuffer uniffi_bitchat_core_fn_func_crew_location_from_degrees(double latitude, double longitude, int32_t accuracy_meters, RustBuffer heading_degrees, RustBuffer battery_percent, int32_t ttl_seconds, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
+RustBuffer uniffi_bitchat_core_fn_func_rich_text_classify_channel_attention(RustBuffer content, RustBuffer my_nickname, RustBuffer my_pubkey_suffix, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_RELATIVE_VECTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_RELATIVE_VECTOR
-RustBuffer uniffi_bitchat_core_fn_func_crew_relative_vector(double from_lat, double from_lon, double to_lat, double to_lon, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
+RustBuffer uniffi_bitchat_core_fn_func_rich_text_extract_safe_urls(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
+RustBuffer uniffi_bitchat_core_fn_func_rich_text_find_standalone_geohashes(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_TOKENIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_TOKENIZE
+RustBuffer uniffi_bitchat_core_fn_func_rich_text_tokenize(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CRYPTO_BUILD_SIGNED_VERIFICATION_QR
@@ -4522,274 +5000,249 @@ RustBuffer uniffi_bitchat_core_fn_func_crypto_verify_scanned_qr(RustBuffer url_s
 RustBuffer uniffi_bitchat_core_fn_func_crypto_x25519_derive_public_key(RustBuffer private_key, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCE_V2
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCE_V2
-RustBuffer uniffi_bitchat_core_fn_func_decode_announce_v2(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
+RustBuffer uniffi_bitchat_core_fn_func_contact_canonical_conversation_id(RustBuffer raw, RustBuffer snapshot, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCEMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_ANNOUNCEMENT
-RustBuffer uniffi_bitchat_core_fn_func_decode_announcement(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
+RustBuffer uniffi_bitchat_core_fn_func_contact_conversation_id_for_fingerprint(RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_AUTHENTICATED_PEER_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_AUTHENTICATED_PEER_STATE
-RustBuffer uniffi_bitchat_core_fn_func_decode_authenticated_peer_state(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
+RustBuffer uniffi_bitchat_core_fn_func_contact_conversation_id_for_noise_key(RustBuffer noise_public_key, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_CHAT_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_CHAT_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_func_decode_chat_message(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
+RustBuffer uniffi_bitchat_core_fn_func_contact_fingerprint_from_conversation_id(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_COURIER_ENVELOPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_COURIER_ENVELOPE
-RustBuffer uniffi_bitchat_core_fn_func_decode_courier_envelope(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_CONVERSATION_ID
+int8_t uniffi_bitchat_core_fn_func_contact_is_conversation_id(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FILE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FILE_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_decode_file_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_MESH_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_MESH_PEER_ID
+int8_t uniffi_bitchat_core_fn_func_contact_is_mesh_peer_id(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_ID_FILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_ID_FILTER
-RustBuffer uniffi_bitchat_core_fn_func_decode_fragment_id_filter(RustBuffer filter, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOISE_KEY_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOISE_KEY_HEX
+int8_t uniffi_bitchat_core_fn_func_contact_is_noise_key_hex(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_FRAGMENT_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_decode_fragment_payload(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOSTR_ALIAS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_IS_NOSTR_ALIAS
+int8_t uniffi_bitchat_core_fn_func_contact_is_nostr_alias(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_MESH_PING_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_MESH_PING_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_decode_mesh_ping_payload(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
+RustBuffer uniffi_bitchat_core_fn_func_contact_nostr_alias_for_pubkey(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOISE_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOISE_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_decode_noise_payload(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
+RustBuffer uniffi_bitchat_core_fn_func_contact_nostr_pubkey_hex_strict(RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOSTR_CARRIER_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_NOSTR_CARRIER_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_decode_nostr_carrier_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NPUB_FROM_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_NPUB_FROM_HEX
+RustBuffer uniffi_bitchat_core_fn_func_contact_npub_from_hex(RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_decode_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
+RustBuffer uniffi_bitchat_core_fn_func_contact_order_private_message_ids_by_arrival(RustBuffer message_ids, RustBuffer sequences, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET_WITH_LIMITS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PACKET_WITH_LIMITS
-RustBuffer uniffi_bitchat_core_fn_func_decode_packet_with_limits(RustBuffer data, RustBuffer limits, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
+RustBuffer uniffi_bitchat_core_fn_func_contact_peer_id_for_noise_key_hex(RustBuffer noise_key_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES
-uint64_t uniffi_bitchat_core_fn_func_decode_peer_capabilities(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE
+RustBuffer uniffi_bitchat_core_fn_func_contact_resolve(RustBuffer raw, RustBuffer snapshot, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
-RustBuffer uniffi_bitchat_core_fn_func_decode_peer_capabilities_canonical(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
+RustBuffer uniffi_bitchat_core_fn_func_contact_resolve_display_name(RustBuffer live_nickname, RustBuffer favorite_nickname, RustBuffer cached_fingerprint_nickname, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PREKEY_BUNDLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PREKEY_BUNDLE
-RustBuffer uniffi_bitchat_core_fn_func_decode_prekey_bundle(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
+int8_t uniffi_bitchat_core_fn_func_nostr_dm_allows_bitchat_controls(RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PRIVATE_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_PRIVATE_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_func_decode_private_message(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
+int8_t uniffi_bitchat_core_fn_func_nostr_dm_allows_private_media(RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REMOTE_MEDIA_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REMOTE_MEDIA_KEY
-RustBuffer uniffi_bitchat_core_fn_func_decode_remote_media_key(RustBuffer key_b64url, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_REACTION
+int8_t uniffi_bitchat_core_fn_func_nostr_dm_allows_reaction(RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REQUEST_SYNC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_REQUEST_SYNC
-RustBuffer uniffi_bitchat_core_fn_func_decode_request_sync(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_classify_decrypted(RustBuffer decrypted, RustBuffer ctx, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_VOICE_BURST_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_DECODE_VOICE_BURST_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_decode_voice_burst_packet(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_derive_standard_message_id(RustBuffer rumor_id, RustBuffer sender_pubkey_hex, int64_t rumor_timestamp_secs, RustBuffer content, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCE_V2
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCE_V2
-RustBuffer uniffi_bitchat_core_fn_func_encode_announce_v2(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_envelope_format_for_account_peer(RustBuffer mode, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCEMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_ANNOUNCEMENT
-RustBuffer uniffi_bitchat_core_fn_func_encode_announcement(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
+int8_t uniffi_bitchat_core_fn_func_nostr_dm_is_acceptable_plain_nip17_content(RustBuffer content, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
-RustBuffer uniffi_bitchat_core_fn_func_encode_authenticated_peer_state(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
+int8_t uniffi_bitchat_core_fn_func_nostr_dm_is_plausible_rumor_timestamp(int64_t rumor_timestamp_secs, int64_t now_secs, int64_t lookback_secs, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_CHAT_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_CHAT_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_func_encode_chat_message(RustBuffer payload, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
+int8_t uniffi_bitchat_core_fn_func_nostr_dm_is_recent_for_notification(int64_t rumor_timestamp_secs, int64_t now_secs, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_COURIER_ENVELOPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_COURIER_ENVELOPE
-RustBuffer uniffi_bitchat_core_fn_func_encode_courier_envelope(RustBuffer envelope, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_plan_outbound_control(RustBuffer channel, RustBuffer peer_wire_mode, int8_t has_favorite_mesh_recipient, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FILE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FILE_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_encode_file_packet(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_plan_outbound_dm(RustBuffer channel, RustBuffer peer_wire_mode, RustBuffer content, int8_t has_favorite_mesh_recipient, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_ID_FILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_ID_FILTER
-RustBuffer uniffi_bitchat_core_fn_func_encode_fragment_id_filter(RustBuffer fragment_ids, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_preflight_and_decrypt(RustBuffer gift_wrap, RustBuffer recipient_private_key_hex, RustBuffer recipient_pubkey_hex, uint64_t dedup, int64_t now_secs, int64_t rumor_lookback_secs, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_FRAGMENT_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_encode_fragment_payload(RustBuffer fragment, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_SHORT_NPUB
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_SHORT_NPUB
+RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_short_npub(RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_MESH_PING_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_MESH_PING_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_encode_mesh_ping_payload(RustBuffer payload, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
+RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_signed_favorite_control(RustBuffer nostr_npub, RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer binding_signature, RustBuffer ed25519_binding_signature, int8_t route_refresh, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOISE_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOISE_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_encode_noise_payload(RustBuffer payload, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
+RustBuffer uniffi_bitchat_core_fn_func_nostr_evaluate_inbound_favorite_control(RustBuffer input, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOSTR_CARRIER_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_NOSTR_CARRIER_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_encode_nostr_carrier_packet(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
+RustBuffer uniffi_bitchat_core_fn_func_nostr_evaluate_route_exchange_inbound(RustBuffer payload_utf8, RustBuffer sender_noise_public_key, RustBuffer local_noise_public_key, int8_t allow_nostr_route_exchange, int8_t has_local_consent, int8_t is_sender_or_nostr_blocked, RustBuffer existing_npub_owner_noise_key, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_encode_packet(RustBuffer packet, int8_t padding, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
+RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_create_signed(RustBuffer nickname, RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer nostr_private_key_hex, RustBuffer ed25519_signing_seed, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET_FOR_SIGNING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PACKET_FOR_SIGNING
-RustBuffer uniffi_bitchat_core_fn_func_encode_packet_for_signing(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
+RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_parse_from_text(RustBuffer input, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PEER_CAPABILITIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PEER_CAPABILITIES
-RustBuffer uniffi_bitchat_core_fn_func_encode_peer_capabilities(uint64_t raw_value, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
+RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_sign_ed25519_binding(RustBuffer ed25519_signing_seed, RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer nostr_npub, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PREKEY_BUNDLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PREKEY_BUNDLE
-RustBuffer uniffi_bitchat_core_fn_func_encode_prekey_bundle(RustBuffer bundle, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
+RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_to_deep_link_url(RustBuffer invite, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PRIVATE_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_PRIVATE_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_func_encode_private_message(RustBuffer packet, int8_t allow_extended_content, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
+RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_to_favorite_acceptance_payload(RustBuffer invite, int8_t include_ed25519, int8_t route_refresh, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REACTION
-RustBuffer uniffi_bitchat_core_fn_func_encode_reaction(RustBuffer emoji, RustBuffer target_id, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
+RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_to_universal_url(RustBuffer invite, int8_t use_fragment, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
-RustBuffer uniffi_bitchat_core_fn_func_encode_remote_media_descriptor(RustBuffer descriptor, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
+int8_t uniffi_bitchat_core_fn_func_nostr_is_favorite_control_content(RustBuffer content, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY
-RustBuffer uniffi_bitchat_core_fn_func_encode_reply(RustBuffer sender, RustBuffer snippet, RustBuffer body, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_DECODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_DECODE
+RustBuffer uniffi_bitchat_core_fn_func_crew_checkin_decode(RustBuffer data, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY_BOUNDED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REPLY_BOUNDED
-RustBuffer uniffi_bitchat_core_fn_func_encode_reply_bounded(RustBuffer sender, RustBuffer snippet, RustBuffer body, uint32_t max_utf8_bytes, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_ENCODE
+RustBuffer uniffi_bitchat_core_fn_func_crew_checkin_encode(RustBuffer payload, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REQUEST_SYNC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_REQUEST_SYNC
-RustBuffer uniffi_bitchat_core_fn_func_encode_request_sync(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_FALLBACK_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_CHECKIN_FALLBACK_TEXT
+RustBuffer uniffi_bitchat_core_fn_func_crew_checkin_fallback_text(RustBuffer status, RustBuffer battery_percent, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_VOICE_BURST_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_ENCODE_VOICE_BURST_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_encode_voice_burst_packet(RustBuffer packet, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_CREATE_SIGNED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_CREATE_SIGNED
+RustBuffer uniffi_bitchat_core_fn_func_crew_invite_create_signed(RustBuffer group_id, RustBuffer group_name, int8_t crew_mode_enabled, RustBuffer inviter_nickname, RustBuffer inviter_noise_public_key, RustBuffer inviter_signing_public_key, RustBuffer invite_token, RustBuffer inviter_nostr_private_key_hex, RustBuffer ed25519_signing_seed, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_EXPECTED_FRAME_LENGTH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_EXPECTED_FRAME_LENGTH
-RustBuffer uniffi_bitchat_core_fn_func_expected_frame_length(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_DEEP_LINK_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_DEEP_LINK_URL
+RustBuffer uniffi_bitchat_core_fn_func_crew_invite_deep_link_url(RustBuffer invite, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_IS_EVENT_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_IS_EVENT_FRESH
-int8_t uniffi_bitchat_core_fn_func_gateway_is_event_fresh(uint32_t kind, int64_t created_at_secs, RustBuffer expiration_secs, uint64_t now_ms, int8_t is_downlink, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_PARSE_FROM_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_PARSE_FROM_TEXT
+RustBuffer uniffi_bitchat_core_fn_func_crew_invite_parse_from_text(RustBuffer input, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
-int8_t uniffi_bitchat_core_fn_func_gateway_validate_event_structure(uint32_t kind, RustBuffer content, RustBuffer tags, RustBuffer canonical_geohash, int64_t created_at_secs, uint64_t now_ms, int8_t is_downlink, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_UNIVERSAL_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_INVITE_UNIVERSAL_URL
+RustBuffer uniffi_bitchat_core_fn_func_crew_invite_universal_url(RustBuffer invite, int8_t use_fragment, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_BUILD_FILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_BUILD_FILTER
-RustBuffer uniffi_bitchat_core_fn_func_gcs_build_filter(RustBuffer ids, uint32_t max_bytes, double target_fpr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_DECODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_DECODE
+RustBuffer uniffi_bitchat_core_fn_func_crew_location_decode(RustBuffer data, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_CONTAINS_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_CONTAINS_ID
-int8_t uniffi_bitchat_core_fn_func_gcs_contains_id(RustBuffer sorted_values, uint32_t m, RustBuffer id, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_ENCODE
+RustBuffer uniffi_bitchat_core_fn_func_crew_location_encode(RustBuffer beacon, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DECODE_TO_SORTED_SET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DECODE_TO_SORTED_SET
-RustBuffer uniffi_bitchat_core_fn_func_gcs_decode_to_sorted_set(uint8_t p, uint32_t m, RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_FROM_DEGREES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_LOCATION_FROM_DEGREES
+RustBuffer uniffi_bitchat_core_fn_func_crew_location_from_degrees(double latitude, double longitude, int32_t accuracy_meters, RustBuffer heading_degrees, RustBuffer battery_percent, int32_t ttl_seconds, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DERIVE_P
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GCS_DERIVE_P
-uint8_t uniffi_bitchat_core_fn_func_gcs_derive_p(double target_fpr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_BOUNDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_BOUNDS
-RustBuffer uniffi_bitchat_core_fn_func_geohash_decode_bounds(RustBuffer geohash, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_CENTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_CENTER
-RustBuffer uniffi_bitchat_core_fn_func_geohash_decode_center(RustBuffer geohash, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_ENCODE
-RustBuffer uniffi_bitchat_core_fn_func_geohash_encode(double latitude, double longitude, uint32_t precision, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_IS_VALID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_IS_VALID
-int8_t uniffi_bitchat_core_fn_func_geohash_is_valid(RustBuffer geohash, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_NEIGHBORS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_NEIGHBORS
-RustBuffer uniffi_bitchat_core_fn_func_geohash_neighbors(RustBuffer geohash, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_RELATIVE_VECTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_CREW_RELATIVE_VECTOR
+RustBuffer uniffi_bitchat_core_fn_func_crew_relative_vector(double from_lat, double from_lon, double to_lat, double to_lon, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GROUP_CREW_TELEMETRY_SIGNING_CONTENT
@@ -4957,224 +5410,66 @@ int8_t uniffi_bitchat_core_fn_func_group_verify_nostr_binding(RustBuffer binding
 int8_t uniffi_bitchat_core_fn_func_group_verify_state(RustBuffer state, RustBuffer existing, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_AGGREGATE_REACTIONS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_AGGREGATE_REACTIONS
-RustBuffer uniffi_bitchat_core_fn_func_interaction_aggregate_reactions(RustBuffer messages, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_AUTH_HEADER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_AUTH_HEADER
+RustBuffer uniffi_bitchat_core_fn_func_blossom_build_auth_header(RustBuffer action, RustBuffer sha256_hex, int64_t now_unix_secs, RustBuffer expiration_unix_secs, RustBuffer signer_private_key_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_BUILD_REPLY_TARGET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_BUILD_REPLY_TARGET
-RustBuffer uniffi_bitchat_core_fn_func_interaction_build_reply_target(RustBuffer message, RustBuffer labels, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
+RustBuffer uniffi_bitchat_core_fn_func_blossom_build_upload_auth_header(RustBuffer sha256_hex, int64_t now_unix_secs, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_CAN_REPLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_CAN_REPLY
-int8_t uniffi_bitchat_core_fn_func_interaction_can_reply(RustBuffer message, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_CREATE_AUTH_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_CREATE_AUTH_EVENT
+RustBuffer uniffi_bitchat_core_fn_func_blossom_create_auth_event(RustBuffer action, RustBuffer sha256_hex, int64_t now_unix_secs, int64_t expiration_unix_secs, RustBuffer signer_private_key_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
-RustBuffer uniffi_bitchat_core_fn_func_interaction_find_quoted_message_id(RustBuffer messages, RustBuffer reply_message_id, RustBuffer quoted_sender, RustBuffer quoted_snippet, RustBuffer labels, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
+RustBuffer uniffi_bitchat_core_fn_func_blossom_default_public_media_servers(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_OWN_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_OWN_MESSAGE
-int8_t uniffi_bitchat_core_fn_func_interaction_is_own_message(RustBuffer message, RustBuffer my_peer_id, RustBuffer my_nickname, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_SERVERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_DEFAULT_SERVERS
+RustBuffer uniffi_bitchat_core_fn_func_blossom_default_servers(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_REACTION_REMOVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_IS_REACTION_REMOVAL
-int8_t uniffi_bitchat_core_fn_func_interaction_is_reaction_removal(RustBuffer message, RustBuffer conversation, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
+RustBuffer uniffi_bitchat_core_fn_func_blossom_parse_upload_response(RustBuffer body_bytes, RustBuffer expected_sha256_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
-RustBuffer uniffi_bitchat_core_fn_func_interaction_latest_message_id_for_preview(RustBuffer messages, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
+RustBuffer uniffi_bitchat_core_fn_func_blossom_resolve_upload_targets(RustBuffer custom_server_url, RustBuffer pool, int8_t allow_onion, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REACTION_TARGET_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REACTION_TARGET_ID
-RustBuffer uniffi_bitchat_core_fn_func_interaction_reaction_target_id(RustBuffer message, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_BOUNDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_BOUNDS
+RustBuffer uniffi_bitchat_core_fn_func_geohash_decode_bounds(RustBuffer geohash, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REPLY_PREVIEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_REPLY_PREVIEW
-RustBuffer uniffi_bitchat_core_fn_func_interaction_reply_preview(RustBuffer message, RustBuffer labels, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_CENTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_DECODE_CENTER
+RustBuffer uniffi_bitchat_core_fn_func_geohash_decode_center(RustBuffer geohash, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
-int8_t uniffi_bitchat_core_fn_func_interaction_should_notify_reaction(RustBuffer message, RustBuffer conversation, RustBuffer my_peer_id, RustBuffer my_nickname, int8_t is_group, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_ENCODE
+RustBuffer uniffi_bitchat_core_fn_func_geohash_encode(double latitude, double longitude, uint32_t precision, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
-int8_t uniffi_bitchat_core_fn_func_is_stable_private_media_id(RustBuffer candidate, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_IS_VALID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_IS_VALID
+int8_t uniffi_bitchat_core_fn_func_geohash_is_valid(RustBuffer geohash, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
-RustBuffer uniffi_bitchat_core_fn_func_live_voice_burst_id_from_filename(RustBuffer name, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
-int8_t uniffi_bitchat_core_fn_func_live_voice_public_frame_fresh(uint64_t packet_timestamp_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
-int8_t uniffi_bitchat_core_fn_func_live_voice_rate_within_quota(uint32_t received_bytes, uint64_t started_at_ms, uint64_t now_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
-uint64_t uniffi_bitchat_core_fn_func_max_deflate_ratio_for_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_FRAME_BYTES_FOR_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_FRAME_BYTES_FOR_TYPE
-uint64_t uniffi_bitchat_core_fn_func_max_frame_bytes_for_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
-uint64_t uniffi_bitchat_core_fn_func_max_payload_bytes_for_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
-RustBuffer uniffi_bitchat_core_fn_func_media_format_utc_timestamp(int64_t unix_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_IS_SAFE_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_IS_SAFE_FILENAME
-int8_t uniffi_bitchat_core_fn_func_media_is_safe_filename(RustBuffer name, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_CATEGORY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_CATEGORY
-RustBuffer uniffi_bitchat_core_fn_func_media_mime_category(RustBuffer mime, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
-RustBuffer uniffi_bitchat_core_fn_func_media_mime_default_extension(RustBuffer mime, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
-int8_t uniffi_bitchat_core_fn_func_media_mime_matches_magic_bytes(RustBuffer mime, RustBuffer data, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
-RustBuffer uniffi_bitchat_core_fn_func_media_outgoing_image_filename(int64_t unix_secs, RustBuffer uuid, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
-RustBuffer uniffi_bitchat_core_fn_func_media_outgoing_voice_filename(int64_t unix_secs, RustBuffer uuid, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_PARSE_ALLOWED_MIME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_PARSE_ALLOWED_MIME
-RustBuffer uniffi_bitchat_core_fn_func_media_parse_allowed_mime(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
-RustBuffer uniffi_bitchat_core_fn_func_media_sanitize_incoming_filename(RustBuffer raw, RustBuffer mime, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
-RustBuffer uniffi_bitchat_core_fn_func_media_validate_incoming_file_packet(RustBuffer file, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_MESSAGE_STABLE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_MESSAGE_STABLE_ID
-RustBuffer uniffi_bitchat_core_fn_func_mesh_message_stable_id(RustBuffer sender_id_hex, uint64_t timestamp_ms, RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_PING_HOP_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESH_PING_HOP_COUNT
-RustBuffer uniffi_bitchat_core_fn_func_mesh_ping_hop_count(uint8_t origin_ttl, uint8_t received_ttl, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESSAGE_TYPE_DESCRIPTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_MESSAGE_TYPE_DESCRIPTION
-RustBuffer uniffi_bitchat_core_fn_func_message_type_description(uint8_t packet_type, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL
-RustBuffer uniffi_bitchat_core_fn_func_nickname_canonical(RustBuffer name, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL_BASE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CANONICAL_BASE
-RustBuffer uniffi_bitchat_core_fn_func_nickname_canonical_base(RustBuffer name, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CLEAN_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_CLEAN_PEER
-RustBuffer uniffi_bitchat_core_fn_func_nickname_clean_peer(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
-RustBuffer uniffi_bitchat_core_fn_func_nickname_disambiguated_display_name(RustBuffer peer_id, RustBuffer raw_nickname, RustBuffer duplicate_bases, RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
-RustBuffer uniffi_bitchat_core_fn_func_nickname_duplicate_base_names(RustBuffer display_names, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
-RustBuffer uniffi_bitchat_core_fn_func_nickname_find_geohash_pubkey_for_block(RustBuffer query, RustBuffer participants, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
-RustBuffer uniffi_bitchat_core_fn_func_nickname_find_pubkey_by_short_id(RustBuffer short_id, RustBuffer participants, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_IDENTITY_SUFFIX_4
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_IDENTITY_SUFFIX_4
-RustBuffer uniffi_bitchat_core_fn_func_nickname_identity_suffix_4(RustBuffer peer_id, RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_OR_ANONYMOUS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_OR_ANONYMOUS
-RustBuffer uniffi_bitchat_core_fn_func_nickname_or_anonymous(RustBuffer raw, RustBuffer peer_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
-RustBuffer uniffi_bitchat_core_fn_func_nickname_parse_member_selector(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
-RustBuffer uniffi_bitchat_core_fn_func_nickname_resolve_member_selector(RustBuffer raw_query, RustBuffer members, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_RESOLVE_PEER_ID
-RustBuffer uniffi_bitchat_core_fn_func_nickname_resolve_peer_id(RustBuffer query, RustBuffer peers, RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
-RustBuffer uniffi_bitchat_core_fn_func_nickname_truncate_utf16_units(RustBuffer name, uint32_t max_units, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
-RustBuffer uniffi_bitchat_core_fn_func_nickname_truncate_utf8_bytes(RustBuffer name, uint32_t max_bytes, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_NEIGHBORS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_GEOHASH_NEIGHBORS
+RustBuffer uniffi_bitchat_core_fn_func_geohash_neighbors(RustBuffer geohash, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_BECH32_DECODE
@@ -5195,16 +5490,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_build_dm_relay_list_update(RustBuff
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CANONICAL_DIRECTORY_RELAY_URL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CANONICAL_DIRECTORY_RELAY_URL
 RustBuffer uniffi_bitchat_core_fn_func_nostr_canonical_directory_relay_url(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
-int8_t uniffi_bitchat_core_fn_func_nostr_carrier_has_valid_geohash(RustBuffer packet, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
-int8_t uniffi_bitchat_core_fn_func_nostr_closed_should_keep_subscription(RustBuffer message, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_COMPUTE_EVENT_ID
@@ -5287,11 +5572,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_create_private_message(RustBuffer c
 RustBuffer uniffi_bitchat_core_fn_func_nostr_create_private_message_configured(RustBuffer content, RustBuffer recipient_pubkey_hex, RustBuffer sender_private_key_hex, RustBuffer options, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
-RustBuffer uniffi_bitchat_core_fn_func_nostr_decide_remote_relay_directory_csv(RustBuffer csv_bytes, RustBuffer policy, RustBuffer baselines, RustBuffer held, int64_t now_ms, int64_t hold_period_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DECODE_EMBEDDED_BITCHAT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DECODE_EMBEDDED_BITCHAT
 RustBuffer uniffi_bitchat_core_fn_func_nostr_decode_embedded_bitchat(RustBuffer embedded, RustCallStatus *_Nonnull out_status
@@ -5348,84 +5628,14 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_derive_geohash_identity(RustBuffer 
 RustBuffer uniffi_bitchat_core_fn_func_nostr_derive_public_key_hex(RustBuffer private_key_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
-int8_t uniffi_bitchat_core_fn_func_nostr_dm_allows_bitchat_controls(RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
-int8_t uniffi_bitchat_core_fn_func_nostr_dm_allows_private_media(RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ALLOWS_REACTION
-int8_t uniffi_bitchat_core_fn_func_nostr_dm_allows_reaction(RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_classify_decrypted(RustBuffer decrypted, RustBuffer ctx, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_derive_standard_message_id(RustBuffer rumor_id, RustBuffer sender_pubkey_hex, int64_t rumor_timestamp_secs, RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_envelope_format_for_account_peer(RustBuffer mode, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_GIFT_WRAP_SINCE_MILLIS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_GIFT_WRAP_SINCE_MILLIS
 int64_t uniffi_bitchat_core_fn_func_nostr_dm_gift_wrap_since_millis(int64_t now_millis, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
-int8_t uniffi_bitchat_core_fn_func_nostr_dm_is_acceptable_plain_nip17_content(RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
-int8_t uniffi_bitchat_core_fn_func_nostr_dm_is_plausible_rumor_timestamp(int64_t rumor_timestamp_secs, int64_t now_secs, int64_t lookback_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
-int8_t uniffi_bitchat_core_fn_func_nostr_dm_is_recent_for_notification(int64_t rumor_timestamp_secs, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_plan_outbound_control(RustBuffer channel, RustBuffer peer_wire_mode, int8_t has_favorite_mesh_recipient, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_plan_outbound_dm(RustBuffer channel, RustBuffer peer_wire_mode, RustBuffer content, int8_t has_favorite_mesh_recipient, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_preflight_and_decrypt(RustBuffer gift_wrap, RustBuffer recipient_private_key_hex, RustBuffer recipient_pubkey_hex, void*_Nonnull dedup, int64_t now_secs, int64_t rumor_lookback_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_RELAY_LIST_DIGEST
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_RELAY_LIST_DIGEST
 RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_relay_list_digest(RustBuffer pubkey_hex, RustBuffer normalized_relays, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_SHORT_NPUB
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DM_SHORT_NPUB
-RustBuffer uniffi_bitchat_core_fn_func_nostr_dm_short_npub(RustBuffer pubkey_hex, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
-uint64_t uniffi_bitchat_core_fn_func_nostr_effective_reconnect_delay_ms(int32_t attempt, uint64_t quarantine_cooldown_ms, int8_t is_background, int8_t has_healthy_alternative, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_ACK_EMBEDDED
@@ -5436,21 +5646,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_ack_embedded(RustBuffer ack_
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_ACK_EMBEDDED_NO_RECIPIENT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_ACK_EMBEDDED_NO_RECIPIENT
 RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_ack_embedded_no_recipient(RustBuffer ack_type, RustBuffer message_id, uint64_t timestamp_millis, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
-RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_client_close(RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_EVENT
-RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_client_event(RustBuffer event, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_REQ
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_REQ
-RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_client_req(RustBuffer subscription_id, RustBuffer filters, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_FAVORITE_CONTROL
@@ -5483,11 +5678,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_pm_embedded(RustBuffer conte
 RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_pm_embedded_no_recipient(RustBuffer content, RustBuffer message_id, uint64_t timestamp_millis, int8_t allow_extended_content, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
-RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_signed_favorite_control(RustBuffer nostr_npub, RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer binding_signature, RustBuffer ed25519_binding_signature, int8_t route_refresh, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCRYPT_LEGACY_V2
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCRYPT_LEGACY_V2
 RustBuffer uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(RustBuffer plaintext, RustBuffer sender_private_key, RustBuffer recipient_xonly_pubkey, RustCallStatus *_Nonnull out_status
@@ -5496,16 +5686,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2(RustBuffer plaint
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCRYPT_LEGACY_V2_WITH_LIMIT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCRYPT_LEGACY_V2_WITH_LIMIT
 RustBuffer uniffi_bitchat_core_fn_func_nostr_encrypt_legacy_v2_with_limit(RustBuffer plaintext, RustBuffer sender_private_key, RustBuffer recipient_xonly_pubkey, uint32_t max_ciphertext_bytes, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
-RustBuffer uniffi_bitchat_core_fn_func_nostr_evaluate_inbound_favorite_control(RustBuffer input, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
-RustBuffer uniffi_bitchat_core_fn_func_nostr_evaluate_route_exchange_inbound(RustBuffer payload_utf8, RustBuffer sender_noise_public_key, RustBuffer local_noise_public_key, int8_t allow_nostr_route_exchange, int8_t has_local_consent, int8_t is_sender_or_nostr_blocked, RustBuffer existing_npub_owner_noise_key, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EVENT_FROM_JSON
@@ -5518,29 +5698,9 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_event_from_json(RustBuffer json, Ru
 RustBuffer uniffi_bitchat_core_fn_func_nostr_event_to_json(RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
-RustBuffer uniffi_bitchat_core_fn_func_nostr_filter_allowed_relays(RustBuffer urls, RustBuffer default_relays, int8_t allow_default_relays, int8_t should_use_tor, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_MATCHES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_MATCHES
-int8_t uniffi_bitchat_core_fn_func_nostr_filter_matches(RustBuffer filter, RustBuffer event, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_TO_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_TO_JSON
-RustBuffer uniffi_bitchat_core_fn_func_nostr_filter_to_json(RustBuffer filter, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_BINDING_DIGEST
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_BINDING_DIGEST
 RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_binding_digest(RustBuffer noise_public_key, RustBuffer signing_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
-RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_create_signed(RustBuffer nickname, RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer nostr_private_key_hex, RustBuffer ed25519_signing_seed, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_ED25519_BINDING_DIGEST
@@ -5548,34 +5708,9 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_create_signed(RustBuf
 RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_ed25519_binding_digest(RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer nostr_npub, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
-RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_parse_from_text(RustBuffer input, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_SIGN_BINDING
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_SIGN_BINDING
 RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_sign_binding(RustBuffer nostr_private_key, RustBuffer noise_public_key, RustBuffer signing_public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
-RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_sign_ed25519_binding(RustBuffer ed25519_signing_seed, RustBuffer noise_public_key, RustBuffer signing_public_key, RustBuffer nostr_npub, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
-RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_to_deep_link_url(RustBuffer invite, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
-RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_to_favorite_acceptance_payload(RustBuffer invite, int8_t include_ed25519, int8_t route_refresh, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
-RustBuffer uniffi_bitchat_core_fn_func_nostr_friend_invite_to_universal_url(RustBuffer invite, int8_t use_fragment, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FRIEND_INVITE_VERIFY_BINDING
@@ -5602,11 +5737,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_geodm_conversation_key(RustBuffer p
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_ACCEPTABLE_GIFT_WRAP_TIMESTAMP
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_ACCEPTABLE_GIFT_WRAP_TIMESTAMP
 int8_t uniffi_bitchat_core_fn_func_nostr_is_acceptable_gift_wrap_timestamp(int64_t created_at_secs, int64_t now_secs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
-int8_t uniffi_bitchat_core_fn_func_nostr_is_favorite_control_content(RustBuffer content, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_IS_GIFT_WRAP_ADDRESSED_TO
@@ -5654,11 +5784,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_nip44_encrypt(RustBuffer plaintext,
 RustBuffer uniffi_bitchat_core_fn_func_nostr_nip44_encrypt_with_nonce(RustBuffer plaintext, RustBuffer conversation_key, RustBuffer nonce, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
-RustBuffer uniffi_bitchat_core_fn_func_nostr_normalize_isolation_geohash_token(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_NORMALIZE_RELAY_URL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_NORMALIZE_RELAY_URL
 RustBuffer uniffi_bitchat_core_fn_func_nostr_normalize_relay_url(RustBuffer raw, RustBuffer default_scheme, RustCallStatus *_Nonnull out_status
@@ -5677,11 +5802,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_parse_favorite_control(RustBuffer c
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_RELAY_DIRECTORY_CSV
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_RELAY_DIRECTORY_CSV
 RustBuffer uniffi_bitchat_core_fn_func_nostr_parse_relay_directory_csv(RustBuffer csv, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_RELAY_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_RELAY_MESSAGE
-RustBuffer uniffi_bitchat_core_fn_func_nostr_parse_relay_message(RustBuffer raw_json, uint32_t max_bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_REMOTE_MEDIA_STRICT_HTTPS
@@ -5709,49 +5829,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_pow_mine_event(RustBuffer event, ui
 int8_t uniffi_bitchat_core_fn_func_nostr_pow_validate_difficulty(RustBuffer event, uint32_t minimum_difficulty, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
-RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_backoff_interval(RustBuffer policy, int32_t attempt, double jitter_unit, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
-int8_t uniffi_bitchat_core_fn_func_nostr_relay_directory_hold_elapsed(int64_t since_ms, int64_t now_ms, int64_t hold_period_ms, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
-int64_t uniffi_bitchat_core_fn_func_nostr_relay_directory_hold_period_ms(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
-RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_directory_live_policy(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
-RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_directory_local_policy(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
-int8_t uniffi_bitchat_core_fn_func_nostr_relay_directory_meets_retention_threshold(RustBuffer candidate, RustBuffer baseline, double min_retained_fraction, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
-int8_t uniffi_bitchat_core_fn_func_nostr_relay_is_permanently_failed(RustBuffer policy, uint32_t reconnect_attempts, RustBuffer last_error, RustBuffer last_disconnected_at_ms, uint64_t now_ms, int8_t via_tor, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
-RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_pool_pipeline_key(RustBuffer pool, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_RECONNECT_BACKOFF_MS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_RECONNECT_BACKOFF_MS
 uint64_t uniffi_bitchat_core_fn_func_nostr_relay_reconnect_backoff_ms(int32_t attempt, RustCallStatus *_Nonnull out_status
@@ -5760,16 +5837,6 @@ uint64_t uniffi_bitchat_core_fn_func_nostr_relay_reconnect_backoff_ms(int32_t at
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_RECONNECT_NEXT_ATTEMPT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_RECONNECT_NEXT_ATTEMPT
 uint32_t uniffi_bitchat_core_fn_func_nostr_relay_reconnect_next_attempt(int32_t previous_attempts, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
-RustBuffer uniffi_bitchat_core_fn_func_nostr_resolve_event_isolation_context(RustBuffer event, RustBuffer explicit, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
-RustBuffer uniffi_bitchat_core_fn_func_nostr_resolve_filter_isolation_context(RustBuffer filter, RustBuffer explicit, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_SELECT_CLOSEST_RELAYS
@@ -5787,21 +5854,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_select_closest_relays_for_geohash(R
 RustBuffer uniffi_bitchat_core_fn_func_nostr_sign_event(RustBuffer event, RustBuffer private_key_hex, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
-uint64_t uniffi_bitchat_core_fn_func_nostr_stalled_tor_restart_cooldown_ms(uint32_t consecutive_restarts, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
-RustBuffer uniffi_bitchat_core_fn_func_nostr_validate_directory_relay_address(RustBuffer raw, int8_t allow_onion, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
-RustBuffer uniffi_bitchat_core_fn_func_nostr_validate_relay_directory_csv(RustBuffer csv_bytes, RustBuffer policy, RustBuffer baseline, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_REMOTE_HTTPS_URL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_REMOTE_HTTPS_URL
 RustBuffer uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url(RustBuffer raw_url, RustCallStatus *_Nonnull out_status
@@ -5815,36 +5867,6 @@ RustBuffer uniffi_bitchat_core_fn_func_nostr_validate_remote_https_url_with_opti
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VERIFY_EVENT_SIGNATURE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VERIFY_EVENT_SIGNATURE
 int8_t uniffi_bitchat_core_fn_func_nostr_verify_event_signature(RustBuffer event, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
-uint64_t uniffi_bitchat_core_fn_func_optimal_wire_block_size(uint64_t data_size, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PAD_PKCS7
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PAD_PKCS7
-RustBuffer uniffi_bitchat_core_fn_func_pad_pkcs7(RustBuffer data, uint64_t target_size, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REACTION
-RustBuffer uniffi_bitchat_core_fn_func_parse_reaction(RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
-RustBuffer uniffi_bitchat_core_fn_func_parse_remote_media_descriptor(RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REPLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PARSE_REPLY
-RustBuffer uniffi_bitchat_core_fn_func_parse_reply(RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLACE_FEED_COMPUTE_CELLS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLACE_FEED_COMPUTE_CELLS
-RustBuffer uniffi_bitchat_core_fn_func_place_feed_compute_cells(RustBuffer geohash, int8_t include_neighbors, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLACE_FEED_ENCODE_IMETA_TAG
@@ -5917,14 +5939,9 @@ RustBuffer uniffi_bitchat_core_fn_func_place_feed_sanitize_nickname(RustBuffer r
 uint32_t uniffi_bitchat_core_fn_func_place_feed_validated_pow_difficulty(RustBuffer id_hex, RustBuffer tags, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLAN_OUTBOUND_FRAGMENTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLAN_OUTBOUND_FRAGMENTS
-RustBuffer uniffi_bitchat_core_fn_func_plan_outbound_fragments(RustBuffer packet, RustBuffer fragment_id, uint32_t max_fragments, RustBuffer max_frame_bytes, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
-RustBuffer uniffi_bitchat_core_fn_func_prekey_bundle_signable_bytes(RustBuffer bundle, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLACE_FEED_COMPUTE_CELLS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PLACE_FEED_COMPUTE_CELLS
+RustBuffer uniffi_bitchat_core_fn_func_place_feed_compute_cells(RustBuffer geohash, int8_t include_neighbors, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVACY_EFFECTIVE_POLICY
@@ -5985,11 +6002,6 @@ int8_t uniffi_bitchat_core_fn_func_privacy_should_warn_share_precision(RustBuffe
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVACY_SHOULD_WIPE_ON_TRANSITION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVACY_SHOULD_WIPE_ON_TRANSITION
 int8_t uniffi_bitchat_core_fn_func_privacy_should_wipe_on_transition(RustBuffer from, RustBuffer to, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVATE_MEDIA_STABLE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PRIVATE_MEDIA_STABLE_ID
-RustBuffer uniffi_bitchat_core_fn_func_private_media_stable_id(RustBuffer sender_peer_id, RustBuffer recipient_peer_id, RustBuffer file_name, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PROTOCOL_ADAPTIVE_RELAY_PROBABILITY
@@ -6228,91 +6240,6 @@ int8_t uniffi_bitchat_core_fn_func_protocol_validate_packet_timestamp(uint8_t pa
 RustBuffer uniffi_bitchat_core_fn_func_protocol_validate_restored_gossip_archive(RustBuffer input, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT
-RustBuffer uniffi_bitchat_core_fn_func_public_key_fingerprint(RustBuffer public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
-RustBuffer uniffi_bitchat_core_fn_func_public_key_fingerprint_hex(RustBuffer public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_KIND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_KIND
-RustBuffer uniffi_bitchat_core_fn_func_remote_media_kind(RustBuffer descriptor, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
-RustBuffer uniffi_bitchat_core_fn_func_remote_media_local_file_name(RustBuffer descriptor, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_BODY_OF
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_BODY_OF
-RustBuffer uniffi_bitchat_core_fn_func_reply_body_of(RustBuffer content, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_MATCHES_SNIPPET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_MATCHES_SNIPPET
-int8_t uniffi_bitchat_core_fn_func_reply_matches_snippet(RustBuffer snippet, RustBuffer preview, RustBuffer raw_body, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SINGLE_LINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SINGLE_LINE
-RustBuffer uniffi_bitchat_core_fn_func_reply_single_line(RustBuffer text, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SNIPPET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_REPLY_SNIPPET
-RustBuffer uniffi_bitchat_core_fn_func_reply_snippet(RustBuffer preview, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RETAINED_PAYLOAD_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RETAINED_PAYLOAD_BYTES
-uint64_t uniffi_bitchat_core_fn_func_retained_payload_bytes(RustBuffer packet, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
-RustBuffer uniffi_bitchat_core_fn_func_rich_text_classify_channel_attention(RustBuffer content, RustBuffer my_nickname, RustBuffer my_pubkey_suffix, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
-RustBuffer uniffi_bitchat_core_fn_func_rich_text_extract_safe_urls(RustBuffer text, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
-RustBuffer uniffi_bitchat_core_fn_func_rich_text_find_standalone_geohashes(RustBuffer text, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_TOKENIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_RICH_TEXT_TOKENIZE
-RustBuffer uniffi_bitchat_core_fn_func_rich_text_tokenize(RustBuffer text, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_BYTES
-RustBuffer uniffi_bitchat_core_fn_func_short_peer_id_bytes(RustBuffer public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SHORT_PEER_ID_HEX
-RustBuffer uniffi_bitchat_core_fn_func_short_peer_id_hex(RustBuffer public_key, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_BLOCK_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_BLOCK_SIZE
-uint64_t uniffi_bitchat_core_fn_func_signing_block_size(uint64_t data_size, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
-RustBuffer uniffi_bitchat_core_fn_func_signing_preimages_for_verification(RustBuffer packet, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_ALIGN_TEXTS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPAM_ALIGN_TEXTS
 RustBuffer uniffi_bitchat_core_fn_func_spam_align_texts(RustBuffer a, RustBuffer b, uint32_t max_peaks, uint32_t min_run, RustCallStatus *_Nonnull out_status
@@ -6364,62 +6291,127 @@ double uniffi_bitchat_core_fn_func_spam_trigram_overlap(RustBuffer a, RustBuffer
 RustBuffer uniffi_bitchat_core_fn_func_spam_trigrams(RustBuffer code_points, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
-RustBuffer uniffi_bitchat_core_fn_func_split_frame_into_fragments(RustBuffer frame_bytes, uint8_t original_type, RustBuffer fragment_id, uint32_t chunk_size, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
+int8_t uniffi_bitchat_core_fn_func_nostr_closed_should_keep_subscription(RustBuffer message, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
-RustBuffer uniffi_bitchat_core_fn_func_sync_type_flags_bit_for_message_type(uint8_t packet_type, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
+RustBuffer uniffi_bitchat_core_fn_func_nostr_decide_remote_relay_directory_csv(RustBuffer csv_bytes, RustBuffer policy, RustBuffer baselines, RustBuffer held, int64_t now_ms, int64_t hold_period_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
-int8_t uniffi_bitchat_core_fn_func_sync_type_flags_contains_type(uint64_t flags_raw, uint8_t packet_type, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
+RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_client_close(RustBuffer subscription_id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_DECODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_DECODE
-RustBuffer uniffi_bitchat_core_fn_func_sync_type_flags_decode(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_EVENT
+RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_client_event(RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_ENCODE
-RustBuffer uniffi_bitchat_core_fn_func_sync_type_flags_encode(uint64_t flags_raw, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_REQ
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_ENCODE_CLIENT_REQ
+RustBuffer uniffi_bitchat_core_fn_func_nostr_encode_client_req(RustBuffer subscription_id, RustBuffer filters, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
-uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_fragments_and_files(RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_MATCHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_MATCHES
+int8_t uniffi_bitchat_core_fn_func_nostr_filter_matches(RustBuffer filter, RustBuffer event, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_TO_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_TO_JSON
+RustBuffer uniffi_bitchat_core_fn_func_nostr_filter_to_json(RustBuffer filter, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_RELAY_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_PARSE_RELAY_MESSAGE
+RustBuffer uniffi_bitchat_core_fn_func_nostr_parse_relay_message(RustBuffer raw_json, uint32_t max_bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
+int8_t uniffi_bitchat_core_fn_func_nostr_relay_directory_hold_elapsed(int64_t since_ms, int64_t now_ms, int64_t hold_period_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
+int64_t uniffi_bitchat_core_fn_func_nostr_relay_directory_hold_period_ms(RustCallStatus *_Nonnull out_status
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
-uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_from_message_types(RustBuffer packet_types, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
-uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_from_raw(uint64_t raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
-uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_known_mask(RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
+RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_directory_live_policy(RustCallStatus *_Nonnull out_status
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
-uint64_t uniffi_bitchat_core_fn_func_sync_type_flags_public_messages(RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
+RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_directory_local_policy(RustCallStatus *_Nonnull out_status
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_UNPAD_PKCS7
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_UNPAD_PKCS7
-RustBuffer uniffi_bitchat_core_fn_func_unpad_pkcs7(RustBuffer data, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
+int8_t uniffi_bitchat_core_fn_func_nostr_relay_directory_meets_retention_threshold(RustBuffer candidate, RustBuffer baseline, double min_retained_fraction, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
+RustBuffer uniffi_bitchat_core_fn_func_nostr_validate_directory_relay_address(RustBuffer raw, int8_t allow_onion, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
+RustBuffer uniffi_bitchat_core_fn_func_nostr_validate_relay_directory_csv(RustBuffer csv_bytes, RustBuffer policy, RustBuffer baseline, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
+uint64_t uniffi_bitchat_core_fn_func_nostr_effective_reconnect_delay_ms(int32_t attempt, uint64_t quarantine_cooldown_ms, int8_t is_background, int8_t has_healthy_alternative, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
+RustBuffer uniffi_bitchat_core_fn_func_nostr_filter_allowed_relays(RustBuffer urls, RustBuffer default_relays, int8_t allow_default_relays, int8_t should_use_tor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
+RustBuffer uniffi_bitchat_core_fn_func_nostr_normalize_isolation_geohash_token(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
+RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_backoff_interval(RustBuffer policy, int32_t attempt, double jitter_unit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
+int8_t uniffi_bitchat_core_fn_func_nostr_relay_is_permanently_failed(RustBuffer policy, uint32_t reconnect_attempts, RustBuffer last_error, RustBuffer last_disconnected_at_ms, uint64_t now_ms, int8_t via_tor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
+RustBuffer uniffi_bitchat_core_fn_func_nostr_relay_pool_pipeline_key(RustBuffer pool, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
+RustBuffer uniffi_bitchat_core_fn_func_nostr_resolve_event_isolation_context(RustBuffer event, RustBuffer explicit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
+RustBuffer uniffi_bitchat_core_fn_func_nostr_resolve_filter_isolation_context(RustBuffer filter, RustBuffer explicit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
+uint64_t uniffi_bitchat_core_fn_func_nostr_stalled_tor_restart_cooldown_ms(uint32_t consecutive_restarts, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_FN_FUNC_VOUCH_DECODE_ATTESTATION
@@ -6687,26 +6679,6 @@ void ffi_bitchat_core_rust_future_free_f64(uint64_t handle
 double ffi_bitchat_core_rust_future_complete_f64(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_POLL_POINTER
-#define UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_POLL_POINTER
-void ffi_bitchat_core_rust_future_poll_pointer(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
-);
-#endif
-#ifndef UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_CANCEL_POINTER
-#define UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_CANCEL_POINTER
-void ffi_bitchat_core_rust_future_cancel_pointer(uint64_t handle
-);
-#endif
-#ifndef UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_FREE_POINTER
-#define UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_FREE_POINTER
-void ffi_bitchat_core_rust_future_free_pointer(uint64_t handle
-);
-#endif
-#ifndef UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_COMPLETE_POINTER
-#define UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_COMPLETE_POINTER
-void*_Nonnull ffi_bitchat_core_rust_future_complete_pointer(uint64_t handle, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_POLL_RUST_BUFFER
 #define UNIFFI_FFIDEF_FFI_BITCHAT_CORE_RUST_FUTURE_POLL_RUST_BUFFER
 void ffi_bitchat_core_rust_future_poll_rust_buffer(uint64_t handle, UniffiRustFutureContinuationCallback _Nonnull callback, uint64_t callback_data
@@ -6759,87 +6731,9 @@ uint16_t uniffi_bitchat_core_checksum_func_android_compat_decode_limits(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_AUTH_HEADER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_AUTH_HEADER
-uint16_t uniffi_bitchat_core_checksum_func_blossom_build_auth_header(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
-uint16_t uniffi_bitchat_core_checksum_func_blossom_build_upload_auth_header(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_CREATE_AUTH_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_CREATE_AUTH_EVENT
-uint16_t uniffi_bitchat_core_checksum_func_blossom_create_auth_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
-uint16_t uniffi_bitchat_core_checksum_func_blossom_default_public_media_servers(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_SERVERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_SERVERS
-uint16_t uniffi_bitchat_core_checksum_func_blossom_default_servers(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
-uint16_t uniffi_bitchat_core_checksum_func_blossom_parse_upload_response(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
-uint16_t uniffi_bitchat_core_checksum_func_blossom_resolve_upload_targets(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_CELL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_CELL
-uint16_t uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_GEOHASH
-uint16_t uniffi_bitchat_core_checksum_func_bridge_canonicalize_geohash(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
-uint16_t uniffi_bitchat_core_checksum_func_bridge_capture_outbound_policy(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CLASSIFY_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CLASSIFY_EVENT
-uint16_t uniffi_bitchat_core_checksum_func_bridge_classify_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
-uint16_t uniffi_bitchat_core_checksum_func_bridge_policy_permits_publication(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CANONICAL_DECODE_LIMITS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CANONICAL_DECODE_LIMITS
 uint16_t uniffi_bitchat_core_checksum_func_canonical_decode_limits(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CARRIER_IS_EVENT_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CARRIER_IS_EVENT_FRESH
-uint16_t uniffi_bitchat_core_checksum_func_carrier_is_event_fresh(void
     
 );
 #endif
@@ -6885,6 +6779,654 @@ uint16_t uniffi_bitchat_core_checksum_func_cashu_web_redeem_uri(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
+uint16_t uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_PACKET_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_PACKET_ID
+uint16_t uniffi_bitchat_core_checksum_func_compute_packet_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CORE_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CORE_VERSION
+uint16_t uniffi_bitchat_core_checksum_func_core_version(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCE_V2
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCE_V2
+uint16_t uniffi_bitchat_core_checksum_func_decode_announce_v2(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCEMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCEMENT
+uint16_t uniffi_bitchat_core_checksum_func_decode_announcement(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_AUTHENTICATED_PEER_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_AUTHENTICATED_PEER_STATE
+uint16_t uniffi_bitchat_core_checksum_func_decode_authenticated_peer_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_CHAT_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_CHAT_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_func_decode_chat_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_COURIER_ENVELOPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_COURIER_ENVELOPE
+uint16_t uniffi_bitchat_core_checksum_func_decode_courier_envelope(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FILE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FILE_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_decode_file_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_ID_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_ID_FILTER
+uint16_t uniffi_bitchat_core_checksum_func_decode_fragment_id_filter(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_decode_fragment_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_MESH_PING_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_MESH_PING_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_decode_mesh_ping_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOISE_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOISE_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_decode_noise_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOSTR_CARRIER_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOSTR_CARRIER_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_decode_nostr_carrier_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_decode_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET_WITH_LIMITS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET_WITH_LIMITS
+uint16_t uniffi_bitchat_core_checksum_func_decode_packet_with_limits(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES
+uint16_t uniffi_bitchat_core_checksum_func_decode_peer_capabilities(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
+uint16_t uniffi_bitchat_core_checksum_func_decode_peer_capabilities_canonical(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PREKEY_BUNDLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PREKEY_BUNDLE
+uint16_t uniffi_bitchat_core_checksum_func_decode_prekey_bundle(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PRIVATE_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PRIVATE_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_func_decode_private_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REMOTE_MEDIA_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REMOTE_MEDIA_KEY
+uint16_t uniffi_bitchat_core_checksum_func_decode_remote_media_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REQUEST_SYNC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REQUEST_SYNC
+uint16_t uniffi_bitchat_core_checksum_func_decode_request_sync(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_VOICE_BURST_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_VOICE_BURST_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_decode_voice_burst_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCE_V2
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCE_V2
+uint16_t uniffi_bitchat_core_checksum_func_encode_announce_v2(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCEMENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCEMENT
+uint16_t uniffi_bitchat_core_checksum_func_encode_announcement(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
+uint16_t uniffi_bitchat_core_checksum_func_encode_authenticated_peer_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_CHAT_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_CHAT_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_func_encode_chat_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_COURIER_ENVELOPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_COURIER_ENVELOPE
+uint16_t uniffi_bitchat_core_checksum_func_encode_courier_envelope(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FILE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FILE_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_encode_file_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_ID_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_ID_FILTER
+uint16_t uniffi_bitchat_core_checksum_func_encode_fragment_id_filter(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_encode_fragment_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_MESH_PING_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_MESH_PING_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_encode_mesh_ping_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOISE_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOISE_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_encode_noise_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOSTR_CARRIER_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOSTR_CARRIER_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_encode_nostr_carrier_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_encode_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET_FOR_SIGNING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET_FOR_SIGNING
+uint16_t uniffi_bitchat_core_checksum_func_encode_packet_for_signing(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PEER_CAPABILITIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PEER_CAPABILITIES
+uint16_t uniffi_bitchat_core_checksum_func_encode_peer_capabilities(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PREKEY_BUNDLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PREKEY_BUNDLE
+uint16_t uniffi_bitchat_core_checksum_func_encode_prekey_bundle(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PRIVATE_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PRIVATE_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_func_encode_private_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REACTION
+uint16_t uniffi_bitchat_core_checksum_func_encode_reaction(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
+uint16_t uniffi_bitchat_core_checksum_func_encode_remote_media_descriptor(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY
+uint16_t uniffi_bitchat_core_checksum_func_encode_reply(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY_BOUNDED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY_BOUNDED
+uint16_t uniffi_bitchat_core_checksum_func_encode_reply_bounded(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REQUEST_SYNC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REQUEST_SYNC
+uint16_t uniffi_bitchat_core_checksum_func_encode_request_sync(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_VOICE_BURST_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_VOICE_BURST_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_encode_voice_burst_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_EXPECTED_FRAME_LENGTH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_EXPECTED_FRAME_LENGTH
+uint16_t uniffi_bitchat_core_checksum_func_expected_frame_length(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_BUILD_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_BUILD_FILTER
+uint16_t uniffi_bitchat_core_checksum_func_gcs_build_filter(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_CONTAINS_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_CONTAINS_ID
+uint16_t uniffi_bitchat_core_checksum_func_gcs_contains_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DECODE_TO_SORTED_SET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DECODE_TO_SORTED_SET
+uint16_t uniffi_bitchat_core_checksum_func_gcs_decode_to_sorted_set(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DERIVE_P
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DERIVE_P
+uint16_t uniffi_bitchat_core_checksum_func_gcs_derive_p(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
+uint16_t uniffi_bitchat_core_checksum_func_is_stable_private_media_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
+uint16_t uniffi_bitchat_core_checksum_func_max_deflate_ratio_for_type(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_FRAME_BYTES_FOR_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_FRAME_BYTES_FOR_TYPE
+uint16_t uniffi_bitchat_core_checksum_func_max_frame_bytes_for_type(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
+uint16_t uniffi_bitchat_core_checksum_func_max_payload_bytes_for_type(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
+uint16_t uniffi_bitchat_core_checksum_func_media_format_utc_timestamp(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_IS_SAFE_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_IS_SAFE_FILENAME
+uint16_t uniffi_bitchat_core_checksum_func_media_is_safe_filename(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_CATEGORY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_CATEGORY
+uint16_t uniffi_bitchat_core_checksum_func_media_mime_category(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
+uint16_t uniffi_bitchat_core_checksum_func_media_mime_default_extension(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
+uint16_t uniffi_bitchat_core_checksum_func_media_mime_matches_magic_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
+uint16_t uniffi_bitchat_core_checksum_func_media_outgoing_image_filename(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
+uint16_t uniffi_bitchat_core_checksum_func_media_outgoing_voice_filename(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_PARSE_ALLOWED_MIME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_PARSE_ALLOWED_MIME
+uint16_t uniffi_bitchat_core_checksum_func_media_parse_allowed_mime(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
+uint16_t uniffi_bitchat_core_checksum_func_media_sanitize_incoming_filename(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
+uint16_t uniffi_bitchat_core_checksum_func_media_validate_incoming_file_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_MESSAGE_STABLE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_MESSAGE_STABLE_ID
+uint16_t uniffi_bitchat_core_checksum_func_mesh_message_stable_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_PING_HOP_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_PING_HOP_COUNT
+uint16_t uniffi_bitchat_core_checksum_func_mesh_ping_hop_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESSAGE_TYPE_DESCRIPTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESSAGE_TYPE_DESCRIPTION
+uint16_t uniffi_bitchat_core_checksum_func_message_type_description(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
+uint16_t uniffi_bitchat_core_checksum_func_nostr_carrier_has_valid_geohash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
+uint16_t uniffi_bitchat_core_checksum_func_optimal_wire_block_size(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PAD_PKCS7
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PAD_PKCS7
+uint16_t uniffi_bitchat_core_checksum_func_pad_pkcs7(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REACTION
+uint16_t uniffi_bitchat_core_checksum_func_parse_reaction(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
+uint16_t uniffi_bitchat_core_checksum_func_parse_remote_media_descriptor(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REPLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REPLY
+uint16_t uniffi_bitchat_core_checksum_func_parse_reply(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLAN_OUTBOUND_FRAGMENTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLAN_OUTBOUND_FRAGMENTS
+uint16_t uniffi_bitchat_core_checksum_func_plan_outbound_fragments(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
+uint16_t uniffi_bitchat_core_checksum_func_prekey_bundle_signable_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PRIVATE_MEDIA_STABLE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PRIVATE_MEDIA_STABLE_ID
+uint16_t uniffi_bitchat_core_checksum_func_private_media_stable_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT
+uint16_t uniffi_bitchat_core_checksum_func_public_key_fingerprint(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
+uint16_t uniffi_bitchat_core_checksum_func_public_key_fingerprint_hex(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_KIND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_KIND
+uint16_t uniffi_bitchat_core_checksum_func_remote_media_kind(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
+uint16_t uniffi_bitchat_core_checksum_func_remote_media_local_file_name(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_BODY_OF
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_BODY_OF
+uint16_t uniffi_bitchat_core_checksum_func_reply_body_of(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_MATCHES_SNIPPET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_MATCHES_SNIPPET
+uint16_t uniffi_bitchat_core_checksum_func_reply_matches_snippet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SINGLE_LINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SINGLE_LINE
+uint16_t uniffi_bitchat_core_checksum_func_reply_single_line(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SNIPPET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SNIPPET
+uint16_t uniffi_bitchat_core_checksum_func_reply_snippet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RETAINED_PAYLOAD_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RETAINED_PAYLOAD_BYTES
+uint16_t uniffi_bitchat_core_checksum_func_retained_payload_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_BYTES
+uint16_t uniffi_bitchat_core_checksum_func_short_peer_id_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_HEX
+uint16_t uniffi_bitchat_core_checksum_func_short_peer_id_hex(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_BLOCK_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_BLOCK_SIZE
+uint16_t uniffi_bitchat_core_checksum_func_signing_block_size(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
+uint16_t uniffi_bitchat_core_checksum_func_signing_preimages_for_verification(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
+uint16_t uniffi_bitchat_core_checksum_func_split_frame_into_fragments(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_bit_for_message_type(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_contains_type(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_DECODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_DECODE
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_decode(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_ENCODE
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_encode(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_fragments_and_files(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_from_message_types(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_from_raw(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_known_mask(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
+uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_public_messages(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_UNPAD_PKCS7
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_UNPAD_PKCS7
+uint16_t uniffi_bitchat_core_checksum_func_unpad_pkcs7(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_CELL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_CELL
+uint16_t uniffi_bitchat_core_checksum_func_bridge_canonicalize_cell(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CANONICALIZE_GEOHASH
+uint16_t uniffi_bitchat_core_checksum_func_bridge_canonicalize_geohash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CAPTURE_OUTBOUND_POLICY
+uint16_t uniffi_bitchat_core_checksum_func_bridge_capture_outbound_policy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CLASSIFY_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_CLASSIFY_EVENT
+uint16_t uniffi_bitchat_core_checksum_func_bridge_classify_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BRIDGE_POLICY_PERMITS_PUBLICATION
+uint16_t uniffi_bitchat_core_checksum_func_bridge_policy_permits_publication(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CARRIER_IS_EVENT_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CARRIER_IS_EVENT_FRESH
+uint16_t uniffi_bitchat_core_checksum_func_carrier_is_event_fresh(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_IS_EVENT_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_IS_EVENT_FRESH
+uint16_t uniffi_bitchat_core_checksum_func_gateway_is_event_fresh(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
+uint16_t uniffi_bitchat_core_checksum_func_gateway_validate_event_structure(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPOSER_APPEND_MENTION_UTF16
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPOSER_APPEND_MENTION_UTF16
 uint16_t uniffi_bitchat_core_checksum_func_composer_append_mention_utf16(void
@@ -6915,177 +7457,189 @@ uint16_t uniffi_bitchat_core_checksum_func_composer_rank_mention_candidates(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_OUTBOUND_FRAGMENT_DATA_SIZE
-uint16_t uniffi_bitchat_core_checksum_func_compute_outbound_fragment_data_size(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_AGGREGATE_REACTIONS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_AGGREGATE_REACTIONS
+uint16_t uniffi_bitchat_core_checksum_func_interaction_aggregate_reactions(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_PACKET_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_COMPUTE_PACKET_ID
-uint16_t uniffi_bitchat_core_checksum_func_compute_packet_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_BUILD_REPLY_TARGET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_BUILD_REPLY_TARGET
+uint16_t uniffi_bitchat_core_checksum_func_interaction_build_reply_target(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
-uint16_t uniffi_bitchat_core_checksum_func_contact_canonical_conversation_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_CAN_REPLY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_CAN_REPLY
+uint16_t uniffi_bitchat_core_checksum_func_interaction_can_reply(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
-uint16_t uniffi_bitchat_core_checksum_func_contact_conversation_id_for_fingerprint(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
+uint16_t uniffi_bitchat_core_checksum_func_interaction_find_quoted_message_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
-uint16_t uniffi_bitchat_core_checksum_func_contact_conversation_id_for_noise_key(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_OWN_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_OWN_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_func_interaction_is_own_message(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
-uint16_t uniffi_bitchat_core_checksum_func_contact_fingerprint_from_conversation_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_REACTION_REMOVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_REACTION_REMOVAL
+uint16_t uniffi_bitchat_core_checksum_func_interaction_is_reaction_removal(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_CONVERSATION_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_CONVERSATION_ID
-uint16_t uniffi_bitchat_core_checksum_func_contact_is_conversation_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
+uint16_t uniffi_bitchat_core_checksum_func_interaction_latest_message_id_for_preview(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_MESH_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_MESH_PEER_ID
-uint16_t uniffi_bitchat_core_checksum_func_contact_is_mesh_peer_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REACTION_TARGET_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REACTION_TARGET_ID
+uint16_t uniffi_bitchat_core_checksum_func_interaction_reaction_target_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOISE_KEY_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOISE_KEY_HEX
-uint16_t uniffi_bitchat_core_checksum_func_contact_is_noise_key_hex(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REPLY_PREVIEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REPLY_PREVIEW
+uint16_t uniffi_bitchat_core_checksum_func_interaction_reply_preview(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOSTR_ALIAS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOSTR_ALIAS
-uint16_t uniffi_bitchat_core_checksum_func_contact_is_nostr_alias(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
+uint16_t uniffi_bitchat_core_checksum_func_interaction_should_notify_reaction(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
-uint16_t uniffi_bitchat_core_checksum_func_contact_nostr_alias_for_pubkey(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
+uint16_t uniffi_bitchat_core_checksum_func_live_voice_burst_id_from_filename(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
-uint16_t uniffi_bitchat_core_checksum_func_contact_nostr_pubkey_hex_strict(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
+uint16_t uniffi_bitchat_core_checksum_func_live_voice_public_frame_fresh(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NPUB_FROM_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NPUB_FROM_HEX
-uint16_t uniffi_bitchat_core_checksum_func_contact_npub_from_hex(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
+uint16_t uniffi_bitchat_core_checksum_func_live_voice_rate_within_quota(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
-uint16_t uniffi_bitchat_core_checksum_func_contact_order_private_message_ids_by_arrival(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL
+uint16_t uniffi_bitchat_core_checksum_func_nickname_canonical(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
-uint16_t uniffi_bitchat_core_checksum_func_contact_peer_id_for_noise_key_hex(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL_BASE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL_BASE
+uint16_t uniffi_bitchat_core_checksum_func_nickname_canonical_base(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE
-uint16_t uniffi_bitchat_core_checksum_func_contact_resolve(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CLEAN_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CLEAN_PEER
+uint16_t uniffi_bitchat_core_checksum_func_nickname_clean_peer(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
-uint16_t uniffi_bitchat_core_checksum_func_contact_resolve_display_name(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
+uint16_t uniffi_bitchat_core_checksum_func_nickname_disambiguated_display_name(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CORE_VERSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CORE_VERSION
-uint16_t uniffi_bitchat_core_checksum_func_core_version(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
+uint16_t uniffi_bitchat_core_checksum_func_nickname_duplicate_base_names(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_DECODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_DECODE
-uint16_t uniffi_bitchat_core_checksum_func_crew_checkin_decode(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
+uint16_t uniffi_bitchat_core_checksum_func_nickname_find_geohash_pubkey_for_block(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_ENCODE
-uint16_t uniffi_bitchat_core_checksum_func_crew_checkin_encode(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
+uint16_t uniffi_bitchat_core_checksum_func_nickname_find_pubkey_by_short_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_FALLBACK_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_FALLBACK_TEXT
-uint16_t uniffi_bitchat_core_checksum_func_crew_checkin_fallback_text(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_IDENTITY_SUFFIX_4
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_IDENTITY_SUFFIX_4
+uint16_t uniffi_bitchat_core_checksum_func_nickname_identity_suffix_4(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_CREATE_SIGNED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_CREATE_SIGNED
-uint16_t uniffi_bitchat_core_checksum_func_crew_invite_create_signed(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_OR_ANONYMOUS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_OR_ANONYMOUS
+uint16_t uniffi_bitchat_core_checksum_func_nickname_or_anonymous(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_DEEP_LINK_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_DEEP_LINK_URL
-uint16_t uniffi_bitchat_core_checksum_func_crew_invite_deep_link_url(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
+uint16_t uniffi_bitchat_core_checksum_func_nickname_parse_member_selector(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_PARSE_FROM_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_PARSE_FROM_TEXT
-uint16_t uniffi_bitchat_core_checksum_func_crew_invite_parse_from_text(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
+uint16_t uniffi_bitchat_core_checksum_func_nickname_resolve_member_selector(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_UNIVERSAL_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_UNIVERSAL_URL
-uint16_t uniffi_bitchat_core_checksum_func_crew_invite_universal_url(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_PEER_ID
+uint16_t uniffi_bitchat_core_checksum_func_nickname_resolve_peer_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_DECODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_DECODE
-uint16_t uniffi_bitchat_core_checksum_func_crew_location_decode(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
+uint16_t uniffi_bitchat_core_checksum_func_nickname_truncate_utf16_units(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_ENCODE
-uint16_t uniffi_bitchat_core_checksum_func_crew_location_encode(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
+uint16_t uniffi_bitchat_core_checksum_func_nickname_truncate_utf8_bytes(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_FROM_DEGREES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_FROM_DEGREES
-uint16_t uniffi_bitchat_core_checksum_func_crew_location_from_degrees(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
+uint16_t uniffi_bitchat_core_checksum_func_rich_text_classify_channel_attention(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_RELATIVE_VECTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_RELATIVE_VECTOR
-uint16_t uniffi_bitchat_core_checksum_func_crew_relative_vector(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
+uint16_t uniffi_bitchat_core_checksum_func_rich_text_extract_safe_urls(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
+uint16_t uniffi_bitchat_core_checksum_func_rich_text_find_standalone_geohashes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_TOKENIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_TOKENIZE
+uint16_t uniffi_bitchat_core_checksum_func_rich_text_tokenize(void
     
 );
 #endif
@@ -7365,327 +7919,297 @@ uint16_t uniffi_bitchat_core_checksum_func_crypto_x25519_derive_public_key(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCE_V2
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCE_V2
-uint16_t uniffi_bitchat_core_checksum_func_decode_announce_v2(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CANONICAL_CONVERSATION_ID
+uint16_t uniffi_bitchat_core_checksum_func_contact_canonical_conversation_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCEMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_ANNOUNCEMENT
-uint16_t uniffi_bitchat_core_checksum_func_decode_announcement(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_FINGERPRINT
+uint16_t uniffi_bitchat_core_checksum_func_contact_conversation_id_for_fingerprint(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_AUTHENTICATED_PEER_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_AUTHENTICATED_PEER_STATE
-uint16_t uniffi_bitchat_core_checksum_func_decode_authenticated_peer_state(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_CONVERSATION_ID_FOR_NOISE_KEY
+uint16_t uniffi_bitchat_core_checksum_func_contact_conversation_id_for_noise_key(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_CHAT_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_CHAT_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_func_decode_chat_message(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_FINGERPRINT_FROM_CONVERSATION_ID
+uint16_t uniffi_bitchat_core_checksum_func_contact_fingerprint_from_conversation_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_COURIER_ENVELOPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_COURIER_ENVELOPE
-uint16_t uniffi_bitchat_core_checksum_func_decode_courier_envelope(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_CONVERSATION_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_CONVERSATION_ID
+uint16_t uniffi_bitchat_core_checksum_func_contact_is_conversation_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FILE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FILE_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_decode_file_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_MESH_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_MESH_PEER_ID
+uint16_t uniffi_bitchat_core_checksum_func_contact_is_mesh_peer_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_ID_FILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_ID_FILTER
-uint16_t uniffi_bitchat_core_checksum_func_decode_fragment_id_filter(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOISE_KEY_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOISE_KEY_HEX
+uint16_t uniffi_bitchat_core_checksum_func_contact_is_noise_key_hex(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_FRAGMENT_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_decode_fragment_payload(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOSTR_ALIAS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_IS_NOSTR_ALIAS
+uint16_t uniffi_bitchat_core_checksum_func_contact_is_nostr_alias(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_MESH_PING_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_MESH_PING_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_decode_mesh_ping_payload(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_ALIAS_FOR_PUBKEY
+uint16_t uniffi_bitchat_core_checksum_func_contact_nostr_alias_for_pubkey(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOISE_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOISE_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_decode_noise_payload(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NOSTR_PUBKEY_HEX_STRICT
+uint16_t uniffi_bitchat_core_checksum_func_contact_nostr_pubkey_hex_strict(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOSTR_CARRIER_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_NOSTR_CARRIER_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_decode_nostr_carrier_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NPUB_FROM_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_NPUB_FROM_HEX
+uint16_t uniffi_bitchat_core_checksum_func_contact_npub_from_hex(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_decode_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_ORDER_PRIVATE_MESSAGE_IDS_BY_ARRIVAL
+uint16_t uniffi_bitchat_core_checksum_func_contact_order_private_message_ids_by_arrival(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET_WITH_LIMITS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PACKET_WITH_LIMITS
-uint16_t uniffi_bitchat_core_checksum_func_decode_packet_with_limits(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_PEER_ID_FOR_NOISE_KEY_HEX
+uint16_t uniffi_bitchat_core_checksum_func_contact_peer_id_for_noise_key_hex(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES
-uint16_t uniffi_bitchat_core_checksum_func_decode_peer_capabilities(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE
+uint16_t uniffi_bitchat_core_checksum_func_contact_resolve(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PEER_CAPABILITIES_CANONICAL
-uint16_t uniffi_bitchat_core_checksum_func_decode_peer_capabilities_canonical(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CONTACT_RESOLVE_DISPLAY_NAME
+uint16_t uniffi_bitchat_core_checksum_func_contact_resolve_display_name(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PREKEY_BUNDLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PREKEY_BUNDLE
-uint16_t uniffi_bitchat_core_checksum_func_decode_prekey_bundle(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_allows_bitchat_controls(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PRIVATE_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_PRIVATE_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_func_decode_private_message(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_allows_private_media(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REMOTE_MEDIA_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REMOTE_MEDIA_KEY
-uint16_t uniffi_bitchat_core_checksum_func_decode_remote_media_key(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_REACTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_REACTION
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_allows_reaction(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REQUEST_SYNC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_REQUEST_SYNC
-uint16_t uniffi_bitchat_core_checksum_func_decode_request_sync(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_classify_decrypted(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_VOICE_BURST_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_DECODE_VOICE_BURST_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_decode_voice_burst_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_derive_standard_message_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCE_V2
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCE_V2
-uint16_t uniffi_bitchat_core_checksum_func_encode_announce_v2(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_envelope_format_for_account_peer(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCEMENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_ANNOUNCEMENT
-uint16_t uniffi_bitchat_core_checksum_func_encode_announcement(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_is_acceptable_plain_nip17_content(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_AUTHENTICATED_PEER_STATE
-uint16_t uniffi_bitchat_core_checksum_func_encode_authenticated_peer_state(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_is_plausible_rumor_timestamp(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_CHAT_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_CHAT_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_func_encode_chat_message(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_is_recent_for_notification(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_COURIER_ENVELOPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_COURIER_ENVELOPE
-uint16_t uniffi_bitchat_core_checksum_func_encode_courier_envelope(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_plan_outbound_control(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FILE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FILE_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_encode_file_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_plan_outbound_dm(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_ID_FILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_ID_FILTER
-uint16_t uniffi_bitchat_core_checksum_func_encode_fragment_id_filter(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_preflight_and_decrypt(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_FRAGMENT_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_encode_fragment_payload(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_SHORT_NPUB
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_SHORT_NPUB
+uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_short_npub(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_MESH_PING_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_MESH_PING_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_encode_mesh_ping_payload(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
+uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_signed_favorite_control(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOISE_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOISE_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_encode_noise_payload(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
+uint16_t uniffi_bitchat_core_checksum_func_nostr_evaluate_inbound_favorite_control(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOSTR_CARRIER_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_NOSTR_CARRIER_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_encode_nostr_carrier_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
+uint16_t uniffi_bitchat_core_checksum_func_nostr_evaluate_route_exchange_inbound(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_encode_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
+uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_create_signed(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET_FOR_SIGNING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PACKET_FOR_SIGNING
-uint16_t uniffi_bitchat_core_checksum_func_encode_packet_for_signing(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_parse_from_text(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PEER_CAPABILITIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PEER_CAPABILITIES
-uint16_t uniffi_bitchat_core_checksum_func_encode_peer_capabilities(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
+uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_sign_ed25519_binding(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PREKEY_BUNDLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PREKEY_BUNDLE
-uint16_t uniffi_bitchat_core_checksum_func_encode_prekey_bundle(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
+uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_deep_link_url(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PRIVATE_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_PRIVATE_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_func_encode_private_message(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_favorite_acceptance_payload(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REACTION
-uint16_t uniffi_bitchat_core_checksum_func_encode_reaction(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
+uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_universal_url(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REMOTE_MEDIA_DESCRIPTOR
-uint16_t uniffi_bitchat_core_checksum_func_encode_remote_media_descriptor(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_is_favorite_control_content(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY
-uint16_t uniffi_bitchat_core_checksum_func_encode_reply(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_DECODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_DECODE
+uint16_t uniffi_bitchat_core_checksum_func_crew_checkin_decode(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY_BOUNDED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REPLY_BOUNDED
-uint16_t uniffi_bitchat_core_checksum_func_encode_reply_bounded(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_ENCODE
+uint16_t uniffi_bitchat_core_checksum_func_crew_checkin_encode(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REQUEST_SYNC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_REQUEST_SYNC
-uint16_t uniffi_bitchat_core_checksum_func_encode_request_sync(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_FALLBACK_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_CHECKIN_FALLBACK_TEXT
+uint16_t uniffi_bitchat_core_checksum_func_crew_checkin_fallback_text(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_VOICE_BURST_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_ENCODE_VOICE_BURST_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_encode_voice_burst_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_CREATE_SIGNED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_CREATE_SIGNED
+uint16_t uniffi_bitchat_core_checksum_func_crew_invite_create_signed(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_EXPECTED_FRAME_LENGTH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_EXPECTED_FRAME_LENGTH
-uint16_t uniffi_bitchat_core_checksum_func_expected_frame_length(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_DEEP_LINK_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_DEEP_LINK_URL
+uint16_t uniffi_bitchat_core_checksum_func_crew_invite_deep_link_url(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_IS_EVENT_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_IS_EVENT_FRESH
-uint16_t uniffi_bitchat_core_checksum_func_gateway_is_event_fresh(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_PARSE_FROM_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_PARSE_FROM_TEXT
+uint16_t uniffi_bitchat_core_checksum_func_crew_invite_parse_from_text(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GATEWAY_VALIDATE_EVENT_STRUCTURE
-uint16_t uniffi_bitchat_core_checksum_func_gateway_validate_event_structure(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_UNIVERSAL_URL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_INVITE_UNIVERSAL_URL
+uint16_t uniffi_bitchat_core_checksum_func_crew_invite_universal_url(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_BUILD_FILTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_BUILD_FILTER
-uint16_t uniffi_bitchat_core_checksum_func_gcs_build_filter(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_DECODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_DECODE
+uint16_t uniffi_bitchat_core_checksum_func_crew_location_decode(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_CONTAINS_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_CONTAINS_ID
-uint16_t uniffi_bitchat_core_checksum_func_gcs_contains_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_ENCODE
+uint16_t uniffi_bitchat_core_checksum_func_crew_location_encode(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DECODE_TO_SORTED_SET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DECODE_TO_SORTED_SET
-uint16_t uniffi_bitchat_core_checksum_func_gcs_decode_to_sorted_set(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_FROM_DEGREES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_LOCATION_FROM_DEGREES
+uint16_t uniffi_bitchat_core_checksum_func_crew_location_from_degrees(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DERIVE_P
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GCS_DERIVE_P
-uint16_t uniffi_bitchat_core_checksum_func_gcs_derive_p(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_BOUNDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_BOUNDS
-uint16_t uniffi_bitchat_core_checksum_func_geohash_decode_bounds(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_CENTER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_CENTER
-uint16_t uniffi_bitchat_core_checksum_func_geohash_decode_center(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_ENCODE
-uint16_t uniffi_bitchat_core_checksum_func_geohash_encode(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_IS_VALID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_IS_VALID
-uint16_t uniffi_bitchat_core_checksum_func_geohash_is_valid(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_NEIGHBORS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_NEIGHBORS
-uint16_t uniffi_bitchat_core_checksum_func_geohash_neighbors(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_RELATIVE_VECTOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_CREW_RELATIVE_VECTOR
+uint16_t uniffi_bitchat_core_checksum_func_crew_relative_vector(void
     
 );
 #endif
@@ -7887,267 +8411,75 @@ uint16_t uniffi_bitchat_core_checksum_func_group_verify_state(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_AGGREGATE_REACTIONS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_AGGREGATE_REACTIONS
-uint16_t uniffi_bitchat_core_checksum_func_interaction_aggregate_reactions(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_AUTH_HEADER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_AUTH_HEADER
+uint16_t uniffi_bitchat_core_checksum_func_blossom_build_auth_header(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_BUILD_REPLY_TARGET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_BUILD_REPLY_TARGET
-uint16_t uniffi_bitchat_core_checksum_func_interaction_build_reply_target(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_BUILD_UPLOAD_AUTH_HEADER
+uint16_t uniffi_bitchat_core_checksum_func_blossom_build_upload_auth_header(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_CAN_REPLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_CAN_REPLY
-uint16_t uniffi_bitchat_core_checksum_func_interaction_can_reply(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_CREATE_AUTH_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_CREATE_AUTH_EVENT
+uint16_t uniffi_bitchat_core_checksum_func_blossom_create_auth_event(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_FIND_QUOTED_MESSAGE_ID
-uint16_t uniffi_bitchat_core_checksum_func_interaction_find_quoted_message_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_PUBLIC_MEDIA_SERVERS
+uint16_t uniffi_bitchat_core_checksum_func_blossom_default_public_media_servers(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_OWN_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_OWN_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_func_interaction_is_own_message(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_SERVERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_DEFAULT_SERVERS
+uint16_t uniffi_bitchat_core_checksum_func_blossom_default_servers(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_REACTION_REMOVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_IS_REACTION_REMOVAL
-uint16_t uniffi_bitchat_core_checksum_func_interaction_is_reaction_removal(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_PARSE_UPLOAD_RESPONSE
+uint16_t uniffi_bitchat_core_checksum_func_blossom_parse_upload_response(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_LATEST_MESSAGE_ID_FOR_PREVIEW
-uint16_t uniffi_bitchat_core_checksum_func_interaction_latest_message_id_for_preview(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_BLOSSOM_RESOLVE_UPLOAD_TARGETS
+uint16_t uniffi_bitchat_core_checksum_func_blossom_resolve_upload_targets(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REACTION_TARGET_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REACTION_TARGET_ID
-uint16_t uniffi_bitchat_core_checksum_func_interaction_reaction_target_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_BOUNDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_BOUNDS
+uint16_t uniffi_bitchat_core_checksum_func_geohash_decode_bounds(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REPLY_PREVIEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_REPLY_PREVIEW
-uint16_t uniffi_bitchat_core_checksum_func_interaction_reply_preview(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_CENTER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_DECODE_CENTER
+uint16_t uniffi_bitchat_core_checksum_func_geohash_decode_center(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_INTERACTION_SHOULD_NOTIFY_REACTION
-uint16_t uniffi_bitchat_core_checksum_func_interaction_should_notify_reaction(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_ENCODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_ENCODE
+uint16_t uniffi_bitchat_core_checksum_func_geohash_encode(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_IS_STABLE_PRIVATE_MEDIA_ID
-uint16_t uniffi_bitchat_core_checksum_func_is_stable_private_media_id(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_IS_VALID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_IS_VALID
+uint16_t uniffi_bitchat_core_checksum_func_geohash_is_valid(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_BURST_ID_FROM_FILENAME
-uint16_t uniffi_bitchat_core_checksum_func_live_voice_burst_id_from_filename(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_PUBLIC_FRAME_FRESH
-uint16_t uniffi_bitchat_core_checksum_func_live_voice_public_frame_fresh(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_LIVE_VOICE_RATE_WITHIN_QUOTA
-uint16_t uniffi_bitchat_core_checksum_func_live_voice_rate_within_quota(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_DEFLATE_RATIO_FOR_TYPE
-uint16_t uniffi_bitchat_core_checksum_func_max_deflate_ratio_for_type(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_FRAME_BYTES_FOR_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_FRAME_BYTES_FOR_TYPE
-uint16_t uniffi_bitchat_core_checksum_func_max_frame_bytes_for_type(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MAX_PAYLOAD_BYTES_FOR_TYPE
-uint16_t uniffi_bitchat_core_checksum_func_max_payload_bytes_for_type(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_FORMAT_UTC_TIMESTAMP
-uint16_t uniffi_bitchat_core_checksum_func_media_format_utc_timestamp(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_IS_SAFE_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_IS_SAFE_FILENAME
-uint16_t uniffi_bitchat_core_checksum_func_media_is_safe_filename(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_CATEGORY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_CATEGORY
-uint16_t uniffi_bitchat_core_checksum_func_media_mime_category(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_DEFAULT_EXTENSION
-uint16_t uniffi_bitchat_core_checksum_func_media_mime_default_extension(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_MIME_MATCHES_MAGIC_BYTES
-uint16_t uniffi_bitchat_core_checksum_func_media_mime_matches_magic_bytes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_IMAGE_FILENAME
-uint16_t uniffi_bitchat_core_checksum_func_media_outgoing_image_filename(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_OUTGOING_VOICE_FILENAME
-uint16_t uniffi_bitchat_core_checksum_func_media_outgoing_voice_filename(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_PARSE_ALLOWED_MIME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_PARSE_ALLOWED_MIME
-uint16_t uniffi_bitchat_core_checksum_func_media_parse_allowed_mime(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_SANITIZE_INCOMING_FILENAME
-uint16_t uniffi_bitchat_core_checksum_func_media_sanitize_incoming_filename(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MEDIA_VALIDATE_INCOMING_FILE_PACKET
-uint16_t uniffi_bitchat_core_checksum_func_media_validate_incoming_file_packet(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_MESSAGE_STABLE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_MESSAGE_STABLE_ID
-uint16_t uniffi_bitchat_core_checksum_func_mesh_message_stable_id(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_PING_HOP_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESH_PING_HOP_COUNT
-uint16_t uniffi_bitchat_core_checksum_func_mesh_ping_hop_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESSAGE_TYPE_DESCRIPTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_MESSAGE_TYPE_DESCRIPTION
-uint16_t uniffi_bitchat_core_checksum_func_message_type_description(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL
-uint16_t uniffi_bitchat_core_checksum_func_nickname_canonical(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL_BASE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CANONICAL_BASE
-uint16_t uniffi_bitchat_core_checksum_func_nickname_canonical_base(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CLEAN_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_CLEAN_PEER
-uint16_t uniffi_bitchat_core_checksum_func_nickname_clean_peer(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DISAMBIGUATED_DISPLAY_NAME
-uint16_t uniffi_bitchat_core_checksum_func_nickname_disambiguated_display_name(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_DUPLICATE_BASE_NAMES
-uint16_t uniffi_bitchat_core_checksum_func_nickname_duplicate_base_names(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_GEOHASH_PUBKEY_FOR_BLOCK
-uint16_t uniffi_bitchat_core_checksum_func_nickname_find_geohash_pubkey_for_block(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_FIND_PUBKEY_BY_SHORT_ID
-uint16_t uniffi_bitchat_core_checksum_func_nickname_find_pubkey_by_short_id(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_IDENTITY_SUFFIX_4
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_IDENTITY_SUFFIX_4
-uint16_t uniffi_bitchat_core_checksum_func_nickname_identity_suffix_4(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_OR_ANONYMOUS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_OR_ANONYMOUS
-uint16_t uniffi_bitchat_core_checksum_func_nickname_or_anonymous(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_PARSE_MEMBER_SELECTOR
-uint16_t uniffi_bitchat_core_checksum_func_nickname_parse_member_selector(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_MEMBER_SELECTOR
-uint16_t uniffi_bitchat_core_checksum_func_nickname_resolve_member_selector(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_RESOLVE_PEER_ID
-uint16_t uniffi_bitchat_core_checksum_func_nickname_resolve_peer_id(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF16_UNITS
-uint16_t uniffi_bitchat_core_checksum_func_nickname_truncate_utf16_units(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NICKNAME_TRUNCATE_UTF8_BYTES
-uint16_t uniffi_bitchat_core_checksum_func_nickname_truncate_utf8_bytes(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_NEIGHBORS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_GEOHASH_NEIGHBORS
+uint16_t uniffi_bitchat_core_checksum_func_geohash_neighbors(void
     
 );
 #endif
@@ -8172,18 +8504,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_build_dm_relay_list_update(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CANONICAL_DIRECTORY_RELAY_URL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CANONICAL_DIRECTORY_RELAY_URL
 uint16_t uniffi_bitchat_core_checksum_func_nostr_canonical_directory_relay_url(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CARRIER_HAS_VALID_GEOHASH
-uint16_t uniffi_bitchat_core_checksum_func_nostr_carrier_has_valid_geohash(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
-uint16_t uniffi_bitchat_core_checksum_func_nostr_closed_should_keep_subscription(void
     
 );
 #endif
@@ -8283,12 +8603,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_create_private_message_configur
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
-uint16_t uniffi_bitchat_core_checksum_func_nostr_decide_remote_relay_directory_csv(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DECODE_EMBEDDED_BITCHAT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DECODE_EMBEDDED_BITCHAT
 uint16_t uniffi_bitchat_core_checksum_func_nostr_decode_embedded_bitchat(void
@@ -8355,99 +8669,15 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_derive_public_key_hex(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_BITCHAT_CONTROLS
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_allows_bitchat_controls(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_PRIVATE_MEDIA
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_allows_private_media(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ALLOWS_REACTION
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_allows_reaction(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_CLASSIFY_DECRYPTED
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_classify_decrypted(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_DERIVE_STANDARD_MESSAGE_ID
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_derive_standard_message_id(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_ENVELOPE_FORMAT_FOR_ACCOUNT_PEER
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_envelope_format_for_account_peer(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_GIFT_WRAP_SINCE_MILLIS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_GIFT_WRAP_SINCE_MILLIS
 uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_gift_wrap_since_millis(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_ACCEPTABLE_PLAIN_NIP17_CONTENT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_is_acceptable_plain_nip17_content(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_PLAUSIBLE_RUMOR_TIMESTAMP
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_is_plausible_rumor_timestamp(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_IS_RECENT_FOR_NOTIFICATION
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_is_recent_for_notification(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_CONTROL
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_plan_outbound_control(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PLAN_OUTBOUND_DM
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_plan_outbound_dm(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_PREFLIGHT_AND_DECRYPT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_preflight_and_decrypt(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_RELAY_LIST_DIGEST
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_RELAY_LIST_DIGEST
 uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_relay_list_digest(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_SHORT_NPUB
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DM_SHORT_NPUB
-uint16_t uniffi_bitchat_core_checksum_func_nostr_dm_short_npub(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
-uint16_t uniffi_bitchat_core_checksum_func_nostr_effective_reconnect_delay_ms(void
     
 );
 #endif
@@ -8460,24 +8690,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_ack_embedded(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_ACK_EMBEDDED_NO_RECIPIENT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_ACK_EMBEDDED_NO_RECIPIENT
 uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_ack_embedded_no_recipient(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
-uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_client_close(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_EVENT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_client_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_REQ
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_REQ
-uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_client_req(void
     
 );
 #endif
@@ -8517,12 +8729,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_pm_embedded_no_recipient
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_SIGNED_FAVORITE_CONTROL
-uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_signed_favorite_control(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCRYPT_LEGACY_V2
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCRYPT_LEGACY_V2
 uint16_t uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2(void
@@ -8532,18 +8738,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCRYPT_LEGACY_V2_WITH_LIMIT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCRYPT_LEGACY_V2_WITH_LIMIT
 uint16_t uniffi_bitchat_core_checksum_func_nostr_encrypt_legacy_v2_with_limit(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_INBOUND_FAVORITE_CONTROL
-uint16_t uniffi_bitchat_core_checksum_func_nostr_evaluate_inbound_favorite_control(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EVALUATE_ROUTE_EXCHANGE_INBOUND
-uint16_t uniffi_bitchat_core_checksum_func_nostr_evaluate_route_exchange_inbound(void
     
 );
 #endif
@@ -8559,33 +8753,9 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_event_to_json(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
-uint16_t uniffi_bitchat_core_checksum_func_nostr_filter_allowed_relays(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_MATCHES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_MATCHES
-uint16_t uniffi_bitchat_core_checksum_func_nostr_filter_matches(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_TO_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_TO_JSON
-uint16_t uniffi_bitchat_core_checksum_func_nostr_filter_to_json(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_BINDING_DIGEST
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_BINDING_DIGEST
 uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_binding_digest(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_CREATE_SIGNED
-uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_create_signed(void
     
 );
 #endif
@@ -8595,39 +8765,9 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_ed25519_binding_d
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_PARSE_FROM_TEXT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_parse_from_text(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_SIGN_BINDING
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_SIGN_BINDING
 uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_sign_binding(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_SIGN_ED25519_BINDING
-uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_sign_ed25519_binding(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_DEEP_LINK_URL
-uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_deep_link_url(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_FAVORITE_ACCEPTANCE_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_favorite_acceptance_payload(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FRIEND_INVITE_TO_UNIVERSAL_URL
-uint16_t uniffi_bitchat_core_checksum_func_nostr_friend_invite_to_universal_url(void
     
 );
 #endif
@@ -8658,12 +8798,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_geodm_conversation_key(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_IS_ACCEPTABLE_GIFT_WRAP_TIMESTAMP
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_IS_ACCEPTABLE_GIFT_WRAP_TIMESTAMP
 uint16_t uniffi_bitchat_core_checksum_func_nostr_is_acceptable_gift_wrap_timestamp(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_IS_FAVORITE_CONTROL_CONTENT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_is_favorite_control_content(void
     
 );
 #endif
@@ -8721,12 +8855,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_nip44_encrypt_with_nonce(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
-uint16_t uniffi_bitchat_core_checksum_func_nostr_normalize_isolation_geohash_token(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_NORMALIZE_RELAY_URL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_NORMALIZE_RELAY_URL
 uint16_t uniffi_bitchat_core_checksum_func_nostr_normalize_relay_url(void
@@ -8748,12 +8876,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_parse_favorite_control(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_PARSE_RELAY_DIRECTORY_CSV
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_PARSE_RELAY_DIRECTORY_CSV
 uint16_t uniffi_bitchat_core_checksum_func_nostr_parse_relay_directory_csv(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_PARSE_RELAY_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_PARSE_RELAY_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_func_nostr_parse_relay_message(void
     
 );
 #endif
@@ -8787,54 +8909,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_pow_validate_difficulty(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_backoff_interval(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_hold_elapsed(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_hold_period_ms(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_live_policy(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_local_policy(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_meets_retention_threshold(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_is_permanently_failed(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
-uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_pool_pipeline_key(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_RECONNECT_BACKOFF_MS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_RECONNECT_BACKOFF_MS
 uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_backoff_ms(void
@@ -8844,18 +8918,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_backoff_ms(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_RECONNECT_NEXT_ATTEMPT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_RECONNECT_NEXT_ATTEMPT
 uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_reconnect_next_attempt(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_resolve_event_isolation_context(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
-uint16_t uniffi_bitchat_core_checksum_func_nostr_resolve_filter_isolation_context(void
     
 );
 #endif
@@ -8877,24 +8939,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_sign_event(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
-uint16_t uniffi_bitchat_core_checksum_func_nostr_stalled_tor_restart_cooldown_ms(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
-uint16_t uniffi_bitchat_core_checksum_func_nostr_validate_directory_relay_address(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
-uint16_t uniffi_bitchat_core_checksum_func_nostr_validate_relay_directory_csv(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_REMOTE_HTTPS_URL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_REMOTE_HTTPS_URL
 uint16_t uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url(void
@@ -8910,42 +8954,6 @@ uint16_t uniffi_bitchat_core_checksum_func_nostr_validate_remote_https_url_with_
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VERIFY_EVENT_SIGNATURE
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VERIFY_EVENT_SIGNATURE
 uint16_t uniffi_bitchat_core_checksum_func_nostr_verify_event_signature(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_OPTIMAL_WIRE_BLOCK_SIZE
-uint16_t uniffi_bitchat_core_checksum_func_optimal_wire_block_size(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PAD_PKCS7
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PAD_PKCS7
-uint16_t uniffi_bitchat_core_checksum_func_pad_pkcs7(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REACTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REACTION
-uint16_t uniffi_bitchat_core_checksum_func_parse_reaction(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REMOTE_MEDIA_DESCRIPTOR
-uint16_t uniffi_bitchat_core_checksum_func_parse_remote_media_descriptor(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REPLY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PARSE_REPLY
-uint16_t uniffi_bitchat_core_checksum_func_parse_reply(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLACE_FEED_COMPUTE_CELLS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLACE_FEED_COMPUTE_CELLS
-uint16_t uniffi_bitchat_core_checksum_func_place_feed_compute_cells(void
     
 );
 #endif
@@ -9033,15 +9041,9 @@ uint16_t uniffi_bitchat_core_checksum_func_place_feed_validated_pow_difficulty(v
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLAN_OUTBOUND_FRAGMENTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLAN_OUTBOUND_FRAGMENTS
-uint16_t uniffi_bitchat_core_checksum_func_plan_outbound_fragments(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PREKEY_BUNDLE_SIGNABLE_BYTES
-uint16_t uniffi_bitchat_core_checksum_func_prekey_bundle_signable_bytes(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLACE_FEED_COMPUTE_CELLS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PLACE_FEED_COMPUTE_CELLS
+uint16_t uniffi_bitchat_core_checksum_func_place_feed_compute_cells(void
     
 );
 #endif
@@ -9114,12 +9116,6 @@ uint16_t uniffi_bitchat_core_checksum_func_privacy_should_warn_share_precision(v
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PRIVACY_SHOULD_WIPE_ON_TRANSITION
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PRIVACY_SHOULD_WIPE_ON_TRANSITION
 uint16_t uniffi_bitchat_core_checksum_func_privacy_should_wipe_on_transition(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PRIVATE_MEDIA_STABLE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PRIVATE_MEDIA_STABLE_ID
-uint16_t uniffi_bitchat_core_checksum_func_private_media_stable_id(void
     
 );
 #endif
@@ -9405,108 +9401,6 @@ uint16_t uniffi_bitchat_core_checksum_func_protocol_validate_restored_gossip_arc
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT
-uint16_t uniffi_bitchat_core_checksum_func_public_key_fingerprint(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_PUBLIC_KEY_FINGERPRINT_HEX
-uint16_t uniffi_bitchat_core_checksum_func_public_key_fingerprint_hex(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_KIND
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_KIND
-uint16_t uniffi_bitchat_core_checksum_func_remote_media_kind(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REMOTE_MEDIA_LOCAL_FILE_NAME
-uint16_t uniffi_bitchat_core_checksum_func_remote_media_local_file_name(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_BODY_OF
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_BODY_OF
-uint16_t uniffi_bitchat_core_checksum_func_reply_body_of(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_MATCHES_SNIPPET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_MATCHES_SNIPPET
-uint16_t uniffi_bitchat_core_checksum_func_reply_matches_snippet(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SINGLE_LINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SINGLE_LINE
-uint16_t uniffi_bitchat_core_checksum_func_reply_single_line(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SNIPPET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_REPLY_SNIPPET
-uint16_t uniffi_bitchat_core_checksum_func_reply_snippet(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RETAINED_PAYLOAD_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RETAINED_PAYLOAD_BYTES
-uint16_t uniffi_bitchat_core_checksum_func_retained_payload_bytes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_CLASSIFY_CHANNEL_ATTENTION
-uint16_t uniffi_bitchat_core_checksum_func_rich_text_classify_channel_attention(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_EXTRACT_SAFE_URLS
-uint16_t uniffi_bitchat_core_checksum_func_rich_text_extract_safe_urls(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_FIND_STANDALONE_GEOHASHES
-uint16_t uniffi_bitchat_core_checksum_func_rich_text_find_standalone_geohashes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_TOKENIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_RICH_TEXT_TOKENIZE
-uint16_t uniffi_bitchat_core_checksum_func_rich_text_tokenize(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_BYTES
-uint16_t uniffi_bitchat_core_checksum_func_short_peer_id_bytes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_HEX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SHORT_PEER_ID_HEX
-uint16_t uniffi_bitchat_core_checksum_func_short_peer_id_hex(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_BLOCK_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_BLOCK_SIZE
-uint16_t uniffi_bitchat_core_checksum_func_signing_block_size(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SIGNING_PREIMAGES_FOR_VERIFICATION
-uint16_t uniffi_bitchat_core_checksum_func_signing_preimages_for_verification(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_ALIGN_TEXTS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPAM_ALIGN_TEXTS
 uint16_t uniffi_bitchat_core_checksum_func_spam_align_texts(void
@@ -9567,69 +9461,147 @@ uint16_t uniffi_bitchat_core_checksum_func_spam_trigrams(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SPLIT_FRAME_INTO_FRAGMENTS
-uint16_t uniffi_bitchat_core_checksum_func_split_frame_into_fragments(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_CLOSED_SHOULD_KEEP_SUBSCRIPTION
+uint16_t uniffi_bitchat_core_checksum_func_nostr_closed_should_keep_subscription(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_BIT_FOR_MESSAGE_TYPE
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_bit_for_message_type(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_DECIDE_REMOTE_RELAY_DIRECTORY_CSV
+uint16_t uniffi_bitchat_core_checksum_func_nostr_decide_remote_relay_directory_csv(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_CONTAINS_TYPE
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_contains_type(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_CLOSE
+uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_client_close(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_DECODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_DECODE
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_decode(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_EVENT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_client_event(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_ENCODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_ENCODE
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_encode(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_REQ
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_ENCODE_CLIENT_REQ
+uint16_t uniffi_bitchat_core_checksum_func_nostr_encode_client_req(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FRAGMENTS_AND_FILES
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_fragments_and_files(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_MATCHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_MATCHES
+uint16_t uniffi_bitchat_core_checksum_func_nostr_filter_matches(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_MESSAGE_TYPES
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_from_message_types(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_TO_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_TO_JSON
+uint16_t uniffi_bitchat_core_checksum_func_nostr_filter_to_json(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_FROM_RAW
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_from_raw(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_PARSE_RELAY_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_PARSE_RELAY_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_func_nostr_parse_relay_message(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_KNOWN_MASK
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_known_mask(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_ELAPSED
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_hold_elapsed(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_SYNC_TYPE_FLAGS_PUBLIC_MESSAGES
-uint16_t uniffi_bitchat_core_checksum_func_sync_type_flags_public_messages(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_HOLD_PERIOD_MS
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_hold_period_ms(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_UNPAD_PKCS7
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_UNPAD_PKCS7
-uint16_t uniffi_bitchat_core_checksum_func_unpad_pkcs7(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LIVE_POLICY
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_live_policy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_LOCAL_POLICY
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_local_policy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_DIRECTORY_MEETS_RETENTION_THRESHOLD
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_directory_meets_retention_threshold(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_DIRECTORY_RELAY_ADDRESS
+uint16_t uniffi_bitchat_core_checksum_func_nostr_validate_directory_relay_address(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_VALIDATE_RELAY_DIRECTORY_CSV
+uint16_t uniffi_bitchat_core_checksum_func_nostr_validate_relay_directory_csv(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_EFFECTIVE_RECONNECT_DELAY_MS
+uint16_t uniffi_bitchat_core_checksum_func_nostr_effective_reconnect_delay_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_FILTER_ALLOWED_RELAYS
+uint16_t uniffi_bitchat_core_checksum_func_nostr_filter_allowed_relays(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_NORMALIZE_ISOLATION_GEOHASH_TOKEN
+uint16_t uniffi_bitchat_core_checksum_func_nostr_normalize_isolation_geohash_token(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_BACKOFF_INTERVAL
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_backoff_interval(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_IS_PERMANENTLY_FAILED
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_is_permanently_failed(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RELAY_POOL_PIPELINE_KEY
+uint16_t uniffi_bitchat_core_checksum_func_nostr_relay_pool_pipeline_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_EVENT_ISOLATION_CONTEXT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_resolve_event_isolation_context(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_RESOLVE_FILTER_ISOLATION_CONTEXT
+uint16_t uniffi_bitchat_core_checksum_func_nostr_resolve_filter_isolation_context(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_FUNC_NOSTR_STALLED_TOR_RESTART_COOLDOWN_MS
+uint16_t uniffi_bitchat_core_checksum_func_nostr_stalled_tor_restart_cooldown_ms(void
     
 );
 #endif
@@ -9687,39 +9659,87 @@ uint16_t uniffi_bitchat_core_checksum_func_vouch_verify_attestation(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
-uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_FRAGMENT_IDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_FRAGMENT_IDS
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_active_fragment_ids(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
-uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_last_working_server(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_active_stream_count(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
-uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_ordered_candidates(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_INFOS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_INFOS
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_active_stream_infos(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
-uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_record_failure(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_clear(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
-uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_record_success(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_insert(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
-uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_reset_for_panic(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_PACKET
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_insert_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_SCOPED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_SCOPED
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_insert_scoped(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_PRUNE_EXPIRED
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_TOTAL_BUFFERED_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_TOTAL_BUFFERED_BYTES
+uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_total_buffered_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
+uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_data_packet_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_dropped_frame_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_FLUSH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_FLUSH
+uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_flush(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
+uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence(void
     
 );
 #endif
@@ -10239,6 +10259,192 @@ uint16_t uniffi_bitchat_core_checksum_method_carrierrelaystate_take_queued_uplin
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ADMIT_MESH_CARRIER_BYTES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ADMIT_MESH_CARRIER_BYTES
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_admit_mesh_carrier_bytes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_COUNTERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_COUNTERS
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_counters(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_DUE_DOWNLINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_DUE_DOWNLINKS
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_drain_due_downlinks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_QUEUED_UPLINKS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_QUEUED_UPLINKS
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_drain_queued_uplinks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ENQUEUE_RELAY_DOWNLINK_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ENQUEUE_RELAY_DOWNLINK_JSON
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_enqueue_relay_downlink_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_HAS_SEEN_OUTBOUND_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_HAS_SEEN_OUTBOUND_EVENT
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_has_seen_outbound_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_IS_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_is_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_DOWNLINK_EMITTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_DOWNLINK_EMITTED
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_mark_downlink_emitted(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_PUBLISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_PUBLISHED
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_mark_published(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_UPLINK_SENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_UPLINK_SENT
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_mark_uplink_sent(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_next_downlink_drain_delay_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_PENDING_DOWNLINK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_PENDING_DOWNLINK_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_pending_downlink_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_POP_NEXT_DOWNLINK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_POP_NEXT_DOWNLINK
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_pop_next_downlink(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_QUEUED_UPLINK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_QUEUED_UPLINK_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_queued_uplink_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_RECORD_UPLINK_PUBLISH_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_RECORD_UPLINK_PUBLISH_RESULT
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_record_uplink_publish_result(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_SET_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_set_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_verify_directed_carrier_bytes_for_relay(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_WIPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_WIPE
+uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_wipe(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_ALLOW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_ALLOW
+uint16_t uniffi_bitchat_core_checksum_method_tokenbucketlimiter_allow(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_RESET
+uint16_t uniffi_bitchat_core_checksum_method_tokenbucketlimiter_reset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ABSORB_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ABSORB_NOTE
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_absorb_note(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_active_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_TALKERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_TALKERS
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_active_talkers(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_DISCARD_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_DISCARD_GROUP
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_discard_group(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINALIZE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINALIZE_KEY
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_finalize_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINISHED_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINISHED_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_finished_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_INGEST_PACKET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_INGEST_PACKET
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_ingest_packet(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_NEXT_DEADLINE_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_NEXT_DEADLINE_MS
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_next_deadline_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_RESET
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_reset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_TICK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_TICK
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_tick(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_UPDATE_ACTIVE_MESSAGE_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_UPDATE_ACTIVE_MESSAGE_ID
+uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_update_active_message_id(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CHANNELENCRYPTIONSTORE_ACTIVE_CHANNELS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CHANNELENCRYPTIONSTORE_ACTIVE_CHANNELS
 uint16_t uniffi_bitchat_core_checksum_method_channelencryptionstore_active_channels(void
@@ -10299,132 +10505,6 @@ uint16_t uniffi_bitchat_core_checksum_method_channelencryptionstore_verify_key_c
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ACTIVE_SHARES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ACTIVE_SHARES
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_active_shares(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ALL_PINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ALL_PINS
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_all_pins(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_end_expired_shares(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_IS_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_IS_SHARING
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_is_sharing(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_next_expiry_ms(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_pins_for_group(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_prune_expired(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RECORD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RECORD
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_record(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_REMOVE_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_REMOVE_GROUP
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_remove_group(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_retain_members(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_START_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_START_SHARING
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_start_sharing(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_stop_all_sharing(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_SHARING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_SHARING
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_stop_sharing(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_WIPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_WIPE
-uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_wipe(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_finish_lookup(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_generation(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_on_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_request_lookup(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistretryschedule_on_result(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
-uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistretryschedule_reset(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_EARLYCIPHERTEXTBUFFER_CLEAR
 uint16_t uniffi_bitchat_core_checksum_method_earlyciphertextbuffer_clear(void
@@ -10464,6 +10544,288 @@ uint16_t uniffi_bitchat_core_checksum_method_earlyciphertextbuffer_total_bytes(v
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_EARLYCIPHERTEXTBUFFER_TOTAL_COUNT
 uint16_t uniffi_bitchat_core_checksum_method_earlyciphertextbuffer_total_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_DECRYPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_DECRYPT
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_decrypt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_ENCRYPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_ENCRYPT
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_encrypt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_HANDSHAKE_HASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_HANDSHAKE_HASH
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_handshake_hash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_IS_ESTABLISHED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_IS_ESTABLISHED
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_is_established(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_NEEDS_RENEGOTIATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_NEEDS_RENEGOTIATION
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_needs_renegotiation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_PROCESS_HANDSHAKE_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_PROCESS_HANDSHAKE_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_process_handshake_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_PEER_ID
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_remote_peer_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_STATIC_PUBLIC_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_STATIC_PUBLIC_KEY
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_remote_static_public_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_RESET
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_reset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_START_HANDSHAKE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_START_HANDSHAKE
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_start_handshake(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_STATE
+uint16_t uniffi_bitchat_core_checksum_method_noisesession_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ABANDON_RECONNECT_HANDSHAKE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ABANDON_RECONNECT_HANDSHAKE
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_abandon_reconnect_handshake(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ACTIVE_SESSION_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ACTIVE_SESSION_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_active_session_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_AUTHENTICATED_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_AUTHENTICATED_SESSION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_authenticated_session(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CANCEL_HANDSHAKE_RECOVERY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CANCEL_HANDSHAKE_RECOVERY
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_cancel_handshake_recovery(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_DECRYPT_WITH_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_DECRYPT_WITH_SESSION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_decrypt_with_session(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_encrypt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT_FOR_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT_FOR_SESSION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_encrypt_for_session(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_EXPIRE_STALE_HANDSHAKES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_EXPIRE_STALE_HANDSHAKES
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_expire_stale_handshakes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ANY_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ANY_SESSION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_has_any_session(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ESTABLISHED_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ESTABLISHED_SESSION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_has_established_session(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_HANDSHAKE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_HANDSHAKE
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_initiate_handshake(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_RECONNECT_HANDSHAKE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_RECONNECT_HANDSHAKE
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_initiate_reconnect_handshake(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_IS_AWAITING_RESPONDER_HANDSHAKE_COMPLETION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_IS_AWAITING_RESPONDER_HANDSHAKE_COMPLETION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_is_awaiting_responder_handshake_completion(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_NEEDS_SWEEP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_NEEDS_SWEEP
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_needs_sweep(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREPARE_HANDSHAKE_RECOVERY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREPARE_HANDSHAKE_RECOVERY
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_prepare_handshake_recovery(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREVIOUS_SESSION_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREVIOUS_SESSION_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_previous_session_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PROCESS_HANDSHAKE_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PROCESS_HANDSHAKE_MESSAGE
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_process_handshake_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REMOVE_SESSION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REMOVE_SESSION
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_remove_session(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REPLACEMENT_CANDIDATE_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REPLACEMENT_CANDIDATE_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_replacement_candidate_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSION_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSION_STATE
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_session_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSIONS_NEEDING_REKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSIONS_NEEDING_REKEY
+uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_sessions_needing_rekey(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_BEGIN_VERIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_BEGIN_VERIFICATION
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_begin_verification(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_HAS_UNSENT_PENDING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_HAS_UNSENT_PENDING
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_has_unsent_pending(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_HANDSHAKE_REQUIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_HANDSHAKE_REQUIRED
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_handshake_required(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_AUTHENTICATED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_AUTHENTICATED
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_peer_authenticated(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_DISCONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_DISCONNECTED
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_peer_disconnected(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_CHALLENGE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_CHALLENGE
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_receive_challenge(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_RESPONSE
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_receive_response(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PENDING_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PENDING_COUNT
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_pending_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PRUNE_EXPIRED
+uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_prune_expired(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_IS_EMPTY
+uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_is_empty(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_LEN
+uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_len(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_NEXT_CREATED_AT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_NEXT_CREATED_AT
+uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_next_created_at(void
     
 );
 #endif
@@ -10635,303 +10997,147 @@ uint16_t uniffi_bitchat_core_checksum_method_favoritesstore_update_peer_favorite
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_FRAGMENT_IDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_FRAGMENT_IDS
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_active_fragment_ids(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ALL
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_all(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_active_stream_count(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_clear(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_INFOS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_ACTIVE_STREAM_INFOS
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_active_stream_infos(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_is_empty(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_clear(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_LEN
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_len(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_insert(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_REMOVE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_REMOVE
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_remove(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_PACKET
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_insert_packet(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_noise_key(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_SCOPED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_INSERT_SCOPED
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_insert_scoped(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_nostr_pubkey(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_PRUNE_EXPIRED
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_prune_expired(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_short_peer_id(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_TOTAL_BUFFERED_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_FRAGMENTREASSEMBLER_TOTAL_BUFFERED_BYTES
-uint16_t uniffi_bitchat_core_checksum_method_fragmentreassembler_total_buffered_bytes(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_TO_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_TO_JSON
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_to_json(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ADMIT_MESH_CARRIER_BYTES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ADMIT_MESH_CARRIER_BYTES
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_admit_mesh_carrier_bytes(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_UPSERT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_UPSERT
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_upsert(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_COUNTERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_COUNTERS
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_counters(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ACTIVE_SHARES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ACTIVE_SHARES
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_active_shares(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_DUE_DOWNLINKS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_DUE_DOWNLINKS
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_drain_due_downlinks(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ALL_PINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_ALL_PINS
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_all_pins(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_QUEUED_UPLINKS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_DRAIN_QUEUED_UPLINKS
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_drain_queued_uplinks(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_END_EXPIRED_SHARES
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_end_expired_shares(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ENQUEUE_RELAY_DOWNLINK_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_ENQUEUE_RELAY_DOWNLINK_JSON
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_enqueue_relay_downlink_json(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_IS_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_IS_SHARING
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_is_sharing(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_HAS_SEEN_OUTBOUND_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_HAS_SEEN_OUTBOUND_EVENT
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_has_seen_outbound_event(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_NEXT_EXPIRY_MS
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_next_expiry_ms(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_IS_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_IS_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_is_enabled(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PINS_FOR_GROUP
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_pins_for_group(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_DOWNLINK_EMITTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_DOWNLINK_EMITTED
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_mark_downlink_emitted(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_PRUNE_EXPIRED
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_prune_expired(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_PUBLISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_PUBLISHED
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_mark_published(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RECORD
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_record(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_UPLINK_SENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_MARK_UPLINK_SENT
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_mark_uplink_sent(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_REMOVE_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_REMOVE_GROUP
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_remove_group(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_NEXT_DOWNLINK_DRAIN_DELAY_MS
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_next_downlink_drain_delay_ms(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_RETAIN_MEMBERS
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_retain_members(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_PENDING_DOWNLINK_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_PENDING_DOWNLINK_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_pending_downlink_count(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_START_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_START_SHARING
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_start_sharing(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_POP_NEXT_DOWNLINK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_POP_NEXT_DOWNLINK
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_pop_next_downlink(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_ALL_SHARING
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_stop_all_sharing(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_QUEUED_UPLINK_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_QUEUED_UPLINK_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_queued_uplink_count(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_STOP_SHARING
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_stop_sharing(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_RECORD_UPLINK_PUBLISH_RESULT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_RECORD_UPLINK_PUBLISH_RESULT
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_record_uplink_publish_result(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_SET_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_SET_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_set_enabled(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_VERIFY_DIRECTED_CARRIER_BYTES_FOR_RELAY
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_verify_directed_carrier_bytes_for_relay(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_WIPE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GATEWAYSESSION_WIPE
-uint16_t uniffi_bitchat_core_checksum_method_gatewaysession_wipe(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_archive_snapshot(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_build_gcs_request_payload(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_build_sync_request(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_handle_sync_request(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_has_fresh_media_candidates(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_is_empty(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_is_peer_rate_limited(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_messages_is_empty(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_on_public_packet_seen(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_on_public_packet_seen_at(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_plan_sync_response(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_prune_expired(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_prune_expired_requests(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_register_broadcast_request(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_register_unicast_request(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_all_public_messages(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_announcement_for_peer(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_group_messages_from(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_public_messages_from(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_restore_archive_snapshot(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_try_consume_peer_response_quota(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
-uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_validate_rsr(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_WIPE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_CREWRADARSTATE_WIPE
+uint16_t uniffi_bitchat_core_checksum_method_crewradarstate_wipe(void
     
 );
 #endif
@@ -11283,6 +11489,606 @@ uint16_t uniffi_bitchat_core_checksum_method_groupregistry_wipe(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_IS_COOLED_DOWN
+uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_is_cooled_down(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_LAST_WORKING_SERVER
+uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_last_working_server(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_ORDERED_CANDIDATES
+uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_ordered_candidates(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_FAILURE
+uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_record_failure(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RECORD_SUCCESS
+uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_record_success(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_BLOSSOMSERVERPOOL_RESET_FOR_PANIC
+uint16_t uniffi_bitchat_core_checksum_method_blossomserverpool_reset_for_panic(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_FINISH_LOOKUP
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_finish_lookup(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_GENERATION
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_generation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_ON_EVENT
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_on_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRESOLVERSTATE_REQUEST_LOOKUP
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistresolverstate_request_lookup(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_ON_RESULT
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistretryschedule_on_result(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_DMRELAYLISTRETRYSCHEDULE_RESET
+uint16_t uniffi_bitchat_core_checksum_method_dmrelaylistretryschedule_reset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
+uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
+uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_is_duplicate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
+uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_size(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_STATS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_STATS
+uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_stats(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_account_dm_pubkey(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_all_modes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_dm_relays(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_encode_storage_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_is_own_outgoing_rumor(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_load_storage_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_MODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_MODE
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_mode(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_account_dm_alias(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_dm_relays(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_mode(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
+uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
+uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_consume_if_deleted(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
+uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_is_deleted(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
+uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_record_deleted(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
+uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_record_pending_deletion(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_ADMIT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_ADMIT
+uint16_t uniffi_bitchat_core_checksum_method_verifiedeventfilter_admit(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_verifiedeventfilter_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_SIZE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_SIZE
+uint16_t uniffi_bitchat_core_checksum_method_verifiedeventfilter_size(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_clear_timeline_data(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_close_missing_target_sub(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_commit_deletion_watch_ids(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_has_any_expiring_post(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_ingest_verified_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_initial_load_complete(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_DELETED
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_is_deleted(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_is_live_missing_target_sub(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_is_own_pubkey(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_next_deletion_watch_ids(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_note_missing_target_arrived(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_on_primary_eose(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_OPEN_PLACE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_OPEN_PLACE
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_open_place(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_plan_local_gateway_forwards(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_plan_reaction_toggle(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_prepare_refresh(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_prune_expired_posts(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_optimistic_post(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_optimistic_post_deleted(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_optimistic_reaction_added(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_retracted_reaction_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_remember_own_cell_pubkey(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RESET_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RESET_ALL
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_reset_all(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_rollback_missing_target_fetch(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_session_generation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_set_own_identities(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_STATE
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_set_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SNAPSHOT
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_snapshot(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_start_missing_target_fetch(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_STATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_STATE
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_subscribed_geohashes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_target_geohash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
+uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_thread_geohash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
+uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_accepts_token(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
+uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_capture_token(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
+uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_current_generation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
+uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_invalidate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_is_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_set_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ARCHIVE_SNAPSHOT
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_archive_snapshot(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_GCS_REQUEST_PAYLOAD
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_build_gcs_request_payload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_BUILD_SYNC_REQUEST
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_build_sync_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_CLEAR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_CLEAR
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_clear(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HANDLE_SYNC_REQUEST
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_handle_sync_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_HAS_FRESH_MEDIA_CANDIDATES
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_has_fresh_media_candidates(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_EMPTY
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_is_empty(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_IS_PEER_RATE_LIMITED
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_is_peer_rate_limited(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_MESSAGES_IS_EMPTY
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_messages_is_empty(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_on_public_packet_seen(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_ON_PUBLIC_PACKET_SEEN_AT
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_on_public_packet_seen_at(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PLAN_SYNC_RESPONSE
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_plan_sync_response(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_prune_expired(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_PRUNE_EXPIRED_REQUESTS
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_prune_expired_requests(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_BROADCAST_REQUEST
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_register_broadcast_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REGISTER_UNICAST_REQUEST
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_register_unicast_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ALL_PUBLIC_MESSAGES
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_all_public_messages(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_ANNOUNCEMENT_FOR_PEER
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_announcement_for_peer(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_GROUP_MESSAGES_FROM
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_group_messages_from(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_REMOVE_PUBLIC_MESSAGES_FROM
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_remove_public_messages_from(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_RESTORE_ARCHIVE_SNAPSHOT
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_restore_archive_snapshot(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_TRY_CONSUME_PEER_RESPONSE_QUOTA
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_try_consume_peer_response_quota(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_GOSSIPSYNCENGINE_VALIDATE_RSR
+uint16_t uniffi_bitchat_core_checksum_method_gossipsyncengine_validate_rsr(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LINKAUTHSTATE_AUTHENTICATED_LINKS_FOR_PEER
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LINKAUTHSTATE_AUTHENTICATED_LINKS_FOR_PEER
 uint16_t uniffi_bitchat_core_checksum_method_linkauthstate_authenticated_links_for_peer(void
@@ -11352,108 +12158,6 @@ uint16_t uniffi_bitchat_core_checksum_method_linkauthstate_retire_links_owned_by
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LINKAUTHSTATE_RETIRE_PEER_PROOFS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LINKAUTHSTATE_RETIRE_PEER_PROOFS
 uint16_t uniffi_bitchat_core_checksum_method_linkauthstate_retire_peer_proofs(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_ACCEPTS_TOKEN
-uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_accepts_token(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CAPTURE_TOKEN
-uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_capture_token(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_CURRENT_GENERATION
-uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_current_generation(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_INVALIDATE
-uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_invalidate(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_IS_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_is_enabled(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVELOCATIONACCESSPOLICY_SET_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_livelocationaccesspolicy_set_enabled(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ABSORB_NOTE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ABSORB_NOTE
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_absorb_note(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_active_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_TALKERS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_ACTIVE_TALKERS
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_active_talkers(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_DISCARD_GROUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_DISCARD_GROUP
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_discard_group(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINALIZE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINALIZE_KEY
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_finalize_key(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINISHED_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_FINISHED_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_finished_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_INGEST_PACKET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_INGEST_PACKET
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_ingest_packet(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_NEXT_DEADLINE_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_NEXT_DEADLINE_MS
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_next_deadline_ms(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_RESET
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_reset(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_TICK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_TICK
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_tick(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_UPDATE_ACTIVE_MESSAGE_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_LIVEVOICEREASSEMBLER_UPDATE_ACTIVE_MESSAGE_ID
-uint16_t uniffi_bitchat_core_checksum_method_livevoicereassembler_update_active_message_id(void
     
 );
 #endif
@@ -11751,366 +12455,6 @@ uint16_t uniffi_bitchat_core_checksum_method_noiseratelimiter_tracked_message_pe
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_DECRYPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_DECRYPT
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_decrypt(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_ENCRYPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_ENCRYPT
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_encrypt(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_HANDSHAKE_HASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_HANDSHAKE_HASH
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_handshake_hash(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_IS_ESTABLISHED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_IS_ESTABLISHED
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_is_established(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_NEEDS_RENEGOTIATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_NEEDS_RENEGOTIATION
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_needs_renegotiation(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_PROCESS_HANDSHAKE_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_PROCESS_HANDSHAKE_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_process_handshake_message(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_PEER_ID
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_remote_peer_id(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_STATIC_PUBLIC_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_REMOTE_STATIC_PUBLIC_KEY
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_remote_static_public_key(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_RESET
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_reset(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_START_HANDSHAKE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_START_HANDSHAKE
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_start_handshake(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSION_STATE
-uint16_t uniffi_bitchat_core_checksum_method_noisesession_state(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ABANDON_RECONNECT_HANDSHAKE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ABANDON_RECONNECT_HANDSHAKE
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_abandon_reconnect_handshake(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ACTIVE_SESSION_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ACTIVE_SESSION_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_active_session_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_AUTHENTICATED_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_AUTHENTICATED_SESSION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_authenticated_session(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CANCEL_HANDSHAKE_RECOVERY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CANCEL_HANDSHAKE_RECOVERY
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_cancel_handshake_recovery(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_DECRYPT_WITH_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_DECRYPT_WITH_SESSION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_decrypt_with_session(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_encrypt(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT_FOR_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_ENCRYPT_FOR_SESSION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_encrypt_for_session(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_EXPIRE_STALE_HANDSHAKES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_EXPIRE_STALE_HANDSHAKES
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_expire_stale_handshakes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ANY_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ANY_SESSION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_has_any_session(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ESTABLISHED_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_HAS_ESTABLISHED_SESSION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_has_established_session(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_HANDSHAKE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_HANDSHAKE
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_initiate_handshake(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_RECONNECT_HANDSHAKE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_INITIATE_RECONNECT_HANDSHAKE
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_initiate_reconnect_handshake(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_IS_AWAITING_RESPONDER_HANDSHAKE_COMPLETION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_IS_AWAITING_RESPONDER_HANDSHAKE_COMPLETION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_is_awaiting_responder_handshake_completion(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_NEEDS_SWEEP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_NEEDS_SWEEP
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_needs_sweep(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREPARE_HANDSHAKE_RECOVERY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREPARE_HANDSHAKE_RECOVERY
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_prepare_handshake_recovery(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREVIOUS_SESSION_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PREVIOUS_SESSION_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_previous_session_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PROCESS_HANDSHAKE_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_PROCESS_HANDSHAKE_MESSAGE
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_process_handshake_message(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REMOVE_SESSION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REMOVE_SESSION
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_remove_session(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REPLACEMENT_CANDIDATE_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_REPLACEMENT_CANDIDATE_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_replacement_candidate_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSION_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSION_STATE
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_session_state(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSIONS_NEEDING_REKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOISESESSIONMANAGER_SESSIONS_NEEDING_REKEY
-uint16_t uniffi_bitchat_core_checksum_method_noisesessionmanager_sessions_needing_rekey(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_CONTAINS
-uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_contains(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_IS_DUPLICATE
-uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_is_duplicate(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_SIZE
-uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_size(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_STATS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTREVENTDEDUPLICATOR_STATS
-uint16_t uniffi_bitchat_core_checksum_method_nostreventdeduplicator_stats(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ACCOUNT_DM_PUBKEY
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_account_dm_pubkey(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ALL_MODES
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_all_modes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_DM_RELAYS
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_dm_relays(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_ENCODE_STORAGE_JSON
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_encode_storage_json(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_IS_OWN_OUTGOING_RUMOR
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_is_own_outgoing_rumor(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_LOAD_STORAGE_JSON
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_load_storage_json(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_MODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_MODE
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_mode(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_ACCOUNT_DM_ALIAS
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_account_dm_alias(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_DM_RELAYS
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_dm_relays(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_MODE
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_mode(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERINTEROPSTATE_RECORD_OWN_OUTGOING_RUMOR
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerinteropstate_record_own_outgoing_rumor(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ALL
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_all(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_IS_EMPTY
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_is_empty(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_LEN
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_len(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_REMOVE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_REMOVE
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_remove(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOISE_KEY
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_noise_key(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_NOSTR_PUBKEY
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_nostr_pubkey(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_ROUTE_FOR_SHORT_PEER_ID
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_route_for_short_peer_id(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_TO_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_TO_JSON
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_to_json(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_UPSERT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_NOSTRPEERROUTESTORE_UPSERT
-uint16_t uniffi_bitchat_core_checksum_method_nostrpeerroutestore_upsert(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PACKETDEDUPLICATOR_CHECK_AND_INSERT
 uint16_t uniffi_bitchat_core_checksum_method_packetdeduplicator_check_and_insert(void
@@ -12204,6 +12548,150 @@ uint16_t uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_preflight
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PEERSTATECOORDINATORSTATE_STATUS
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PEERSTATECOORDINATORSTATE_STATUS
 uint16_t uniffi_bitchat_core_checksum_method_peerstatecoordinatorstate_status(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_DEDUP_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_DEDUP_LEN
+uint16_t uniffi_bitchat_core_checksum_method_relayengine_dedup_len(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_EVALUATE_RELAY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_EVALUATE_RELAY
+uint16_t uniffi_bitchat_core_checksum_method_relayengine_evaluate_relay(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_IS_RELAY_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_IS_RELAY_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_relayengine_is_relay_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
+uint16_t uniffi_bitchat_core_checksum_method_relayengine_prune_dedup_expired(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_SET_RELAY_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_SET_RELAY_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CHECK
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_check(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CONFIG
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_config(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_IS_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_IS_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_is_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_RESET
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_RESET
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_reset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_CONFIG
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_set_config(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_ENABLED
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_set_enabled(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_WAS_HIDDEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_WAS_HIDDEN
+uint16_t uniffi_bitchat_core_checksum_method_spamfilter_was_hidden(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_admit_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_all(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_all_quarantines(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_dedup(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_relay_quarantine(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_len(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_stats(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_is_quarantined(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_on_connected(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_on_disconnected(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
+uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_remaining_cooldown_ms(void
     
 );
 #endif
@@ -12345,234 +12833,6 @@ uint16_t uniffi_bitchat_core_checksum_method_pendinggiftwraptracker_remove(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_CONSUME_IF_DELETED
-uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_consume_if_deleted(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_IS_DELETED
-uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_is_deleted(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_DELETED
-uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_record_deleted(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDDELETIONTRACKER_RECORD_PENDING_DELETION
-uint16_t uniffi_bitchat_core_checksum_method_placefeeddeletiontracker_record_pending_deletion(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLEAR_TIMELINE_DATA
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_clear_timeline_data(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_CLOSE_MISSING_TARGET_SUB
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_close_missing_target_sub(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_COMMIT_DELETION_WATCH_IDS
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_commit_deletion_watch_ids(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_HAS_ANY_EXPIRING_POST
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_has_any_expiring_post(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INGEST_VERIFIED_EVENT
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_ingest_verified_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_INITIAL_LOAD_COMPLETE
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_initial_load_complete(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_DELETED
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_is_deleted(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_LIVE_MISSING_TARGET_SUB
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_is_live_missing_target_sub(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_IS_OWN_PUBKEY
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_is_own_pubkey(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NEXT_DELETION_WATCH_IDS
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_next_deletion_watch_ids(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_NOTE_MISSING_TARGET_ARRIVED
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_note_missing_target_arrived(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ON_PRIMARY_EOSE
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_on_primary_eose(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_OPEN_PLACE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_OPEN_PLACE
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_open_place(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_LOCAL_GATEWAY_FORWARDS
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_plan_local_gateway_forwards(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PLAN_REACTION_TOGGLE
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_plan_reaction_toggle(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PREPARE_REFRESH
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_prepare_refresh(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_PRUNE_EXPIRED_POSTS
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_prune_expired_posts(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_optimistic_post(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_POST_DELETED
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_optimistic_post_deleted(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_OPTIMISTIC_REACTION_ADDED
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_optimistic_reaction_added(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RECORD_RETRACTED_REACTION_EVENT
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_record_retracted_reaction_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_REMEMBER_OWN_CELL_PUBKEY
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_remember_own_cell_pubkey(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RESET_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_RESET_ALL
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_reset_all(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_ROLLBACK_MISSING_TARGET_FETCH
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_rollback_missing_target_fetch(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SESSION_GENERATION
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_session_generation(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_OWN_IDENTITIES
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_set_own_identities(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SET_STATE
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_set_state(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SNAPSHOT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SNAPSHOT
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_snapshot(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_START_MISSING_TARGET_FETCH
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_start_missing_target_fetch(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_STATE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_STATE
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_state(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_SUBSCRIBED_GEOHASHES
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_subscribed_geohashes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_TARGET_GEOHASH
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_target_geohash(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PLACEFEEDSESSION_THREAD_GEOHASH
-uint16_t uniffi_bitchat_core_checksum_method_placefeedsession_thread_geohash(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PUBLISHCONFIRMATIONTRACKER_CLEAR
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PUBLISHCONFIRMATIONTRACKER_CLEAR
 uint16_t uniffi_bitchat_core_checksum_method_publishconfirmationtracker_clear(void
@@ -12624,96 +12884,6 @@ uint16_t uniffi_bitchat_core_checksum_method_publishconfirmationtracker_on_timeo
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_WRITE_FINISHED
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_PUBLISHCONFIRMATIONTRACKER_ON_WRITE_FINISHED
 uint16_t uniffi_bitchat_core_checksum_method_publishconfirmationtracker_on_write_finished(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_BEGIN_VERIFICATION
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_BEGIN_VERIFICATION
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_begin_verification(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_HAS_UNSENT_PENDING
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_HAS_UNSENT_PENDING
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_has_unsent_pending(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_HANDSHAKE_REQUIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_HANDSHAKE_REQUIRED
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_handshake_required(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_AUTHENTICATED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_AUTHENTICATED
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_peer_authenticated(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_DISCONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_PEER_DISCONNECTED
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_peer_disconnected(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_CHALLENGE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_CHALLENGE
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_receive_challenge(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_RESPONSE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_ON_RECEIVE_RESPONSE
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_on_receive_response(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PENDING_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PENDING_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_pending_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PRUNE_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_QRVERIFICATIONSESSION_PRUNE_EXPIRED
-uint16_t uniffi_bitchat_core_checksum_method_qrverificationsession_prune_expired(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_DEDUP_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_DEDUP_LEN
-uint16_t uniffi_bitchat_core_checksum_method_relayengine_dedup_len(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_EVALUATE_RELAY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_EVALUATE_RELAY
-uint16_t uniffi_bitchat_core_checksum_method_relayengine_evaluate_relay(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_IS_RELAY_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_IS_RELAY_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_relayengine_is_relay_enabled(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_PRUNE_DEDUP_EXPIRED
-uint16_t uniffi_bitchat_core_checksum_method_relayengine_prune_dedup_expired(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_SET_RELAY_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYENGINE_SET_RELAY_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_relayengine_set_relay_enabled(void
     
 );
 #endif
@@ -12777,156 +12947,6 @@ uint16_t uniffi_bitchat_core_checksum_method_relayeoseregistry_remove(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ADMIT_EVENT
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_admit_event(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_all(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_ALL_QUARANTINES
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_all_quarantines(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_DEDUP
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_dedup(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_CLEAR_RELAY_QUARANTINE
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_clear_relay_quarantine(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_CONTAINS
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_contains(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_LEN
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_len(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_DEDUP_STATS
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_stats(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_IS_QUARANTINED
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_is_quarantined(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_CONNECTED
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_on_connected(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_ON_DISCONNECTED
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_on_disconnected(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_RELAYINBOUNDADMISSIONGATE_REMAINING_COOLDOWN_MS
-uint16_t uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_remaining_cooldown_ms(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CHECK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CHECK
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_check(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CONFIG
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_CONFIG
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_config(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_IS_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_IS_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_is_enabled(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_RESET
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_reset(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_CONFIG
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_CONFIG
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_set_config(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_ENABLED
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_SET_ENABLED
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_set_enabled(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_WAS_HIDDEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_SPAMFILTER_WAS_HIDDEN
-uint16_t uniffi_bitchat_core_checksum_method_spamfilter_was_hidden(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_IS_EMPTY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_IS_EMPTY
-uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_is_empty(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_LEN
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_LEN
-uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_len(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_NEXT_CREATED_AT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_STANDARDRUMORCLOCK_NEXT_CREATED_AT
-uint16_t uniffi_bitchat_core_checksum_method_standardrumorclock_next_created_at(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_ALLOW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_ALLOW
-uint16_t uniffi_bitchat_core_checksum_method_tokenbucketlimiter_allow(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_RESET
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TOKENBUCKETLIMITER_RESET
-uint16_t uniffi_bitchat_core_checksum_method_tokenbucketlimiter_reset(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TORFAILUREWAVETRACKER_CLEAR_ALL
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TORFAILUREWAVETRACKER_CLEAR_ALL
 uint16_t uniffi_bitchat_core_checksum_method_torfailurewavetracker_clear_all(void
@@ -12960,54 +12980,6 @@ uint16_t uniffi_bitchat_core_checksum_method_torfailurewavetracker_on_standing_d
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TORFAILUREWAVETRACKER_RESET_FOR_RECOVERY
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_TORFAILUREWAVETRACKER_RESET_FOR_RECOVERY
 uint16_t uniffi_bitchat_core_checksum_method_torfailurewavetracker_reset_for_recovery(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_ADMIT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_ADMIT
-uint16_t uniffi_bitchat_core_checksum_method_verifiedeventfilter_admit(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_CLEAR
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_CLEAR
-uint16_t uniffi_bitchat_core_checksum_method_verifiedeventfilter_clear(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_SIZE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VERIFIEDEVENTFILTER_SIZE
-uint16_t uniffi_bitchat_core_checksum_method_verifiedeventfilter_size(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_ADD_FRAME
-uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_add_frame(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DATA_PACKET_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_data_packet_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_DROPPED_FRAME_COUNT
-uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_dropped_frame_count(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_FLUSH
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_FLUSH
-uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_flush(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_METHOD_VOICEBURSTPACKETIZER_NEXT_SEQUENCE
-uint16_t uniffi_bitchat_core_checksum_method_voiceburstpacketizer_next_sequence(void
     
 );
 #endif
@@ -13095,15 +13067,33 @@ uint16_t uniffi_bitchat_core_checksum_method_vouchstore_valid_vouchers(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_blossomserverpool_new(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_ANDROID_COMPAT
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_ANDROID_COMPAT
+uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_android_compat(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_blossomserverpool_with_defaults(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_CANONICAL
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_CANONICAL
+uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_WITH_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_WITH_POLICY
+uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_with_policy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new(void
     
 );
 #endif
@@ -13149,33 +13139,69 @@ uint16_t uniffi_bitchat_core_checksum_constructor_carrierrelaystate_new(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GATEWAYSESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GATEWAYSESSION_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_gatewaysession_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_tokenbucketlimiter_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LIVEVOICEREASSEMBLER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LIVEVOICEREASSEMBLER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_livevoicereassembler_new(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_CHANNELENCRYPTIONSTORE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_CHANNELENCRYPTIONSTORE_NEW
 uint16_t uniffi_bitchat_core_checksum_constructor_channelencryptionstore_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_CREWRADARSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_CREWRADARSTATE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_crewradarstate_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_dmrelaylistresolverstate_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_dmrelaylistretryschedule_new(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_EARLYCIPHERTEXTBUFFER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_EARLYCIPHERTEXTBUFFER_NEW
 uint16_t uniffi_bitchat_core_checksum_constructor_earlyciphertextbuffer_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_IK
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_IK
+uint16_t uniffi_bitchat_core_checksum_constructor_noisesession_new_ik(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_XX
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_XX
+uint16_t uniffi_bitchat_core_checksum_constructor_noisesession_new_xx(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSIONMANAGER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSIONMANAGER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_noisesessionmanager_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_QRVERIFICATIONSESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_QRVERIFICATIONSESSION_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_qrverificationsession_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_standardrumorclock_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_standardrumorclock_with_defaults(void
     
 );
 #endif
@@ -13197,45 +13223,27 @@ uint16_t uniffi_bitchat_core_checksum_constructor_favoritesstore_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_ANDROID_COMPAT
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_ANDROID_COMPAT
-uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_android_compat(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
+uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_from_json(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_CANONICAL
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_CANONICAL
-uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_canonical(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_new(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_with_defaults(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_WITH_POLICY
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_FRAGMENTREASSEMBLER_WITH_POLICY
-uint16_t uniffi_bitchat_core_checksum_constructor_fragmentreassembler_with_policy(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GATEWAYSESSION_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GATEWAYSESSION_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_gatewaysession_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_gossipsyncengine_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_gossipsyncengine_with_defaults(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_CREWRADARSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_CREWRADARSTATE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_crewradarstate_new(void
     
 );
 #endif
@@ -13269,15 +13277,69 @@ uint16_t uniffi_bitchat_core_checksum_constructor_groupregistry_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_linkauthstate_new(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_blossomserverpool_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_linkauthstate_with_defaults(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_BLOSSOMSERVERPOOL_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_blossomserverpool_with_defaults(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRESOLVERSTATE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_dmrelaylistresolverstate_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_DMRELAYLISTRETRYSCHEDULE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_dmrelaylistretryschedule_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_with_defaults(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_placefeeddeletiontracker_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_verifiedeventfilter_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_verifiedeventfilter_with_defaults(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDSESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDSESSION_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_placefeedsession_new(void
     
 );
 #endif
@@ -13287,9 +13349,27 @@ uint16_t uniffi_bitchat_core_checksum_constructor_livelocationaccesspolicy_new(v
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LIVEVOICEREASSEMBLER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LIVEVOICEREASSEMBLER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_livevoicereassembler_new(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_gossipsyncengine_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_GOSSIPSYNCENGINE_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_gossipsyncengine_with_defaults(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_linkauthstate_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_LINKAUTHSTATE_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_linkauthstate_with_defaults(void
     
 );
 #endif
@@ -13335,60 +13415,6 @@ uint16_t uniffi_bitchat_core_checksum_constructor_noiseratelimiter_with_defaults
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_IK
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_IK
-uint16_t uniffi_bitchat_core_checksum_constructor_noisesession_new_ik(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_XX
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSION_NEW_XX
-uint16_t uniffi_bitchat_core_checksum_constructor_noisesession_new_xx(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSIONMANAGER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOISESESSIONMANAGER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_noisesessionmanager_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTREVENTDEDUPLICATOR_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_nostreventdeduplicator_with_defaults(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERINTEROPSTATE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerinteropstate_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_FROM_JSON
-uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_from_json(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_NOSTRPEERROUTESTORE_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_nostrpeerroutestore_with_defaults(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PACKETDEDUPLICATOR_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PACKETDEDUPLICATOR_NEW
 uint16_t uniffi_bitchat_core_checksum_constructor_packetdeduplicator_new(void
@@ -13407,63 +13433,9 @@ uint16_t uniffi_bitchat_core_checksum_constructor_peerstatecoordinatorstate_new(
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_pendingeventqueue_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_pendinggiftwraptracker_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDDELETIONTRACKER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_placefeeddeletiontracker_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDSESSION_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PLACEFEEDSESSION_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_placefeedsession_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_publishconfirmationtracker_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_QRVERIFICATIONSESSION_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_QRVERIFICATIONSESSION_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_qrverificationsession_new(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYENGINE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYENGINE_NEW
 uint16_t uniffi_bitchat_core_checksum_constructor_relayengine_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_relayeoseregistry_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_relayinboundadmissiongate_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_relayinboundadmissiongate_with_defaults(void
     
 );
 #endif
@@ -13479,45 +13451,45 @@ uint16_t uniffi_bitchat_core_checksum_constructor_spamfilter_with_defaults(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_standardrumorclock_new(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_relayinboundadmissiongate_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_STANDARDRUMORCLOCK_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_standardrumorclock_with_defaults(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYINBOUNDADMISSIONGATE_WITH_DEFAULTS
+uint16_t uniffi_bitchat_core_checksum_constructor_relayinboundadmissiongate_with_defaults(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_TOKENBUCKETLIMITER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_tokenbucketlimiter_new(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGEVENTQUEUE_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_pendingeventqueue_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PENDINGGIFTWRAPTRACKER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_pendinggiftwraptracker_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_PUBLISHCONFIRMATIONTRACKER_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_publishconfirmationtracker_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_RELAYEOSEREGISTRY_NEW
+uint16_t uniffi_bitchat_core_checksum_constructor_relayeoseregistry_new(void
     
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_TORFAILUREWAVETRACKER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_TORFAILUREWAVETRACKER_NEW
 uint16_t uniffi_bitchat_core_checksum_constructor_torfailurewavetracker_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_verifiedeventfilter_new(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_WITH_DEFAULTS
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VERIFIEDEVENTFILTER_WITH_DEFAULTS
-uint16_t uniffi_bitchat_core_checksum_constructor_verifiedeventfilter_with_defaults(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
-#define UNIFFI_FFIDEF_UNIFFI_BITCHAT_CORE_CHECKSUM_CONSTRUCTOR_VOICEBURSTPACKETIZER_NEW
-uint16_t uniffi_bitchat_core_checksum_constructor_voiceburstpacketizer_new(void
     
 );
 #endif

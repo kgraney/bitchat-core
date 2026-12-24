@@ -1,6 +1,6 @@
 # UniFFI Bridge & Platform Wrappers (iOS & Android)
 
-`bitchat-core` exposes its Rust API to Swift (`bitchat-ios`), Kotlin (`bitchat-android`), and Python (standalone C-ABI E2E testing) via **UniFFI 0.29** ([`crates/bitchat-ffi`](../crates/bitchat-ffi)). Native binaries are distributed as reproducible vendored artifacts so iOS and Android contributors do **not** need a Rust toolchain installed to build or test the mobile apps.
+`bitchat-core` exposes its Rust API to Swift (`bitchat-ios`), Kotlin (`bitchat-android`), and Python (standalone C-ABI E2E testing) via **UniFFI 0.33** ([`crates/bitchat-ffi`](../crates/bitchat-ffi)). Native binaries are distributed as reproducible vendored artifacts so iOS and Android contributors do **not** need a Rust toolchain installed to build or test the mobile apps.
 
 ## Contents
 

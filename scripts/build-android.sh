@@ -70,7 +70,6 @@ mkdir -p "$CHECK_KT_DIR"
 cargo build --locked -p bitchat-ffi
 cargo run --locked -p uniffi-bindgen -- generate \
     --library "$ROOT_DIR/target/debug/libbitchat_core.so" \
-    --config "$ROOT_DIR/crates/bitchat-ffi/uniffi.toml" \
     --language kotlin \
     --out-dir "$CHECK_KT_DIR"
 

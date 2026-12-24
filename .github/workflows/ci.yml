@@ -73,7 +73,6 @@ jobs:
           mkdir -p "$PY_OUT"
           cargo run -p uniffi-bindgen -- generate \
             --library "$LIB_PATH" \
-            --config "$PWD/crates/bitchat-ffi/uniffi.toml" \
             --language python \
             --out-dir "$PY_OUT"
           cp "$LIB_PATH" "$PY_OUT/"
@@ -203,8 +202,8 @@ jobs:
         run: |
           mkdir -p target/kotlin-tools
           curl -fsSL --retry 3 \
-            "https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar" \
-            -o target/kotlin-tools/jna-5.14.0.jar
+            "https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar" \
+            -o target/kotlin-tools/jna-5.17.0.jar
           if ! command -v kotlinc >/dev/null 2>&1; then
             curl -fsSL --retry 3 \
               "https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip" \
@@ -217,11 +216,11 @@ jobs:
         run: |
           kotlinc \
             -include-runtime \
-            -cp target/kotlin-tools/jna-5.14.0.jar \
+            -cp target/kotlin-tools/jna-5.17.0.jar \
             bindings/android/src/main/kotlin/com/bitchat/core/bitchat_core.kt \
             tests/e2e_ffi_kotlin.kt \
             -d target/kotlin-tools/e2e_ffi_kotlin.jar
           java \
             -Djna.library.path="$PWD/target/debug" \
-            -cp "target/kotlin-tools/e2e_ffi_kotlin.jar:target/kotlin-tools/jna-5.14.0.jar" \
+            -cp "target/kotlin-tools/e2e_ffi_kotlin.jar:target/kotlin-tools/jna-5.17.0.jar" \
             com.bitchat.core.E2eFfiKotlin

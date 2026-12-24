@@ -27,7 +27,6 @@ mkdir -p "$PY_OUT"
 
 cargo run -p uniffi-bindgen -- generate \
     --library "$LIB_PATH" \
-    --config "$ROOT_DIR/crates/bitchat-ffi/uniffi.toml" \
     --language python \
     --out-dir "$PY_OUT"
 

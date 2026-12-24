@@ -26,7 +26,6 @@ mkdir -p "$SWIFT_OUT" "$SWIFT_HEADERS" "$KOTLIN_OUT"
 echo "==> Generating Swift bindings..."
 cargo run -p uniffi-bindgen -- generate \
     --library "$LIB_PATH" \
-    --config "$ROOT_DIR/crates/bitchat-ffi/uniffi.toml" \
     --language swift \
     --out-dir "$ROOT_DIR/target/uniffi-swift"
 
@@ -37,7 +36,6 @@ cp "$ROOT_DIR/target/uniffi-swift/BitChatCoreFFI.modulemap" "$SWIFT_HEADERS/modu
 echo "==> Generating Kotlin bindings..."
 cargo run -p uniffi-bindgen -- generate \
     --library "$LIB_PATH" \
-    --config "$ROOT_DIR/crates/bitchat-ffi/uniffi.toml" \
     --language kotlin \
     --out-dir "$KOTLIN_OUT"
 

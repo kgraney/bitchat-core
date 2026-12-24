@@ -35,7 +35,7 @@ sha2 = "0.10"
 subtle = "2.6"
 thiserror = "2.0"
 unicode-segmentation = "1.12"
-uniffi = "0.29"
+uniffi = "0.33"
 url = "2.5"
 x25519-dalek = { version = "3.0", features = ["static_secrets"] }
 zeroize = "1.8"

@@ -63,7 +63,6 @@ mkdir -p "$CHECK_SWIFT_HEADERS"
 cargo build --locked -p bitchat-ffi
 cargo run --locked -p uniffi-bindgen -- generate \
     --library "$ROOT_DIR/target/debug/libbitchat_core.dylib" \
-    --config "$ROOT_DIR/crates/bitchat-ffi/uniffi.toml" \
     --language swift \
     --out-dir "$CHECK_SWIFT_DIR"
 

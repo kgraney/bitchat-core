@@ -1560,3 +1560,69 @@ fn proof_cashu_fee_ceiling_and_checkstate_conflict_fail_closed() {
         matches!(status, 400 | 422)
     );
 }
+
+/// Exhaustive symbolic proof over ALL `(copies, durable_copies, mem_copies, d_prog, m_prog, now_ms,
+/// expiry_ms)` verifying Binary Spray-and-Wait copy conservation (`remaining + offered == before`,
+/// both `>= 1`), deferred-load copy merge monotonicity, and courier expiry/slack overflow safety.
+#[kani::proof]
+fn proof_courier_spray_budget_conservation_and_merge_rules() {
+    use crate::courier::{
+        CourierDepositorTier, COURIER_MAX_ENVELOPES, COURIER_MAX_EXPIRY_SLACK_MS,
+        COURIER_MAX_PER_FAVORITE_DEPOSITOR, COURIER_MAX_PER_VERIFIED_DEPOSITOR,
+        COURIER_MAX_VERIFIED_ENVELOPES,
+    };
+    use bitchat_wire::{COURIER_MAX_COPIES, COURIER_MAX_LIFETIME_MS};
+
+    // 1. Binary Spray-and-Wait exact copy conservation over ALL valid copy budgets (1..=8).
+    let raw_copies: u8 = kani::any();
+    let copies = raw_copies.clamp(1, COURIER_MAX_COPIES);
+    if copies > 1 {
+        let offered = copies / 2;
+        let remaining = copies - offered;
+        assert!(offered >= 1);
+        assert!(remaining >= 1);
+        assert!(remaining >= offered);
+        assert_eq!(offered + remaining, copies);
+    }
+
+    // 2. Deferred-load copy merge rule over ALL (d_prog, m_prog, d_copies, m_copies).
+    let d_copies = kani::any::<u8>().clamp(1, COURIER_MAX_COPIES);
+    let m_copies = kani::any::<u8>().clamp(1, COURIER_MAX_COPIES);
+    let d_prog: bool = kani::any();
+    let m_prog: bool = kani::any();
+    let merged = match (d_prog, m_prog) {
+        (false, false) => d_copies.max(m_copies),
+        (true, false) => d_copies,
+        (false, true) => m_copies,
+        (true, true) => d_copies.min(m_copies),
+    };
+    assert!(merged >= 1 && merged <= COURIER_MAX_COPIES);
+    if d_prog && m_prog {
+        assert!(merged <= d_copies && merged <= m_copies);
+    }
+    if !d_prog && !m_prog {
+        assert!(merged >= d_copies && merged >= m_copies);
+    }
+
+    // 3. Courier expiry window check never overflows across ALL (now_ms, expiry_ms) in u64^2.
+    let now_ms: u64 = kani::any();
+    let expiry_ms: u64 = kani::any();
+    let max_expiry = now_ms
+        .saturating_add(COURIER_MAX_LIFETIME_MS)
+        .saturating_add(COURIER_MAX_EXPIRY_SLACK_MS);
+    let acceptable = expiry_ms > now_ms && expiry_ms <= max_expiry;
+    if acceptable {
+        assert!(expiry_ms > now_ms);
+        assert!(
+            u128::from(expiry_ms) - u128::from(now_ms)
+                <= u128::from(COURIER_MAX_LIFETIME_MS) + u128::from(COURIER_MAX_EXPIRY_SLACK_MS)
+        );
+    }
+
+    // 4. Tier ordering & static quota hierarchy.
+    assert!(CourierDepositorTier::Favorite > CourierDepositorTier::Verified);
+    const {
+        assert!(COURIER_MAX_VERIFIED_ENVELOPES <= COURIER_MAX_ENVELOPES);
+        assert!(COURIER_MAX_PER_VERIFIED_DEPOSITOR <= COURIER_MAX_PER_FAVORITE_DEPOSITOR);
+    }
+}

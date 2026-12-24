@@ -5,12 +5,14 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+base64.workspace = true
 bitchat-wire = { path = "../bitchat-wire" }
 hex.workspace = true
 icu_normalizer.workspace = true
 icu_properties.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 unicode-segmentation.workspace = true
 url.workspace = true

@@ -9,9 +9,14 @@ use bitchat_wire::{
 };
 
 use crate::error::CryptoError;
-use crate::keys::ed25519_verify;
+use crate::keys::{ed25519_verify, validate_x25519_public_key, X25519Keypair};
+use crate::session::{open_one_way_x, seal_one_way_x};
 
 type HmacSha256 = Hmac<Sha256>;
+
+pub const COURIER_PROLOGUE: &[u8] = b"bitchat-courier-v1";
+pub const PREKEY_PROLOGUE_PREFIX: &[u8] = b"bitchat-prekey-v2";
+pub const PREKEY_ENVELOPE_PROLOGUE_LEN: usize = 53;
 
 const COURIER_TAG_CONTEXT: &[u8] = b"bitchat-courier-tag-v1";
 const ROTATION_PERIOD_SECONDS: u64 = 3_600;
@@ -54,6 +59,81 @@ pub fn courier_candidate_tags(
         courier_recipient_tag(noise_static_key, day),
         courier_recipient_tag(noise_static_key, next),
     ]
+}
+
+/// Canonical 53-byte Noise X prologue for one-time-prekey courier envelopes:
+/// `"bitchat-prekey-v2" (17 B) || prekey_id BE32 (4 B) || recipient_static_public_key (32 B)`.
+pub fn prekey_envelope_prologue(
+    prekey_id: u32,
+    recipient_static_public_key: &[u8; 32],
+) -> [u8; PREKEY_ENVELOPE_PROLOGUE_LEN] {
+    let mut out = [0u8; PREKEY_ENVELOPE_PROLOGUE_LEN];
+    out[..17].copy_from_slice(PREKEY_PROLOGUE_PREFIX);
+    out[17..21].copy_from_slice(&prekey_id.to_be_bytes());
+    out[21..53].copy_from_slice(recipient_static_public_key);
+    out
+}
+
+/// Seals a v1 static-key courier envelope payload with `Noise_X_25519_ChaChaPoly_SHA256` and
+/// prologue `"bitchat-courier-v1"`.
+pub fn seal_courier_payload(
+    sender_static: &X25519Keypair,
+    recipient_static_public_key: &[u8; 32],
+    plaintext: &[u8],
+) -> Result<Vec<u8>, CryptoError> {
+    seal_one_way_x(
+        sender_static,
+        recipient_static_public_key,
+        COURIER_PROLOGUE,
+        plaintext,
+    )
+}
+
+/// Opens a v1 static-key courier envelope payload, returning `(plaintext, sender_static_public_key)`.
+pub fn open_courier_payload(
+    recipient_static: &X25519Keypair,
+    ciphertext: &[u8],
+) -> Result<(Vec<u8>, [u8; 32]), CryptoError> {
+    open_one_way_x(recipient_static, COURIER_PROLOGUE, ciphertext)
+}
+
+/// Seals a v2 one-time-prekey courier envelope payload with `Noise_X_25519_ChaChaPoly_SHA256`
+/// targeting `recipient_prekey_public_key` and binding `(prekey_id, recipient_static_public_key)`
+/// in the Noise prologue.
+pub fn seal_prekey_payload(
+    sender_static: &X25519Keypair,
+    recipient_prekey_public_key: &[u8; 32],
+    prekey_id: u32,
+    recipient_static_public_key: &[u8; 32],
+    plaintext: &[u8],
+) -> Result<Vec<u8>, CryptoError> {
+    if !validate_x25519_public_key(recipient_static_public_key)
+        || !validate_x25519_public_key(recipient_prekey_public_key)
+    {
+        return Err(CryptoError::WeakPublicKey);
+    }
+    let prologue = prekey_envelope_prologue(prekey_id, recipient_static_public_key);
+    seal_one_way_x(
+        sender_static,
+        recipient_prekey_public_key,
+        &prologue,
+        plaintext,
+    )
+}
+
+/// Opens a v2 one-time-prekey courier envelope payload using `recipient_prekey`, binding
+/// `(prekey_id, recipient_static_public_key)` in the Noise prologue.
+pub fn open_prekey_payload(
+    recipient_prekey: &X25519Keypair,
+    prekey_id: u32,
+    recipient_static_public_key: &[u8; 32],
+    ciphertext: &[u8],
+) -> Result<(Vec<u8>, [u8; 32]), CryptoError> {
+    if !validate_x25519_public_key(recipient_static_public_key) {
+        return Err(CryptoError::WeakPublicKey);
+    }
+    let prologue = prekey_envelope_prologue(prekey_id, recipient_static_public_key);
+    open_one_way_x(recipient_prekey, &prologue, ciphertext)
 }
 
 // ---------------------------------------------------------------------------

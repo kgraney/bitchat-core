@@ -197,3 +197,56 @@ fn courier_tags_prekey_bundle_verify_and_peer_id_rotation() {
         b"bitchat-peerid-binding-v1".len() + 4 + 8 + 32
     );
 }
+
+#[test]
+fn courier_v1_and_prekey_v2_noise_x_sealing_and_prologue_binding() {
+    use bitchat_crypto::{
+        open_courier_payload, open_prekey_payload, prekey_envelope_prologue, seal_courier_payload,
+        seal_prekey_payload, CryptoError, PREKEY_ENVELOPE_PROLOGUE_LEN,
+    };
+
+    let alice = X25519Keypair::generate().unwrap();
+    let bob = X25519Keypair::generate().unwrap();
+    let bob_prekey = X25519Keypair::generate().unwrap();
+
+    // v1 static-key courier payload roundtrip & wrong-recipient rejection.
+    let ct_v1 = seal_courier_payload(&alice, bob.public_key_bytes(), b"courier-v1-body").unwrap();
+    let (pt_v1, sender_pk) = open_courier_payload(&bob, &ct_v1).unwrap();
+    assert_eq!(pt_v1, b"courier-v1-body");
+    assert_eq!(sender_pk, *alice.public_key_bytes());
+    assert!(open_courier_payload(&alice, &ct_v1).is_err());
+
+    // v2 one-time-prekey payload binds exact 53-byte prologue (prefix || prekey_id BE32 || static_pk32).
+    let pro = prekey_envelope_prologue(42, bob.public_key_bytes());
+    assert_eq!(pro.len(), PREKEY_ENVELOPE_PROLOGUE_LEN);
+    assert_eq!(&pro[..17], b"bitchat-prekey-v2");
+    assert_eq!(&pro[17..21], &42u32.to_be_bytes());
+    assert_eq!(&pro[21..53], bob.public_key_bytes());
+
+    let ct_v2 = seal_prekey_payload(
+        &alice,
+        bob_prekey.public_key_bytes(),
+        42,
+        bob.public_key_bytes(),
+        b"prekey-v2-body",
+    )
+    .unwrap();
+    let (pt_v2, sender_pk2) =
+        open_prekey_payload(&bob_prekey, 42, bob.public_key_bytes(), &ct_v2).unwrap();
+    assert_eq!(pt_v2, b"prekey-v2-body");
+    assert_eq!(sender_pk2, *alice.public_key_bytes());
+
+    // Mismatched prekey_id or mismatched recipient static key MUST fail AEAD decryption!
+    assert!(open_prekey_payload(&bob_prekey, 43, bob.public_key_bytes(), &ct_v2).is_err());
+    assert!(open_prekey_payload(&bob_prekey, 42, alice.public_key_bytes(), &ct_v2).is_err());
+
+    // All-zero (weak) public keys fail closed.
+    assert_eq!(
+        seal_prekey_payload(&alice, &[0u8; 32], 1, bob.public_key_bytes(), b"x"),
+        Err(CryptoError::WeakPublicKey)
+    );
+    assert_eq!(
+        seal_prekey_payload(&alice, bob_prekey.public_key_bytes(), 1, &[0u8; 32], b"x"),
+        Err(CryptoError::WeakPublicKey)
+    );
+}

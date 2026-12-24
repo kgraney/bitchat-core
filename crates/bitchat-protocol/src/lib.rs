@@ -2,6 +2,7 @@ pub mod board;
 pub mod bridge;
 pub mod cashu_wallet;
 pub mod commands;
+pub mod courier;
 pub mod device_linking;
 pub mod error;
 pub mod graph;
@@ -71,6 +72,21 @@ pub use commands::{
     parse_slash_command, rank_mention_candidates, split_nickname_suffix, CommandSuggestion,
     ComposerCommandContext, ComposerCommandSuggestion, MentionEditResult, MentionQuery,
     ParsedSlashCommand,
+};
+pub use courier::{
+    bridge_drop_sender_dedup_key, courier_ciphertext_hash, select_eligible_couriers,
+    BridgeCourierEngine, BridgeDropInboundPreflight, BridgeDropQueueOutcome, CourierDepositOutcome,
+    CourierDepositorTier, CourierHandoverItem, CourierPeerCandidate, CourierSprayOffer,
+    CourierStore, ExpiringIdSet, PendingBridgeDrop, StoredCourierEnvelope,
+    BRIDGE_DROP_ANNOUNCE_DEBOUNCE_MS, BRIDGE_DROP_EXPIRING_ID_CAP, BRIDGE_DROP_EXPIRING_ID_TTL_MS,
+    BRIDGE_DROP_KIND, BRIDGE_DROP_MAX_PAYLOAD_BYTES, BRIDGE_DROP_MAX_PENDING,
+    BRIDGE_DROP_MAX_REJECTED_KEYS, BRIDGE_DROP_MAX_WATCHED_PEERS, BRIDGE_DROP_REFRESH_INTERVAL_MS,
+    COURIER_BRIDGE_PUBLISH_COOLDOWN_MS, COURIER_INITIAL_COPIES, COURIER_MAX_ENVELOPES,
+    COURIER_MAX_EXPIRY_SLACK_MS, COURIER_MAX_HANDED_OVER_LINK_KEYS,
+    COURIER_MAX_PER_FAVORITE_DEPOSITOR, COURIER_MAX_PER_MESSAGE,
+    COURIER_MAX_PER_VERIFIED_DEPOSITOR, COURIER_MAX_VERIFIED_ENVELOPES,
+    COURIER_OPENED_MESSAGE_ID_CAP, COURIER_REMOTE_HANDOVER_COOLDOWN_MS,
+    NOSTR_COURIER_FALLBACK_DELAY_MS,
 };
 pub use device_linking::{
     DeviceLinkingState, LinkedDeviceRecord, PendingLinkOffer, DEVICE_LINK_OFFER_LIFETIME_MS,

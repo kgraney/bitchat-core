@@ -45,6 +45,13 @@ impl CourierEnvelope {
         now_ms >= self.expiry_ms
     }
 
+    pub fn with_copies(&self, copies: u8) -> Self {
+        Self {
+            copies: copies.clamp(1, COURIER_MAX_COPIES),
+            ..self.clone()
+        }
+    }
+
     pub fn encode(&self) -> Result<Vec<u8>, WireError> {
         if self.ciphertext.is_empty() || self.ciphertext.len() > COURIER_MAX_CIPHERTEXT_BYTES {
             return Err(WireError::InvalidPayload(

@@ -74,10 +74,12 @@ pub use keys::{
 };
 pub use peer_rotation::{
     courier_candidate_tags, courier_epoch_day, courier_recipient_tag, current_rotating_peer_id,
-    pack_recognition_tag_block, peer_recognition_key, peer_recognition_tag,
-    peer_rotation_binding_message, peer_rotation_candidate_epochs, peer_rotation_epoch,
-    peer_rotation_id, peer_rotation_secret, recognition_block_matches,
-    unpack_recognition_tag_block, verify_prekey_bundle,
+    open_courier_payload, open_prekey_payload, pack_recognition_tag_block, peer_recognition_key,
+    peer_recognition_tag, peer_rotation_binding_message, peer_rotation_candidate_epochs,
+    peer_rotation_epoch, peer_rotation_id, peer_rotation_secret, prekey_envelope_prologue,
+    recognition_block_matches, seal_courier_payload, seal_prekey_payload,
+    unpack_recognition_tag_block, verify_prekey_bundle, COURIER_PROLOGUE,
+    PREKEY_ENVELOPE_PROLOGUE_LEN, PREKEY_PROLOGUE_PREFIX,
 };
 pub use remote_media::{
     open_remote_media, seal_remote_media, seal_remote_media_with_key_and_nonce, RemoteMediaError,

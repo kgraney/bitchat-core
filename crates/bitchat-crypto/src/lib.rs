@@ -12,6 +12,7 @@ pub mod scrypt;
 pub mod session;
 pub mod session_manager;
 pub mod symmetric;
+pub mod triband;
 pub mod verification;
 pub mod vouch;
 
@@ -91,6 +92,13 @@ pub use session_manager::{
     PREVIOUS_SESSION_LIFETIME_MS, SESSION_TOKEN_SIZE,
 };
 pub use symmetric::{sha256, NoiseSymmetricState};
+pub use triband::{
+    derive_uwb_short_auth_code, wifi_bulk_open_stream, wifi_bulk_receiver_auth_proof,
+    wifi_bulk_seal_stream, wifi_bulk_verify_receiver_auth_proof, WiFiBulkCryptoError,
+    UWB_SAS_DOMAIN, WIFI_BULK_AAD_CONTEXT, WIFI_BULK_DEFAULT_CHUNK_SIZE, WIFI_BULK_FINAL_FLAG,
+    WIFI_BULK_MAX_CHUNK_CIPHERTEXT_BYTES, WIFI_BULK_NONCE_PREFIX, WIFI_BULK_RECEIVER_AUTH_CONTEXT,
+    WIFI_BULK_RECEIVER_AUTH_TAG_BYTES,
+};
 pub use verification::{
     build_signed_verification_qr, build_verify_response, decode_verify_challenge,
     decode_verify_response, encode_verify_challenge, encode_verify_response_with_signature,

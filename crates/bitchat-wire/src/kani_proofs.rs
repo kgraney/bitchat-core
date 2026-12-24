@@ -485,3 +485,60 @@ fn proof_board_wire_urgent_flag_panic_free_and_expiry_bounds() {
         }
     }
 }
+
+/// Proves `LoRaChunkFrame::encode`/`decode` roundtrip bijection & bounds and `lora_crc16_ccitt`
+/// panic-freedom over ALL symbolic flags, chunk indices, and totals.
+#[kani::proof]
+#[kani::unwind(12)]
+fn proof_lora_crc16_and_triband_decode_panic_free() {
+    use crate::lora::{
+        lora_crc16_ccitt, LoRaChunkFrame, LORA_CHUNK_HEADER_BYTES, LORA_CHUNK_MAX_CHUNKS,
+    };
+
+    let raw: [u8; 4] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let slice = &raw[..len];
+
+    let _ = lora_crc16_ccitt(slice);
+    assert!(LoRaChunkFrame::decode(slice).is_none());
+
+    // Valid LoRaChunkFrame encode -> decode bijection over ALL symbolic flags/index/total states.
+    let frame = LoRaChunkFrame {
+        is_compressed: kani::any(),
+        packet_id: 0x1234_5678,
+        chunk_index: kani::any(),
+        chunk_total: kani::any(),
+        payload: vec![0xAB],
+    };
+    match frame.encode() {
+        Some(encoded) => {
+            assert_eq!(encoded.len(), LORA_CHUNK_HEADER_BYTES + 1);
+            assert!(
+                frame.chunk_total > 0 && usize::from(frame.chunk_total) <= LORA_CHUNK_MAX_CHUNKS
+            );
+            assert!(frame.chunk_index < frame.chunk_total);
+            assert_eq!(LoRaChunkFrame::decode(&encoded), Some(frame));
+        }
+        None => {
+            assert!(
+                frame.chunk_total == 0
+                    || usize::from(frame.chunk_total) > LORA_CHUNK_MAX_CHUNKS
+                    || frame.chunk_index >= frame.chunk_total
+            );
+        }
+    }
+}
+
+/// Proves `UwbHandshakePayload::decode` is panic-free on arbitrary bounded slices (`0..=4` bytes).
+#[kani::proof]
+#[kani::unwind(5)]
+fn proof_uwb_handshake_decode_panic_free() {
+    use crate::triband::UwbHandshakePayload;
+
+    let raw: [u8; 4] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    // Any slice <= 4 bytes cannot contain all 3 required TLVs (version + purpose + timestamp_ms >= 19 B).
+    assert!(UwbHandshakePayload::decode(&raw[..len]).is_err());
+}

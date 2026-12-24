@@ -18,6 +18,7 @@ pub mod router;
 pub mod security;
 pub mod spam;
 pub mod sync_engine;
+pub mod triband;
 pub mod vouch;
 
 #[cfg(kani)]
@@ -202,6 +203,19 @@ pub use sync_engine::{
     PREKEY_BUNDLE_MAX_AGE_MS, PUBLIC_MESSAGE_MAX_AGE_MS, RSR_ACTIVITY_WINDOW_MS,
     RSR_BROADCAST_WINDOW_MS, RSR_MAX_RESPONSE_LIFETIME_MS, SHORT_PACKET_MAX_AGE_MS,
     STALE_PEER_TIMEOUT_MS, SYNC_RESPONSE_MAX_PER_WINDOW, SYNC_RESPONSE_RATE_WINDOW_MS,
+};
+pub use triband::{
+    effective_triband_capabilities, evaluate_wifi_bulk_inbound_offer, lora_admission_rule,
+    lora_clamp_inbound_ttl, should_attempt_wifi_bulk_upgrade, LoRaOutboundTransmission,
+    LoRaRelayEngine, LoRaTrafficPriority, MeshtasticHandshakeAction, MeshtasticSessionHandshake,
+    UwbProximitySession, UwbVerificationState, WiFiBulkInboundDecision, LORA_AIRTIME_WINDOW_MS,
+    LORA_MAX_BRIDGED_INBOUND_TTL, LORA_MAX_COMPACT_MESSAGE_BYTES, LORA_MAX_COURIER_PAYLOAD_BYTES,
+    LORA_MAX_GROUP_PAYLOAD_BYTES, LORA_MAX_PENDING_OUTBOUND_PACKETS, LORA_MAX_TRACKED_PACKET_IDS,
+    UWB_CONVERGENCE_WINDOW_MS, UWB_CREW_RADAR_PUBLISH_MIN_INTERVAL_MS, UWB_MAX_ACTIVE_SESSIONS,
+    UWB_MAX_VERIFICATION_DISTANCE_METERS, UWB_REQUIRED_CONSECUTIVE_SAMPLES, UWB_SAMPLE_TTL_MS,
+    UWB_TOKEN_EXCHANGE_TIMEOUT_MS, WIFI_BULK_MAX_CONCURRENT_TRANSFERS,
+    WIFI_BULK_MAX_TOTAL_INBOUND_BYTES, WIFI_BULK_OFFER_TIMEOUT_MS, WIFI_BULK_THRESHOLD_BYTES,
+    WIFI_BULK_TRANSFER_TIMEOUT_MS,
 };
 pub use vouch::{
     resolve_feed_author_trust, FeedAuthorTrust, TrustLevel, VouchApplyOutcome, VouchBatchEntry,

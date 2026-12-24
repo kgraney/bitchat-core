@@ -12,6 +12,7 @@ pub mod gcs;
 pub mod groups;
 pub mod interactions;
 pub mod limits;
+pub mod lora;
 pub mod media_validation;
 pub mod mesh_ping;
 pub mod message_type;
@@ -23,6 +24,7 @@ pub mod peer;
 pub mod prekey_bundle;
 pub mod sync;
 pub mod tlv;
+pub mod triband;
 pub mod voice_burst;
 pub mod vouch;
 
@@ -104,6 +106,21 @@ pub use limits::{
     MAX_MEDIA_DEFLATE_RATIO, RECIPIENT_ID_SIZE, SENDER_ID_SIZE, SIGNATURE_SIZE, V1_HEADER_SIZE,
     V2_HEADER_SIZE,
 };
+pub use lora::{
+    kiss_encode, lora_crc16_ccitt, lora_decode_reassembled_body, lora_encode_packet,
+    lora_encode_raw_payload, lora_stable_bytes_id, lora_stable_packet_id,
+    meshtastic_decode_from_radio, meshtastic_decode_from_radio_message, meshtastic_encode_to_radio,
+    meshtastic_encode_want_config, KissStreamDecoder, LoRaChunkFrame, LoRaRadioProtocol,
+    LoRaReassemblyBuffer, LoRaRegionPreset, MeshtasticFromRadioMessage, KISS_CMD_DATA_FRAME,
+    KISS_FEND, KISS_FESC, KISS_MAX_FRAME_BYTES, KISS_TFEND, KISS_TFESC, LORA_CHUNK_COMPRESSED_FLAG,
+    LORA_CHUNK_HEADER_BYTES, LORA_CHUNK_MAGIC, LORA_CHUNK_MAX_CHUNKS,
+    LORA_CHUNK_MAX_ENCODED_PACKET_BYTES, LORA_CHUNK_PROTOCOL_VERSION,
+    LORA_REASSEMBLY_MAX_ASSEMBLIES, LORA_REASSEMBLY_TIMEOUT_MS, MESHTASTIC_BLE_FROM_NUM_UUID,
+    MESHTASTIC_BLE_FROM_RADIO_UUID, MESHTASTIC_BLE_SERVICE_UUID, MESHTASTIC_BLE_TO_RADIO_UUID,
+    MESHTASTIC_BROADCAST_NODE_ADDRESS, MESHTASTIC_MAX_PAYLOAD_BYTES,
+    MESHTASTIC_PRIVATE_APP_PORTNUM, NORDIC_UART_RX_UUID, NORDIC_UART_SERVICE_UUID,
+    NORDIC_UART_TX_UUID,
+};
 pub use media_validation::{
     format_utc_media_timestamp, is_safe_media_filename, matches_adts_aac, matches_isobmff,
     outgoing_image_filename, outgoing_voice_filename, sanitize_incoming_filename,
@@ -134,6 +151,14 @@ pub use prekey_bundle::{
 };
 pub use sync::{RequestSyncPacket, SyncTypeFlags};
 pub use tlv::UnknownTlv;
+pub use triband::{
+    UwbHandshakePayload, UwbRangingPurpose, WiFiBulkAcceptPayload, WiFiBulkDeclineReason,
+    WiFiBulkOfferPayload, WiFiBulkTransportKind, UWB_HANDSHAKE_VERSION,
+    UWB_MAX_DISCOVERY_TOKEN_BYTES, UWB_MAX_GROUP_ID_BYTES, UWB_NONCE_BYTES,
+    WIFI_BULK_MAX_FILENAME_HINT_BYTES, WIFI_BULK_MAX_PAYLOAD_BYTES,
+    WIFI_BULK_MAX_SERVICE_TOKEN_BYTES, WIFI_BULK_MAX_TRANSFER_ID_BYTES, WIFI_BULK_SHA256_BYTES,
+    WIFI_BULK_TRANSFER_KEY_BYTES, WIFI_BULK_VERSION,
+};
 pub use voice_burst::{
     adts_frame_aac_16k_mono, VoiceBurstCodec, VoiceBurstKind, VoiceBurstPacket,
     VoiceBurstPacketizer, VOICE_BURST_GROUP_ID_SIZE, VOICE_BURST_HEADER_SIZE, VOICE_BURST_ID_SIZE,

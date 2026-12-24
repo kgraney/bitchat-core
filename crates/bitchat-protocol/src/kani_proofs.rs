@@ -1385,3 +1385,113 @@ fn proof_disappearing_timer_lattice_and_fail_closed_media_policy() {
     assert_eq!(scoped_nostr_thread_id("nostr_abcd"), Some("nostr_abcd"));
     assert_eq!(scoped_nostr_thread_id("mesh_abcd"), None);
 }
+
+/// Exhaustive symbolic proof of Tri-Band Stealth Mode hard-disable and LoRa relay admission/TTL
+/// invariants across ALL symbolic flags, packet types, and TTL values:
+/// - `PrivacyMode::Stealth` ALWAYS strips UWB/Wi-Fi Bulk/LoRa capability bits, blocks outbound
+///   Wi-Fi Bulk upgrades, and declines inbound Wi-Fi Bulk offers with `Disabled`.
+/// - `lora_admission_rule` rejects `ttl == 0` and all ineligible `MessageType`s (Fragment,
+///   FileTransfer, VoiceFrame, Announce, RequestSync, etc.).
+/// - `lora_clamp_inbound_ttl(ttl)` ALWAYS produces `<= 3` and `<= ttl`.
+#[kani::proof]
+fn proof_triband_stealth_disable_and_lora_admission_ttl_clamp() {
+    use crate::privacy::PrivacyMode;
+    use crate::triband::{
+        effective_triband_capabilities, evaluate_wifi_bulk_inbound_offer, lora_admission_rule,
+        lora_clamp_inbound_ttl, should_attempt_wifi_bulk_upgrade, WiFiBulkInboundDecision,
+        LORA_MAX_BRIDGED_INBOUND_TTL, WIFI_BULK_THRESHOLD_BYTES,
+    };
+    use bitchat_wire::{
+        PeerCapabilities, WiFiBulkDeclineReason, WiFiBulkOfferPayload, WiFiBulkTransportKind,
+        WIFI_BULK_VERSION,
+    };
+
+    let uwb_hw: bool = kani::any();
+    let uwb_en: bool = kani::any();
+    let wifi_en: bool = kani::any();
+    let lora_en: bool = kani::any();
+    let lora_conn: bool = kani::any();
+
+    // Stealth Mode unconditionally strips all three Tri-Band capability bits.
+    let stealth_caps = effective_triband_capabilities(
+        uwb_hw,
+        uwb_en,
+        wifi_en,
+        lora_en,
+        lora_conn,
+        PrivacyMode::Stealth,
+    );
+    assert_eq!(stealth_caps, PeerCapabilities::EMPTY);
+
+    // Stealth Mode unconditionally blocks outbound Wi-Fi Bulk upgrades.
+    let payload_bytes: usize = kani::any();
+    let peer_adv: bool = kani::any();
+    let has_noise: bool = kani::any();
+    let active_tx: usize = kani::any();
+    assert!(!should_attempt_wifi_bulk_upgrade(
+        payload_bytes,
+        wifi_en,
+        PrivacyMode::Stealth,
+        peer_adv,
+        has_noise,
+        active_tx,
+    ));
+    if payload_bytes < WIFI_BULK_THRESHOLD_BYTES {
+        assert!(!should_attempt_wifi_bulk_upgrade(
+            payload_bytes,
+            wifi_en,
+            PrivacyMode::Everyday,
+            peer_adv,
+            has_noise,
+            active_tx,
+        ));
+    }
+
+    // Stealth Mode unconditionally declines inbound Wi-Fi Bulk offers with `Disabled`.
+    let offer = WiFiBulkOfferPayload {
+        version: WIFI_BULK_VERSION,
+        transfer_id: String::new(),
+        service_token: String::new(),
+        port: 1,
+        transport_kind: WiFiBulkTransportKind::WifiAware,
+        payload_size: kani::any(),
+        payload_sha256: [0u8; 32],
+        transfer_key: [0u8; 32],
+        filename_hint: None,
+    };
+    assert_eq!(
+        evaluate_wifi_bulk_inbound_offer(
+            &offer,
+            wifi_en,
+            PrivacyMode::Stealth,
+            kani::any(),
+            active_tx,
+            kani::any(),
+            kani::any(),
+        ),
+        WiFiBulkInboundDecision::Decline(WiFiBulkDeclineReason::Disabled)
+    );
+
+    // LoRa admission rules and inbound TTL clamping across ALL raw packet type bytes and TTLs.
+    let raw_type: u8 = kani::any();
+    let ttl: u8 = kani::any();
+    let clamped = lora_clamp_inbound_ttl(ttl);
+    assert!(clamped <= LORA_MAX_BRIDGED_INBOUND_TTL);
+    assert!(clamped <= ttl);
+
+    if let Some(msg_type) = MessageType::from_u8(raw_type) {
+        let admitted = lora_admission_rule(msg_type, ttl);
+        if ttl == 0 {
+            assert!(admitted.is_none());
+        }
+        let expected_eligible = matches!(
+            msg_type,
+            MessageType::GroupMessage
+                | MessageType::CourierEnvelope
+                | MessageType::NoiseEncrypted
+                | MessageType::Message
+                | MessageType::BoardPost
+        );
+        assert_eq!(admitted.is_some(), ttl > 0 && expected_eligible);
+    }
+}

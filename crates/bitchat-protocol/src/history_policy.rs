@@ -860,11 +860,17 @@ pub fn merge_history_snapshots(
                 by_id.insert(msg.id.clone(), msg.clone());
             }
         }
-        let mut retained: Vec<HistoryMessageRecord> = order
+        let mut indexed: Vec<(usize, HistoryMessageRecord)> = order
             .into_iter()
             .filter_map(|id| by_id.remove(&id))
+            .enumerate()
             .collect();
-        retained.sort_by_key(|m| m.timestamp_secs);
+        bitchat_wire::compact_sort_unstable_by(&mut indexed, |(ia, a), (ib, b)| {
+            a.timestamp_secs
+                .cmp(&b.timestamp_secs)
+                .then_with(|| ia.cmp(ib))
+        });
+        let retained: Vec<HistoryMessageRecord> = indexed.into_iter().map(|(_, m)| m).collect();
         if !retained.is_empty() {
             merged_messages.insert(raw_id.clone(), retained);
         }
@@ -1006,7 +1012,14 @@ where
                     entry.push(m);
                 }
             }
-            entry.sort_by_key(|m| m.timestamp_secs);
+            let mut indexed: Vec<(usize, HistoryMessageRecord)> =
+                entry.drain(..).enumerate().collect();
+            bitchat_wire::compact_sort_unstable_by(&mut indexed, |(ia, a), (ib, b)| {
+                a.timestamp_secs
+                    .cmp(&b.timestamp_secs)
+                    .then_with(|| ia.cmp(ib))
+            });
+            *entry = indexed.into_iter().map(|(_, m)| m).collect();
         }
         if let Some(timer) = moved.timers_by_peer_id.remove(&raw_peer_id) {
             let cur = moved

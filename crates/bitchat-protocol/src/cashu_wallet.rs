@@ -451,7 +451,7 @@ pub fn cashu_select_exact_subset(amounts: &[u64], target: u64) -> Option<Vec<usi
             remaining -= amt;
             greedy_picked.push(idx);
             if remaining == 0 {
-                greedy_picked.sort_unstable();
+                bitchat_wire::compact_sort_unstable_by(&mut greedy_picked, usize::cmp);
                 return Some(greedy_picked);
             }
         }
@@ -484,7 +484,7 @@ pub fn cashu_select_exact_subset(amounts: &[u64], target: u64) -> Option<Vec<usi
         picked.push(idx);
         cur = prev;
     }
-    picked.sort_unstable();
+    bitchat_wire::compact_sort_unstable_by(&mut picked, usize::cmp);
     Some(picked)
 }
 
@@ -536,7 +536,7 @@ pub fn cashu_select_minimal_cover_with_fees(
         picked.push(idx);
         let fee = cashu_fee_from_total_ppk(total_ppk);
         if total_amt >= u128::from(target).saturating_add(u128::from(fee)) {
-            picked.sort_unstable();
+            bitchat_wire::compact_sort_unstable_by(&mut picked, usize::cmp);
             return Some(picked);
         }
     }
@@ -724,7 +724,7 @@ impl CashuWalletState {
         for m in &mut snapshot.trusted_mints {
             *m = canonical_mint_url(m);
         }
-        snapshot.trusted_mints.sort();
+        bitchat_wire::compact_sort_unstable_by(&mut snapshot.trusted_mints, String::cmp);
         snapshot.trusted_mints.dedup();
         Self { snapshot }
     }
@@ -1008,7 +1008,7 @@ impl CashuWalletState {
         let canonical = canonical_mint_url(mint_url);
         if !canonical.is_empty() && !self.snapshot.trusted_mints.iter().any(|m| m == &canonical) {
             self.snapshot.trusted_mints.push(canonical);
-            self.snapshot.trusted_mints.sort();
+            bitchat_wire::compact_sort_unstable_by(&mut self.snapshot.trusted_mints, String::cmp);
         }
     }
 

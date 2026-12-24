@@ -1376,6 +1376,11 @@ impl NoiseSessionManager {
         guard.clear();
     }
 
+    pub fn set_ios_quarantine_mode(&self, enabled: bool) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guard.set_ios_quarantine_mode(enabled);
+    }
+
     pub fn needs_sweep(&self) -> bool {
         let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         guard.needs_sweep()

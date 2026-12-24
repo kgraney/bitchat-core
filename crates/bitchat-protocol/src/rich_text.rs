@@ -482,7 +482,7 @@ fn resolve_utf16_tokens(text: &str, mut spans: Vec<ByteSpanToken>) -> Vec<RichTe
         return Vec::new();
     }
     // Sort by priority desc, then start asc, then longer span first, and greedily pick non-overlapping.
-    spans.sort_by(|a, b| {
+    bitchat_wire::compact_sort_unstable_by(&mut spans, |a, b| {
         b.priority
             .cmp(&a.priority)
             .then_with(|| a.start_byte.cmp(&b.start_byte))
@@ -497,7 +497,7 @@ fn resolve_utf16_tokens(text: &str, mut spans: Vec<ByteSpanToken>) -> Vec<RichTe
             accepted.push(cand);
         }
     }
-    accepted.sort_by_key(|t| t.start_byte);
+    bitchat_wire::compact_sort_unstable_by(&mut accepted, |a, b| a.start_byte.cmp(&b.start_byte));
 
     // Single linear UTF-16 offset sweep over `text`.
     let mut out = Vec::with_capacity(accepted.len());

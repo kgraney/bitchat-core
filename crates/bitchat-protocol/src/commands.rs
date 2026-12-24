@@ -397,7 +397,7 @@ pub fn command_suggestions(
                 || cmd.aliases.iter().any(|alias| alias.starts_with(&query))
         })
         .collect();
-    filtered.sort_by(|a, b| a.command.cmp(&b.command));
+    bitchat_wire::compact_sort_unstable_by(&mut filtered, |a, b| a.command.cmp(&b.command));
     filtered
 }
 
@@ -463,7 +463,9 @@ pub fn filter_mention_candidates(candidates: &[String], query: &str) -> Vec<Stri
             out.push(trimmed.to_owned());
         }
     }
-    out.sort_by_key(|a| a.to_lowercase());
+    bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+        a.to_lowercase().cmp(&b.to_lowercase())
+    });
     out
 }
 
@@ -856,7 +858,7 @@ pub fn composer_command_suggestions(
                     || cmd.aliases.iter().any(|a| a.starts_with(&typed)))
         })
         .collect();
-    listed.sort_by(|a, b| a.command.cmp(&b.command));
+    bitchat_wire::compact_sort_unstable_by(&mut listed, |a, b| a.command.cmp(&b.command));
     listed
 }
 

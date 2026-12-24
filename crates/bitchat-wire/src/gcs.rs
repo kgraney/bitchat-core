@@ -100,7 +100,7 @@ pub fn build_filter(ids: &[&[u8]], max_bytes: usize, target_fpr: f64) -> GcsFilt
     let mut count = initial_count;
     loop {
         let mut scratch = all_mapped[..count].to_vec();
-        scratch.sort_unstable();
+        crate::compact_sort_unstable_by(&mut scratch, u64::cmp);
         let normalized = normalize_sorted(&scratch, m as u64);
         let encoded = if normalized.is_empty() {
             Vec::new()

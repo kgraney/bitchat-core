@@ -374,7 +374,7 @@ impl GroupRegistry {
                 }
             }
         }
-        out.sort();
+        bitchat_wire::compact_sort_unstable_by(&mut out, String::cmp);
         out
     }
 

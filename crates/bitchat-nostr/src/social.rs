@@ -425,7 +425,7 @@ impl NostrProfileCache {
             return Vec::new();
         }
         let mut retry_list: Vec<String> = self.pending_retry_pubkeys.drain().collect();
-        retry_list.sort();
+        bitchat_wire::compact_sort_unstable_by(&mut retry_list, String::cmp);
         let mut batches = Vec::new();
         for chunk in retry_list.chunks(PROFILE_FETCH_BATCH_SIZE) {
             let batch = self.plan_fetch_batch(chunk, now_secs);
@@ -760,7 +760,7 @@ impl NostrFollowsRegistry {
         }
 
         let mut fav_sorted: Vec<String> = self.favorite_pubkeys.iter().cloned().collect();
-        fav_sorted.sort();
+        bitchat_wire::compact_sort_unstable_by(&mut fav_sorted, String::cmp);
         let mut seen = HashSet::new();
         let mut merged = Vec::new();
         for fav in fav_sorted {
@@ -1106,7 +1106,7 @@ impl HomeFeedSession {
             .into_iter()
             .filter(|pk| !self.requested_profile_pubkeys.contains(pk))
             .collect();
-        new_authors.sort();
+        bitchat_wire::compact_sort_unstable_by(&mut new_authors, String::cmp);
 
         let mut profile_fetch_batches = Vec::new();
         if !new_authors.is_empty() {

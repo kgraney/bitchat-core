@@ -7,7 +7,7 @@
 //! - Bounded pending outbound event queue with TTL expiry & in-flight write rescue (`PendingEventQueue`)
 //! - Bounded pending gift-wrap log tracker (`PendingGiftWrapTracker`)
 
-use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use crate::event::{EventKind, NostrEvent};
 use crate::policy::{relay_reconnect_backoff_ms, RELAY_INITIAL_BACKOFF_MS, RELAY_MAX_BACKOFF_MS};
@@ -528,10 +528,10 @@ pub struct PublishTimeoutResult {
 struct ConfirmedEntry {
     token: u64,
     already_confirmed: bool,
-    awaiting_relays: BTreeSet<String>,
-    awaiting_connect: BTreeSet<String>,
-    pending_ok_count_by_relay: BTreeMap<String, u32>,
-    pending_write_tokens_by_relay: BTreeMap<String, BTreeSet<u64>>,
+    awaiting_relays: HashSet<String>,
+    awaiting_connect: HashSet<String>,
+    pending_ok_count_by_relay: HashMap<String, u32>,
+    pending_write_tokens_by_relay: HashMap<String, HashSet<u64>>,
 }
 
 /// Sans-I/O NIP-01 `OK` confirmation tracker unifying Android `NostrPublishConfirmations` and
@@ -540,7 +540,7 @@ struct ConfirmedEntry {
 #[derive(Debug, Clone)]
 pub struct PublishConfirmationTracker {
     next_token: u64,
-    pending: BTreeMap<String, ConfirmedEntry>,
+    pending: HashMap<String, ConfirmedEntry>,
 }
 
 impl Default for PublishConfirmationTracker {
@@ -553,7 +553,7 @@ impl PublishConfirmationTracker {
     pub fn new() -> Self {
         Self {
             next_token: 1,
-            pending: BTreeMap::new(),
+            pending: HashMap::new(),
         }
     }
 
@@ -567,14 +567,14 @@ impl PublishConfirmationTracker {
         connected_relays: &[String],
         connecting_relays: &[String],
     ) -> Option<PublishExpectResult> {
-        let mut connected: BTreeSet<String> = BTreeSet::new();
+        let mut connected: HashSet<String> = HashSet::new();
         for r in connected_relays {
             let trimmed = r.trim();
             if !trimmed.is_empty() {
                 connected.insert(trimmed.to_string());
             }
         }
-        let mut connecting: BTreeSet<String> = BTreeSet::new();
+        let mut connecting: HashSet<String> = HashSet::new();
         for r in connecting_relays {
             let trimmed = r.trim();
             if !trimmed.is_empty() && !connected.contains(trimmed) {
@@ -594,8 +594,8 @@ impl PublishConfirmationTracker {
             .filter(|p| !p.already_confirmed)
             .map(|p| p.token);
 
-        let mut pending_ok_count_by_relay = BTreeMap::new();
-        let mut pending_write_tokens_by_relay: BTreeMap<String, BTreeSet<u64>> = BTreeMap::new();
+        let mut pending_ok_count_by_relay = HashMap::new();
+        let mut pending_write_tokens_by_relay: HashMap<String, HashSet<u64>> = HashMap::new();
 
         if let Some(prev) = previous {
             for (relay, count) in prev.pending_ok_count_by_relay {
@@ -672,6 +672,7 @@ impl PublishConfirmationTracker {
         for id in to_remove {
             self.pending.remove(&id);
         }
+        bitchat_wire::compact_sort_unstable_by(&mut flushes, |a, b| a.event_id.cmp(&b.event_id));
         flushes
     }
 
@@ -791,7 +792,8 @@ impl PublishConfirmationTracker {
     /// Drops `relay_key` from every pending publish (treating the socket as disconnected) and
     /// returns all newly-failed publish resolutions.
     pub fn on_relay_gone(&mut self, relay_key: &str) -> Vec<PublishResolution> {
-        let ids: Vec<String> = self.pending.keys().cloned().collect();
+        let mut ids: Vec<String> = self.pending.keys().cloned().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut ids, String::cmp);
         let mut resolutions = Vec::new();
         for id in ids {
             if let Some(res) = self.on_answer(&id, relay_key, false, false) {
@@ -817,17 +819,19 @@ impl PublishConfirmationTracker {
         if removed.already_confirmed {
             return None;
         }
+        let mut awaiting_relays: Vec<String> = removed.awaiting_relays.into_iter().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut awaiting_relays, String::cmp);
         Some(PublishTimeoutResult {
             event_id: event_id.to_string(),
             token: removed.token,
-            awaiting_relays: removed.awaiting_relays.into_iter().collect(),
+            awaiting_relays,
         })
     }
 
     /// Fails all unconfirmed pending publishes and clears the tracker (idempotent).
     pub fn fail_all(&mut self) -> Vec<PublishResolution> {
         let drained = std::mem::take(&mut self.pending);
-        drained
+        let mut out: Vec<PublishResolution> = drained
             .into_iter()
             .filter_map(|(event_id, entry)| {
                 if entry.already_confirmed {
@@ -840,7 +844,9 @@ impl PublishConfirmationTracker {
                     })
                 }
             })
-            .collect()
+            .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| a.event_id.cmp(&b.event_id));
+        out
     }
 
     pub fn has_pending_for(&self, relay_key: &str) -> bool {
@@ -990,7 +996,7 @@ impl RelayEoseTracker {
 /// Multi-subscription EOSE tracker registry keyed by `subscription_id`.
 #[derive(Debug, Clone, Default)]
 pub struct RelayEoseRegistry {
-    trackers: BTreeMap<String, RelayEoseTracker>,
+    trackers: HashMap<String, RelayEoseTracker>,
 }
 
 impl RelayEoseRegistry {
@@ -1075,6 +1081,7 @@ impl RelayEoseRegistry {
                 }
             }
         }
+        bitchat_wire::compact_sort_unstable_by(&mut completed, String::cmp);
         completed
     }
 
@@ -1110,14 +1117,14 @@ pub struct PendingEnqueueResult {
 struct QueueEntry {
     queue_id: u64,
     event: NostrEvent,
-    pending_relays: BTreeSet<String>,
+    pending_relays: HashSet<String>,
     encoded_message: Option<String>,
     live_location_token: Option<i64>,
     requires_location_authorization: bool,
     owner: Option<String>,
     enqueued_at_ms: u64,
     expires_at_ms: Option<u64>,
-    retry_count_by_relay: BTreeMap<String, u32>,
+    retry_count_by_relay: HashMap<String, u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -1142,7 +1149,7 @@ pub struct PendingEventQueue {
     next_write_token: u64,
     overflow_drop_count: u64,
     entries: VecDeque<QueueEntry>,
-    in_flight: BTreeMap<(String, String), InFlightWrite>,
+    in_flight: HashMap<(String, String), InFlightWrite>,
 }
 
 impl PendingEventQueue {
@@ -1154,7 +1161,7 @@ impl PendingEventQueue {
             next_write_token: 1,
             overflow_drop_count: 0,
             entries: VecDeque::new(),
-            in_flight: BTreeMap::new(),
+            in_flight: HashMap::new(),
         }
     }
 
@@ -1188,7 +1195,7 @@ impl PendingEventQueue {
         now_ms: u64,
         expires_at_ms: Option<u64>,
     ) -> PendingEnqueueResult {
-        let mut pending_relays: BTreeSet<String> = BTreeSet::new();
+        let mut pending_relays: HashSet<String> = HashSet::new();
         for r in relay_keys {
             let trimmed = r.trim();
             if !trimmed.is_empty() {
@@ -1231,7 +1238,7 @@ impl PendingEventQueue {
             owner,
             enqueued_at_ms: now_ms,
             expires_at_ms,
-            retry_count_by_relay: BTreeMap::new(),
+            retry_count_by_relay: HashMap::new(),
         });
         PendingEnqueueResult {
             queue_id: Some(queue_id),
@@ -1461,9 +1468,9 @@ impl PendingEventQueue {
         }
         let queue_id = self.next_queue_id;
         self.next_queue_id = self.next_queue_id.wrapping_add(1).max(1);
-        let mut pending_relays = BTreeSet::new();
+        let mut pending_relays = HashSet::new();
         pending_relays.insert(relay_key.to_string());
-        let mut retry_count_by_relay = BTreeMap::new();
+        let mut retry_count_by_relay = HashMap::new();
         retry_count_by_relay.insert(relay_key.to_string(), next_retry);
         self.entries.push_back(QueueEntry {
             queue_id,
@@ -1534,7 +1541,11 @@ impl PendingEventQueue {
             .into_iter()
             .filter_map(|k| self.in_flight.remove(&k))
             .collect();
-        writes.sort_by_key(|w| w.enqueued_at_ms);
+        bitchat_wire::compact_sort_unstable_by(&mut writes, |a, b| {
+            a.enqueued_at_ms
+                .cmp(&b.enqueued_at_ms)
+                .then_with(|| a.write_token.cmp(&b.write_token))
+        });
 
         let mut requeued = 0;
         for w in writes {

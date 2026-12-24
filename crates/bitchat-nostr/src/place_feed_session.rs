@@ -1164,7 +1164,9 @@ impl PlaceFeedSession {
                     .flat_map(|list| list.iter().map(|r| (r.id.as_str(), r.created_at_secs))),
             )
             .collect();
-        all_notes.sort_by_key(|a| std::cmp::Reverse(a.1));
+        bitchat_wire::compact_sort_unstable_by(&mut all_notes, |a, b| {
+            b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0))
+        });
 
         let mut selected: Vec<String> = Vec::with_capacity(PLACE_FEED_MAX_DELETION_WATCH_IDS);
         let mut seen: HashSet<String> = HashSet::new();

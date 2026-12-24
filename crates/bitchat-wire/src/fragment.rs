@@ -581,7 +581,7 @@ impl FragmentReassembler {
     pub fn active_fragment_ids(&self) -> Vec<[u8; FRAGMENT_ID_SIZE]> {
         let mut ids: Vec<[u8; FRAGMENT_ID_SIZE]> =
             self.streams.keys().map(|k| k.fragment_id).collect();
-        ids.sort_unstable();
+        crate::compact_sort_unstable_by(&mut ids, |a, b| a.cmp(b));
         ids.dedup();
         ids
     }

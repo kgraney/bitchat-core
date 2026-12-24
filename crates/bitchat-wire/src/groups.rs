@@ -847,7 +847,7 @@ pub fn group_state_carries_admin_fields(group: &BitchatGroup, signer_fingerprint
 
 pub fn group_admin_digest(admins: &[String]) -> [u8; 32] {
     let mut sorted: Vec<&str> = admins.iter().map(String::as_str).collect();
-    sorted.sort_unstable();
+    crate::compact_sort_unstable_by(&mut sorted, |a, b| a.cmp(b));
     sha256(sorted.join(",").as_bytes())
 }
 

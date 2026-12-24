@@ -115,8 +115,8 @@ flowchart LR
 
 `NoiseSessionManager` (`session_manager.rs`) owns one session per peer and adds these rules:
 
-- **Peer binding:** a peer is named by its 16-hex short ID or its 64-hex static key. Any other name fails with `PeerIdentityMismatch`, so an unbound session cannot be established.
-- **Retirement:** an expired or nonce-exhausted session is dropped when it is next used or swept, and an in-flight replacement handshake takes its place.
+- **Peer binding & slot-key normalization:** `normalize_noise_slot_key` canonicalizes `noise:` / 64-hex static keys and 16-hex short IDs to one deterministic 16-hex slot key (proven idempotent with antisymmetric simultaneous-handshake collision tie-breaking in Kani). Any other peer identifier fails with `PeerIdentityMismatch`, so an unbound session cannot be established.
+- **Retirement & iOS quarantine policy:** An expired or nonce-exhausted session is dropped when it is next used or swept, and an in-flight replacement handshake takes its place. When iOS quarantine mode is enabled (`set_ios_quarantine_mode(true)`), handshake failures roll back cleanly under a 60 s anti-DoS initiation cooldown and a 1 s initiator-completion grace window.
 - **Handshake admission:** only a 32-byte first message starts a responder handshake. A forged or malformed message leaves the handshake in progress untouched, and at most `MAX_PENDING_RESPONDER_HANDSHAKES = 64` unfinished responder handshakes are kept, oldest evicted first.
 
 ---
@@ -163,9 +163,10 @@ Implemented in `crates/bitchat-crypto/src/groups.rs` and formally verified in `G
 
 ### Courier Tags, Prekeys & Peer ID Rotation (`peer_rotation.rs`)
 
-- **Courier Recipient Tags:** Daily-epoch (`courier_epoch_day`) HKDF/HMAC-derived tags (`courier_recipient_tag`, `courier_candidate_tags`) so store-and-forward couriers can route envelopes without learning static identities.
+- **Courier Recipient Tags & Noise `X` Envelope Sealing:** Daily-epoch (`courier_epoch_day`) HKDF/HMAC-derived tags (`courier_recipient_tag`, `courier_candidate_tags`), domain-separated Courier v1 (`COURIER_PROLOGUE`, `seal_courier_payload` / `open_courier_payload`) and Prekey v2 (`prekey_envelope_prologue`, 53 B binding `prekey_id` + recipient static key, `seal_prekey_payload` / `open_prekey_payload`) Noise `X` sealing.
 - **Rotating Peer IDs (`AnnounceV2`):** Epoch-based rotating 8-byte peer IDs (`peer_rotation_epoch`, `peer_rotation_secret`, `peer_rotation_id`) paired with Ed25519 rotation bindings (`peer_rotation_binding_message`), per-contact recognition keys/tags, and fixed-size recognition tag blocks (`pack_recognition_tag_block`, `recognition_block_matches`).
-- **Prekey Verification:** `verify_prekey_bundle` authenticates signed one-time prekey batches before asynchronous handshake initiation.
+- **Prekey Signing & Verification:** `sign_prekey_bundle` and `verify_prekey_bundle` authenticate signed one-time prekey batches (plus optional `prekeysV1` backup validation in `validate_identity_backup_json`) before asynchronous session setup.
+- **At-Rest Sealed Envelopes & Standalone XChaCha20-Poly1305 (`sealed_envelope.rs`):** Generic magic-prefixed ChaCha20-Poly1305 `sealed_envelope_seal` / `sealed_envelope_open` (with opt-in empty-AAD migration fallback) and standalone 24-byte-nonce `xchacha20poly1305_seal` / `xchacha20poly1305_open`.
 
 ### Legacy Password-Protected Channel Encryption (`channel_encryption.rs`)
 
@@ -243,7 +244,8 @@ Because Nostr pubkeys are 32-byte x-only, `decrypt_legacy_v2` tries both even-Y 
 
 ### NIP-01 Relay Admission, Quarantine & Anti-Eclipse Geo-Relay Directory
 
-- **NIP-01 Wire & Filter Codec (`relay_admission.rs`):** Deterministic sorted-key `NostrFilter` JSON serialization and client-side matching (case-insensitive `#g`/`#G` geohash matching; case-sensitive `#p`/`#e`/`#d`/`#r`/`#x`), `encode_client_event` / `encode_client_req` / `encode_client_close`, inbound relay frame parsing (`EVENT`, `EOSE`, `OK`, `NOTICE`, `CLOSED`, `AUTH`, `COUNT`) capped at `256 KiB`, and `closed_should_keep_subscription` reconnect classification.
+- **NIP-01 Wire, Named Filters & Scoped Inbound Gate (`relay_admission.rs`):** Deterministic sorted-key `NostrFilter` JSON serialization (including 8 named filter constructors for gift-wraps, geohash notes/feeds, author notes/profiles, bridge rendezvous, and kind-1401 courier drops) and client-side matching (case-insensitive `#g`/`#G`; case-sensitive `#p`/`#e`/`#d`/`#r`/`#x`), `encode_client_event` / `encode_client_req` / `encode_client_close`, inbound relay frame parsing (`EVENT`, `EOSE`, `OK`, `NOTICE`, `CLOSED`, `AUTH`, `COUNT`) capped at `256 KiB`, `BoundedRelayFrameQueue`, `SubscriptionScopedInboundGate`, `event_verification_fingerprint`, and `closed_should_keep_subscription`.
+- **Zeroizing Shared-Key Cache & Custom Relay Settings (`nip44.rs`, `relays.rs`):** Generation-fenced 256-entry LRU `SharedKeyCache` (wiping cached NIP-44 conversation keys on panic clear) and `CustomRelaySettings` (inferring `ws://` for `.onion` and `wss://` for clearnet, dedup-before-cap, and opt-in DM relay list publication).
 - **Verify-Before-Dedup `RelayInboundAdmissionGate`:** Prevents malicious relays from poisoning the event deduplicator with forged signatures sharing a legitimate `event.id`—signature verification runs **before** deduplication insertion, and only verified events enter the LRU cache (supporting `observe_only` mode and subscription filter/scope matching).
 - **Forged-Signature Relay Quarantine:** Tracks invalid-signature strikes per relay (`8` strikes within a `60 s` rolling window), quarantining offending relays along an escalating cooldown ladder (`60 s → 120 s → 300 s` cap) and resetting escalation after `5 min` of healthy connected uptime with zero strikes.
 - **Relay Reliability & Tor Isolation (`relay_reliability.rs`):**

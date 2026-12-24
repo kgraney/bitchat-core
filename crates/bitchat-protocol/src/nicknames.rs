@@ -284,7 +284,7 @@ pub fn resolve_member_selector(
                     format!("@{}#{tail}", m.nickname.trim())
                 })
                 .collect();
-            disambiguators.sort();
+            bitchat_wire::compact_sort_unstable_by(&mut disambiguators, String::cmp);
             MemberSelectionResult::Ambiguous { disambiguators }
         }
     }

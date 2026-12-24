@@ -134,6 +134,7 @@ Because mutable routing fields (`ttl`, `route`, `is_rsr`) are excluded, every re
 
 - **Full Fingerprint:** `SHA-256(x25519_static_public_key)` (32 bytes / 64 lowercase hex characters).
 - **Short Routing Peer ID:** First 8 bytes of the fingerprint (16 lowercase hex characters).
+- **8-Prefix `UnifiedPeerId` (`peer.rs`):** Typed parser/formatter spanning bare mesh short/full hex plus all 7 cross-platform prefixes (`noise:`, `nostr_`, `nostr:`, `mesh:`, `group_`, `bridge_`, `contact_`) with canonical rendering and short-hex projection.
 - **`PeerCapabilities(u64)`:** Minimal little-endian byte encoding (no trailing `0x00` bytes). `decode_canonical` rejects any encoding with trailing zero bytes (proven as an exact bijection over all $`2^{64}`$ values in Kani). Defines capability bits `PREKEYS (0)` through `LORA_BRIDGE (12)`, including `PRIVATE_MEDIA (8)`, `PRIVATE_MEDIA_RECEIPTS (9)`, and `NON_DESTRUCTIVE_NOISE_REPLACEMENT (10)`.
 
 ### Inner TLV Payloads
@@ -181,8 +182,9 @@ Because mutable routing fields (`ttl`, `route`, `is_rsr`) are excluded, every re
 ### Fragmentation & `FragmentReassembler`
 
 - **`FragmentPayload`:** 13-byte fixed header (`fragment_id[8] || index: u16 BE || total: u16 BE || original_type: u8`) followed by chunk bytes, enforcing `total > 0 && index < total` (proven in Kani).
-- **`split_frame_into_fragments` & `plan_outbound_fragments`:** Splits oversized encoded outer frames into MTU-sized fragments while accounting for recipient/source-route header overhead (`compute_outbound_fragment_data_size`, proven bounded and monotonic in Kani).
-- **`FragmentReassembler`:** Stateful Sans-I/O reassembler enforcing sender-scoped stream isolation, bounded concurrent streams (`max_streams`), total byte budgets, per-type maximum reassembled frame size (`DecodeLimits`), and explicit-clock TTL expiry (`stream_ttl_ms`).
+- **`split_frame_into_fragments`, `plan_outbound_fragments` & Custom-MTU Sizing:** Splits oversized encoded outer frames into MTU-sized fragments using exact 14-byte (v1) / 16-byte (v2) headers (`compute_outbound_fragment_data_size_with_mtu`, proven in Kani), accounting for recipient and non-empty source-route header overhead while clamping to `MAX_FRAGMENT_DATA_SIZE`.
+- **`FragmentReassembler`:** Stateful Sans-I/O reassembler enforcing sender-scoped stream isolation, bounded concurrent streams (`max_streams`), total byte budgets, per-type maximum reassembled frame size (`DecodeLimits`), per-chunk RSR responder tracking, oldest-first stalled broadcast detection, surgical `remove_fragments_for_key`, and explicit-clock TTL expiry (`stream_ttl_ms`).
+- **`NotificationStreamAssembler` (`stream_assembler.rs`):** BLE GATT notification stream framer enforcing an 8 MiB hard buffer cap, 250 ms partial-frame stall reset, PKCS#7 leading-pad discarding, all-zero tail reset, and amortized compaction (pure `inspect_stream_prefix` verified panic-free in Kani).
 
 ### Golomb-Coded Sets (`GcsFilter`) & `RequestSyncPacket`
 
@@ -358,3 +360,16 @@ Pure policy functions and stateful consent-epoch enforcement for geohash relay e
 - **Token & Keyset Wire Codecs:** Full Cashu V3 JSON (`cashuA`) and V4 CBOR (`cashuB`) token encoding/decoding with bounded CBOR container/depth/proof caps (`8192/12/2048`, `<= 256` proofs, `<= 2.1e15` sats), `canonical_mint_url`, and NUT-02 v1 (`"00"` + 14 hex) / v2 (`"01"` + 64 hex) keyset ID derivation & commitment verification.
 - **Mint HTTP Codecs (NUT-02/03/07/09):** `cashu_validated_mint_base_url` (HTTPS + Tor-gated `.onion`, SSRF-blocked), `/v1/keysets` & `/v1/keys` parsers with commitment checks, `/v1/swap` encoder stripping `dleq`/`r` from inputs, fail-closed `/v1/checkstate` parser collapsing conflicting `SPENT`/`UNSPENT` entries for the same `Y` to `Pending` (proven in Kani), `/v1/restore` codec, and strict HTTP 400/422+detail definitive-rejection classification.
 - **Wallet State Machine (`CashuWalletState`):** Exact descending greedy + bounded 2048 DP zero-fee offline coin selection, fee-aware minimal cover (`ceil(sum(ppk)/1000)`, proven overflow-free in Kani), trusted-mint allowlist, interrupted swap recovery exponential backoff (`60 s .. 86,400 s`), 250-transaction trimming protecting the newest 20 and all reclaimable `PendingRecipient` sends, Stealth metadata scrubber (preserving all ecash proofs), and emergency panic wipe.
+
+### 17. Courier Store-and-Forward, One-Time Prekeys & BLE Transport Policies (`courier.rs`, `prekeys.rs`, `ble_policies.rs`, `peer_utilities.rs`)
+
+- **Courier Store-and-Forward & Kind-1401 Bridge Drops (`courier.rs`):**
+  - `CourierStore`: Bounded 40-envelope / 20-verified / 5-per-favorite / 2-per-verified quota store with 5-stage priority eviction, dedup without post-spray replenishment, 2-phase direct/remote/bridge handovers, Binary Spray-and-Wait copy splitting (conservation proven in Kani), and deferred-load merging; paired with `select_eligible_couriers` and `ExpiringIdSet`.
+  - `BridgeCourierEngine`: Kind-1401 pending/active/held bridge drop queue (cap 20, 20 KiB payload limit), recipient-bound v2 dedup keys with legacy fallback, 60 s leading+trailing announce debounce, and deferred-commit inbound preflight (`preflight_inbound_drop_event` / `mark_drop_event_consumed`).
+- **One-Time Prekey Lifecycle (`prekeys.rs`):**
+  - `LocalPrekeyStore`: Zeroizing private keys, strictly monotonic `generated_at_ms`, 48 h idempotent consumed grace window, 30-day unconsumed retention, backward clock-skew (`> 5 min`) fail-closed expiration hardening (proven in Kani), `<= 3 -> 8` replenishment, reset floor clamp (`now + 299 s`), and validated JSON snapshot import/export.
+  - `PrekeyBundleStore` & `PendingPrekeyBundleQueue`: 200-peer LRU remote bundle store with 7-day age limit, Noise `0x21` signing-key pin invalidation, unchanged `(id, pubkey)` consumption carryover, idempotent lowest-unused-ID assignment, deferred-load merging, and a 64-entry pre-auth pending queue.
+- **BLE Transport-Layer Policy Engines (`ble_policies.rs`):**
+  - `BleMeshPingTracker` (RTT probe matching + per-link inbound rate limits), `select_ble_fanout_targets`, `BleOutboundFragmentTransferScheduler` (dedup + concurrency/direct-link gating), `BleScheduledRelayStore` (`High > Normal > Low` priority queue, proven bounded in Kani), `BleDirectedRelaySpool`, `BleSourceRouteFailureCache`, `evaluate_ble_route_forwarding`, `BleNoiseSessionQueues`, `BlePrivateMediaReceiptStore` (accepted/tombstone/quarantine lifecycle), `BleConnectionScheduler`, and `select_redundant_links_to_retire`.
+- **Cross-Platform Utilities (`commands.rs`, `rich_text.rs`, `interactions.rs`, `router.rs`, `vouch.rs`, `peer_utilities.rs`):**
+  - Extended slash commands (`/ping`, `/trace`, `/help`, `/pay` Pocket Wallet vs. Cashu token modes), Bolt11 / LNURL / `lightning:` URI extraction & normalization (`extract_lightning_tokens`, `normalize_lightning_uri`), anti-spoof Unicode action emotes (`parse_action_emote`, `is_valid_action_name_token`, proven BiDi/control-free in Kani), `resolve_local_wot_trust`, `ExtendedDeliveryStatus` (`NotSentYet`, `PartiallyDelivered`) & `PrivateDeliveryAttemptTracker`, unified peer projection (`project_unified_peers`), silent cross-identity blocking & safe Nostr unblocking (`plan_silent_cross_identity_block`, `nostr_pubkeys_safe_to_unblock`), and `GeohashParticipantTracker` / `GeohashChatActivityTracker`.

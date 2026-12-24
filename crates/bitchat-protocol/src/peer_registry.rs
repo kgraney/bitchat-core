@@ -848,7 +848,7 @@ impl MeshPeerRegistry {
             .filter(|(_, info)| info.is_connected)
             .map(|(id, _)| id.clone())
             .collect();
-        ids.sort_unstable();
+        bitchat_wire::compact_sort_unstable_by(&mut ids, String::cmp);
         ids
     }
 

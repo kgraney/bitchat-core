@@ -414,7 +414,9 @@ pub fn order_private_message_ids_by_arrival(
         }
     }
     if deduped.len() >= 2 && deduped.iter().all(|id| sequences.contains_key(id)) {
-        deduped.sort_by_key(|id| sequences[id]);
+        bitchat_wire::compact_sort_unstable_by(&mut deduped, |a, b| {
+            sequences[a].cmp(&sequences[b]).then_with(|| a.cmp(b))
+        });
     }
     deduped
 }

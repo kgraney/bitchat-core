@@ -1751,6 +1751,649 @@ def test_ios_feature_stacks_1_1_through_1_7_across_ffi():
     )
 
 
+def test_ios_parity_courier_prekeys_ble_and_utilities_across_ffi():
+    t0 = 1_750_000_000_000
+
+    # 1. Stateless ios_parity_op_json (Section 3 drifts + Courier/Prekey Noise_X + Section 4 utilities)
+    mtu_v1 = json.loads(
+        core.ios_parity_op_json(
+            "fragment_chunk_size_mtu",
+            json.dumps({"mtu": 200, "has_recipient": False, "route_hops": None}),
+        )
+    )["chunk_size"]
+    mtu_v1_rec = json.loads(
+        core.ios_parity_op_json(
+            "fragment_chunk_size_mtu",
+            json.dumps({"mtu": 200, "has_recipient": True, "route_hops": None}),
+        )
+    )["chunk_size"]
+    mtu_v2_routed = json.loads(
+        core.ios_parity_op_json(
+            "fragment_chunk_size_mtu",
+            json.dumps({"mtu": 200, "has_recipient": True, "route_hops": 2}),
+        )
+    )["chunk_size"]
+    assert mtu_v1 == 149 and mtu_v1_rec == 141 and mtu_v2_routed == 122
+
+    norm_slot = json.loads(
+        core.ios_parity_op_json(
+            "noise_normalize_slot_key",
+            json.dumps({"peer_id": "noise:" + "ab" * 32}),
+        )
+    )["slot_key"]
+    assert len(norm_slot) == 16
+
+    assert (
+        json.loads(
+            core.ios_parity_op_json("custom_relay_scheme", json.dumps({"raw": "abc123.onion"}))
+        )["scheme"]
+        == "ws"
+    )
+    assert (
+        json.loads(
+            core.ios_parity_op_json("custom_relay_scheme", json.dumps({"raw": "relay.damus.io"}))
+        )["scheme"]
+        == "wss"
+    )
+
+    drop_filter = json.loads(
+        core.ios_parity_op_json(
+            "nostr_filter_named",
+            json.dumps(
+                {
+                    "filter": "courier_drops",
+                    "recipient_tags_hex": ["aa" * 16],
+                    "since": 1_750_000_000,
+                    "limit": 25,
+                }
+            ),
+        )
+    )
+    assert drop_filter["kinds"] == [1401] and drop_filter["#x"] == ["aa" * 16]
+
+    # Courier v1 & Prekey v2 Noise_X roundtrips
+    alice = core.crypto_generate_x25519_keypair()
+    bob = core.crypto_generate_x25519_keypair()
+    bob_prekey = core.crypto_generate_x25519_keypair()
+    c_sealed = json.loads(
+        core.ios_parity_op_json(
+            "courier_seal_v1",
+            json.dumps(
+                {
+                    "sender_private_key_hex": alice.private_key.hex(),
+                    "recipient_static_key_hex": bob.public_key.hex(),
+                    "plaintext_hex": b"hello courier v1".hex(),
+                }
+            ),
+        )
+    )["ciphertext_hex"]
+    c_opened = json.loads(
+        core.ios_parity_op_json(
+            "courier_open_v1",
+            json.dumps(
+                {
+                    "recipient_private_key_hex": bob.private_key.hex(),
+                    "ciphertext_hex": c_sealed,
+                }
+            ),
+        )
+    )
+    assert bytes.fromhex(c_opened["plaintext_hex"]) == b"hello courier v1"
+    assert c_opened["sender_static_key_hex"] == alice.public_key.hex()
+
+    prologue_hex = json.loads(
+        core.ios_parity_op_json(
+            "prekey_prologue",
+            json.dumps({"prekey_id": 7, "recipient_static_key_hex": bob.public_key.hex()}),
+        )
+    )["prologue_hex"]
+    assert len(bytes.fromhex(prologue_hex)) == 53
+
+    pk_sealed = json.loads(
+        core.ios_parity_op_json(
+            "prekey_seal_v2",
+            json.dumps(
+                {
+                    "sender_private_key_hex": alice.private_key.hex(),
+                    "recipient_prekey_public_key_hex": bob_prekey.public_key.hex(),
+                    "recipient_static_key_hex": bob.public_key.hex(),
+                    "prekey_id": 7,
+                    "plaintext_hex": b"hello prekey v2".hex(),
+                }
+            ),
+        )
+    )["ciphertext_hex"]
+    pk_opened = json.loads(
+        core.ios_parity_op_json(
+            "prekey_open_v2",
+            json.dumps(
+                {
+                    "recipient_prekey_private_key_hex": bob_prekey.private_key.hex(),
+                    "recipient_static_key_hex": bob.public_key.hex(),
+                    "prekey_id": 7,
+                    "ciphertext_hex": pk_sealed,
+                }
+            ),
+        )
+    )
+    assert bytes.fromhex(pk_opened["plaintext_hex"]) == b"hello prekey v2"
+    assert pk_opened["sender_static_key_hex"] == alice.public_key.hex()
+
+    dedup_key = json.loads(
+        core.ios_parity_op_json(
+            "bridge_drop_dedup_key",
+            json.dumps({"message_id": "msg-42", "recipient_static_key_hex": bob.public_key.hex()}),
+        )
+    )["dedup_key"]
+    assert dedup_key.startswith("v2:")
+
+    # Section 4 utilities: UnifiedPeerId, SealedEnvelope + AAD fallback, XChaCha20, Blossom cache key,
+    # extended commands, Lightning tokens, anti-spoof action emotes, silent cross-identity block
+    parsed_grp = json.loads(
+        core.ios_parity_op_json("peer_id_parse", json.dumps({"raw": "group_" + "11" * 16}))
+    )
+    assert parsed_grp["prefix"] == "group_" and parsed_grp["is_group"] is True
+
+    env_key = "33" * 32
+    env_magic = b"BCENV1".hex()
+    env_legacy = json.loads(
+        core.ios_parity_op_json(
+            "sealed_envelope_seal",
+            json.dumps(
+                {
+                    "magic_hex": env_magic,
+                    "key_hex": env_key,
+                    "aad_hex": "",
+                    "plaintext_hex": b"at-rest secret".hex(),
+                }
+            ),
+        )
+    )["blob_hex"]
+    env_open = json.loads(
+        core.ios_parity_op_json(
+            "sealed_envelope_open",
+            json.dumps(
+                {
+                    "magic_hex": env_magic,
+                    "key_hex": env_key,
+                    "aad_hex": b"migrated-aad".hex(),
+                    "blob_hex": env_legacy,
+                    "fallback_to_empty_aad": True,
+                }
+            ),
+        )
+    )
+    assert bytes.fromhex(env_open["plaintext_hex"]) == b"at-rest secret"
+
+    xblob = json.loads(
+        core.ios_parity_op_json(
+            "xchacha20_seal",
+            json.dumps(
+                {
+                    "key_hex": env_key,
+                    "aad_hex": b"hdr".hex(),
+                    "plaintext_hex": b"xchacha payload".hex(),
+                }
+            ),
+        )
+    )["blob_hex"]
+    xopen = json.loads(
+        core.ios_parity_op_json(
+            "xchacha20_open",
+            json.dumps({"key_hex": env_key, "aad_hex": b"hdr".hex(), "blob_hex": xblob}),
+        )
+    )
+    assert bytes.fromhex(xopen["plaintext_hex"]) == b"xchacha payload"
+
+    fn_a = json.loads(
+        core.ios_parity_op_json(
+            "blossom_cache_filename",
+            json.dumps(
+                {
+                    "sha256_hex": "aa" * 32,
+                    "url_or_path": "https://blossom.example/blob",
+                    "key_hex": "11" * 32,
+                    "extension": "jpg",
+                }
+            ),
+        )
+    )["filename"]
+    fn_b = json.loads(
+        core.ios_parity_op_json(
+            "blossom_cache_filename",
+            json.dumps(
+                {
+                    "sha256_hex": "aa" * 32,
+                    "url_or_path": "https://blossom.example/blob",
+                    "key_hex": "22" * 32,
+                    "extension": "jpg",
+                }
+            ),
+        )
+    )["filename"]
+    assert fn_a != fn_b and fn_a.endswith(".jpg")
+
+    pay_cmd = json.loads(
+        core.ios_parity_op_json(
+            "parse_extended_command", json.dumps({"raw": "/pay 500 coffee public"})
+        )
+    )
+    assert (
+        pay_cmd["kind"] == "pay"
+        and pay_cmd["pay_mode"] == "pocket_wallet"
+        and pay_cmd["amount_sats"] == 500
+        and pay_cmd["public_confirmed"] is True
+    )
+    ping_cmd = json.loads(
+        core.ios_parity_op_json("parse_extended_command", json.dumps({"raw": "/ping @alice"}))
+    )
+    assert ping_cmd["kind"] == "ping" and ping_cmd["target"] == "alice"
+
+    ln_toks = json.loads(
+        core.ios_parity_op_json(
+            "extract_lightning_tokens",
+            json.dumps(
+                {
+                    "text": "Tip me lnbc10u1p0qpzry9x8gf2tvdw0s3jn54khce6mua7l or lnurl1dp68gurn8ghj7ampd3kx2ar0veekzar0wd5xjtnrdakj7tnhv4kxctttdehhwm30d3h82unvwqhhw6r0"
+                }
+            ),
+        )
+    )["tokens"]
+    assert len(ln_toks) == 2
+
+    emote = json.loads(
+        core.ios_parity_op_json(
+            "parse_action_emote",
+            json.dumps({"content": "* alice hugs bob *", "is_private": False}),
+        )
+    )
+    assert emote["matched"] is True and emote["kind"] == "hug" and emote["actor"] == "alice"
+    assert (
+        json.loads(
+            core.ios_parity_op_json(
+                "is_valid_action_name", json.dumps({"token": "bad\u202ename", "max_chars": 32})
+            )
+        )["valid"]
+        is False
+    )
+
+    block_plan = json.loads(
+        core.ios_parity_op_json(
+            "plan_silent_block",
+            json.dumps(
+                {
+                    "fingerprint": "aa" * 32,
+                    "nickname": "Mallory",
+                    "associated_nostr_pubkeys": ["11" * 32, "22" * 32],
+                }
+            ),
+        )
+    )
+    assert block_plan["send_unfavorited_notification"] is False
+    safe_unblock = json.loads(
+        core.ios_parity_op_json(
+            "safe_unblock_nostr",
+            json.dumps(
+                {"candidates": ["11" * 32, "22" * 32], "still_blocked": ["22" * 32]}
+            ),
+        )
+    )["safe_pubkeys"]
+    assert safe_unblock == ["11" * 32]
+
+    # 2. Stateful CourierPrekeyCoordinator
+    cpc = core.CourierPrekeyCoordinator()
+    rec_tag = "cc" * 16
+    dep_res = json.loads(
+        cpc.command_json(
+            "courier_deposit",
+            json.dumps(
+                {
+                    "recipient_tag_hex": rec_tag,
+                    "expiry_ms": t0 + 3_600_000,
+                    "ciphertext_hex": c_sealed,
+                    "copies": 8,
+                    "depositor_key_hex": alice.public_key.hex(),
+                    "tier": "favorite",
+                    "now_ms": t0,
+                }
+            ),
+        )
+    )
+    assert dep_res["outcome"] == "accepted" and dep_res["len"] == 1
+
+    spray = json.loads(
+        cpc.command_json(
+            "courier_plan_spray",
+            json.dumps(
+                {
+                    "peer_key_hex": "44" * 32,
+                    "peer_candidate_tags_hex": ["dd" * 16],
+                    "now_ms": t0 + 1_000,
+                }
+            ),
+        )
+    )["offers"]
+    assert len(spray) == 1 and spray[0]["offered_copies"] == 4
+    assert (
+        json.loads(
+            cpc.command_json(
+                "courier_commit_spray",
+                json.dumps(
+                    {
+                        "ciphertext_hash_hex": spray[0]["ciphertext_hash_hex"],
+                        "peer_key_hex": "44" * 32,
+                        "sent_copies": 4,
+                    }
+                ),
+            )
+        )["committed"]
+        is True
+    )
+
+    handover = json.loads(
+        cpc.command_json(
+            "courier_plan_direct_handover",
+            json.dumps({"candidate_tags_hex": [rec_tag], "now_ms": t0 + 2_000}),
+        )
+    )["items"]
+    assert len(handover) == 1
+    assert (
+        json.loads(
+            cpc.command_json(
+                "courier_commit_direct_handover",
+                json.dumps(
+                    {
+                        "ciphertext_hash_hex": handover[0]["ciphertext_hash_hex"],
+                        "retain_prekey_copy": False,
+                        "now_ms": t0 + 2_001,
+                    }
+                ),
+            )
+        )["len"]
+        == 0
+    )
+
+    # Bridge drop enqueue + inbound preflight + dedup
+    enq = json.loads(
+        cpc.command_json(
+            "bridge_enqueue_drop",
+            json.dumps(
+                {
+                    "message_id": "br-1",
+                    "recipient_static_key_hex": bob.public_key.hex(),
+                    "recipient_tag_hex": rec_tag,
+                    "expiry_ms": t0 + 3_600_000,
+                    "ciphertext_hex": c_sealed,
+                    "copies": 1,
+                    "now_ms": t0,
+                }
+            ),
+        )
+    )
+    assert enq["outcome"] == "enqueued" and enq["pending"] == 1
+
+    # Local + Remote Prekeys lifecycle across FFI
+    bob_ed = core.crypto_generate_ed25519_keypair()
+    rep = json.loads(cpc.command_json("local_prekey_replenish", json.dumps({"now_ms": t0})))
+    assert rep["replenished"] is True and rep["unconsumed"] == 8
+    signed_bundle = json.loads(
+        cpc.command_json(
+            "local_prekey_sign_bundle",
+            json.dumps(
+                {
+                    "noise_static_public_key_hex": bob.public_key.hex(),
+                    "ed25519_seed_hex": bob_ed.private_key.hex(),
+                }
+            ),
+        )
+    )
+    assert signed_bundle["prekey_count"] == 8
+    stored = json.loads(
+        cpc.command_json(
+            "remote_prekey_store_verified",
+            json.dumps(
+                {
+                    "bundle_hex": signed_bundle["bundle_hex"],
+                    "signing_public_key_hex": bob_ed.public_key.hex(),
+                    "now_ms": t0 + 500,
+                }
+            ),
+        )
+    )
+    assert stored["outcome"] == "stored"
+    assigned_1 = json.loads(
+        cpc.command_json(
+            "remote_prekey_assign",
+            json.dumps(
+                {
+                    "message_id": "m-pk-1",
+                    "recipient_noise_key_hex": bob.public_key.hex(),
+                    "now_ms": t0 + 600,
+                }
+            ),
+        )
+    )
+    assigned_1_again = json.loads(
+        cpc.command_json(
+            "remote_prekey_assign",
+            json.dumps(
+                {
+                    "message_id": "m-pk-1",
+                    "recipient_noise_key_hex": bob.public_key.hex(),
+                    "now_ms": t0 + 700,
+                }
+            ),
+        )
+    )
+    assert assigned_1["id"] == assigned_1_again["id"] and assigned_1["id"] is not None
+    assert (
+        json.loads(
+            cpc.command_json(
+                "local_prekey_mark_consumed",
+                json.dumps({"id": assigned_1["id"], "now_ms": t0 + 800}),
+            )
+        )["consumed"]
+        is True
+    )
+    # Still decryptable during 48h grace window
+    assert (
+        json.loads(
+            cpc.command_json(
+                "local_prekey_private_key_for",
+                json.dumps({"id": assigned_1["id"], "now_ms": t0 + 900}),
+            )
+        )["private_key_hex"]
+        is not None
+    )
+    cpc.command_json("wipe_all", json.dumps({}))
+
+    # 3. Stateful BleTransportPolicyEngine
+    ble = core.BleTransportPolicyEngine()
+    sample_pkt = core.encode_packet(
+        core.BitchatPacket(
+            version=1,
+            packet_type=0x02,
+            sender_id=b"\x11" * 8,
+            recipient_id=None,
+            timestamp=t0,
+            payload=b"streamed ble frame",
+            signature=None,
+            ttl=5,
+            route=None,
+            is_rsr=False,
+            wire_payload=None,
+        ),
+        False,
+    )
+    half = len(sample_pkt) // 2
+    r1 = json.loads(
+        ble.command_json(
+            "stream_append_chunk",
+            json.dumps({"chunk_hex": sample_pkt[:half].hex(), "now_ms": t0}),
+        )
+    )
+    assert r1["frames_hex"] == [] and r1["buffered_len"] == half
+    r2 = json.loads(
+        ble.command_json(
+            "stream_append_chunk",
+            json.dumps({"chunk_hex": sample_pkt[half:].hex(), "now_ms": t0 + 50}),
+        )
+    )
+    assert r2["frames_hex"] == [sample_pkt.hex()]
+
+    ble.command_json(
+        "ping_record_probe",
+        json.dumps({"nonce_hex": "0102030405060708", "peer_id": "peer-a", "now_ms": t0}),
+    )
+    assert (
+        json.loads(
+            ble.command_json(
+                "ping_match_pong",
+                json.dumps(
+                    {"nonce_hex": "0102030405060708", "peer_id": "peer-a", "now_ms": t0 + 42}
+                ),
+            )
+        )["rtt_ms"]
+        == 42
+    )
+    assert (
+        json.loads(
+            ble.command_json(
+                "transfer_submit",
+                json.dumps(
+                    {
+                        "job_id": 1,
+                        "content_key": "k1",
+                        "audience_kind": "broadcast",
+                    }
+                ),
+            )
+        )["outcome"]
+        == "start_now"
+    )
+    assert (
+        json.loads(
+            ble.command_json(
+                "transfer_submit",
+                json.dumps(
+                    {
+                        "job_id": 2,
+                        "content_key": "k1",
+                        "audience_kind": "broadcast",
+                    }
+                ),
+            )
+        )["outcome"]
+        == "deduplicated"
+    )
+    ble.command_json(
+        "relay_schedule",
+        json.dumps({"id": "lo", "priority": "low", "due_at_ms": t0 + 10, "payload_hex": "aa"}),
+    )
+    ble.command_json(
+        "relay_schedule",
+        json.dumps({"id": "hi", "priority": "high", "due_at_ms": t0 + 10, "payload_hex": "bb"}),
+    )
+    assert json.loads(
+        ble.command_json("relay_drain_due", json.dumps({"now_ms": t0 + 20}))
+    )["ids"] == ["hi", "lo"]
+
+    assert (
+        json.loads(
+            ble.command_json(
+                "media_receipt_record",
+                json.dumps({"message_id": "img-bad", "relative_path": "../evil.jpg", "now_ms": t0}),
+            )
+        )["recorded"]
+        is False
+    )
+    assert (
+        json.loads(
+            ble.command_json(
+                "media_receipt_record",
+                json.dumps(
+                    {
+                        "message_id": "img-1",
+                        "relative_path": "images/incoming/a.jpg",
+                        "now_ms": t0,
+                    }
+                ),
+            )
+        )["recorded"]
+        is True
+    )
+    assert (
+        json.loads(
+            ble.command_json("media_receipt_lookup", json.dumps({"message_id": "img-1"}))
+        )["status"]
+        == "accepted"
+    )
+    ble.command_json(
+        "media_receipt_mark_deleted",
+        json.dumps(
+            {
+                "message_id": "img-1",
+                "paths": ["images/incoming/a.jpg"],
+                "now_ms": t0 + 100,
+            }
+        ),
+    )
+    assert (
+        json.loads(
+            ble.command_json("media_receipt_lookup", json.dumps({"message_id": "img-1"}))
+        )["status"]
+        == "tombstoned"
+    )
+
+    # 4. Stateful UtilitiesStateStore + NoiseSessionManager iOS quarantine mode
+    util = core.UtilitiesStateStore()
+    add1 = json.loads(
+        util.command_json("custom_relay_add", json.dumps({"url": "abcdef1234567890.onion"}))
+    )
+    assert add1["ok"] is True and add1["url"].startswith("ws://")
+    add_dup = json.loads(
+        util.command_json("custom_relay_add", json.dumps({"url": "abcdef1234567890.onion"}))
+    )
+    assert add_dup["ok"] is False and add_dup["error"] == "already_present"
+
+    nk_a = core.nostr_generate_keypair()
+    nk_b = core.nostr_generate_keypair()
+    sk1 = json.loads(
+        util.command_json(
+            "shared_key_get_or_derive",
+            json.dumps(
+                {
+                    "private_key_hex": nk_a.private_key_hex,
+                    "peer_pubkey_hex": nk_b.public_key_hex,
+                }
+            ),
+        )
+    )
+    cleared = json.loads(util.command_json("shared_key_clear", json.dumps({})))
+    assert cleared["generation"] == sk1["generation"] + 1
+
+    util.command_json(
+        "geo_activity_record",
+        json.dumps({"geohash": "9q8yy", "author_pubkey": nk_a.public_key_hex, "now_ms": t0}),
+    )
+    assert (
+        json.loads(
+            util.command_json(
+                "geo_activity_most_active",
+                json.dumps({"candidates": ["9q8yy", "u4pru"], "now_ms": t0 + 1000}),
+            )
+        )["geohash"]
+        == "9q8yy"
+    )
+    util.command_json("panic_reset", json.dumps({}))
+
+    # NoiseSessionManager iOS quarantine mode flag exposed over FFI
+    nsm = core.NoiseSessionManager(
+        alice.private_key, core.short_peer_id_bytes(alice.public_key).hex()
+    )
+    nsm.set_ios_quarantine_mode(True)
+
+
 if __name__ == "__main__":
     test_golden_vectors_across_real_ffi()
     test_stateful_fragment_reassembler_and_gcs_sync_e2e_across_ffi()
@@ -1758,4 +2401,5 @@ if __name__ == "__main__":
     test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi()
     test_protocol_slice5_routing_sync_and_router_across_ffi()
     test_ios_feature_stacks_1_1_through_1_7_across_ffi()
+    test_ios_parity_courier_prekeys_ble_and_utilities_across_ffi()
     print(f"OK: all standalone FFI E2E tests passed against bitchat_core v{core.core_version()}")

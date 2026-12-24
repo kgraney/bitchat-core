@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque};
 
 use bitchat_wire::PrivateMessagePacket;
 
@@ -418,7 +418,7 @@ pub struct MessageRouter {
     failover_delay_ms: u64,
     max_send_attempts: u32,
     reachability: HashMap<String, Vec<PeerReachability>>,
-    outbox: BTreeMap<(String, String), OutboxEntry>,
+    outbox: HashMap<(String, String), OutboxEntry>,
     /// Oldest-first messages that left the outbox but may still be acknowledged.
     retired: VecDeque<((String, String), DeliveryState)>,
 }
@@ -442,7 +442,7 @@ impl MessageRouter {
             failover_delay_ms,
             max_send_attempts: max_send_attempts.max(1),
             reachability: HashMap::new(),
-            outbox: BTreeMap::new(),
+            outbox: HashMap::new(),
             retired: VecDeque::new(),
         }
     }
@@ -491,6 +491,7 @@ impl MessageRouter {
             entry.last_attempts.retain(|&(t, _)| was_live(t));
             keys.push(key.clone());
         }
+        bitchat_wire::compact_sort_unstable_by(&mut keys, Ord::cmp);
 
         let mut cmds = Vec::new();
         for key in keys {
@@ -508,7 +509,7 @@ impl MessageRouter {
         current_npub: &str,
         now_ms: u64,
     ) -> Vec<RouterCommand> {
-        let keys: Vec<(String, String)> = self
+        let mut keys: Vec<(String, String)> = self
             .outbox
             .iter_mut()
             .filter_map(|(k, entry)| {
@@ -530,6 +531,7 @@ impl MessageRouter {
                 }
             })
             .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut keys, Ord::cmp);
 
         let mut cmds = Vec::new();
         for key in keys {
@@ -741,7 +743,8 @@ impl MessageRouter {
 
     /// Drive failover deadlines, TTL expiry, and courier fallback retries at `now_ms`.
     pub fn tick(&mut self, now_ms: u64) -> Vec<RouterCommand> {
-        let keys: Vec<(String, String)> = self.outbox.keys().cloned().collect();
+        let mut keys: Vec<(String, String)> = self.outbox.keys().cloned().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut keys, Ord::cmp);
         let mut cmds = Vec::new();
 
         for key in keys {

@@ -581,7 +581,14 @@ impl NostrPeerInteropState {
                 .filter_map(|(i, k)| Some((k.as_str()?, i + 1)))
                 .collect();
             let mut entries: Vec<_> = map.iter().collect();
-            entries.sort_by_key(|(k, _)| ranks.get(k.as_str()).copied().unwrap_or(0));
+            bitchat_wire::compact_sort_unstable_by(&mut entries, |(ka, _), (kb, _)| {
+                ranks
+                    .get(ka.as_str())
+                    .copied()
+                    .unwrap_or(0)
+                    .cmp(&ranks.get(kb.as_str()).copied().unwrap_or(0))
+                    .then_with(|| ka.cmp(kb))
+            });
             entries
         };
 
@@ -637,7 +644,9 @@ impl NostrPeerInteropState {
                 .iter()
                 .filter_map(|(k, v)| Some((normalize_hex64(k)?, v.as_i64()?)))
                 .collect();
-            pairs.sort_by_key(|(_, sent_at)| *sent_at);
+            bitchat_wire::compact_sort_unstable_by(&mut pairs, |(ka, a), (kb, b)| {
+                a.cmp(b).then_with(|| ka.cmp(kb))
+            });
             for (id, sent_at) in pairs {
                 if self.own_outgoing_rumor_set.insert(id.clone()) {
                     self.own_outgoing_rumors.push_back((id, sent_at));

@@ -181,7 +181,7 @@ pub fn select_closest_relays(
         .iter()
         .map(|e| (haversine_meters(lat, lon, e.latitude, e.longitude), e))
         .collect();
-    ranked.sort_by(|(da, a), (db, b)| {
+    bitchat_wire::compact_sort_unstable_by(&mut ranked, |(da, a), (db, b)| {
         da.total_cmp(db)
             .then_with(|| relay_sort_key(&a.url).cmp(relay_sort_key(&b.url)))
     });

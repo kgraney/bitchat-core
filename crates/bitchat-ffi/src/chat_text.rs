@@ -520,7 +520,7 @@ pub fn nickname_duplicate_base_names(display_names: Vec<String>) -> Vec<String> 
     let mut out: Vec<String> = protocol::duplicate_base_names(&display_names)
         .into_iter()
         .collect();
-    out.sort();
+    bitchat_wire::compact_sort_unstable_by(&mut out, String::cmp);
     out
 }
 

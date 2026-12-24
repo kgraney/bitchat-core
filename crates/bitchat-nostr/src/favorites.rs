@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -51,7 +51,7 @@ pub struct FavoritePeerUpdateOutcome {
 /// - Prevents hijacking an `npub` already owned by another peer.
 #[derive(Debug, Clone, Default)]
 pub struct FavoritesStore {
-    favorites: BTreeMap<[u8; 32], FavoriteRelationship>,
+    favorites: HashMap<[u8; 32], FavoriteRelationship>,
     noise_by_nostr_hex: HashMap<String, [u8; 32]>,
     noise_by_short_id: HashMap<String, [u8; 32]>,
 }
@@ -98,23 +98,37 @@ impl FavoritesStore {
     }
 
     pub fn all(&self) -> Vec<FavoriteRelationship> {
-        self.favorites.values().cloned().collect()
+        let mut out: Vec<FavoriteRelationship> = self.favorites.values().cloned().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+            a.peer_noise_public_key.cmp(&b.peer_noise_public_key)
+        });
+        out
     }
 
     pub fn our_favorites(&self) -> Vec<FavoriteRelationship> {
-        self.favorites
+        let mut out: Vec<FavoriteRelationship> = self
+            .favorites
             .values()
             .filter(|r| r.is_favorite)
             .cloned()
-            .collect()
+            .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+            a.peer_noise_public_key.cmp(&b.peer_noise_public_key)
+        });
+        out
     }
 
     pub fn mutual_favorites(&self) -> Vec<FavoriteRelationship> {
-        self.favorites
+        let mut out: Vec<FavoriteRelationship> = self
+            .favorites
             .values()
             .filter(|r| r.is_mutual())
             .cloned()
-            .collect()
+            .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+            a.peer_noise_public_key.cmp(&b.peer_noise_public_key)
+        });
+        out
     }
 
     /// Mark `noise_public_key` as favorited by us, preserving `they_favorited_us`, `favorited_at_ms`,
@@ -312,7 +326,7 @@ impl FavoritesStore {
     }
 
     pub fn to_json(&self) -> Result<String, NostrError> {
-        let records: Vec<FavoriteRecordDto> = self
+        let mut records: Vec<FavoriteRecordDto> = self
             .favorites
             .values()
             .map(|r| FavoriteRecordDto {
@@ -325,6 +339,10 @@ impl FavoritesStore {
                 last_updated_ms: r.last_updated_ms,
             })
             .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut records, |a, b| {
+            a.peer_noise_public_key_hex
+                .cmp(&b.peer_noise_public_key_hex)
+        });
         serde_json::to_string(&records).map_err(|e| NostrError::InvalidJson(e.to_string()))
     }
 
@@ -894,7 +912,7 @@ impl NostrPeerRoute {
 #[derive(Debug, Clone)]
 pub struct NostrPeerRouteStore {
     max_routes: usize,
-    routes: BTreeMap<[u8; 32], NostrPeerRoute>,
+    routes: HashMap<[u8; 32], NostrPeerRoute>,
     noise_by_nostr_hex: HashMap<String, [u8; 32]>,
     noise_by_short_id: HashMap<String, [u8; 32]>,
 }
@@ -909,7 +927,7 @@ impl NostrPeerRouteStore {
     pub fn new(max_routes: usize) -> Self {
         Self {
             max_routes: max_routes.max(1),
-            routes: BTreeMap::new(),
+            routes: HashMap::new(),
             noise_by_nostr_hex: HashMap::new(),
             noise_by_short_id: HashMap::new(),
         }
@@ -1015,11 +1033,15 @@ impl NostrPeerRouteStore {
     }
 
     pub fn all(&self) -> Vec<NostrPeerRoute> {
-        self.routes.values().cloned().collect()
+        let mut out: Vec<NostrPeerRoute> = self.routes.values().cloned().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| {
+            a.peer_noise_public_key.cmp(&b.peer_noise_public_key)
+        });
+        out
     }
 
     pub fn to_json(&self) -> Result<String, NostrError> {
-        let records: Vec<NostrPeerRouteDto> = self
+        let mut records: Vec<NostrPeerRouteDto> = self
             .routes
             .values()
             .map(|r| NostrPeerRouteDto {
@@ -1029,6 +1051,10 @@ impl NostrPeerRouteStore {
                 updated_at_ms: r.updated_at_ms,
             })
             .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut records, |a, b| {
+            a.peer_noise_public_key_hex
+                .cmp(&b.peer_noise_public_key_hex)
+        });
         serde_json::to_string(&records).map_err(|e| NostrError::InvalidJson(e.to_string()))
     }
 
@@ -1125,7 +1151,7 @@ pub struct PendingFavoriteNotification {
 /// - Binds entries to `sender_nostr_pubkey_hex` and drops stale entries if local identity rotates.
 #[derive(Debug, Clone, Default)]
 pub struct FavoriteNotificationQueue {
-    pending: BTreeMap<String, PendingFavoriteNotification>,
+    pending: HashMap<String, PendingFavoriteNotification>,
 }
 
 impl FavoriteNotificationQueue {
@@ -1265,6 +1291,7 @@ impl FavoriteNotificationQueue {
                 ready.push(entry);
             }
         }
+        bitchat_wire::compact_sort_unstable_by(&mut ready, |a, b| a.peer_id.cmp(&b.peer_id));
         ready
     }
 
@@ -1279,7 +1306,9 @@ impl FavoriteNotificationQueue {
     }
 
     pub fn peek_all(&self) -> Vec<PendingFavoriteNotification> {
-        self.pending.values().cloned().collect()
+        let mut out: Vec<PendingFavoriteNotification> = self.pending.values().cloned().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut out, |a, b| a.peer_id.cmp(&b.peer_id));
+        out
     }
 
     fn remove_matching_aliases(
@@ -1287,7 +1316,7 @@ impl FavoriteNotificationQueue {
         canonical_peer: &str,
     ) -> Option<PendingFavoriteNotification> {
         let target_short = short_hex_alias(canonical_peer);
-        let matching_keys: Vec<String> = self
+        let mut matching_keys: Vec<String> = self
             .pending
             .keys()
             .filter(|k| {
@@ -1298,6 +1327,7 @@ impl FavoriteNotificationQueue {
             })
             .cloned()
             .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut matching_keys, String::cmp);
         let mut last = None;
         for key in matching_keys {
             if let Some(entry) = self.pending.remove(&key) {

@@ -11,6 +11,7 @@ pub mod dm_pipeline;
 pub mod favorites;
 pub mod groups;
 pub mod identity_backup;
+pub mod ios_parity;
 pub mod nostr;
 pub mod place_feed;
 pub mod privacy;

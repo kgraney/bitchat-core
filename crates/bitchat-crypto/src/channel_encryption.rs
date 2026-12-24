@@ -283,7 +283,7 @@ impl ChannelEncryptionStore {
 
     pub fn active_channels(&self) -> Vec<String> {
         let mut channels: Vec<String> = self.keys.keys().cloned().collect();
-        channels.sort();
+        bitchat_wire::compact_sort_unstable_by(&mut channels, String::cmp);
         channels
     }
 

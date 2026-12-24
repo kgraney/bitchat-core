@@ -696,7 +696,7 @@ pub fn trigrams(text: &[u32]) -> Vec<i32> {
                 .wrapping_add(w[2] as i32)
         })
         .collect();
-    hashes.sort_unstable();
+    bitchat_wire::compact_sort_unstable_by(&mut hashes, i32::cmp);
     hashes.dedup();
     hashes
 }
@@ -1182,7 +1182,7 @@ impl SpamFilter {
         }
         let mut candidates: Vec<(usize, usize)> = shared_counts.into_iter().collect();
         // Scan newest first (highest sequence number first) so real spam campaigns hit quickly.
-        candidates.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
+        bitchat_wire::compact_sort_unstable_by(&mut candidates, |a, b| b.0.cmp(&a.0));
 
         for (seq, shared) in candidates {
             if budget.is_spent() {
@@ -1313,7 +1313,9 @@ impl SpamFilter {
             .iter()
             .map(|(k, v)| (v.last_active, k.clone()))
             .collect();
-        by_activity.sort_unstable_by_key(|(act, _)| *act);
+        bitchat_wire::compact_sort_unstable_by(&mut by_activity, |(a, ka), (b, kb)| {
+            a.cmp(b).then_with(|| ka.cmp(kb))
+        });
         for (_, key) in by_activity.into_iter().take(to_remove) {
             self.senders.remove(&key);
         }

@@ -330,7 +330,9 @@ impl BoardStore {
         if candidates.len() <= keep {
             return;
         }
-        candidates.sort_by_key(|(created_at, _)| *created_at);
+        bitchat_wire::compact_sort_unstable_by(&mut candidates, |(ta, ia), (tb, ib)| {
+            ta.cmp(tb).then_with(|| ia.cmp(ib))
+        });
         let drop_count = candidates.len() - keep;
         let victims: HashSet<[u8; BOARD_POST_ID_LEN]> = candidates
             .into_iter()
@@ -580,10 +582,11 @@ pub fn merge_unified_notices(
         });
     }
 
-    items.sort_by(|a, b| {
+    bitchat_wire::compact_sort_unstable_by(&mut items, |a, b| {
         b.is_urgent
             .cmp(&a.is_urgent)
             .then_with(|| b.created_at_ms.cmp(&a.created_at_ms))
+            .then_with(|| a.id.cmp(&b.id))
     });
     items
 }

@@ -5,7 +5,7 @@
 ## Contents
 
 - [1. How the UniFFI Boundary Works](#1-how-the-uniffi-boundary-works)
-- [2. Exported API Surface (20 Modules, 58 Stateful Objects)](#2-exported-api-surface-20-modules-58-stateful-objects)
+- [2. Exported API Surface (21 Modules, 61 Stateful Objects)](#2-exported-api-surface-21-modules-61-stateful-objects)
 - [3. Android Wrapper & Integration (`bitchat-android`)](#3-android-wrapper--integration-bitchat-android)
 - [4. iOS & macOS Wrapper & Integration (`bitchat-ios`)](#4-ios--macos-wrapper--integration-bitchat-ios)
 - [5. Adding or Updating an FFI API](#5-adding-or-updating-an-ffi-api)
@@ -32,7 +32,7 @@
 
 ---
 
-## 2. Exported API Surface (20 Modules, 58 Stateful Objects)
+## 2. Exported API Surface (21 Modules, 61 Stateful Objects)
 
 | FFI Source Module | Domain | Stateful `uniffi::Object` Handles | Key Stateless Functions & Value Types |
 |---|---|---|---|
@@ -56,6 +56,7 @@
 | [`crates/bitchat-ffi/src/social.rs`](../crates/bitchat-ffi/src/social.rs) | Nostr Social Feeds & Disappearing History Policy | `HomeFeedSession`, `HistoryPolicyState` (2) | `social_and_history_op_json` (`create_profile_metadata`, `parse_profile_metadata`, `create_public_text_note`, `reconcile_history_snapshots`), `HomeFeedSession::command_json`, `HistoryPolicyState::command_json` (fail-closed `requires_memory_only_media`, monotonic timer lattice, thread-isolated tombstones) |
 | [`crates/bitchat-ffi/src/triband.rs`](../crates/bitchat-ffi/src/triband.rs) | Tri-Band Radio (UWB, Wi-Fi Bulk, LoRa) | `UwbProximitySession`, `LoRaRelayEngine` (2) | `triband_effective_capabilities` (Stealth == 0), `triband_op_json` (`uwb_sas`, `wifi_bulk_auth_proof`, `wifi_bulk_seal`/`open`, `lora_kiss_encode`, `lora_meshtastic_encode`/`decode`), `UwbProximitySession::command_json`, `LoRaRelayEngine::command_json` |
 | [`crates/bitchat-ffi/src/cashu_wallet.rs`](../crates/bitchat-ffi/src/cashu_wallet.rs) | Cashu Pocket Wallet (NUT-00/02/03/07/09/12) | `CashuWalletState` (1) | `cashu_wallet_op_json` (`decode_full`, `encode_v4`/`v3`, `blind`, `sign`, `create_dleq`, `unblind_verified`, `verify_dleq`, `secret_y`, `validate_mint_url`, `parse_keysets`/`keys`, `encode_swap`/`parse_swap`, `encode_checkstate`/`parse_checkstate`, `encode_restore`/`parse_restore`, `is_definitive_rejection`), `CashuWalletState::command_json` |
+| [`crates/bitchat-ffi/src/ios_parity.rs`](../crates/bitchat-ffi/src/ios_parity.rs) | Courier/Prekeys, BLE Policies & Cross-Platform Utilities | `CourierPrekeyCoordinator`, `BleTransportPolicyEngine`, `UtilitiesStateStore` (3) | `ios_parity_op_json` (`fragment_chunk_size_mtu`, `noise_normalize_slot_key`, `custom_relay_scheme`, `nostr_filter_named`, `event_verification_fingerprint`, `nip17_self_copy_wire_mode`, `prekey_prologue`, `courier_seal_v1`/`open_v1`, `prekey_seal_v2`/`open_v2`, `bridge_drop_dedup_key`, `peer_id_parse`, `sealed_envelope_seal`/`open`, `xchacha20_seal`/`open`, `blossom_cache_filename`, `parse_extended_command`, `extract_lightning_tokens`, `normalize_lightning_uri`, `parse_action_emote`, `is_valid_action_name`, `plan_silent_block`, `safe_unblock_nostr`), plus `CourierPrekeyCoordinator::command_json`, `BleTransportPolicyEngine::command_json`, and `UtilitiesStateStore::command_json` |
 
 ---
 

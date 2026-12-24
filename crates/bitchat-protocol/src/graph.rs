@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use bitchat_wire::{BitchatPacket, MessageType, BROADCAST_RECIPIENT_ID};
 
@@ -37,7 +37,7 @@ pub struct GraphSnapshot {
 }
 
 struct NeighborClaim {
-    neighbors: BTreeSet<PeerIdBytes>,
+    neighbors: HashSet<PeerIdBytes>,
     packet_timestamp_ms: u64,
     observed_at_ms: u64,
 }
@@ -144,7 +144,7 @@ impl MeshTopologyGraph {
             }
         }
 
-        let mut new_set = BTreeSet::new();
+        let mut new_set = HashSet::new();
         for &n in list {
             if n != origin {
                 new_set.insert(n);
@@ -178,7 +178,7 @@ impl MeshTopologyGraph {
         neighbors: &[PeerIdBytes],
         now_ms: u64,
     ) -> bool {
-        let mut new_set = BTreeSet::new();
+        let mut new_set = HashSet::new();
         for &n in neighbors {
             if n != local {
                 new_set.insert(n);
@@ -316,20 +316,22 @@ impl MeshTopologyGraph {
 
     /// Deterministic snapshot of nodes and edges (confirmed and unconfirmed) at `now_ms`.
     pub fn snapshot(&self, now_ms: u64) -> GraphSnapshot {
-        let mut all_nodes = BTreeSet::new();
+        let mut all_nodes_set = HashSet::new();
         for (&p, &(_, observed_at_ms)) in &self.nicknames {
             if now_ms.saturating_sub(observed_at_ms) <= self.entry_ttl_ms {
-                all_nodes.insert(p);
+                all_nodes_set.insert(p);
             }
         }
         for (&origin, claim) in &self.claims {
             if now_ms.saturating_sub(claim.observed_at_ms) <= self.entry_ttl_ms {
-                all_nodes.insert(origin);
+                all_nodes_set.insert(origin);
                 for &n in &claim.neighbors {
-                    all_nodes.insert(n);
+                    all_nodes_set.insert(n);
                 }
             }
         }
+        let mut all_nodes: Vec<PeerIdBytes> = all_nodes_set.into_iter().collect();
+        bitchat_wire::compact_sort_unstable_by(&mut all_nodes, Ord::cmp);
 
         let nodes = all_nodes
             .iter()
@@ -346,7 +348,7 @@ impl MeshTopologyGraph {
             })
             .collect();
 
-        let mut seen_pairs = BTreeSet::new();
+        let mut seen_pairs = HashSet::new();
         let mut edges = Vec::new();
         for (&source, claim) in &self.claims {
             if now_ms.saturating_sub(claim.observed_at_ms) > self.entry_ttl_ms {
@@ -421,7 +423,7 @@ impl MeshTopologyGraph {
         }
 
         // Build deterministic confirmed adjacency list
-        let mut adj: BTreeMap<PeerIdBytes, Vec<PeerIdBytes>> = BTreeMap::new();
+        let mut adj: HashMap<PeerIdBytes, Vec<PeerIdBytes>> = HashMap::new();
         for (&source, claim) in &self.claims {
             if now_ms.saturating_sub(claim.observed_at_ms) > self.entry_ttl_ms {
                 continue;
@@ -433,11 +435,11 @@ impl MeshTopologyGraph {
             }
         }
         for list in adj.values_mut() {
-            list.sort_unstable();
+            bitchat_wire::compact_sort_unstable_by(list, |a, b| a.cmp(b));
             list.dedup();
         }
 
-        let mut visited: BTreeSet<PeerIdBytes> = BTreeSet::new();
+        let mut visited: HashSet<PeerIdBytes> = HashSet::new();
         let mut parent: HashMap<PeerIdBytes, PeerIdBytes> = HashMap::new();
         let mut queue: VecDeque<(PeerIdBytes, usize)> = VecDeque::new();
 
@@ -546,7 +548,7 @@ impl MeshTopologyGraph {
         )
     }
 
-    fn fresh_neighbors(&self, peer: PeerIdBytes, now_ms: u64) -> Option<&BTreeSet<PeerIdBytes>> {
+    fn fresh_neighbors(&self, peer: PeerIdBytes, now_ms: u64) -> Option<&HashSet<PeerIdBytes>> {
         let claim = self.claims.get(&peer)?;
         if now_ms.saturating_sub(claim.observed_at_ms) <= self.entry_ttl_ms {
             Some(&claim.neighbors)

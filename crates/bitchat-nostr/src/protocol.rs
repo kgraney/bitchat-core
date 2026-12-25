@@ -86,7 +86,10 @@ impl DecryptedPrivateMessage {
         for tag in &self.rumor_tags {
             if tag.len() >= 2 && tag[0] == "p" {
                 let candidate = tag[1].to_ascii_lowercase();
-                if candidate.len() == 64 && candidate != local {
+                if candidate.len() == 64
+                    && candidate.bytes().all(|b| b.is_ascii_hexdigit())
+                    && candidate != local
+                {
                     return Some(candidate);
                 }
             }

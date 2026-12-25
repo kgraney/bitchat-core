@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use bitchat_wire::{
     canonical_mint_url, cashu_verify_keyset_id_commitment, CashuBlindSignature,
-    CashuBlindedMessage, CashuProof, CASHU_MAX_AMOUNT, CASHU_MAX_INPUT_FEE_PPK,
+    CashuBlindedMessage, CashuProof, CASHU_MAX_INPUT_FEE_PPK,
 };
 use serde::Serialize;
 use url::Url;
@@ -61,7 +61,12 @@ pub fn cashu_validated_mint_base_url(
     let Some(host) = parsed.host_str() else {
         return Err(CashuMintCodecError::InvalidMintUrl);
     };
-    if host.is_empty() || !parsed.username().is_empty() || parsed.password().is_some() {
+    if host.is_empty()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.query().is_some()
+        || parsed.fragment().is_some()
+    {
         return Err(CashuMintCodecError::InvalidMintUrl);
     }
     let host_lower = host.to_ascii_lowercase();
@@ -205,7 +210,9 @@ pub fn cashu_parse_keys_response(
                 .parse()
                 .map_err(|_| CashuMintCodecError::MalformedJson)?;
             let pub_hex = pub_val.as_str().ok_or(CashuMintCodecError::MalformedJson)?;
-            if amt == 0 || amt > CASHU_MAX_AMOUNT as u64 {
+            // Mints publish keys up to 2^63. Every one is part of the keyset ID commitment, including
+            // denominations above what this wallet sends.
+            if amt == 0 {
                 return Err(CashuMintCodecError::MalformedJson);
             }
             let pk_lower = pub_hex.trim().to_ascii_lowercase();
@@ -576,7 +583,7 @@ pub enum StoredProofStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StoredCashuProof {
-    /// Deterministic proof identity: `"{canonical_mint_url}|{keyset_id}|{secret}"`.
+    /// Deterministic proof identity: `"{canonical_mint_url}|{lowercase keyset_id}|{secret}"`.
     pub id: String,
     pub mint_url: String,
     pub unit: String,
@@ -590,7 +597,34 @@ pub struct StoredCashuProof {
 
 impl StoredCashuProof {
     pub fn canonical_id(mint_url: &str, keyset_id: &str, secret: &str) -> String {
-        format!("{}|{}|{}", canonical_mint_url(mint_url), keyset_id, secret)
+        // Keyset IDs are hex: the same proof must not count twice because of its letter case.
+        format!(
+            "{}|{}|{}",
+            canonical_mint_url(mint_url),
+            keyset_id.trim().to_ascii_lowercase(),
+            secret
+        )
+    }
+
+    /// Rewrites an ID saved by an older version to the [`Self::canonical_id`] form.
+    fn canonicalize_saved_id(id: &str) -> String {
+        let mut parts = id.splitn(3, '|');
+        match (parts.next(), parts.next(), parts.next()) {
+            (Some(mint), Some(keyset), Some(secret)) => Self::canonical_id(mint, keyset, secret),
+            _ => id.to_owned(),
+        }
+    }
+}
+
+impl StoredProofStatus {
+    /// Order used when one proof was saved twice: the copy furthest from spendable wins.
+    const fn commitment_rank(self) -> u8 {
+        match self {
+            Self::Unspent => 0,
+            Self::PendingClaim => 1,
+            Self::PendingSend => 2,
+            Self::Spent => 3,
+        }
     }
 }
 
@@ -726,7 +760,57 @@ impl CashuWalletState {
         }
         bitchat_wire::compact_sort_unstable_by(&mut snapshot.trusted_mints, String::cmp);
         snapshot.trusted_mints.dedup();
+
+        let mut unique: Vec<StoredCashuProof> = Vec::with_capacity(snapshot.proofs.len());
+        let mut index_by_id: HashMap<String, usize> = HashMap::new();
+        for mut proof in std::mem::take(&mut snapshot.proofs) {
+            proof.mint_url = canonical_mint_url(&proof.mint_url);
+            let canonical_id = StoredCashuProof::canonical_id(
+                &proof.mint_url,
+                &proof.proof.id,
+                &proof.proof.secret,
+            );
+            // An ID the host chose itself (not `mint|keyset|secret`) is kept: other records use it.
+            if proof.id.is_empty() || proof.id.splitn(3, '|').count() == 3 {
+                proof.id.clone_from(&canonical_id);
+            }
+            match index_by_id.get(&canonical_id) {
+                Some(&i) => {
+                    if proof.status.commitment_rank() > unique[i].status.commitment_rank() {
+                        unique[i] = proof;
+                    }
+                }
+                None => {
+                    index_by_id.insert(canonical_id, unique.len());
+                    unique.push(proof);
+                }
+            }
+        }
+        snapshot.proofs = unique;
+        let saved_ids = snapshot
+            .transactions
+            .iter_mut()
+            .flat_map(|t| t.proof_ids.iter_mut())
+            .chain(
+                snapshot
+                    .pending_swaps
+                    .iter_mut()
+                    .flat_map(|s| s.input_proof_ids.iter_mut()),
+            )
+            .chain(snapshot.claimed_input_proof_ids.iter_mut());
+        for id in saved_ids {
+            *id = StoredCashuProof::canonicalize_saved_id(id);
+        }
         Self { snapshot }
+    }
+
+    /// Proof IDs a pending swap has already committed to the mint as inputs.
+    fn swap_reserved_proof_ids(&self) -> HashSet<&str> {
+        self.snapshot
+            .pending_swaps
+            .iter()
+            .flat_map(|s| s.input_proof_ids.iter().map(String::as_str))
+            .collect()
     }
 
     pub fn snapshot(&self) -> &CashuWalletSnapshot {
@@ -1106,14 +1190,17 @@ impl CashuWalletState {
     }
 
     /// Spendable unspent balance for `unit` (all mints combined, or a specific mint if `Some`).
+    /// Inputs of pending swaps are excluded: the mint may already have spent them.
     pub fn spendable_balance(&self, unit: &str, mint_url: Option<&str>) -> u64 {
         let target_unit = unit.trim().to_ascii_lowercase();
         let target_mint = mint_url.map(canonical_mint_url);
+        let reserved = self.swap_reserved_proof_ids();
         self.snapshot
             .proofs
             .iter()
             .filter(|p| {
                 p.status == StoredProofStatus::Unspent
+                    && !reserved.contains(p.id.as_str())
                     && p.unit.eq_ignore_ascii_case(&target_unit)
                     && target_mint.as_ref().is_none_or(|m| m == &p.mint_url)
             })
@@ -1123,14 +1210,20 @@ impl CashuWalletState {
     /// Selects the best mint and proofs to send `amount` in `unit`:
     /// 1. Prefers any mint with an exact subset of `Unspent` proofs (zero-fee offline send).
     /// 2. Otherwise chooses the mint with the largest spendable balance that can cover `amount + fee`.
+    ///
+    /// Inputs of pending swaps are never selected.
     pub fn select_mint_for_send(&self, amount: u64, unit: &str) -> Option<CashuMintSelection> {
         if amount == 0 {
             return None;
         }
         let target_unit = unit.trim().to_ascii_lowercase();
+        let reserved = self.swap_reserved_proof_ids();
         let mut by_mint: BTreeMap<String, Vec<&StoredCashuProof>> = BTreeMap::new();
         for p in &self.snapshot.proofs {
-            if p.status == StoredProofStatus::Unspent && p.unit.eq_ignore_ascii_case(&target_unit) {
+            if p.status == StoredProofStatus::Unspent
+                && p.unit.eq_ignore_ascii_case(&target_unit)
+                && !reserved.contains(p.id.as_str())
+            {
                 by_mint.entry(p.mint_url.clone()).or_default().push(p);
             }
         }
@@ -1434,5 +1527,112 @@ mod tests {
         wallet.wipe();
         assert_eq!(wallet.spendable_balance("sat", None), 0);
         assert!(wallet.snapshot().trusted_mints.is_empty());
+    }
+
+    fn stored(keyset: &str, secret: &str, amount: u64) -> StoredCashuProof {
+        StoredCashuProof {
+            id: String::new(),
+            mint_url: "https://mint.example.com".into(),
+            unit: "sat".into(),
+            proof: CashuProof {
+                id: keyset.into(),
+                amount,
+                secret: secret.into(),
+                c: format!("02{}", "11".repeat(32)),
+                dleq: None,
+            },
+            status: StoredProofStatus::Unspent,
+            received_at_secs: 1,
+            transaction_id: None,
+            offline_dleq_verified: true,
+        }
+    }
+
+    #[test]
+    fn keysets_with_large_denominations_are_accepted() {
+        let keys: Vec<(u64, String)> = (0..64)
+            .map(|i| (1u64 << i, format!("02{:064x}", i + 1)))
+            .collect();
+        let id = cashu_derive_nut02_v1_keyset_id(&keys).unwrap();
+        let body: Vec<String> = keys
+            .iter()
+            .map(|(a, k)| format!(r#""{a}":"{k}""#))
+            .collect();
+        let json = |extra: &str| {
+            format!(
+                r#"{{"keysets":[{{"id":"{id}","unit":"sat","keys":{{{}{extra}}}}}]}}"#,
+                body.join(",")
+            )
+        };
+        let parsed = cashu_parse_keys_response(&json(""), 0, None).unwrap();
+        assert_eq!(parsed[0].keys.len(), 64);
+        assert!(parsed[0].keys.contains_key(&(1 << 63)));
+        assert_eq!(
+            cashu_parse_keys_response(&json(r#","0":"02aa""#), 0, None),
+            Err(CashuMintCodecError::MalformedJson)
+        );
+    }
+
+    #[test]
+    fn mint_urls_with_a_query_or_fragment_are_refused() {
+        for url in [
+            "https://mint.example.com/?a=b",
+            "https://mint.example.com/x#y",
+        ] {
+            assert_eq!(
+                cashu_validated_mint_base_url(url, false),
+                Err(CashuMintCodecError::InvalidMintUrl)
+            );
+        }
+    }
+
+    #[test]
+    fn inputs_of_a_pending_swap_are_not_spendable() {
+        let mut wallet = CashuWalletState::new();
+        assert!(wallet.insert_proof(stored("00ad268c4d1f5826", "a", 8)));
+        assert!(wallet.insert_proof(stored("00ad268c4d1f5826", "b", 2)));
+        let reserved = wallet.snapshot().proofs[0].id.clone();
+        wallet.record_pending_swap(PendingSwapIntent {
+            id: "swap".into(),
+            origin: CashuSwapOrigin::OnlineSplit,
+            mint_url: "https://mint.example.com".into(),
+            unit: "sat".into(),
+            keyset_id: "00ad268c4d1f5826".into(),
+            input_proof_ids: vec![reserved],
+            output_secrets: vec![],
+            created_at_secs: 1,
+            recovery_attempts: 0,
+            next_recovery_after_secs: None,
+        });
+        for w in [
+            wallet.clone(),
+            CashuWalletState::from_json(&wallet.to_json().unwrap()).unwrap(),
+        ] {
+            assert_eq!(w.spendable_balance("sat", None), 2);
+            assert_eq!(w.select_mint_for_send(8, "sat"), None);
+            assert!(w.select_mint_for_send(2, "sat").is_some());
+        }
+    }
+
+    #[test]
+    fn a_proof_counts_once_whatever_the_case_of_its_keyset_id() {
+        let mut wallet = CashuWalletState::new();
+        assert!(wallet.insert_proof(stored("00ad268c4d1f5826", "a", 8)));
+        assert!(!wallet.insert_proof(stored("00AD268C4D1F5826", "a", 8)));
+
+        // A snapshot saved with both spellings: the spent copy wins and references are rewritten.
+        let mut upper = stored("00AD268C4D1F5826", "a", 8);
+        upper.id = "https://mint.example.com|00AD268C4D1F5826|a".into();
+        upper.status = StoredProofStatus::Spent;
+        let mut snapshot = wallet.snapshot().clone();
+        snapshot.claimed_input_proof_ids = vec![upper.id.clone()];
+        snapshot.proofs.push(upper);
+        let restored = CashuWalletState::from_snapshot(snapshot);
+        assert_eq!(restored.snapshot().proofs.len(), 1);
+        assert_eq!(restored.spendable_balance("sat", None), 0);
+        assert_eq!(
+            restored.snapshot().claimed_input_proof_ids,
+            vec![restored.snapshot().proofs[0].id.clone()]
+        );
     }
 }

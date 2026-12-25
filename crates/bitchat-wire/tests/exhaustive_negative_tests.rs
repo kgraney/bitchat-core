@@ -955,7 +955,7 @@ fn ios_audit_wire_regression_suite() {
 fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
     use bitchat_wire::{
         compute_outbound_fragment_data_size, plan_outbound_fragments, ANDROID_ENTRY_OVERHEAD_BYTES,
-        ANDROID_MAX_STREAMS, DEFAULT_MAX_ASSEMBLY_LIFETIME_MS,
+        ANDROID_MAX_STREAMS, DEFAULT_MAX_ASSEMBLY_LIFETIME_MS, FRAGMENT_IDLE_EVICTION_MS,
     };
 
     // 1. Outbound route-aware chunk sizing & planning
@@ -1092,8 +1092,25 @@ fn android_fragment_policy_plan_overhead_lifetime_and_first_wins() {
         data: vec![0xaa],
     };
     assert_eq!(
-        reasm.insert_scoped([0x11; 8], overflow_stream, true, false, 50_000),
+        reasm.insert_scoped([0x11; 8], overflow_stream.clone(), true, false, 50_000),
         Err(WireError::InvalidFragment)
     );
     assert_eq!(reasm.active_stream_count(), ANDROID_MAX_STREAMS);
+
+    // 5. Once the streams have been idle for a while, a new one replaces the longest-idle.
+    let idle_at = 50_000 + FRAGMENT_IDLE_EVICTION_MS;
+    assert_eq!(
+        reasm.insert_scoped([0x22; 8], overflow_stream.clone(), true, false, idle_at - 1),
+        Err(WireError::InvalidFragment)
+    );
+    let mut second_half = overflow_stream.clone();
+    second_half.index = 1;
+    assert!(reasm
+        .insert_scoped([0x22; 8], overflow_stream, true, false, idle_at)
+        .is_ok());
+    assert_eq!(reasm.active_stream_count(), ANDROID_MAX_STREAMS);
+    assert!(reasm
+        .insert_scoped([0x22; 8], second_half, true, false, idle_at + 1)
+        .is_ok());
+    assert_eq!(reasm.active_stream_count(), ANDROID_MAX_STREAMS - 1);
 }

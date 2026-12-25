@@ -26,6 +26,9 @@ pub const DM_RELAY_RETRY_DEFAULT_INITIAL_MS: u64 = 30_000;
 pub const DM_RELAY_RETRY_DEFAULT_MAX_MS: u64 = 15 * 60_000;
 
 pub const DM_RESOLVER_DEFAULT_QUERY_COOLDOWN_MS: u64 = 10 * 60 * 1_000;
+/// Wait before repeating a lookup that found no relay list. Doubles with each further failure, up
+/// to the full query cooldown.
+pub const DM_RESOLVER_UNRESOLVED_RETRY_MS: u64 = 20_000;
 pub const DM_RESOLVER_MAX_TRACKED_PUBKEYS: usize = 1_024;
 pub const DM_RESOLVER_MAX_CONCURRENT_LOOKUPS: usize = 8;
 pub const DM_RESOLVER_MAX_PENDING_LOOKUPS: usize = 128;
@@ -787,12 +790,19 @@ struct ActiveSlot {
 
 /// Sans-I/O concurrency-capped (8), cooldown-gated, newer-version-aware scheduler for
 /// NIP-17 kind-10050 DM relay list lookups.
+#[derive(Debug, Clone, Copy)]
+struct LookupCooldown {
+    since_ms: u64,
+    duration_ms: u64,
+    unresolved_in_a_row: u32,
+}
+
 #[derive(Debug, Clone)]
 pub struct DmRelayListResolverState {
     query_cooldown_ms: u64,
     generation: u64,
     next_sub_seq: u64,
-    last_queried_at_ms: BoundedOrderedMap<u64>,
+    cooldowns: BoundedOrderedMap<LookupCooldown>,
     best_created_at_by_pubkey: BoundedOrderedMap<i64>,
     in_flight: HashMap<String, ActiveSlot>,
     pending_queue: VecDeque<String>,
@@ -810,7 +820,7 @@ impl DmRelayListResolverState {
             query_cooldown_ms,
             generation: 0,
             next_sub_seq: 0,
-            last_queried_at_ms: BoundedOrderedMap::new(DM_RESOLVER_MAX_TRACKED_PUBKEYS),
+            cooldowns: BoundedOrderedMap::new(DM_RESOLVER_MAX_TRACKED_PUBKEYS),
             best_created_at_by_pubkey: BoundedOrderedMap::new(DM_RESOLVER_MAX_TRACKED_PUBKEYS),
             in_flight: HashMap::new(),
             pending_queue: VecDeque::new(),
@@ -822,18 +832,27 @@ impl DmRelayListResolverState {
     }
 
     fn is_cooling_down(&self, normalized_pubkey: &str, now_ms: u64) -> bool {
-        if self.query_cooldown_ms == 0 {
-            return false;
-        }
-        let Some(&last_ms) = self.last_queried_at_ms.get(normalized_pubkey) else {
-            return false;
-        };
-        now_ms < last_ms || (now_ms - last_ms) < self.query_cooldown_ms
+        // A clock that moved back (`checked_sub` is `None`) ends the cooldown.
+        self.cooldowns.get(normalized_pubkey).is_some_and(|c| {
+            now_ms
+                .checked_sub(c.since_ms)
+                .is_some_and(|elapsed| elapsed < c.duration_ms)
+        })
     }
 
     fn begin_lookup(&mut self, normalized_pubkey: String, now_ms: u64) -> DmRelayStartedLookup {
-        self.last_queried_at_ms
-            .put(normalized_pubkey.clone(), now_ms);
+        let unresolved_in_a_row = self
+            .cooldowns
+            .get(&normalized_pubkey)
+            .map_or(0, |c| c.unresolved_in_a_row);
+        self.cooldowns.put(
+            normalized_pubkey.clone(),
+            LookupCooldown {
+                since_ms: now_ms,
+                duration_ms: self.query_cooldown_ms,
+                unresolved_in_a_row,
+            },
+        );
         self.next_sub_seq = self.next_sub_seq.saturating_add(1);
         let sub_id = format!(
             "dm-relays-{}-{:08x}",
@@ -939,6 +958,9 @@ impl DmRelayListResolverState {
         self.best_created_at_by_pubkey
             .put(normalized.clone(), event.created_at);
         self.in_flight.remove(&normalized);
+        if let Some(cooldown) = self.cooldowns.entries.get_mut(&normalized) {
+            cooldown.unresolved_in_a_row = 0;
+        }
         let started_next = self.start_queued_lookups(now_ms);
         DmRelayEventOutcome::Resolved {
             pubkey: normalized,
@@ -949,7 +971,8 @@ impl DmRelayListResolverState {
     }
 
     /// Completes (e.g. times out or fails) an active lookup if still current,
-    /// starting any queued pending lookups that fit in freed slots.
+    /// starting any queued pending lookups that fit in freed slots. The pubkey can be looked up
+    /// again after `DM_RESOLVER_UNRESOLVED_RETRY_MS`, doubling up to the full query cooldown.
     pub fn finish_lookup(
         &mut self,
         pubkey_hex: &str,
@@ -973,6 +996,21 @@ impl DmRelayListResolverState {
             };
         }
         self.in_flight.remove(&normalized);
+        let failures = self
+            .cooldowns
+            .get(&normalized)
+            .map_or(0, |c| c.unresolved_in_a_row);
+        let retry_ms = DM_RESOLVER_UNRESOLVED_RETRY_MS
+            .saturating_mul(1u64.checked_shl(failures.min(32)).unwrap_or(u64::MAX))
+            .min(self.query_cooldown_ms);
+        self.cooldowns.put(
+            normalized,
+            LookupCooldown {
+                since_ms: now_ms,
+                duration_ms: retry_ms,
+                unresolved_in_a_row: failures.saturating_add(1),
+            },
+        );
         let started_next = self.start_queued_lookups(now_ms);
         DmRelayFinishOutcome {
             removed: true,
@@ -983,7 +1021,7 @@ impl DmRelayListResolverState {
     /// Bumps generation, clears all caches/queues, and returns previously active subscription IDs.
     pub fn clear(&mut self) -> Vec<String> {
         self.generation = self.generation.saturating_add(1);
-        self.last_queried_at_ms.clear();
+        self.cooldowns.clear();
         self.best_created_at_by_pubkey.clear();
         self.pending_queue.clear();
         let active_subs: Vec<String> = self
@@ -1214,5 +1252,35 @@ mod tests {
             ),
             vec!["wss://b.example.org".to_string()]
         );
+    }
+
+    #[test]
+    fn an_unanswered_relay_lookup_is_retried_soon_and_then_less_often() {
+        let key = "ab".repeat(32);
+        let mut resolver = DmRelayListResolverState::new(100_000);
+        let mut now = 1_000_000u64;
+        for wait in [20_000, 40_000, 80_000, 100_000, 100_000] {
+            let DmRelayLookupRequestOutcome::StartNow { lookup } =
+                resolver.request_lookup(&key, now)
+            else {
+                panic!("lookup did not start at {now}");
+            };
+            now += 4_000;
+            assert!(
+                resolver
+                    .finish_lookup(&key, &lookup.subscription_id, now)
+                    .removed
+            );
+            assert_eq!(
+                resolver.request_lookup(&key, now + wait - 1),
+                DmRelayLookupRequestOutcome::Skip
+            );
+            now += wait;
+        }
+        // The clock moving back ends the cooldown instead of extending it.
+        assert!(matches!(
+            resolver.request_lookup(&key, 5),
+            DmRelayLookupRequestOutcome::StartNow { .. }
+        ));
     }
 }

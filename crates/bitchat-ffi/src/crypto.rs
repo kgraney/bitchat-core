@@ -68,10 +68,19 @@ impl From<crypto::CryptoError> for CryptoError {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct KeypairBytes {
     pub private_key: Vec<u8>,
     pub public_key: Vec<u8>,
+}
+
+impl std::fmt::Debug for KeypairBytes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KeypairBytes")
+            .field("private_key", &"<redacted>")
+            .field("public_key", &self.public_key)
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

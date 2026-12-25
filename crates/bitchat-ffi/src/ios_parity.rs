@@ -799,14 +799,49 @@ impl CourierPrekeyCoordinator {
                 let res = g
                     .remote_prekeys
                     .store_verified_bundle(bundle, sign_pk, now_ms);
-                let label = match res {
-                    proto::PrekeyBundleStoreOutcome::Stored => "stored",
-                    proto::PrekeyBundleStoreOutcome::IgnoredStale => "ignored_stale",
-                    proto::PrekeyBundleStoreOutcome::RejectedInvalid => "rejected_invalid",
-                    proto::PrekeyBundleStoreOutcome::RejectedFutureSkew => "rejected_future_skew",
-                    proto::PrekeyBundleStoreOutcome::RejectedExpired => "rejected_expired",
-                };
-                out.insert("outcome".into(), Value::String(label.into()));
+                out.insert("outcome".into(), prekey_outcome_label(res));
+            }
+            // The owner's signing key was just authenticated over Noise: drop a cached bundle
+            // signed by any other key, then store the newest pending bundle that verifies.
+            "remote_prekey_owner_authenticated" => {
+                let owner = parse_hex32(&v, "noise_static_public_key_hex")?;
+                let sign_pk = parse_hex32(&v, "signing_public_key_hex")?;
+                let invalidated = g
+                    .remote_prekeys
+                    .invalidate_unless_signed_by(&owner, &sign_pk);
+                let verified = g
+                    .pending_prekeys
+                    .take_for_owner(&owner)
+                    .into_iter()
+                    .find(|b| crypto::verify_prekey_bundle(b, &sign_pk));
+                let outcome = verified.map_or(Value::Null, |b| {
+                    prekey_outcome_label(g.remote_prekeys.store_verified_bundle(b, sign_pk, now_ms))
+                });
+                out.insert("invalidated".into(), Value::Bool(invalidated));
+                out.insert("outcome".into(), outcome);
+            }
+            "local_prekey_export" => {
+                let raw = g
+                    .local_prekeys
+                    .export_snapshot_json()
+                    .map_err(|_| CryptoError::InvalidState)?;
+                let json = String::from_utf8(raw).map_err(|_| CryptoError::InvalidState)?;
+                out.insert("snapshot_json".into(), Value::String(json));
+            }
+            "local_prekey_import" => {
+                g.local_prekeys = proto::LocalPrekeyStore::import_snapshot_json(
+                    s("snapshot_json").as_bytes(),
+                    |private_key| {
+                        crypto::X25519Keypair::from_private_key(private_key)
+                            .ok()
+                            .map(|kp| *kp.public_key_bytes())
+                    },
+                )
+                .map_err(|_| CryptoError::InvalidState)?;
+                out.insert(
+                    "unconsumed".into(),
+                    Value::from(g.local_prekeys.unconsumed_count() as u64),
+                );
             }
             "remote_prekey_assign" => {
                 let rec = parse_hex32(&v, "recipient_noise_key_hex")?;
@@ -830,7 +865,10 @@ impl CourierPrekeyCoordinator {
                 let raw = hex::decode(s("bundle_hex")).map_err(|_| CryptoError::InvalidState)?;
                 let bundle =
                     wire::PrekeyBundle::decode(&raw).map_err(|_| CryptoError::InvalidState)?;
-                out.insert("queued".into(), Value::Bool(g.pending_prekeys.push(bundle)));
+                out.insert(
+                    "queued".into(),
+                    Value::Bool(g.pending_prekeys.push(bundle, now_ms)),
+                );
             }
             "wipe_all" => {
                 g.courier.clear();
@@ -845,6 +883,17 @@ impl CourierPrekeyCoordinator {
 
         serde_json::to_string(&Value::Object(out)).map_err(|_| CryptoError::InvalidState)
     }
+}
+
+fn prekey_outcome_label(outcome: proto::PrekeyBundleStoreOutcome) -> Value {
+    let label = match outcome {
+        proto::PrekeyBundleStoreOutcome::Stored => "stored",
+        proto::PrekeyBundleStoreOutcome::IgnoredStale => "ignored_stale",
+        proto::PrekeyBundleStoreOutcome::RejectedInvalid => "rejected_invalid",
+        proto::PrekeyBundleStoreOutcome::RejectedFutureSkew => "rejected_future_skew",
+        proto::PrekeyBundleStoreOutcome::RejectedExpired => "rejected_expired",
+    };
+    Value::String(label.into())
 }
 
 impl Default for CourierPrekeyCoordinator {

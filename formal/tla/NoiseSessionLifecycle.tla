@@ -5,7 +5,7 @@
  *            crates/bitchat-crypto/src/{session.rs, cipher.rs}
  *
  * Models:
- * - Handshake states: Uninitialized -> Handshaking -> Established (or rejected on mismatch)
+ * - Handshake states: Uninitialized -> Handshaking -> Established (a mismatch is rejected and leaves Handshaking intact)
  * - Strict expected_remote_peer_id binding BEFORE transport ciphers are exposed
  * - RFC 6479 sliding replay window (scaled WindowSize = 3)
  * - 24h session timeout expiry (scaled SessionTimeout = 4 ticks)
@@ -73,12 +73,9 @@ CompleteHandshake(remotePeer) ==
            /\ UNCHANGED <<clock, transportExposed, rehandshakePeer, lastDecryptOk,
                           lastDecryptClock, lastDecryptStart, replayViolation>>
        ELSE
-           \* Impersonation rejected: session stays unestablished, zero transport exposure
-           /\ state' = "Uninitialized"
-           /\ boundPeerId' = "NONE"
-           /\ UNCHANGED <<clock, sessionStart, highestNonce, seenNonces,
-                          transportExposed, rehandshakePeer, lastDecryptOk,
-                          lastDecryptClock, lastDecryptStart, replayViolation>>
+           \* Impersonation rejected with zero transport exposure. The handshake stays open: messages
+           \* are unauthenticated, so an impostor must not be able to end it for the genuine peer.
+           /\ UNCHANGED vars
 
 \* Separate rehandshake candidate while an established session is active
 StartRehandshakeCandidate(remotePeer) ==

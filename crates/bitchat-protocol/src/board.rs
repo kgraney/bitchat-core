@@ -558,7 +558,13 @@ pub fn merge_unified_notices(
         if is_bridged {
             continue;
         }
-        let suffix = note.pubkey[note.pubkey.len().saturating_sub(4)..].to_owned();
+        let suffix_start = note
+            .pubkey
+            .char_indices()
+            .rev()
+            .nth(3)
+            .map_or(0, |(idx, _)| idx);
+        let suffix = note.pubkey[suffix_start..].to_owned();
         let created_ms = u64::try_from(note.created_at_secs.max(0))
             .unwrap_or(0)
             .saturating_mul(1000);
@@ -926,5 +932,24 @@ mod tests {
         );
         alerts.mark_seen(&["9q8yy".to_string()]);
         assert_eq!(alerts.unseen_count("9q8yy"), 0);
+    }
+
+    #[test]
+    fn a_note_with_a_non_ascii_pubkey_does_not_panic() {
+        for pubkey in ["\u{e9}\u{e9}\u{e9}", "ab\u{1f600}cde", "", "0123456789"] {
+            let note = UnifiedNoticeNostrNote {
+                id: "n".into(),
+                pubkey: pubkey.into(),
+                geohash: "9q8yy".into(),
+                content: "hi".into(),
+                nickname: None,
+                created_at_secs: 1,
+                is_urgent: false,
+                expires_at_secs: None,
+                pow_difficulty: 0,
+                is_teleported: false,
+            };
+            assert_eq!(merge_unified_notices(&[], &[note], None).len(), 1);
+        }
     }
 }

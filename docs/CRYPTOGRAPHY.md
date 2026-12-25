@@ -115,7 +115,7 @@ flowchart LR
 
 `NoiseSessionManager` (`session_manager.rs`) owns one session per peer and adds these rules:
 
-- **Peer binding & slot-key normalization:** `normalize_noise_slot_key` canonicalizes `noise:` / 64-hex static keys and 16-hex short IDs to one deterministic 16-hex slot key (proven idempotent with antisymmetric simultaneous-handshake collision tie-breaking in Kani). Any other peer identifier fails with `PeerIdentityMismatch`, so an unbound session cannot be established.
+- **Peer binding & slot-key normalization:** `normalize_noise_slot_key` canonicalizes `noise:` / 64-hex static keys and 16-hex short IDs to one deterministic 16-hex slot key (proven idempotent with antisymmetric simultaneous-handshake collision tie-breaking in Kani). Any other peer identifier fails with `PeerIdentityMismatch`, so an unbound session cannot be established. A handshake reply that authenticates a different key is rejected the same way but does not end the handshake: replies are unauthenticated, so the genuine one can still complete it until it times out.
 - **Retirement & iOS quarantine policy:** An expired or nonce-exhausted session is dropped when it is next used or swept, and an in-flight replacement handshake takes its place. When iOS quarantine mode is enabled (`set_ios_quarantine_mode(true)`), handshake failures roll back cleanly under a 60 s anti-DoS initiation cooldown and a 1 s initiator-completion grace window.
 - **Handshake admission:** only a 32-byte first message starts a responder handshake. A forged or malformed message leaves the handshake in progress untouched, and at most `MAX_PENDING_RESPONDER_HANDSHAKES = 64` unfinished responder handshakes are kept, oldest evicted first.
 

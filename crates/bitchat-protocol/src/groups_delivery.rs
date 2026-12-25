@@ -41,6 +41,8 @@ pub const GROUP_KEY_DELIVERY_MAX_REMEMBERED_REMOVALS: usize = 256;
 pub const GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS: u64 = 10_000;
 pub const GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW: usize = 6;
 pub const GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS: u64 = 60_000;
+/// How far ahead of our clock a key-sync request's timestamp still counts as given.
+pub const GROUP_KEY_SYNC_MAX_REQUEST_SKEW_MS: u64 = 5 * 60_000;
 pub const GROUP_KEY_DELIVERY_FIRST_RETRY_MS: u64 = 15_000;
 pub const GROUP_KEY_DELIVERY_MAX_RETRY_MS: u64 = 300_000;
 
@@ -375,7 +377,8 @@ impl GroupInboxBuffer {
         {
             None => true,
             Some(&last_ms) => {
-                now_ms >= last_ms && (now_ms - last_ms) >= GROUP_INBOX_KEY_SYNC_COOLDOWN_MS
+                // `last_ms` ahead of now means the clock moved back: don't wait for it to catch up.
+                now_ms < last_ms || (now_ms - last_ms) >= GROUP_INBOX_KEY_SYNC_COOLDOWN_MS
             }
         }
     }
@@ -912,10 +915,14 @@ impl GroupKeyDeliveryTracker {
     }
 
     /// Earliest scheduled retry timestamp across all non-exhausted recipients.
+    ///
+    /// Recipients with an attempt in flight are skipped: nothing can start for them until it
+    /// completes, and that completion reschedules or clears them.
     pub fn next_retry_at_ms(&self) -> Option<u64> {
         self.retries
-            .values()
-            .filter_map(|r| r.next_attempt_ms)
+            .iter()
+            .filter(|(recipient, _)| !self.in_flight.contains_key(recipient))
+            .filter_map(|(_, r)| r.next_attempt_ms)
             .min()
     }
 
@@ -954,6 +961,9 @@ impl GroupKeyDeliveryTracker {
         now_ms: u64,
     ) -> bool {
         let key = (conversation_id, sender_fingerprint);
+        // A requester whose clock runs ahead must not lock itself out once the clock is corrected.
+        let newest_request_ms =
+            request_timestamp_ms.min(now_ms.saturating_add(GROUP_KEY_SYNC_MAX_REQUEST_SKEW_MS));
         if let Some(prev) = self.answered.get(&key) {
             if request_timestamp_ms <= prev.newest_request_ms {
                 return false;
@@ -962,7 +972,11 @@ impl GroupKeyDeliveryTracker {
                 .sent_at_ms
                 .iter()
                 .copied()
-                .filter(|&ts| now_ms < ts || (now_ms - ts) < GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS)
+                .filter(|&ts| {
+                    now_ms
+                        .checked_sub(ts)
+                        .is_some_and(|age| age < GROUP_KEY_DELIVERY_ANSWER_WINDOW_MS)
+                })
                 .collect();
             if recent.len() >= GROUP_KEY_DELIVERY_MAX_ANSWERS_PER_WINDOW {
                 return false;
@@ -972,7 +986,7 @@ impl GroupKeyDeliveryTracker {
             self.answered.insert(
                 key,
                 KeySyncAnswerWindow {
-                    newest_request_ms: request_timestamp_ms,
+                    newest_request_ms,
                     sent_at_ms: next,
                 },
             );
@@ -981,7 +995,7 @@ impl GroupKeyDeliveryTracker {
             self.answered.insert(
                 key,
                 KeySyncAnswerWindow {
-                    newest_request_ms: request_timestamp_ms,
+                    newest_request_ms,
                     sent_at_ms: vec![now_ms],
                 },
             );
@@ -998,7 +1012,7 @@ impl GroupKeyDeliveryTracker {
     ) -> bool {
         let key = (conversation_id, fingerprint);
         if let Some(&last_ms) = self.last_replay_ms.get(&key) {
-            if now_ms < last_ms || (now_ms - last_ms) < GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS {
+            if now_ms >= last_ms && (now_ms - last_ms) < GROUP_KEY_DELIVERY_REPLAY_INTERVAL_MS {
                 return false;
             }
         }
@@ -1616,7 +1630,7 @@ impl GroupMeshResendTracker {
             }
             let key = (c.conversation_id.clone(), c.message_id.clone());
             if let Some(&last_ms) = self.last_resend_ms.get(&key) {
-                if now_ms < last_ms || (now_ms - last_ms) < GROUP_MESH_RESEND_INTERVAL_MS {
+                if now_ms >= last_ms && (now_ms - last_ms) < GROUP_MESH_RESEND_INTERVAL_MS {
                     continue;
                 }
             }
@@ -1948,5 +1962,57 @@ mod tests {
             resend.select_reconnect_resends(&[fresh], 1_010_000),
             vec![("g1".into(), "m1".into())]
         );
+    }
+
+    #[test]
+    fn next_retry_skips_recipients_with_an_attempt_in_flight() {
+        let mut tracker = GroupKeyDeliveryTracker::new();
+        let recipient = |f: &str| GroupKeyRecipient {
+            conversation_id: "g".into(),
+            fingerprint: f.into(),
+        };
+        let attempt = GroupKeyAttempt {
+            epoch: 1,
+            key: [1; 32],
+            kind: PendingKeyDeliveryKind::Invite,
+            destination: "d".repeat(64),
+        };
+        let mut fail = |f: &str, now| {
+            let gen = tracker
+                .begin_attempt(recipient(f), attempt.clone(), now)
+                .unwrap();
+            tracker.complete_attempt(&recipient(f), gen, &attempt, false, true, true, now);
+            tracker.next_retry_at_ms().unwrap()
+        };
+        let first = fail("a", 1_000);
+        fail("b", 5_000);
+        // While `a` is being retried its past-due time must not be reported again.
+        let gen = tracker
+            .begin_attempt(recipient("a"), attempt.clone(), first)
+            .unwrap();
+        let next = tracker.next_retry_at_ms().unwrap();
+        assert!(next > first, "{next} is not after {first}");
+        tracker.complete_attempt(&recipient("a"), gen, &attempt, true, true, true, first);
+        assert_eq!(tracker.next_retry_at_ms(), Some(next));
+    }
+
+    #[test]
+    fn clock_changes_do_not_lock_out_key_sync() {
+        let mut tracker = GroupKeyDeliveryTracker::new();
+        let now = 10_000_000u64;
+        let ask = |t: &mut GroupKeyDeliveryTracker, ts, now| {
+            t.may_answer_key_sync("g".into(), "f".into(), ts, now)
+        };
+        // A requester a day ahead is answered, and again soon after fixing its clock.
+        assert!(ask(&mut tracker, now + 86_400_000, now));
+        assert!(!ask(&mut tracker, now + 1_000, now + 1_000));
+        let later = now + GROUP_KEY_SYNC_MAX_REQUEST_SKEW_MS + 1;
+        assert!(ask(&mut tracker, later, later));
+        assert!(!ask(&mut tracker, later, later), "replay");
+
+        // Our own clock moving back ends the cooldowns.
+        assert!(tracker.may_replay_on_reconnect("g".into(), "f".into(), now));
+        assert!(!tracker.may_replay_on_reconnect("g".into(), "f".into(), now + 1));
+        assert!(tracker.may_replay_on_reconnect("g".into(), "f".into(), now - 5_000));
     }
 }

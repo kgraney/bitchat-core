@@ -7,7 +7,7 @@ To defend against both **implementation-level bugs** (integer overflows, out-of-
 ## Contents
 
 - [Why 3 Complementary Layers?](#why-3-complementary-layers)
-- [Layer 1: Kani CBMC Proofs (90 Harnesses)](#layer-1-kani-cbmc-proofs-90-harnesses)
+- [Layer 1: Kani CBMC Proofs (92 Harnesses)](#layer-1-kani-cbmc-proofs-92-harnesses)
 - [Layer 2: TLA+ / TLC Model Checking (6 Specs, 32 Invariants)](#layer-2-tla--tlc-model-checking-6-specs-32-invariants)
 - [Layer 3: `proptest` Refinement & Differential Oracles (23 Suites)](#layer-3-proptest-refinement--differential-oracles-23-suites)
 - [Testing Pyramid & CI Quality Gates](#testing-pyramid--ci-quality-gates)
@@ -21,7 +21,7 @@ No single formal method catches every bug class efficiently on a practical Rust 
 
 ```mermaid
 flowchart TD
-    L1["Layer 1: Kani CBMC (90 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
+    L1["Layer 1: Kani CBMC (92 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
     L2["Layer 2: TLA+ / TLC (6 specs, 32 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, epoch safety, bridge consent, and protocol safety"]
     L3["Layer 3: Proptest Refinement & Differential Oracles (23 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
     F0["Foundation: Golden Vectors + Negative/Fuzz Sweeps + Multi-Node E2E + Cross-Language FFI E2E (Python, Swift 6, Kotlin)"]
@@ -37,7 +37,7 @@ flowchart TD
 
 ---
 
-## Layer 1: Kani CBMC Proofs (90 Harnesses)
+## Layer 1: Kani CBMC Proofs (92 Harnesses)
 
 Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constraints solved with CaDiCaL, mathematically proving properties hold for **every** possible input in the symbolic domain rather than sampled test points.
 
@@ -45,7 +45,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 ./scripts/verify-kani.sh
 ```
 
-### `bitchat-wire` — 23 Proofs ([`crates/bitchat-wire/src/kani_proofs.rs`](../crates/bitchat-wire/src/kani_proofs.rs))
+### `bitchat-wire` — 24 Proofs ([`crates/bitchat-wire/src/kani_proofs.rs`](../crates/bitchat-wire/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -72,6 +72,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_outbound_fragment_mtu_header_14_16_and_clamp` | Arbitrary MTU, recipient flag, and route hop counts | `compute_outbound_fragment_data_size_with_mtu` uses exact 14 B (v1) / 16 B (v2) headers, treats `Some(0)` route hops as unrouted v1, and never exceeds `MAX_FRAGMENT_DATA_SIZE`. |
 | `proof_group_crew_mode_byte_strict_bool` | All 256 values of `u8` for TLV `0x0B` | `GroupStatePayload` decoding accepts only `0x00`/`0x01` for `crew_mode_enabled` and rejects every non-boolean byte (`2..=255`). |
 | `proof_stream_assembler_hard_cap_and_panic_free` | Arbitrary 0–24 B BLE notification prefix buffers and symbolic caps | `inspect_stream_prefix` is total, panic-free, overflow-free, and strictly enforces the 8 MiB stream buffer ceiling and PKCS#7 leading-pad discarding. |
+| `proof_short_padding_never_consumes_a_genuine_header` | Arbitrary 0–16 B buffers, pad lengths & frame lengths | `inspect_short_padding` skips only real `01` / `02 02` pad bytes that are present, and never the header of a frame with a present-day timestamp. |
 
 ### `bitchat-crypto` — 13 Proofs ([`crates/bitchat-crypto/src/kani_proofs.rs`](../crates/bitchat-crypto/src/kani_proofs.rs))
 
@@ -110,7 +111,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_dm_outbound_policy_invariants` | All `(channel, mode, has_favorite, content_len)` tuples | Geohash DMs always use anonymous legacy `v2:` without inbox lookup; standard NIP-17 peers suppress BitChat controls and enforce the 16 KiB plaintext cap; account peers never auto-upgrade to NIP-44 v2 without prior evidence. |
 | `proof_push_refresh_bounds_and_cashu_hint_panic_free` | Arbitrary wall timestamps & 0–16 B preview strings | Push wake-tag refresh intervals are overflow-free and bounded; `contains_cashu_token_hint` never panics on arbitrary ASCII/UTF-8 slices and always flags `"cashuA"` / `"cashuB"` prefixes. |
 
-### `bitchat-protocol` — 40 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
+### `bitchat-protocol` — 41 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -154,6 +155,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_prekey_monotonic_generated_at_and_clock_skew_expiry` | All `(prev_ts, now_ms, last_seen)` `u64` timestamps | Local prekey `generated_at_ms` is strictly monotonic across replenishment/consumption; backward clock skew `> 5 min` fails closed to expire stale prekeys; reset floor clamps to `now + 299 s`. |
 | `proof_ble_relay_priority_and_fanout_scheduler_bounds` | Symbolic relay priority tiers, transfer concurrency & fanout link sets | High-priority scheduled BLE relays always precede Normal/Low relays without starvation or overflow, and transfer/fanout bounds hold for all inputs. |
 | `proof_action_emote_name_token_blocks_spoof_scalars` | Arbitrary Unicode scalars including BiDi controls, invisibles & whitespace | `is_valid_action_name_token` rejects all BiDi/format/control/whitespace scalars and enforces exact max character length without panicking. |
+| `proof_apple_reference_date_conversion_is_total` | All `f64` values, NaN and infinities included | Reading iOS prekey snapshot dates never panics and yields only millisecond values an `f64` holds exactly. |
 
 ---
 
@@ -206,7 +208,7 @@ Layer 3 closes the abstraction gap between TLA+ models and compiled Rust by driv
   - `prop_message_router_refines_tla_invariants`
   - `prop_relay_engine_rejects_any_duplicate_hop_loop`
 
-In addition to those 23 `formal_*` / `replay_oracle_tests` suites executed by [`verify-formal.sh`](../scripts/verify-formal.sh), `cargo test --workspace` runs 6 domain property tests (29 total workspace `proptest` properties): `prop_group_state_transition_refines_tla_invariants` in [`crates/bitchat-crypto/tests/groups_and_crews.rs`](../crates/bitchat-crypto/tests/groups_and_crews.rs) and 5 anti-spam similarity/token-bucket properties in [`crates/bitchat-protocol/tests/spam_filter.rs`](../crates/bitchat-protocol/tests/spam_filter.rs).
+In addition to those 23 `formal_*` / `replay_oracle_tests` suites executed by [`verify-formal.sh`](../scripts/verify-formal.sh), `cargo test --workspace` runs 8 domain property tests (31 total workspace `proptest` properties): `prop_group_state_transition_refines_tla_invariants` in [`crates/bitchat-crypto/tests/groups_and_crews.rs`](../crates/bitchat-crypto/tests/groups_and_crews.rs) 5 anti-spam similarity/token-bucket properties in [`crates/bitchat-protocol/tests/spam_filter.rs`](../crates/bitchat-protocol/tests/spam_filter.rs), and 2 rich-text tokenizer oracles in [`crates/bitchat-protocol/src/rich_text.rs`](../crates/bitchat-protocol/src/rich_text.rs).
 
 ---
 
@@ -222,7 +224,7 @@ Beyond the 3 formal layers, `bitchat-core` maintains four additional verificatio
 3. **Multi-Node E2E Mesh Simulations:** Pure-Rust multi-peer routing, gossip sync, fragmentation, Noise sessions, Groups & Crews, Spam, Bridge/Gateway, and Nostr simulations (`e2e_mesh_scenarios.rs`, `protocol_e2e_simulation.rs`, `noise_security_and_e2e.rs`, `nostr_security_and_e2e.rs`, `groups_and_crews.rs`, `spam_filter.rs`, `remote_media_and_rotation.rs`, `friend_invite_and_media_urls.rs`).
 4. **Automated GitHub Actions Workflows:**
    - [`ci.yml`](../.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, dependency-tree invariants, Rust tests (Linux + macOS), golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM line-coverage gate.
-   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (90 proofs), Layer 2 TLA+/TLC (6 specs, 32 invariants), Layer 3 `proptest` refinement (23 suites, `PROPTEST_CASES=1000`).
+   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (92 proofs), Layer 2 TLA+/TLC (6 specs, 32 invariants), Layer 3 `proptest` refinement (23 suites, `PROPTEST_CASES=1000`).
    - [`mutation-testing.yml`](../.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep across all four core crates enforcing per-crate mutation kill-rate floors.
    - [`security-audit.yml`](../.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
    - [`release-artifacts.yml`](../.github/workflows/release-artifacts.yml) — Deterministic Android Docker build & Apple XCFramework build + provenance verification.

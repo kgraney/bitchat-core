@@ -241,6 +241,9 @@ impl Default for PlaceFeedSession {
     }
 }
 
+/// Forwarded-root markers kept before those without a cached root are dropped.
+const MAX_FORWARDED_GATEWAY_ROOTS: usize = 4_096;
+
 impl PlaceFeedSession {
     pub fn new() -> Self {
         Self {
@@ -1876,6 +1879,12 @@ impl PlaceFeedSession {
         } else if event.kind == EventKind::TextNote.as_u32() {
             self.forwarded_gateway_root_ids
                 .insert(event.id.trim().to_ascii_lowercase());
+        }
+        if self.forwarded_gateway_root_ids.len() > MAX_FORWARDED_GATEWAY_ROOTS {
+            // Only a cached root can be forwarded again, so the others need no marker.
+            let cached = &self.cached_root_events;
+            self.forwarded_gateway_root_ids
+                .retain(|id| cached.contains_key(id));
         }
 
         out.push(PlaceFeedGatewayForward {

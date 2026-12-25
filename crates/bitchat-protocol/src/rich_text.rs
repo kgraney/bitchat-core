@@ -62,6 +62,9 @@ const PRIO_GEOHASH: u8 = 2;
 const PRIO_URL: u8 = 3;
 const PRIO_MENTION: u8 = 4;
 
+/// Bytes [`scan_urls`] may spend on rejected URL candidates, on top of 4x the text length.
+const URL_REJECTED_SCAN_BASE_BYTES: usize = 16 * 1024;
+
 const GEOHASH_MIN_LEN: usize = 2;
 const GEOHASH_MAX_LEN: usize = 12;
 
@@ -151,32 +154,50 @@ fn consume_url_end(text: &str, start: usize) -> usize {
 /// Strips trailing sentence punctuation (`.,;:!?'"`) and unbalanced closing brackets (`)`, `]`, `}`)
 /// while preserving balanced parentheses in URLs such as Wikipedia links.
 fn trim_trailing_url_punctuation(slice: &str) -> &str {
-    let mut end = slice.len();
-    loop {
-        let current = &slice[..end];
-        let Some(last) = current.chars().next_back() else {
-            break;
-        };
-        if matches!(last, '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"') {
-            end -= last.len_utf8();
-            continue;
+    trim_trailing_punctuation(slice, |b| {
+        matches!(b, b'.' | b',' | b';' | b':' | b'!' | b'?' | b'\'' | b'"')
+    })
+}
+
+/// Strips trailing bytes accepted by `is_punctuation` plus unbalanced closing brackets.
+///
+/// Brackets are counted once up front, so the cost is linear in `slice.len()` however many
+/// closing brackets trail it.
+fn trim_trailing_punctuation(slice: &str, is_punctuation: impl Fn(u8) -> bool) -> &str {
+    let bytes = slice.as_bytes();
+    // Closing minus opening count for `()`, `[]`, `{}`.
+    let mut excess = [0isize; 3];
+    for &b in bytes {
+        match b {
+            b'(' => excess[0] -= 1,
+            b')' => excess[0] += 1,
+            b'[' => excess[1] -= 1,
+            b']' => excess[1] += 1,
+            b'{' => excess[2] -= 1,
+            b'}' => excess[2] += 1,
+            _ => {}
         }
-        let open_pair = match last {
-            ')' => Some('('),
-            ']' => Some('['),
-            '}' => Some('{'),
-            _ => None,
-        };
-        if let Some(open) = open_pair {
-            let opens = current.chars().filter(|&c| c == open).count();
-            let closes = current.chars().filter(|&c| c == last).count();
-            if closes > opens {
-                end -= last.len_utf8();
+    }
+    let mut end = bytes.len();
+    while end > 0 {
+        let last = bytes[end - 1];
+        let pair = match last {
+            b')' => 0,
+            b']' => 1,
+            b'}' => 2,
+            _ if is_punctuation(last) => {
+                end -= 1;
                 continue;
             }
+            _ => break,
+        };
+        if excess[pair] <= 0 {
+            break;
         }
-        break;
+        excess[pair] -= 1;
+        end -= 1;
     }
+    // Only ASCII bytes are stripped, so `end` is always a character boundary.
     &slice[..end]
 }
 
@@ -288,8 +309,15 @@ fn scan_urls(text: &str, out: &mut Vec<ByteSpanToken>) {
     let bytes = text.as_bytes();
     let mut i = 0usize;
     let mut prev_char: Option<char> = None;
+    // Bytes spent on candidates that turned out not to be URLs. One whitespace-free run can hold
+    // many failing starts that each scan to its end; capping the total keeps the scan linear.
+    let mut rejected_bytes = 0usize;
+    let rejected_budget = text
+        .len()
+        .saturating_mul(4)
+        .saturating_add(URL_REJECTED_SCAN_BASE_BYTES);
 
-    while i < bytes.len() {
+    while i < bytes.len() && rejected_bytes <= rejected_budget {
         let Some(ch) = text[i..].chars().next() else {
             break;
         };
@@ -322,6 +350,7 @@ fn scan_urls(text: &str, out: &mut Vec<ByteSpanToken>) {
                             continue;
                         }
                     }
+                    rejected_bytes = rejected_bytes.saturating_add(raw_end - i);
                 }
             }
 
@@ -348,6 +377,7 @@ fn scan_urls(text: &str, out: &mut Vec<ByteSpanToken>) {
                             continue;
                         }
                     }
+                    rejected_bytes = rejected_bytes.saturating_add(raw_end - i);
                 }
             }
 
@@ -375,6 +405,7 @@ fn scan_urls(text: &str, out: &mut Vec<ByteSpanToken>) {
                             continue;
                         }
                     }
+                    rejected_bytes = rejected_bytes.saturating_add(raw_end - i);
                 }
             }
         }
@@ -490,14 +521,16 @@ fn resolve_utf16_tokens(text: &str, mut spans: Vec<ByteSpanToken>) -> Vec<RichTe
     });
     let mut accepted: Vec<ByteSpanToken> = Vec::with_capacity(spans.len());
     for cand in spans {
-        let overlaps = accepted
-            .iter()
-            .any(|a| cand.start_byte < a.end_byte && cand.end_byte > a.start_byte);
+        // `accepted` stays sorted and non-overlapping, so only its two neighbours can overlap.
+        let pos = accepted.partition_point(|a| a.start_byte < cand.start_byte);
+        let overlaps = (pos > 0 && accepted[pos - 1].end_byte > cand.start_byte)
+            || accepted
+                .get(pos)
+                .is_some_and(|next| next.start_byte < cand.end_byte);
         if !overlaps {
-            accepted.push(cand);
+            accepted.insert(pos, cand);
         }
     }
-    bitchat_wire::compact_sort_unstable_by(&mut accepted, |a, b| a.start_byte.cmp(&b.start_byte));
 
     // Single linear UTF-16 offset sweep over `text`.
     let mut out = Vec::with_capacity(accepted.len());
@@ -748,22 +781,12 @@ fn is_bech32_data_byte(b: u8) -> bool {
 }
 
 fn trim_balanced_trailing_delims(raw: &str) -> &str {
-    let mut s = raw;
-    while let Some(last) = s.chars().next_back() {
-        let should_strip = match last {
-            '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"' | '`' | '>' => true,
-            ')' => s.matches(')').count() > s.matches('(').count(),
-            ']' => s.matches(']').count() > s.matches('[').count(),
-            '}' => s.matches('}').count() > s.matches('{').count(),
-            _ => false,
-        };
-        if should_strip {
-            s = &s[..s.len() - last.len_utf8()];
-        } else {
-            break;
-        }
-    }
-    s
+    trim_trailing_punctuation(raw, |b| {
+        matches!(
+            b,
+            b'.' | b',' | b';' | b':' | b'!' | b'?' | b'\'' | b'"' | b'`' | b'>'
+        )
+    })
 }
 
 fn classify_lightning_body(body: &str) -> Option<(LightningTokenKind, String)> {
@@ -863,9 +886,11 @@ pub fn extract_lightning_tokens(text: &str) -> Vec<LightningToken> {
         let cand_u16_len = candidate.encode_utf16().count() as u32;
         let cand_end_u16 = run_start_u16 + cand_u16_len;
 
+        // `claimed_ranges` is sorted and non-overlapping: check the first one ending after the run starts.
+        let next_claimed = claimed_ranges.partition_point(|&(_, e)| e <= run_start_u16);
         let overlaps_higher = claimed_ranges
-            .iter()
-            .any(|&(s, e)| run_start_u16 < e && cand_end_u16 > s);
+            .get(next_claimed)
+            .is_some_and(|&(s, _)| cand_end_u16 > s);
 
         if !overlaps_higher && !candidate.is_empty() {
             let parsed = if candidate.len() >= 10
@@ -1001,5 +1026,99 @@ mod tests {
             classify_channel_attention("mail bob@alice.org", "alice", None),
             ChannelAttention::None
         );
+    }
+
+    /// The trimming rule written directly from its definition: recount brackets at every step.
+    fn trim_by_recounting(slice: &str, punctuation: &str) -> usize {
+        let mut s = slice;
+        while let Some(last) = s.chars().next_back() {
+            let strip = match last {
+                ')' => s.matches(')').count() > s.matches('(').count(),
+                ']' => s.matches(']').count() > s.matches('[').count(),
+                '}' => s.matches('}').count() > s.matches('{').count(),
+                c => punctuation.contains(c),
+            };
+            if !strip {
+                break;
+            }
+            s = &s[..s.len() - last.len_utf8()];
+        }
+        s.len()
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn trimming_matches_recounting(s in "[()\\[\\]{}.,>`a\u{e9}]{0,40}") {
+            proptest::prop_assert_eq!(
+                trim_trailing_url_punctuation(&s).len(),
+                trim_by_recounting(&s, ".,;:!?'\"")
+            );
+            proptest::prop_assert_eq!(
+                trim_balanced_trailing_delims(&s).len(),
+                trim_by_recounting(&s, ".,;:!?'\"`>")
+            );
+        }
+
+        #[test]
+        fn overlap_resolution_matches_pairwise_comparison(
+            raw in proptest::collection::vec((0usize..60, 1usize..12, 1u8..5), 0..30)
+        ) {
+            let text = "x".repeat(80);
+            let spans: Vec<ByteSpanToken> = raw
+                .iter()
+                .map(|&(start, len, priority)| ByteSpanToken {
+                    start_byte: start,
+                    end_byte: start + len,
+                    priority,
+                    kind: RichTextTokenKind::Hashtag { tag: String::new() },
+                    normalized: String::new(),
+                })
+                .collect();
+            let mut order: Vec<(usize, usize, u8)> =
+                raw.iter().map(|&(s, l, p)| (s, s + l, p)).collect();
+            order.sort_by_key(|&(s, e, p)| (std::cmp::Reverse(p), s, std::cmp::Reverse(e)));
+            let mut expected: Vec<(u32, u32)> = Vec::new();
+            for (s, e, _) in order {
+                let (s, e) = (s as u32, e as u32);
+                if !expected.iter().any(|&(a, b)| s < b && e > a) {
+                    expected.push((s, e));
+                }
+            }
+            expected.sort_unstable();
+            let got: Vec<(u32, u32)> = resolve_utf16_tokens(&text, spans)
+                .iter()
+                .map(|t| (t.start_utf16, t.end_utf16))
+                .collect();
+            proptest::prop_assert_eq!(got, expected);
+        }
+    }
+
+    #[test]
+    fn hostile_text_is_tokenized_in_linear_time() {
+        // Quadratic scanning takes minutes on these; linear scanning takes milliseconds.
+        let n = 20_000;
+        let started = std::time::Instant::now();
+        for text in [
+            format!("{}{}", "/http://%".repeat(n), ")".repeat(9 * n)),
+            format!("{}@", "/www.a_b".repeat(n)),
+            format!("{}@", "/a.bb/".repeat(n)),
+            format!("https://a.bb/{}", "]".repeat(9 * n)),
+            "#a ".repeat(3 * n),
+        ] {
+            tokenize_rich_text(&text);
+            extract_lightning_tokens(&text);
+        }
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(20),
+            "took {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn a_link_after_a_few_rejected_candidates_is_still_found() {
+        let text = format!("{} https://example.com/a", "/http://%".repeat(50));
+        let found = extract_safe_urls(&text);
+        assert_eq!(found.last().unwrap().raw, "https://example.com/a");
     }
 }

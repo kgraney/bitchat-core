@@ -650,3 +650,32 @@ fn proof_stream_assembler_hard_cap_and_panic_free() {
         assert_eq!(decision, StreamPrefixDecision::ResetStream);
     }
 }
+
+/// Proves `inspect_short_padding` never skips more bytes than are present, skips only real pad
+/// bytes, and never mistakes the header of a frame with a version-1/2 byte and a present-day
+/// timestamp for padding.
+#[kani::proof]
+#[kani::unwind(10)]
+fn proof_short_padding_never_consumes_a_genuine_header() {
+    use crate::stream_assembler::{
+        ambiguous_padding_len, inspect_short_padding, ShortPaddingDecision,
+    };
+
+    let raw: [u8; 16] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= raw.len());
+    let pad: usize = kani::any();
+    let decision = inspect_short_padding(&raw[..len], pad);
+    if decision == ShortPaddingDecision::Skip {
+        assert!(pad == 1 || pad == 2);
+        assert!(pad < len);
+        assert!(usize::from(raw[0]) == pad && usize::from(raw[pad - 1]) == pad);
+        // Bytes 3..11 of a header are its timestamp: 2^40 ms (2004) or later has a non-zero third
+        // byte, and the top two bytes are zero for the next 8,900 years.
+        assert!(!(raw[3] == 0 && raw[4] == 0 && raw[5] != 0));
+    }
+
+    let frame_len: usize = kani::any();
+    kani::assume(frame_len <= 1 << 24);
+    assert!(ambiguous_padding_len(frame_len) <= 2);
+}

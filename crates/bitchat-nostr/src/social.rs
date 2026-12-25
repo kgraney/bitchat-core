@@ -577,6 +577,7 @@ pub struct MergedFollowContact {
 pub struct NostrFollowsRegistry {
     explicit_follows: Vec<FollowedAuthor>,
     favorite_pubkeys: HashSet<String>,
+    favorite_nicknames: HashMap<String, String>,
     all_followed_pubkeys: Vec<String>,
     followed_pubkeys_by_geohash: BTreeMap<String, Vec<String>>,
     alias_by_hex: HashMap<String, String>,
@@ -638,7 +639,7 @@ impl NostrFollowsRegistry {
                 existing.alias = Some(a);
             }
             existing.add_source_geohash(source_geohash);
-            self.rebuild_indexes(&[]);
+            self.rebuild_indexes(None);
             return true;
         }
         if self.explicit_follows.len() >= FOLLOWS_MAX_EXPLICIT {
@@ -651,7 +652,7 @@ impl NostrFollowsRegistry {
             0,
             FollowedAuthor::new(hex, clean_alias, now_secs, geohashes),
         );
-        self.rebuild_indexes(&[]);
+        self.rebuild_indexes(None);
         true
     }
 
@@ -661,7 +662,7 @@ impl NostrFollowsRegistry {
         let before = self.explicit_follows.len();
         self.explicit_follows.retain(|e| e.pubkey_hex != norm);
         if self.explicit_follows.len() != before {
-            self.rebuild_indexes(&[]);
+            self.rebuild_indexes(None);
             true
         } else {
             false
@@ -680,7 +681,7 @@ impl NostrFollowsRegistry {
             return false;
         };
         if existing.add_source_geohash(Some(geohash)) {
-            self.rebuild_indexes(&[]);
+            self.rebuild_indexes(None);
             true
         } else {
             false
@@ -690,24 +691,26 @@ impl NostrFollowsRegistry {
     /// Recomputes merged follow lists combining explicit follows + favorites/contact routes
     /// (prioritizing mutual favorites/routes so hitting the 250 explicit cap never drops friends).
     pub fn refresh_merged_follows(&mut self, contacts: &[MergedFollowContact]) {
-        self.rebuild_indexes(contacts);
+        self.rebuild_indexes(Some(contacts));
     }
 
     pub fn clear_explicit_follows(&mut self, contacts: &[MergedFollowContact]) {
         self.explicit_follows.clear();
-        self.rebuild_indexes(contacts);
+        self.rebuild_indexes(Some(contacts));
     }
 
     pub fn reset_for_panic(&mut self) {
         self.explicit_follows.clear();
         self.favorite_pubkeys.clear();
+        self.favorite_nicknames.clear();
         self.all_followed_pubkeys.clear();
         self.followed_pubkeys_by_geohash.clear();
         self.alias_by_hex.clear();
         self.explicit_set.clear();
     }
 
-    fn rebuild_indexes(&mut self, contacts: &[MergedFollowContact]) {
+    /// `contacts` replaces the merged favorites, an empty slice included; `None` keeps them.
+    fn rebuild_indexes(&mut self, contacts: Option<&[MergedFollowContact]>) {
         self.explicit_set.clear();
         self.alias_by_hex.clear();
         self.followed_pubkeys_by_geohash.clear();
@@ -738,25 +741,29 @@ impl NostrFollowsRegistry {
             }
         }
 
-        if !contacts.is_empty() {
+        if let Some(contacts) = contacts {
             self.favorite_pubkeys.clear();
+            self.favorite_nicknames.clear();
             for contact in contacts {
                 if let Some(hex) = normalize_pubkey_hex(&contact.nostr_pubkey) {
-                    self.favorite_pubkeys.insert(hex.clone());
-                    if let std::collections::hash_map::Entry::Vacant(e) =
-                        self.alias_by_hex.entry(hex)
+                    if let Some(nick) = contact
+                        .nickname
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty() && *s != "Unknown")
                     {
-                        if let Some(nick) = contact
-                            .nickname
-                            .as_deref()
-                            .map(str::trim)
-                            .filter(|s| !s.is_empty() && *s != "Unknown")
-                        {
-                            e.insert(nick.to_string());
-                        }
+                        self.favorite_nicknames
+                            .entry(hex.clone())
+                            .or_insert_with(|| nick.to_string());
                     }
+                    self.favorite_pubkeys.insert(hex);
                 }
             }
+        }
+        for (hex, nick) in &self.favorite_nicknames {
+            self.alias_by_hex
+                .entry(hex.clone())
+                .or_insert_with(|| nick.clone());
         }
 
         let mut fav_sorted: Vec<String> = self.favorite_pubkeys.iter().cloned().collect();
@@ -1314,5 +1321,25 @@ mod tests {
             out.profile_fetch_batches,
             vec![vec![alice.public_key_hex.clone()]]
         );
+    }
+
+    #[test]
+    fn removed_favorites_stop_being_followed_and_edits_keep_favorite_names() {
+        let fav = generate_keypair().unwrap().public_key_hex.clone();
+        let other = generate_keypair().unwrap().public_key_hex.clone();
+        let contact = MergedFollowContact {
+            nostr_pubkey: fav.clone(),
+            nickname: Some("Fay".into()),
+        };
+        let mut follows = NostrFollowsRegistry::new();
+        follows.refresh_merged_follows(&[contact]);
+        assert!(follows.follow(&other, None, None, 1));
+        assert!(follows.is_following(&fav));
+        assert_eq!(follows.local_alias(&fav), Some("Fay"));
+
+        follows.refresh_merged_follows(&[]);
+        assert!(!follows.is_following(&fav));
+        assert_eq!(follows.local_alias(&fav), None);
+        assert_eq!(follows.all_followed_pubkeys(), [other]);
     }
 }

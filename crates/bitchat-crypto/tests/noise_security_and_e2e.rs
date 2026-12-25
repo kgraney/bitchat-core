@@ -101,13 +101,13 @@ fn peer_id_binding_rejects_impersonation_and_low_order_keys() {
     assert_eq!(msg2.len(), 96);
 
     // Alice writes msg3 and immediately validates Bob's static key against bob_id -> MUST FAIL!
-    // Per NoiseSessionLifecycle.tla, peer-ID mismatch resets cleanly to Uninitialized (no zombie state).
+    // Per NoiseSessionLifecycle.tla, the mismatch exposes nothing and leaves the handshake open for Bob.
     let err = alice_sess
         .process_handshake_message(&msg2, 1_002)
         .unwrap_err();
     assert_eq!(err, CryptoError::PeerIdentityMismatch);
     assert!(!alice_sess.is_established());
-    assert_eq!(alice_sess.state(), NoiseSessionState::Uninitialized);
+    assert_eq!(alice_sess.state(), NoiseSessionState::Handshaking);
     assert_eq!(
         alice_sess.encrypt(b"secret", 1_003),
         Err(CryptoError::NotEstablished)

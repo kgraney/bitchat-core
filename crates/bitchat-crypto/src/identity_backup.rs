@@ -63,17 +63,35 @@ pub enum IdentityBackupError {
 }
 
 /// Decoded portable identity backup bundle.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct OpenedIdentityBackup {
     pub format_version: u8,
     pub plaintext_json: Vec<u8>,
 }
 
+impl std::fmt::Debug for OpenedIdentityBackup {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OpenedIdentityBackup")
+            .field("format_version", &self.format_version)
+            .field("plaintext_json", &"<redacted>")
+            .finish()
+    }
+}
+
 /// Decoded device-linking bundle (`bitchat://link?v=2...`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct OpenedDeviceLink {
     pub expires_at_epoch: i64,
     pub envelope_json: Vec<u8>,
+}
+
+impl std::fmt::Debug for OpenedDeviceLink {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OpenedDeviceLink")
+            .field("expires_at_epoch", &self.expires_at_epoch)
+            .field("envelope_json", &"<redacted>")
+            .finish()
+    }
 }
 
 /// Validates raw cryptographic identity keys carried inside a portable backup or link bundle:

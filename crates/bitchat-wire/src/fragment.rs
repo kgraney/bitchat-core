@@ -31,6 +31,8 @@ pub const MAX_FRAGMENT_ID_FILTER_COUNT: usize = 60;
 pub const DEFAULT_MAX_ASSEMBLY_LIFETIME_MS: u64 = 5 * 60_000;
 /// Android fragment manager defaults (bounded global memory with map-entry overhead accounting).
 pub const ANDROID_MAX_STREAMS: usize = 64;
+/// Under the non-evicting policy, a stream idle this long gives way when the table is full.
+pub const FRAGMENT_IDLE_EVICTION_MS: u64 = 5_000;
 pub const ANDROID_MAX_TOTAL_BUFFERED_BYTES: usize = 4 * 1024 * 1024;
 pub const ANDROID_ENTRY_OVERHEAD_BYTES: usize = 64;
 
@@ -407,8 +409,9 @@ pub struct FragmentReassemblerPolicy {
     pub stream_ttl_ms: u64,
     pub max_assembly_lifetime_ms: u64,
     /// When `true` (canonical iOS policy), exceeding `max_streams` or `max_total_buffered_bytes`
-    /// evicts the oldest active stream; when `false` (Android policy), new streams/chunks are
-    /// rejected without evicting already-active assemblies.
+    /// evicts the oldest active stream; when `false` (Android policy), new streams are rejected
+    /// unless one that received nothing for `FRAGMENT_IDLE_EVICTION_MS` can make room. Assemblies
+    /// still receiving fragments are never evicted.
     pub evict_on_full: bool,
 }
 
@@ -629,6 +632,23 @@ impl FragmentReassembler {
         });
         self.total_buffered_bytes = self.total_buffered_bytes.saturating_sub(reclaimed);
         before - self.streams.len()
+    }
+
+    /// Drops the longest-idle stream if it received nothing for `FRAGMENT_IDLE_EVICTION_MS`.
+    fn evict_idle_stream(&mut self, now_ms: u64) -> bool {
+        let idle = self
+            .streams
+            .iter()
+            .min_by_key(|(k, s)| (s.last_updated_ms, **k))
+            .filter(|(_, s)| now_ms.saturating_sub(s.last_updated_ms) >= FRAGMENT_IDLE_EVICTION_MS)
+            .map(|(&k, _)| k);
+        let Some(removed) = idle.and_then(|k| self.streams.remove(&k)) else {
+            return false;
+        };
+        self.total_buffered_bytes = self
+            .total_buffered_bytes
+            .saturating_sub(removed.charged_bytes);
+        true
     }
 
     fn evict_oldest_stream(&mut self, protected: Option<FragmentKey>) -> bool {
@@ -911,6 +931,13 @@ impl FragmentReassembler {
                 }
             }
         } else {
+            // Sender IDs are unauthenticated: without this, a table full of abandoned streams
+            // would block every new one until they time out.
+            while (self.streams.len() >= self.max_streams
+                || self.total_buffered_bytes.saturating_add(entry_charge)
+                    > self.max_total_buffered_bytes)
+                && self.evict_idle_stream(now_ms)
+            {}
             if self.streams.len() >= self.max_streams {
                 return Err(WireError::InvalidFragment);
             }

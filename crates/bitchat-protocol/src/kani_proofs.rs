@@ -1749,3 +1749,13 @@ fn proof_action_emote_name_token_blocks_spoof_scalars() {
     assert!(is_forbidden_action_name_scalar('\u{FEFF}'));
     assert!(!is_forbidden_action_name_scalar('\u{200C}'));
 }
+
+/// Proves the prekey snapshot date conversion never panics and only yields values an `f64` holds
+/// exactly.
+#[kani::proof]
+fn proof_apple_reference_date_conversion_is_total() {
+    let secs: f64 = kani::any();
+    if let Some(ms) = crate::prekeys::apple_reference_secs_to_ms(secs) {
+        assert!(ms <= 1 << 53);
+    }
+}

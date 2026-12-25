@@ -493,8 +493,8 @@ impl NoiseSessionManager {
 
     /// Evicts the longest-idle pending responders until one more fits under
     /// `MAX_PENDING_RESPONDER_HANDSHAKES`. Established sessions and our own outbound handshakes
-    /// are never evicted.
-    fn make_room_for_pending_responder(&mut self) {
+    /// are never evicted. A quarantined transport behind an evicted responder is restored.
+    fn make_room_for_pending_responder(&mut self, now_ms: u64) {
         loop {
             let pending = self
                 .sessions
@@ -519,9 +519,32 @@ impl NoiseSessionManager {
                 self.replacement_candidates.remove(&slot);
             } else {
                 self.sessions.remove(&slot);
+                self.restore_quarantined_transport(&slot, now_ms);
                 self.retry_on_timeout_peers.remove(&slot);
             }
         }
+    }
+
+    /// Puts the transport quarantined behind a failed responder handshake back in service and arms
+    /// the rollback cooldown.
+    fn restore_quarantined_transport(&mut self, slot: &str, now_ms: u64) {
+        let Some(q) = self.quarantined_transports.remove(slot) else {
+            return;
+        };
+        self.sessions.insert(
+            slot.to_owned(),
+            ManagedSession {
+                session: q.session,
+                is_initiator: false,
+                last_handshake_activity_ms: now_ms,
+                hard_handshake_deadline_ms: None,
+                handshake_msg1: None,
+            },
+        );
+        self.quarantine_rollback_cooldown_until.insert(
+            slot.to_owned(),
+            now_ms.saturating_add(QUARANTINE_ROLLBACK_COOLDOWN_MS),
+        );
     }
 
     fn clear_recovery_state(&mut self, slot: &str) {
@@ -938,22 +961,7 @@ impl NoiseSessionManager {
                         self.sessions.insert(slot, session);
                     }
                     None if !is_replacement_candidate => {
-                        if let Some(q) = self.quarantined_transports.remove(&slot) {
-                            self.sessions.insert(
-                                slot.clone(),
-                                ManagedSession {
-                                    session: q.session,
-                                    is_initiator: false,
-                                    last_handshake_activity_ms: now_ms,
-                                    hard_handshake_deadline_ms: None,
-                                    handshake_msg1: None,
-                                },
-                            );
-                            self.quarantine_rollback_cooldown_until.insert(
-                                slot.clone(),
-                                now_ms.saturating_add(QUARANTINE_ROLLBACK_COOLDOWN_MS),
-                            );
-                        }
+                        self.restore_quarantined_transport(&slot, now_ms);
                         self.retry_on_timeout_peers.remove(&slot);
                     }
                     None => {}
@@ -969,22 +977,7 @@ impl NoiseSessionManager {
                 .ok_or(CryptoError::HandshakeFailed("missing remote static key"))?;
             if !binding.matches(&remote_static) {
                 if !is_replacement_candidate {
-                    if let Some(q) = self.quarantined_transports.remove(&slot) {
-                        self.sessions.insert(
-                            slot.clone(),
-                            ManagedSession {
-                                session: q.session,
-                                is_initiator: false,
-                                last_handshake_activity_ms: now_ms,
-                                hard_handshake_deadline_ms: None,
-                                handshake_msg1: None,
-                            },
-                        );
-                        self.quarantine_rollback_cooldown_until.insert(
-                            slot.clone(),
-                            now_ms.saturating_add(QUARANTINE_ROLLBACK_COOLDOWN_MS),
-                        );
-                    }
+                    self.restore_quarantined_transport(&slot, now_ms);
                     self.retry_on_timeout_peers.remove(&slot);
                 }
                 return Err(CryptoError::PeerIdentityMismatch);
@@ -1023,7 +1016,7 @@ impl NoiseSessionManager {
 
         // Still handshaking — store back into primary or replacement map.
         if !active.is_initiator {
-            self.make_room_for_pending_responder();
+            self.make_room_for_pending_responder(now_ms);
         }
         if is_replacement_candidate {
             self.replacement_candidates.insert(slot, active);
@@ -1707,7 +1700,15 @@ mod tests {
             alice.process_handshake_message(&bob_full, &forged.response.unwrap(), 1_002),
             Err(CryptoError::PeerIdentityMismatch)
         );
-        establish(&mut alice, &alice_id, &mut bob, &bob_full, 2_000);
+        let genuine = bob
+            .process_handshake_message(&alice_id, &m1, 1_003)
+            .unwrap();
+        assert!(
+            alice
+                .process_handshake_message(&bob_full, &genuine.response.unwrap(), 1_004)
+                .unwrap()
+                .established_now
+        );
         assert!(alice.has_established_session(&bob_full));
     }
 
@@ -1860,5 +1861,87 @@ mod tests {
             .decrypt_with_session(&alice_id, &real_ct, 2_011)
             .unwrap();
         assert_eq!(dec.plaintext, b"\x01still-alive");
+    }
+
+    #[test]
+    fn a_forged_reply_does_not_end_the_handshake() {
+        let (alice_kp, alice_id) = make_peer();
+        let (bob_kp, bob_id) = make_peer();
+        let (mallory_kp, mallory_id) = make_peer();
+        let mut alice = NoiseSessionManager::new(alice_kp, alice_id.clone());
+        let mut bob = NoiseSessionManager::new(bob_kp, bob_id.clone());
+        let mut mallory = NoiseSessionManager::new(mallory_kp, mallory_id);
+
+        let m1 = alice
+            .initiate_handshake(&bob_id, false, true, 1_000)
+            .unwrap()
+            .unwrap();
+        let genuine = bob
+            .process_handshake_message(&alice_id, &m1, 1_001)
+            .unwrap();
+        for _ in 0..3 {
+            let forged = mallory
+                .process_handshake_message(&alice_id, &m1, 1_002)
+                .unwrap();
+            assert_eq!(
+                alice.process_handshake_message(&bob_id, &forged.response.unwrap(), 1_003),
+                Err(CryptoError::PeerIdentityMismatch)
+            );
+            assert!(!alice.has_established_session(&bob_id));
+        }
+        let done = alice
+            .process_handshake_message(&bob_id, &genuine.response.unwrap(), 1_004)
+            .unwrap();
+        assert!(done.established_now);
+        assert!(
+            bob.process_handshake_message(&alice_id, &done.response.unwrap(), 1_005)
+                .unwrap()
+                .established_now
+        );
+        let ct = alice.encrypt(&bob_id, b"\x01hi", 1_006).unwrap();
+        assert!(bob.decrypt_with_session(&alice_id, &ct, 1_007).is_ok());
+    }
+
+    #[test]
+    fn forged_replies_do_not_postpone_the_timeout_retry() {
+        let (mut alice, alice_id, _, bob_id) = make_managers();
+        let (mallory_kp, mallory_id) = make_peer();
+        let mut mallory = NoiseSessionManager::new(mallory_kp, mallory_id);
+        let m1 = alice
+            .initiate_handshake(&bob_id, false, true, 1_000)
+            .unwrap()
+            .unwrap();
+        let forged = mallory
+            .process_handshake_message(&alice_id, &m1, 1_001)
+            .unwrap();
+        let late = 1_000 + HANDSHAKE_TIMEOUT_MS - 1;
+        assert!(alice
+            .process_handshake_message(&bob_id, &forged.response.unwrap(), late)
+            .is_err());
+        let report = alice.expire_stale_handshakes(1_001 + HANDSHAKE_TIMEOUT_MS);
+        assert_eq!(report.timed_out_peers, vec![bob_id]);
+        assert_eq!(report.recovery_requests.len(), 1);
+    }
+
+    #[test]
+    fn evicting_a_quarantined_responder_restores_its_old_session() {
+        let (mut alice, alice_id, mut bob, bob_id) = make_managers();
+        establish(&mut alice, &alice_id, &mut bob, &bob_id, 1_000);
+        alice.set_ios_quarantine_mode(true);
+        let far = 200_000;
+        assert!(alice
+            .process_handshake_message(&bob_id, &[9; 32], far)
+            .unwrap()
+            .response
+            .is_some());
+        assert!(!alice.has_established_session(&bob_id));
+        for i in 0..MAX_PENDING_RESPONDER_HANDSHAKES {
+            alice
+                .process_handshake_message(&format!("{i:016x}"), &[9; 32], far + 1)
+                .unwrap();
+        }
+        assert!(alice.has_established_session(&bob_id));
+        let ct = bob.encrypt(&alice_id, b"\x01hi", far + 2).unwrap();
+        assert!(alice.decrypt_with_session(&bob_id, &ct, far + 3).is_ok());
     }
 }

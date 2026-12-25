@@ -105,6 +105,21 @@ impl LocalPrekeyRecord {
     }
 }
 
+/// Milliseconds from the Unix epoch to Swift's reference date, 2001-01-01T00:00:00Z.
+const APPLE_REFERENCE_DATE_MS: f64 = 978_307_200_000.0;
+
+fn ms_to_apple_reference_secs(unix_ms: u64) -> f64 {
+    (unix_ms as f64 - APPLE_REFERENCE_DATE_MS) / 1_000.0
+}
+
+pub(crate) fn apple_reference_secs_to_ms(secs: f64) -> Option<u64> {
+    let ms = (secs * 1_000.0 + APPLE_REFERENCE_DATE_MS).round();
+    // Every whole number up to 2^53 is exact in an `f64`.
+    (0.0..=9_007_199_254_740_992.0)
+        .contains(&ms)
+        .then_some(ms as u64)
+}
+
 /// Manages this device's own Curve25519 one-time prekeys with monotonic `generated_at`,
 /// idempotent 48h consumed grace retention, 30d unconsumed retention, clock-skew-hardened expiry,
 /// replenishment (<= 3 -> 8), reset floor clamping, and validated JSON snapshot export/import.
@@ -284,7 +299,9 @@ impl LocalPrekeyStore {
         candidate
     }
 
-    /// Exports a validated JSON snapshot (`{ nextId, generatedAt, records: [...] }`).
+    /// Exports a JSON snapshot in the iOS `prekeysV1` schema, so identity backups and linked
+    /// devices can carry it across platforms: `{ nextID, generatedAt, records: [...] }` with record
+    /// dates in seconds since 2001-01-01 (Swift's default `Date` encoding).
     pub fn export_snapshot_json(&self) -> Result<Vec<u8>, &'static str> {
         let mut records_arr = Vec::with_capacity(self.records.len());
         for rec in &self.records {
@@ -298,14 +315,20 @@ impl LocalPrekeyStore {
                 "publicKey".to_string(),
                 Value::String(BASE64_STANDARD.encode(rec.public_key)),
             );
-            obj.insert("createdAt".to_string(), Value::from(rec.created_at_ms));
+            obj.insert(
+                "createdAt".to_string(),
+                Value::from(ms_to_apple_reference_secs(rec.created_at_ms)),
+            );
             if let Some(c) = rec.consumed_at_ms {
-                obj.insert("consumedAt".to_string(), Value::from(c));
+                obj.insert(
+                    "consumedAt".to_string(),
+                    Value::from(ms_to_apple_reference_secs(c)),
+                );
             }
             records_arr.push(Value::Object(obj));
         }
         let mut root = Map::new();
-        root.insert("nextId".to_string(), Value::from(self.next_id));
+        root.insert("nextID".to_string(), Value::from(self.next_id));
         root.insert("generatedAt".to_string(), Value::from(self.generated_at_ms));
         root.insert("records".to_string(), Value::Array(records_arr));
         let bytes = serde_json::to_vec(&Value::Object(root)).map_err(|_| "encode failed")?;
@@ -315,7 +338,8 @@ impl LocalPrekeyStore {
         Ok(bytes)
     }
 
-    /// Imports a validated JSON snapshot enforcing `<= 64 KiB`, `<= 256` records, unique IDs,
+    /// Imports a validated JSON snapshot, in the iOS schema of [`Self::export_snapshot_json`] or
+    /// this crate's earlier one (`nextId`, dates in Unix milliseconds), enforcing `<= 64 KiB`, `<= 256` records, unique IDs,
     /// caller-verified X25519 key derivation (`derive_and_validate_pk`), and
     /// `next_id = max(decoded.next_id, max_id + 1)`.
     pub fn import_snapshot_json<F>(
@@ -330,8 +354,16 @@ impl LocalPrekeyStore {
         }
         let val: Value = serde_json::from_slice(json_bytes).map_err(|_| "invalid json")?;
         let obj = val.as_object().ok_or("root must be object")?;
+        let ios_schema = obj.contains_key("nextID");
+        let parse_date = |v: &Value| {
+            if ios_schema {
+                v.as_f64().and_then(apple_reference_secs_to_ms)
+            } else {
+                v.as_u64()
+            }
+        };
         let decoded_next_id = obj
-            .get("nextId")
+            .get(if ios_schema { "nextID" } else { "nextId" })
             .and_then(Value::as_u64)
             .and_then(|v| u32::try_from(v).ok())
             .unwrap_or(1);
@@ -374,13 +406,13 @@ impl LocalPrekeyStore {
                     return Err("publicKey does not match privateKey");
                 }
             }
-            let created_at_ms = rec_obj
-                .get("createdAt")
-                .and_then(Value::as_u64)
-                .unwrap_or(0);
+            let created_at_ms = match rec_obj.get("createdAt") {
+                None | Some(Value::Null) => 0,
+                Some(v) => parse_date(v).ok_or("invalid createdAt")?,
+            };
             let consumed_at_ms = match rec_obj.get("consumedAt") {
                 None | Some(Value::Null) => None,
-                Some(v) => Some(v.as_u64().ok_or("invalid consumedAt")?),
+                Some(v) => Some(parse_date(v).ok_or("invalid consumedAt")?),
             };
             max_id = max_id.max(id);
             records.push(LocalPrekeyRecord {
@@ -719,10 +751,14 @@ impl PrekeyBundleStore {
 // PendingPrekeyBundleQueue (Cap 64, Latest Per Owner Awaiting 0x21 Auth)
 // ---------------------------------------------------------------------------
 
+/// Bundles kept per owner. A pending bundle is unauthenticated, so a forged one must not displace
+/// the owner's genuine one.
+pub const PREKEY_PENDING_MAX_PER_OWNER: usize = 4;
+
 #[derive(Debug, Clone)]
 pub struct PendingPrekeyBundleQueue {
     capacity: usize,
-    entries: HashMap<[u8; 32], PrekeyBundle>,
+    entries: HashMap<[u8; 32], Vec<PrekeyBundle>>,
     order: VecDeque<[u8; 32]>,
 }
 
@@ -745,6 +781,7 @@ impl PendingPrekeyBundleQueue {
         }
     }
 
+    /// Number of owners with at least one pending bundle.
     pub fn len(&self) -> usize {
         self.entries.len()
     }
@@ -758,19 +795,27 @@ impl PendingPrekeyBundleQueue {
         self.order.clear();
     }
 
-    /// Buffers `bundle` keyed by `noise_static_public_key`, keeping only the newest `generated_at`
-    /// per owner and evicting the oldest owner once the queue exceeds `capacity (64)`.
-    pub fn push(&mut self, bundle: PrekeyBundle) -> bool {
-        if bundle.validate().is_err() {
+    /// Buffers `bundle` until its owner's signing key is known. Keeps up to
+    /// `PREKEY_PENDING_MAX_PER_OWNER` distinct bundles per owner, dropping the earliest received,
+    /// and evicts the oldest owner past `capacity (64)`. Bundles that
+    /// [`PrekeyBundleStore::store_verified_bundle`] would refuse for their date are not queued.
+    pub fn push(&mut self, bundle: PrekeyBundle, now_ms: u64) -> bool {
+        if bundle.validate().is_err()
+            || bundle.generated_at > now_ms.saturating_add(PREKEY_MAX_FUTURE_SKEW_MS)
+            || now_ms.saturating_sub(bundle.generated_at) > PREKEY_STORE_BUNDLE_MAX_AGE_MS
+        {
             return false;
         }
         let owner = bundle.noise_static_public_key;
-        if let Some(existing) = self.entries.get_mut(&owner) {
-            if bundle.generated_at > existing.generated_at {
-                *existing = bundle;
-                return true;
+        if let Some(pending) = self.entries.get_mut(&owner) {
+            if pending.contains(&bundle) {
+                return false;
             }
-            return false;
+            if pending.len() >= PREKEY_PENDING_MAX_PER_OWNER {
+                pending.remove(0);
+            }
+            pending.push(bundle);
+            return true;
         }
         while self.entries.len() >= self.capacity {
             let Some(oldest) = self.order.pop_front() else {
@@ -778,15 +823,20 @@ impl PendingPrekeyBundleQueue {
             };
             self.entries.remove(&oldest);
         }
-        self.entries.insert(owner, bundle);
+        self.entries.insert(owner, vec![bundle]);
         self.order.push_back(owner);
         true
     }
 
-    pub fn take_for_owner(&mut self, owner: &[u8; 32]) -> Option<PrekeyBundle> {
-        let removed = self.entries.remove(owner)?;
+    /// Removes and returns every bundle pending for `owner`, newest `generated_at` first. The
+    /// caller must verify each signature and store the first valid one.
+    pub fn take_for_owner(&mut self, owner: &[u8; 32]) -> Vec<PrekeyBundle> {
+        let Some(mut pending) = self.entries.remove(owner) else {
+            return Vec::new();
+        };
         self.order.retain(|k| k != owner);
-        Some(removed)
+        compact_sort_unstable_by(&mut pending, |a, b| b.generated_at.cmp(&a.generated_at));
+        pending
     }
 }
 
@@ -929,15 +979,82 @@ mod tests {
         assert!(store.invalidate_unless_signed_by(&owner, &sign2));
         assert!(store.is_empty());
 
-        // Pending queue keeps latest per owner and caps at 64.
+        // A forged pending bundle with the newest date does not displace the genuine one.
         let mut pq = PendingPrekeyBundleQueue::with_capacity(2);
-        assert!(pq.push(b1.clone()));
-        let mut newer = b1;
-        newer.generated_at += 50;
-        assert!(pq.push(newer.clone()));
+        assert!(pq.push(b1.clone(), now));
+        assert!(!pq.push(b1.clone(), now)); // duplicate
+        let mut forged = b1.clone();
+        forged.generated_at = now + PREKEY_MAX_FUTURE_SKEW_MS;
+        forged.signature = [0xEE; 64];
+        assert!(pq.push(forged.clone(), now));
+        assert_eq!(pq.take_for_owner(&owner), vec![forged.clone(), b1.clone()]);
+        assert!(pq.is_empty() && pq.take_for_owner(&owner).is_empty());
+
+        // Dates the bundle store would refuse are not queued.
+        forged.generated_at += 1;
+        assert!(!pq.push(forged, now));
+        assert!(!pq.push(
+            b1.clone(),
+            b1.generated_at + PREKEY_STORE_BUNDLE_MAX_AGE_MS + 1
+        ));
+
+        // Bounded per owner and in owners.
+        for i in 0..10u8 {
+            let mut b = b1.clone();
+            b.signature = [i; 64];
+            assert!(pq.push(b, now));
+        }
         assert_eq!(
-            pq.take_for_owner(&owner).unwrap().generated_at,
-            newer.generated_at
+            pq.take_for_owner(&owner).len(),
+            PREKEY_PENDING_MAX_PER_OWNER
         );
+        for i in 0..5u8 {
+            let mut b = b1.clone();
+            b.noise_static_public_key = [i + 1; 32];
+            assert!(pq.push(b, now));
+        }
+        assert_eq!(pq.len(), 2);
+        assert_eq!(pq.take_for_owner(&[5; 32]).len(), 1);
+    }
+
+    #[test]
+    fn snapshots_use_the_ios_schema_and_older_ones_still_load() {
+        let derive = |k: &[u8; 32]| Some([k[0].wrapping_add(100); 32]);
+        let key = BASE64_STANDARD.encode([7u8; 32]);
+        // 2026-01-01T00:00:00Z and one hour later, as Swift's JSONEncoder writes them.
+        let ios = format!(
+            r#"{{"records":[{{"id":0,"privateKey":"{key}","createdAt":788918400}},
+                {{"id":1,"privateKey":"{key}","createdAt":788918400.5,"consumedAt":788922000.25}}],
+                "nextID":9,"generatedAt":1767225600000}}"#
+        );
+        let store = LocalPrekeyStore::import_snapshot_json(ios.as_bytes(), derive).unwrap();
+        let created = 1_767_225_600_000u64;
+        assert_eq!(store.next_id(), 9);
+        assert_eq!(store.generated_at_ms(), created);
+        assert_eq!(store.records[0].created_at_ms, created);
+        assert_eq!(store.records[1].created_at_ms, created + 500);
+        assert_eq!(store.records[1].consumed_at_ms, Some(created + 3_600_250));
+        assert!(store.private_key_for(0, created + 1_000).is_some());
+
+        let exported = store.export_snapshot_json().unwrap();
+        let json: Value = serde_json::from_slice(&exported).unwrap();
+        assert_eq!(json["nextID"], 9);
+        assert_eq!(json["records"][1]["consumedAt"], 788_922_000.25);
+        let again = LocalPrekeyStore::import_snapshot_json(&exported, derive).unwrap();
+        assert_eq!(again.records, store.records);
+
+        let old = format!(
+            r#"{{"nextId":4,"generatedAt":5,"records":[{{"id":3,"privateKey":"{key}","createdAt":{created},"consumedAt":{created}}}]}}"#
+        );
+        let old = LocalPrekeyStore::import_snapshot_json(old.as_bytes(), derive).unwrap();
+        assert_eq!(old.next_id(), 4);
+        assert_eq!(old.records[0].created_at_ms, created);
+
+        for bad in ["-1e300", "1e300", r#""x""#] {
+            let json = format!(
+                r#"{{"nextID":1,"generatedAt":1,"records":[{{"id":0,"privateKey":"{key}","createdAt":{bad}}}]}}"#
+            );
+            assert!(LocalPrekeyStore::import_snapshot_json(json.as_bytes(), derive).is_err());
+        }
     }
 }

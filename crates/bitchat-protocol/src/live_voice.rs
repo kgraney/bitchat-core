@@ -198,10 +198,7 @@ pub fn burst_id_from_voice_filename(name: &str) -> Option<String> {
             name
         };
     let rest = stripped.strip_prefix("voice_")?;
-    if rest.len() < 16 {
-        return None;
-    }
-    let (id_part, suffix) = rest.split_at(16);
+    let (id_part, suffix) = rest.split_at_checked(16)?;
     if !id_part.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
@@ -688,8 +685,28 @@ impl LiveVoiceReassembler {
 
         // DirectMessage / PublicMesh: finalize any active assembly first.
         let mut extra_actions = Vec::new();
+        let mut empty_row = None;
         if let Some(idx) = self.assemblies.iter().position(|a| a.key == key) {
+            let a = &self.assemblies[idx];
+            let row = (a.message_id.clone(), a.nickname.clone(), a.timestamp_ms);
             self.finalize_at(idx, now_ms, &mut extra_actions);
+            // No audio arrived before the note: the note takes over the empty live row, so the
+            // host must not remove that row.
+            let before = extra_actions.len();
+            extra_actions.retain(|a| !matches!(a, LiveVoiceAction::RemovedEmpty { .. }));
+            if extra_actions.len() != before {
+                empty_row = Some(row);
+            }
+        }
+        if let Some((finished_message_id, nickname, timestamp_ms)) = empty_row {
+            return LiveVoiceNoteAbsorption::AbsorbedFinished {
+                key,
+                finished_message_id,
+                nickname,
+                timestamp_ms,
+                is_complete: false,
+                extra_actions,
+            };
         }
         self.prune_finished(now_ms);
         let Some(pos) = self.finished.iter().position(|f| f.key == key) else {
@@ -1092,5 +1109,55 @@ mod tests {
             t0,
             t0 + 1_000_000
         ));
+    }
+
+    #[test]
+    fn voice_filename_with_a_multibyte_character_at_the_id_boundary_is_not_a_burst() {
+        for name in [
+            "voice_0123456789abcde\u{e9}x.m4a",
+            "voice_0123456789abcd\u{1f600}.m4a",
+            "voice_\u{e9}",
+            "voice_",
+            "voice_0123456789abcde",
+        ] {
+            assert_eq!(burst_id_from_voice_filename(name), None, "{name}");
+        }
+        assert_eq!(
+            burst_id_from_voice_filename("voice_0123456789ABCDEF_\u{e9}.m4a").as_deref(),
+            Some("0123456789abcdef")
+        );
+    }
+
+    #[test]
+    fn note_arriving_before_any_audio_takes_over_the_live_row() {
+        let mut r = LiveVoiceReassembler::new();
+        let t0 = 50_000;
+        let started = r.ingest_packet(
+            "p1",
+            "bob",
+            LiveVoiceScope::DirectMessage,
+            &encode_start([0x11; 8], None),
+            t0,
+            "live-1",
+            None,
+            true,
+            t0,
+        );
+        assert!(started.accepted);
+        let absorbed = r.absorb_note(
+            "p1",
+            LiveVoiceScope::DirectMessage,
+            "voice_1111111111111111.m4a",
+            t0 + 10,
+        );
+        assert!(
+            matches!(
+                &absorbed,
+                LiveVoiceNoteAbsorption::AbsorbedFinished { finished_message_id, is_complete: false, extra_actions, .. }
+                    if finished_message_id == "live-1" && extra_actions.is_empty()
+            ),
+            "{absorbed:?}"
+        );
+        assert!(r.tick(t0 + LIVE_VOICE_IDLE_TIMEOUT_MS).actions.is_empty());
     }
 }

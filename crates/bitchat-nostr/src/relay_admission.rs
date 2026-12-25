@@ -1067,6 +1067,7 @@ impl SubscriptionScopedInboundGate {
             .and_modify(|g| *g = g.wrapping_add(1))
             .or_insert(1);
         self.seen.retain(|(sub, _), _| sub != subscription_id);
+        self.order.retain(|((sub, _), _)| sub != subscription_id);
         if self.sub_generations.len() > 2_048 {
             let active = &self.active_scopes;
             self.sub_generations.retain(|k, _| active.contains_key(k));

@@ -512,7 +512,7 @@ impl OrderedPacketStore {
         self.map.retain(|_, entry| {
             let k = keep(entry);
             if !k {
-                removed_bytes = removed_bytes.saturating_add(entry.packet.payload.len());
+                removed_bytes = removed_bytes.saturating_add(entry.packet.retained_payload_bytes());
             }
             k
         });
@@ -2702,5 +2702,41 @@ mod archive_restore_tests {
             short_peer_id_hex(&alice_noise)
         );
         assert!(plan.valid_announcements[0].matches_authenticated_signing_key);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bitchat_wire::WirePayloadEncoding;
+
+    #[test]
+    fn expiring_compressed_packets_releases_all_their_bytes() {
+        let mut store = OrderedPacketStore::default();
+        for i in 0..4u8 {
+            store.insert(StoredGossipPacket {
+                packet_id: [i; 16],
+                packet: BitchatPacket {
+                    version: 1,
+                    packet_type: 2,
+                    sender_id: vec![1; 8],
+                    recipient_id: None,
+                    timestamp: 1,
+                    payload: vec![0; 100],
+                    signature: None,
+                    ttl: 1,
+                    route: None,
+                    is_rsr: false,
+                    wire_payload: (i % 2 == 0)
+                        .then(|| WirePayloadEncoding::Compressed(vec![0; 30])),
+                },
+                fragment_stream_id: None,
+            });
+        }
+        assert_eq!(store.total_payload_bytes, 460);
+        assert!(store.retain(|e| e.packet_id[0] >= 2));
+        assert_eq!(store.total_payload_bytes, 230);
+        assert!(store.retain(|_| false));
+        assert_eq!(store.total_payload_bytes, 0);
     }
 }

@@ -439,7 +439,7 @@ def test_crypto_slice4_noise_xx_replay_binding_and_ed25519_across_ffi():
         raise AssertionError("expected CryptoError.PeerIdentityMismatch")
     except core.CryptoError.PeerIdentityMismatch:
         assert not victim.is_established()
-        assert victim.state() == core.NoiseSessionState.UNINITIALIZED
+        assert victim.state() == core.NoiseSessionState.HANDSHAKING
 
     alice_sess.reset(t0 + 100)
     assert alice_sess.state() == core.NoiseSessionState.UNINITIALIZED
@@ -1751,6 +1751,64 @@ def test_ios_feature_stacks_1_1_through_1_7_across_ffi():
     )
 
 
+def test_prekey_backup_and_pending_bundles_across_ffi():
+    t0 = 1_767_225_600_000
+
+    def run(coordinator, op, **args):
+        return json.loads(coordinator.command_json(op, json.dumps({**args, "now_ms": t0})))
+
+    owner = core.crypto_generate_x25519_keypair()
+    signer = core.crypto_generate_ed25519_keypair()
+    impostor = core.crypto_generate_ed25519_keypair()
+    device = core.CourierPrekeyCoordinator()
+    assert run(device, "local_prekey_replenish")["unconsumed"] == 8
+
+    # A backup restores the same private keys on another device.
+    snapshot = run(device, "local_prekey_export")["snapshot_json"]
+    restored = core.CourierPrekeyCoordinator()
+    assert run(restored, "local_prekey_import", snapshot_json=snapshot)["unconsumed"] == 8
+    key_ids = [r["id"] for r in json.loads(snapshot)["records"]]
+    for key_id in key_ids:
+        first = run(device, "local_prekey_private_key_for", id=key_id)
+        assert first["private_key_hex"] is not None
+        assert first == run(restored, "local_prekey_private_key_for", id=key_id)
+    try:
+        run(restored, "local_prekey_import", snapshot_json="{}")
+        raise AssertionError("an invalid snapshot was imported")
+    except core.CryptoError:
+        pass
+    assert run(restored, "local_prekey_replenish")["unconsumed"] == 8
+
+    # A forged bundle queued after the genuine one does not displace it.
+    def signed_by(keypair):
+        return run(
+            device,
+            "local_prekey_sign_bundle",
+            noise_static_public_key_hex=owner.public_key.hex(),
+            ed25519_seed_hex=keypair.private_key.hex(),
+        )["bundle_hex"]
+
+    peer = core.CourierPrekeyCoordinator()
+    for keypair in (signer, impostor):
+        assert run(peer, "remote_prekey_pending_push", bundle_hex=signed_by(keypair))["queued"]
+    authenticated = dict(
+        noise_static_public_key_hex=owner.public_key.hex(),
+        signing_public_key_hex=signer.public_key.hex(),
+    )
+    assert run(peer, "remote_prekey_owner_authenticated", **authenticated)["outcome"] == "stored"
+    assigned = run(
+        peer,
+        "remote_prekey_assign",
+        message_id="m1",
+        recipient_noise_key_hex=owner.public_key.hex(),
+    )
+    assert assigned["id"] in key_ids
+    again = run(peer, "remote_prekey_owner_authenticated", **authenticated)
+    assert again == {**again, "invalidated": False, "outcome": None}
+    authenticated["signing_public_key_hex"] = impostor.public_key.hex()
+    assert run(peer, "remote_prekey_owner_authenticated", **authenticated)["invalidated"]
+
+
 def test_ios_parity_courier_prekeys_ble_and_utilities_across_ffi():
     t0 = 1_750_000_000_000
 
@@ -2402,4 +2460,5 @@ if __name__ == "__main__":
     test_protocol_slice5_routing_sync_and_router_across_ffi()
     test_ios_feature_stacks_1_1_through_1_7_across_ffi()
     test_ios_parity_courier_prekeys_ble_and_utilities_across_ffi()
+    test_prekey_backup_and_pending_bundles_across_ffi()
     print(f"OK: all standalone FFI E2E tests passed against bitchat_core v{core.core_version()}")

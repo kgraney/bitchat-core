@@ -88,7 +88,7 @@ pub struct NoiseHandshakeState {
 }
 
 impl NoiseHandshakeState {
-    fn clone_state(&self) -> Self {
+    pub(crate) fn clone_state(&self) -> Self {
         Self {
             role: self.role,
             pattern: self.pattern,

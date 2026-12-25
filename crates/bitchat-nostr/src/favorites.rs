@@ -749,6 +749,13 @@ pub fn evaluate_inbound_favorite_control(
                         .as_deref()
                         .and_then(normalize_nostr_pubkey)
                         .is_some_and(|(existing_hex, _)| existing_hex != auth_hex);
+                    // Nor replace a signing key we already hold for it.
+                    let signing_key_ok = parsed.signing_public_key.is_some_and(|sk| {
+                        input.pinned_signing_key.is_none_or(|pinned| pinned == sk)
+                            && input
+                                .authenticated_noise_signing_key
+                                .is_none_or(|auth| auth == sk)
+                    });
                     let bind_nostr_npub = if parsed.is_favorite && !existing_differs {
                         Some(auth_npub)
                     } else {
@@ -759,9 +766,12 @@ pub fn evaluate_inbound_favorite_control(
                         noise_public_key: *nk,
                         bind_nostr_npub,
                         verified_signing_public_key: parsed.signing_public_key.filter(|_| {
-                            parsed.has_verified_binding() && parsed.noise_public_key == Some(*nk)
+                            signing_key_ok
+                                && parsed.has_verified_binding()
+                                && parsed.noise_public_key == Some(*nk)
                         }),
-                        pin_signing_key: parsed.has_verified_ed25519_binding()
+                        pin_signing_key: signing_key_ok
+                            && parsed.has_verified_ed25519_binding()
                             && parsed.noise_public_key == Some(*nk),
                         authenticated_over_noise: false,
                         should_send_delivered_ack: false,

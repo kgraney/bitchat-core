@@ -305,6 +305,35 @@ fn inbound_favorite_admission_blocks_hijacking_and_spoofing() {
         }
     );
 
+    // A contact whose signing key is already pinned keeps it, even against a validly signed payload.
+    for (pinned, accepted) in [(Some(peer_sk), true), (Some([0x55; 32]), false)] {
+        let outcome = evaluate_inbound_favorite_control(&FavoriteControlAdmissionInput {
+            content: nostr_accept_with_ed.clone(),
+            transport: FavoriteControlTransport::NostrAccountDm {
+                authenticated_sender_pubkey_hex: peer_hex.clone(),
+                resolved_noise_public_key: Some(peer_nk),
+            },
+            local_noise_public_key: local_nk,
+            is_sender_blocked: false,
+            stores_loaded: true,
+            existing_npub_owner_noise_key: None,
+            existing_stored_nostr_pubkey_for_target: None,
+            is_locally_known_contact: true,
+            pinned_signing_key: pinned,
+            authenticated_noise_signing_key: None,
+        });
+        let FavoriteControlAdmission::Admit {
+            pin_signing_key,
+            verified_signing_public_key,
+            ..
+        } = outcome
+        else {
+            panic!("rejected: {outcome:?}");
+        };
+        assert_eq!(pin_signing_key, accepted);
+        assert_eq!(verified_signing_public_key, accepted.then_some(peer_sk));
+    }
+
     // 6. Nostr route exchange 0x22 admission.
     let rx_ok = evaluate_nostr_route_exchange_inbound(
         &peer_invite

@@ -350,6 +350,9 @@ pub enum NostrDmInboundAction {
 ///
 /// Runs BEFORE host blocklist / self-copy lookups so forged or misaddressed events NEVER poison
 /// the deduplicator and NEVER touch peer state.
+///
+/// An event dated in our future is not remembered either: it becomes acceptable once the clock is
+/// corrected, and must not be dropped as a duplicate then.
 pub fn preflight_and_decrypt_dm_gift_wrap(
     gift_wrap: &NostrEvent,
     recipient_private_key_hex: &str,
@@ -367,10 +370,10 @@ pub fn preflight_and_decrypt_dm_gift_wrap(
     if !gift_wrap.verify_signature() {
         return Err(NostrDmDropReason::InvalidOuterSignature);
     }
-    if dedup.is_duplicate(&gift_wrap.id) {
-        return Err(NostrDmDropReason::Duplicate);
-    }
     if !is_acceptable_gift_wrap_timestamp(gift_wrap.created_at, now_secs) {
+        if gift_wrap.created_at <= now_secs {
+            dedup.is_duplicate(&gift_wrap.id);
+        }
         return Err(NostrDmDropReason::InvalidOuterTimestamp);
     }
     let decrypted = decrypt_private_message_with_options(
@@ -379,14 +382,23 @@ pub fn preflight_and_decrypt_dm_gift_wrap(
         MAX_LEGACY_V2_CIPHERTEXT_BYTES,
         false, // Outer Schnorr signature already verified above.
     )
-    .map_err(|_| NostrDmDropReason::DecryptionFailed)?;
+    .map_err(|_| {
+        dedup.is_duplicate(&gift_wrap.id);
+        NostrDmDropReason::DecryptionFailed
+    })?;
 
+    if decrypted.timestamp <= now_secs {
+        dedup.is_duplicate(&gift_wrap.id);
+    }
     if !is_plausible_rumor_timestamp_with_lookback(
         decrypted.timestamp,
         now_secs,
         rumor_lookback_secs,
     ) {
         return Err(NostrDmDropReason::ImplausibleRumorTimestamp);
+    }
+    if decrypted.timestamp > now_secs {
+        dedup.is_duplicate(&gift_wrap.id);
     }
     Ok(decrypted)
 }
@@ -987,6 +999,76 @@ mod tests {
                 use_anonymous_sender_id: false,
                 lookup_inbox_relays: false,
             }
+        );
+    }
+
+    #[test]
+    fn a_message_from_our_future_is_accepted_once_the_clock_is_corrected() {
+        let alice = generate_keypair().unwrap();
+        let bob = generate_keypair().unwrap();
+        let now = 1_700_000_000i64;
+        let wrap = create_private_message(
+            "hello",
+            &bob.public_key_hex,
+            &alice.private_key_hex,
+            EnvelopeFormat::Nip44V2,
+            now,
+        )
+        .unwrap();
+        let mut dedup = NostrEventDeduplicator::new(64);
+        let mut open = |at: i64| {
+            preflight_and_decrypt_dm_gift_wrap(
+                &wrap,
+                &bob.private_key_hex,
+                &bob.public_key_hex,
+                &mut dedup,
+                at,
+                DM_SUBSCRIBE_LOOKBACK_SECS,
+            )
+        };
+        assert!(open(now - 30 * 86_400).is_err());
+        assert!(open(now).is_ok());
+        assert_eq!(open(now), Err(NostrDmDropReason::Duplicate));
+
+        // An event that is too old stays too old, so it is remembered.
+        let mut dedup = NostrEventDeduplicator::new(64);
+        for expected in [
+            NostrDmDropReason::InvalidOuterTimestamp,
+            NostrDmDropReason::Duplicate,
+        ] {
+            assert_eq!(
+                preflight_and_decrypt_dm_gift_wrap(
+                    &wrap,
+                    &bob.private_key_hex,
+                    &bob.public_key_hex,
+                    &mut dedup,
+                    now + 400 * 86_400,
+                    DM_SUBSCRIBE_LOOKBACK_SECS,
+                ),
+                Err(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn self_copy_recipient_must_be_hex() {
+        let decrypted = DecryptedPrivateMessage {
+            rumor_tags: vec![
+                vec![
+                    "p".into(),
+                    format!("{}\u{e9}{}", "a".repeat(15), "a".repeat(47)),
+                ],
+                vec!["p".into(), "b".repeat(64)],
+            ],
+            content: String::new(),
+            sender_pubkey: "c".repeat(64),
+            timestamp: 1,
+            format: EnvelopeFormat::Nip44V2,
+            rumor_id: String::new(),
+        };
+        assert_eq!(
+            decrypted.first_peer_recipient_pubkey(&"c".repeat(64)),
+            Some("b".repeat(64))
         );
     }
 }

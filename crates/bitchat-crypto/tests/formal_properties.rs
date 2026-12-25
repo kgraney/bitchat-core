@@ -77,13 +77,13 @@ proptest! {
         let t0 = 1_764_460_800_000u64;
 
         // 1. Impersonation MUST never expose transport ciphers (InvNoTransportWithoutBoundIdentity)
-        //    and MUST reset cleanly to Uninitialized (no zombie Handshaking state).
+        //    and MUST leave the handshake open for the genuine peer (CompleteHandshake, mismatch branch).
         let mut victim = NoiseSession::new_xx(NoiseRole::Initiator, alice_kp.clone(), Some(bob_id), t0);
         let mut mallory = NoiseSession::new_xx(NoiseRole::Responder, mallory_kp, Some(alice_id), t0);
         let vm1 = victim.start_handshake(t0).unwrap();
         let vm2 = mallory.process_handshake_message(&vm1, t0 + 1).unwrap().unwrap();
         prop_assert!(victim.process_handshake_message(&vm2, t0 + 2).is_err());
-        prop_assert_eq!(victim.state(), NoiseSessionState::Uninitialized);
+        prop_assert_eq!(victim.state(), NoiseSessionState::Handshaking);
         prop_assert!(victim.encrypt(b"test", t0 + 3).is_err());
 
         // 2. Legitimate Noise XX establishment + transactional rollback on corrupt msg2

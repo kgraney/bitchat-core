@@ -55,10 +55,11 @@ jobs:
         with:
           args: "-p bitchat-nostr -j 4 --output-format=terse --solver cadical"
 
+      # Two at a time: this crate has the largest proofs, and four at once can exhaust the runner's memory.
       - name: Verify bitchat-protocol proofs
         uses: model-checking/kani-github-action@v1
         with:
-          args: "-p bitchat-protocol -j 4 --output-format=terse --solver cadical"
+          args: "-p bitchat-protocol -j 2 --output-format=terse --solver cadical"
 
       - name: Publish Kani summary
         run: |

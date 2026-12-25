@@ -226,6 +226,10 @@ impl NoiseSession {
             return Err(CryptoError::InvalidState);
         };
 
+        // Anyone can send a well-formed message under their own static key. Keep the state from
+        // before this message so that one failing the peer binding leaves the genuine message usable.
+        let before_message = (!lazy_init).then(|| hs.clone_state());
+
         if let Err(err) = hs.read_message(message) {
             if !lazy_init {
                 // `read_message` is transactional, so `hs` is uncorrupted and remains usable.
@@ -234,44 +238,35 @@ impl NoiseSession {
             return Err(err);
         }
 
-        if lazy_init {
-            self.state = NoiseSessionState::Handshaking;
-            self.session_start_ms = now_ms;
-        }
-        self.last_activity_ms = now_ms;
-
-        if hs.is_complete() {
-            if let Err(err) = self.complete_handshake(hs) {
-                self.state = NoiseSessionState::Uninitialized;
-                self.handshake = None;
-                return Err(err);
-            }
-            return Ok(None);
-        }
-
-        let response = match hs.write_message(&[]) {
-            Ok(r) => r,
-            Err(err) => {
-                if lazy_init {
-                    self.state = NoiseSessionState::Uninitialized;
-                } else {
-                    self.handshake = Some(hs);
+        let response = if hs.is_complete() {
+            None
+        } else {
+            match hs.write_message(&[]) {
+                Ok(r) => Some(r),
+                Err(err) => {
+                    self.handshake = before_message;
+                    return Err(err);
                 }
-                return Err(err);
             }
         };
 
         if hs.is_complete() {
             if let Err(err) = self.complete_handshake(hs) {
-                self.state = NoiseSessionState::Uninitialized;
-                self.handshake = None;
+                // `state` is untouched: still `Handshaking`, or `Uninitialized` when this message
+                // was the first one.
+                self.handshake = before_message;
                 return Err(err);
             }
         } else {
+            self.state = NoiseSessionState::Handshaking;
             self.handshake = Some(hs);
         }
 
-        Ok(Some(response))
+        if lazy_init {
+            self.session_start_ms = now_ms;
+        }
+        self.last_activity_ms = now_ms;
+        Ok(response)
     }
 
     fn complete_handshake(&mut self, hs: NoiseHandshakeState) -> Result<(), CryptoError> {

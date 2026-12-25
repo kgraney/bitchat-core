@@ -7,7 +7,8 @@
 //! - 22-byte minimum v1 header+sender prefix
 //! - Leading PKCS#7 padding discard (e.g. padding bytes trailing a prior padded frame), including
 //!   the 1- and 2-byte pads whose value looks like a version byte
-//! - All-zero tail reset
+//! - Byte-by-byte resynchronization past leading junk, so a frame behind it still arrives
+//! - Reset on an invalid or oversized frame header
 //! - Amortized buffer compaction once `read_offset >= 1024 && 2 * read_offset >= buffer.len()`
 
 use crate::packet::{expected_frame_length, FrameLengthCheck};
@@ -24,6 +25,8 @@ pub const STREAM_ASSEMBLER_COMPACT_MIN_OFFSET: usize = 1024;
 pub enum StreamPrefixDecision {
     NeedMoreBytes,
     DiscardLeadingPadding(usize),
+    /// The first byte starts neither a frame nor padding: drop it and look again.
+    SkipByte,
     EmitFrame(usize),
     ResetStream,
 }
@@ -77,6 +80,23 @@ pub fn inspect_short_padding(remaining: &[u8], pad: usize) -> ShortPaddingDecisi
     }
 }
 
+/// Whether bytes reached by skipping junk can be a frame header, or `None` if there are too few to
+/// tell. Junk often contains `01` or `02`, and a length read from it would swallow the real frames
+/// behind it, so the timestamp's top two bytes must also be zero, as in any genuine header.
+pub fn resync_header_is_plausible(remaining: &[u8]) -> Option<bool> {
+    let first = *remaining.first()?;
+    if first != 1 && first != 2 {
+        return Some(false);
+    }
+    // Header layout: version, type, ttl, timestamp.
+    for i in [3, 4] {
+        if *remaining.get(i)? != 0 {
+            return Some(false);
+        }
+    }
+    Some(true)
+}
+
 /// Pure, allocation-free head inspection logic used by [`NotificationStreamAssembler::append_chunk`].
 pub fn inspect_stream_prefix(remaining: &[u8], max_buffer_bytes: usize) -> StreamPrefixDecision {
     if remaining.is_empty() {
@@ -85,14 +105,14 @@ pub fn inspect_stream_prefix(remaining: &[u8], max_buffer_bytes: usize) -> Strea
     let first = remaining[0];
     if first != 1 && first != 2 {
         if first == 0 {
-            return StreamPrefixDecision::ResetStream;
+            return StreamPrefixDecision::SkipByte;
         }
         let pad_len = usize::from(first);
         if pad_len <= remaining.len() {
             let mut i = 0usize;
             while i < pad_len {
                 if remaining[i] != first {
-                    return StreamPrefixDecision::ResetStream;
+                    return StreamPrefixDecision::SkipByte;
                 }
                 i += 1;
             }
@@ -101,7 +121,7 @@ pub fn inspect_stream_prefix(remaining: &[u8], max_buffer_bytes: usize) -> Strea
         let mut i = 0usize;
         while i < remaining.len() {
             if remaining[i] != first {
-                return StreamPrefixDecision::ResetStream;
+                return StreamPrefixDecision::SkipByte;
             }
             i += 1;
         }
@@ -136,6 +156,8 @@ pub struct NotificationStreamAssembler {
     last_chunk_at_ms: Option<u64>,
     /// Pad length that may still follow the last emitted frame (see [`ambiguous_padding_len`]).
     pending_padding: usize,
+    /// Junk was skipped and no frame has been found since.
+    resyncing: bool,
 }
 
 impl Default for NotificationStreamAssembler {
@@ -160,6 +182,7 @@ impl NotificationStreamAssembler {
             read_offset: 0,
             last_chunk_at_ms: None,
             pending_padding: 0,
+            resyncing: false,
         }
     }
 
@@ -172,6 +195,7 @@ impl NotificationStreamAssembler {
         self.read_offset = 0;
         self.last_chunk_at_ms = None;
         self.pending_padding = 0;
+        self.resyncing = false;
     }
 
     /// Appends an incoming BLE notification chunk at `now_ms` and returns all complete raw frames
@@ -183,9 +207,7 @@ impl NotificationStreamAssembler {
         // Reset stale partial frame on inter-chunk stall >= 250 ms.
         if let Some(last) = self.last_chunk_at_ms {
             if now_ms.saturating_sub(last) >= self.stall_reset_ms {
-                self.buffer.clear();
-                self.read_offset = 0;
-                self.pending_padding = 0;
+                self.reset();
             }
         }
 
@@ -212,19 +234,34 @@ impl NotificationStreamAssembler {
                 }
                 ShortPaddingDecision::NotPadding => self.pending_padding = 0,
             }
+            if self.resyncing && matches!(remaining.first(), Some(1 | 2)) {
+                match resync_header_is_plausible(remaining) {
+                    None => break,
+                    Some(false) => {
+                        self.read_offset += 1;
+                        continue;
+                    }
+                    Some(true) => {}
+                }
+            }
             match inspect_stream_prefix(remaining, self.max_buffer_bytes) {
                 StreamPrefixDecision::NeedMoreBytes => break,
                 StreamPrefixDecision::DiscardLeadingPadding(n) => {
                     self.read_offset += n;
                 }
+                StreamPrefixDecision::SkipByte => {
+                    self.read_offset += 1;
+                    self.resyncing = true;
+                }
                 StreamPrefixDecision::EmitFrame(frame_len) => {
                     frames.push(remaining[..frame_len].to_vec());
                     self.read_offset += frame_len;
                     self.pending_padding = ambiguous_padding_len(frame_len);
+                    self.resyncing = false;
                 }
                 StreamPrefixDecision::ResetStream => {
-                    self.buffer.clear();
-                    self.read_offset = 0;
+                    self.reset();
+                    self.last_chunk_at_ms = Some(now_ms);
                     break;
                 }
             }
@@ -370,5 +407,54 @@ mod tests {
         assert_eq!(asm.append_chunk(&frame_of_len(255, false), 1_000).len(), 1);
         let next = frame_of_len(60, false);
         assert_eq!(asm.append_chunk(&next, 2_000), vec![next]);
+    }
+    #[test]
+    fn junk_before_a_frame_is_skipped_without_losing_the_frame() {
+        let next = frame_of_len(60, false);
+        let junk: [&[u8]; 6] = [
+            &[0x00],
+            &[0xFF],
+            &[0x00; 40],
+            &[0x05, 0x05, 0x09],
+            // A pad cut short by a lost notification.
+            &[0x50; 30],
+            &[0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x7F],
+        ];
+        for prefix in junk {
+            let joined = [prefix, &next[..], &next[..]].concat();
+            for size in [1, 7, joined.len()] {
+                let mut asm = NotificationStreamAssembler::new();
+                let frames: Vec<_> = joined
+                    .chunks(size)
+                    .flat_map(|c| asm.append_chunk(c, 1_000))
+                    .collect();
+                assert_eq!(frames, vec![next.clone(), next.clone()], "{prefix:x?}");
+                assert_eq!(asm.buffered_len(), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn the_rest_of_a_frame_whose_start_was_lost_does_not_swallow_the_next_frame() {
+        let next = frame_of_len(300, false);
+        for cut in 22..600 {
+            // Everything after `cut` arrives; it holds stray 01 and 02 bytes.
+            let tail = frame_of_len(700, false).split_off(cut);
+            if matches!(tail[0], 1 | 2) {
+                continue; // Looks like a header from the first byte on.
+            }
+            assert!(tail.contains(&1) || tail.contains(&2) || cut > 400);
+            let mut asm = NotificationStreamAssembler::new();
+            assert!(asm.append_chunk(&tail, 1_000).is_empty());
+            assert_eq!(asm.append_chunk(&next, 1_020), vec![next.clone()], "{cut}");
+        }
+    }
+
+    #[test]
+    fn an_invalid_header_still_resets_the_stream() {
+        let mut asm = NotificationStreamAssembler::with_limits(64, 250);
+        let too_long = frame_of_len(200, false);
+        assert!(asm.append_chunk(&too_long[..30], 1_000).is_empty());
+        assert_eq!(asm.buffered_len(), 0);
     }
 }

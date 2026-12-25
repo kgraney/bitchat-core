@@ -162,8 +162,8 @@ pub use prekey_bundle::{
 };
 pub use stream_assembler::{
     ambiguous_padding_len, inspect_short_padding, inspect_stream_prefix,
-    NotificationStreamAssembler, ShortPaddingDecision, StreamPrefixDecision,
-    STREAM_ASSEMBLER_COMPACT_MIN_OFFSET, STREAM_ASSEMBLER_MAX_BUFFER_BYTES,
+    resync_header_is_plausible, NotificationStreamAssembler, ShortPaddingDecision,
+    StreamPrefixDecision, STREAM_ASSEMBLER_COMPACT_MIN_OFFSET, STREAM_ASSEMBLER_MAX_BUFFER_BYTES,
     STREAM_ASSEMBLER_MIN_PREFIX_BYTES, STREAM_ASSEMBLER_STALL_RESET_MS,
 };
 pub use sync::{RequestSyncPacket, SyncTypeFlags};

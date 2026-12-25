@@ -793,6 +793,10 @@ impl MeshPeerRegistry {
     /// Sweeps stale active peers (`now_ms - last_seen_ms > stale_peer_timeout_ms`) and expired
     /// historical/orphan entries. Returns the list of removed active peer IDs.
     pub fn cleanup_stale_peers(&mut self, now_ms: u64, mono_now_ms: u64) -> Vec<String> {
+        // After the clock is set back, silence is measured from now, not from a time ahead of it.
+        for info in self.peers.values_mut() {
+            info.last_seen_ms = info.last_seen_ms.min(now_ms);
+        }
         let stale: Vec<String> = self
             .peers
             .iter()

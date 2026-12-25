@@ -666,6 +666,77 @@ impl CourierPrekeyCoordinator {
                     Value::from(g.bridge.pending_count() as u64),
                 );
             }
+            // Claims the next queued drop to publish. Hand the returned object back unchanged to
+            // `bridge_finish_drop` with the result.
+            "bridge_begin_next_drop" => {
+                let next = g.bridge.begin_next_drop_operation(now_ms);
+                out.insert(
+                    "drop".into(),
+                    next.map_or(Value::Null, |(token, drop)| {
+                        let mut m = Map::new();
+                        // A string: tokens may exceed what JSON readers hold exactly.
+                        m.insert("token".into(), Value::String(token.to_string()));
+                        m.insert("dedup_key".into(), Value::String(drop.dedup_key));
+                        m.insert("message_id".into(), Value::String(drop.message_id));
+                        m.insert(
+                            "recipient_tag_hex".into(),
+                            Value::String(drop.recipient_tag_hex),
+                        );
+                        m.insert(
+                            "envelope_hex".into(),
+                            Value::String(hex::encode(drop.envelope_bytes)),
+                        );
+                        m.insert("expiry_ms".into(), Value::from(drop.expiry_ms));
+                        m.insert("queued_at_ms".into(), Value::from(drop.queued_at_ms));
+                        Value::Object(m)
+                    }),
+                );
+            }
+            // `result`: "published", "rejected" by the relay, "retry" (held until
+            // `bridge_release_held_drops`) or "abandoned".
+            "bridge_finish_drop" => {
+                let d = v.get("drop").ok_or(CryptoError::InvalidState)?;
+                let text = |k: &str| {
+                    d.get(k)
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                        .ok_or(CryptoError::InvalidState)
+                };
+                let number = |k: &str| {
+                    d.get(k)
+                        .and_then(Value::as_u64)
+                        .ok_or(CryptoError::InvalidState)
+                };
+                let token: u64 = text("token")?
+                    .parse()
+                    .map_err(|_| CryptoError::InvalidState)?;
+                let drop = proto::PendingBridgeDrop {
+                    dedup_key: text("dedup_key")?,
+                    message_id: text("message_id")?,
+                    recipient_tag_hex: text("recipient_tag_hex")?,
+                    envelope_bytes: hex::decode(text("envelope_hex")?)
+                        .map_err(|_| CryptoError::InvalidState)?,
+                    expiry_ms: number("expiry_ms")?,
+                    queued_at_ms: number("queued_at_ms")?,
+                };
+                let result = s("result");
+                if !matches!(result, "published" | "rejected" | "retry" | "abandoned") {
+                    return Err(CryptoError::InvalidState);
+                }
+                let finished = g.bridge.finish_drop_operation(
+                    drop,
+                    token,
+                    result == "published",
+                    result == "rejected",
+                    result == "retry",
+                    now_ms,
+                );
+                out.insert("finished".into(), Value::Bool(finished));
+            }
+            "bridge_release_held_drops" => {
+                let released = g.bridge.release_held_operations(now_ms);
+                out.insert("released".into(), Value::from(released as u64));
+            }
             "bridge_preflight_inbound" => {
                 let tags: Vec<Vec<String>> = v
                     .get("tags")

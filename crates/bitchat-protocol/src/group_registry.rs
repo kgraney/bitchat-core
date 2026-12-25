@@ -631,7 +631,8 @@ impl GroupRegistry {
 
     /// Backup-restore merge matching iOS `GroupStore.restoreFromBackupBatch`:
     /// imports unseen groups AND upgrades already-live groups whenever `backup.epoch >= current.epoch`
-    /// while preserving founder pinning (`has_same_creator`), departed-epoch floors, and strict
+    /// taking only the group and its key from the backup so pending key deliveries and verified
+    /// routes survive, while preserving founder pinning (`has_same_creator`), departed-epoch floors, and strict
     /// roster well-formedness.
     pub fn restore_from_backup_snapshot(&mut self, snapshot: GroupRegistrySnapshot) -> usize {
         for (gid, dep_epoch) in snapshot.departed_epochs {
@@ -661,8 +662,10 @@ impl GroupRegistry {
                 if !live.group.has_same_creator(&rec.group) || live.group.epoch > rec.group.epoch {
                     continue;
                 }
-                reconcile_record(&mut rec);
-                self.records[pos] = rec;
+                let live = &mut self.records[pos];
+                live.group = rec.group;
+                live.key = rec.key;
+                reconcile_record(live);
                 restored += 1;
                 continue;
             }

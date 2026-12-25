@@ -51,7 +51,8 @@ pub enum CashuMintCodecError {
 // ---------------------------------------------------------------------------
 
 /// Validates and canonicalizes a Cashu mint base URL.
-/// Allows `https://` for any non-empty host, or `http://*.onion` only when `tor_enabled` is true.
+/// Allows `https://` for any non-empty host, or `http://*.onion`. Onion hosts of either scheme need
+/// `tor_enabled`: without Tor the name would be sent to ordinary DNS and could never resolve.
 pub fn cashu_validated_mint_base_url(
     raw: &str,
     tor_enabled: bool,
@@ -72,7 +73,7 @@ pub fn cashu_validated_mint_base_url(
     let host_lower = host.to_ascii_lowercase();
     let is_onion = host_lower.ends_with(".onion");
     match parsed.scheme() {
-        "https" => Ok(canonical),
+        "https" if tor_enabled || !is_onion => Ok(canonical),
         "http" if tor_enabled && is_onion => Ok(canonical),
         _ => Err(CashuMintCodecError::InvalidMintUrl),
     }
@@ -465,7 +466,8 @@ pub fn cashu_select_exact_subset(amounts: &[u64], target: u64) -> Option<Vec<usi
     }
 
     // 2. Bounded DP fallback for small targets (<= 2048)
-    if target as usize > CASHU_WALLET_DP_TARGET_CAP {
+    // Compare before narrowing: `usize` is 32 bits on armv7.
+    if target > CASHU_WALLET_DP_TARGET_CAP as u64 {
         return None;
     }
     let t = target as usize;
@@ -608,6 +610,18 @@ impl StoredCashuProof {
 
     /// Rewrites an ID saved by an older version to the [`Self::canonical_id`] form.
     fn canonicalize_saved_id(id: &str) -> String {
+        // A mint path may itself contain `|`, so look for the keyset ID first (NUT-02: 16 hex
+        // digits, or 66 for version 2).
+        let mut start = 0;
+        while let Some(at) = id[start..].find('|').map(|i| start + i) {
+            if let Some((keyset, secret)) = id[at + 1..].split_once('|') {
+                if matches!(keyset.len(), 16 | 66) && keyset.bytes().all(|b| b.is_ascii_hexdigit())
+                {
+                    return Self::canonical_id(&id[..at], keyset, secret);
+                }
+            }
+            start = at + 1;
+        }
         let mut parts = id.splitn(3, '|');
         match (parts.next(), parts.next(), parts.next()) {
             (Some(mint), Some(keyset), Some(secret)) => Self::canonical_id(mint, keyset, secret),
@@ -1143,7 +1157,7 @@ impl CashuWalletState {
             .get(&canonical)
             .map(|list| {
                 list.iter()
-                    .map(|k| (k.id.clone(), k.input_fee_ppk))
+                    .map(|k| (k.id.trim().to_ascii_lowercase(), k.input_fee_ppk))
                     .collect()
             })
             .unwrap_or_default()
@@ -1256,7 +1270,8 @@ impl CashuWalletState {
             let pairs: Vec<(u64, u64)> = proofs
                 .iter()
                 .map(|p| {
-                    let ppk = fee_map.get(&p.proof.id).copied().unwrap_or(0);
+                    let keyset_id = p.proof.id.trim().to_ascii_lowercase();
+                    let ppk = fee_map.get(&keyset_id).copied().unwrap_or(0);
                     (p.proof.amount, ppk)
                 })
                 .collect();

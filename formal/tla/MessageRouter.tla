@@ -6,7 +6,8 @@
  *
  * Models a single tracked outbox message across BLE, Nostr, Courier, and BridgeCourier
  * under arbitrary reachability flips, failover deadlines, failed handoffs, Nostr OKs, receipts,
- * and TTL expiry. Retry backoff is abstracted: a reachability refresh may retry at any time.
+ * and TTL expiry. Retry backoff is abstracted: a reachability refresh may retry at any time,
+ * and a failover may find the other transport still backing off.
  *)
 EXTENDS Integers
 
@@ -167,6 +168,17 @@ OnReadAfterDelivered ==
                    activeTransport, failoverDeadline, nostrAccepted, courierDeposits,
                    bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
 
+\* Giving up was a guess: a late receipt still proves delivery
+OnReceiptAfterFailed(isRead) ==
+    /\ ~inOutbox
+    /\ state = FAILED
+    /\ LET nextS == IF isRead THEN READ ELSE DELIVERED
+       IN /\ state' = nextS
+          /\ peakState' = nextS
+    /\ UNCHANGED <<clock, bleOnline, nostrOnline, bridgeEnabled, inOutbox, createdAt, attempts,
+                   activeTransport, failoverDeadline, nostrAccepted, courierDeposits,
+                   bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
+
 \* Best transport for a retry: Nostr is never used again once a relay accepted the message
 SelectRetry(excl) ==
     LET sel == SelectTransport(excl)
@@ -280,7 +292,8 @@ Tick ==
                              activeTransport, failoverDeadline, nostrAccepted,
                              courierDeposits, bridgeRequested, bridgeAccepted, courierAfterNostrOk>>
           ELSE IF inOutbox /\ failoverDeadline /= -1 /\ nextClock >= failoverDeadline THEN
-              LET sel == SelectRetry(activeTransport)
+              \E backingOff \in BOOLEAN :
+              LET sel == IF backingOff THEN "None" ELSE SelectRetry(activeTransport)
               IN
               IF sel /= "None" THEN
                   IF attempts >= MaxAttempts THEN
@@ -316,6 +329,7 @@ Next ==
           \/ \E t \in {"BLE", "Nostr", "Courier", "BridgeCourier"}, h \in BOOLEAN : OnTransportSent(t, h)
           \/ \E r \in BOOLEAN : OnReceipt(r)
           \/ OnReadAfterDelivered
+          \/ \E r \in BOOLEAN : OnReceiptAfterFailed(r)
           \/ ToggleBle
           \/ ToggleNostr
           \/ Tick
@@ -328,7 +342,8 @@ Spec == Init /\ [][Next]_vars
 
 \* ==================== SAFETY INVARIANTS ====================
 
-\* Delivery state is strictly monotonic (receipts never regress to Sent/Carried/Sending)
+\* Delivery state is strictly monotonic (receipts never regress to Sent/Carried/Sending;
+\* only a receipt may correct a failure)
 InvMonotonicDeliveryState ==
     state = peakState
 

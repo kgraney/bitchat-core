@@ -13392,6 +13392,12 @@ public protocol RelayInboundAdmissionGateProtocol: AnyObject, Sendable {
     
     func dedupStats()  -> NostrDeduplicationStats
     
+    /**
+     * Forgets an admitted event, so a relay may deliver it again. Call it when
+     * `nostr_dm_preflight_and_decrypt` drops a message for its timestamp.
+     */
+    func forgetEvent(eventId: String)  -> Bool
+    
     func isQuarantined(relayKey: String, nowMs: UInt64)  -> Bool
     
     func onConnected(relayKey: String, nowMs: UInt64) 
@@ -13544,6 +13550,20 @@ open func dedupStats() -> NostrDeduplicationStats  {
         uniffiCallStatus in
     uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_stats(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Forgets an admitted event, so a relay may deliver it again. Call it when
+     * `nostr_dm_preflight_and_decrypt` drops a message for its timestamp.
+     */
+open func forgetEvent(eventId: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_bitchat_core_fn_method_relayinboundadmissiongate_forget_event(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(eventId),uniffiCallStatus
     )
 })
 }
@@ -22515,12 +22535,14 @@ public func FfiConverterTypeNoiseDecryptionResult_lift(_ buf: RustBuffer) throws
 public struct NoiseExpiryReport: Equatable, Hashable {
     public var timedOutPeers: [String]
     public var recoveryRequests: [NoiseHandshakeRecoveryRequest]
+    public var restoredSessions: [NoiseRestoredSession]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(timedOutPeers: [String], recoveryRequests: [NoiseHandshakeRecoveryRequest]) {
+    public init(timedOutPeers: [String], recoveryRequests: [NoiseHandshakeRecoveryRequest], restoredSessions: [NoiseRestoredSession] = []) {
         self.timedOutPeers = timedOutPeers
         self.recoveryRequests = recoveryRequests
+        self.restoredSessions = restoredSessions
     }
 
     
@@ -22540,13 +22562,15 @@ public struct FfiConverterTypeNoiseExpiryReport: FfiConverterRustBuffer {
         return
             try NoiseExpiryReport(
                 timedOutPeers: FfiConverterSequenceString.read(from: &buf), 
-                recoveryRequests: FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.read(from: &buf)
+                recoveryRequests: FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.read(from: &buf), 
+                restoredSessions: FfiConverterSequenceTypeNoiseRestoredSession.read(from: &buf)
         )
     }
 
     public static func write(_ value: NoiseExpiryReport, into buf: inout [UInt8]) {
         FfiConverterSequenceString.write(value.timedOutPeers, into: &buf)
         FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.write(value.recoveryRequests, into: &buf)
+        FfiConverterSequenceTypeNoiseRestoredSession.write(value.restoredSessions, into: &buf)
     }
 }
 
@@ -22803,6 +22827,73 @@ public func FfiConverterTypeNoiseRateLimitConfig_lift(_ buf: RustBuffer) throws 
 #endif
 @Sendable public func FfiConverterTypeNoiseRateLimitConfig_lower(_ value: NoiseRateLimitConfig) -> RustBuffer {
     return FfiConverterTypeNoiseRateLimitConfig.lower(value)
+}
+
+
+/**
+ * An established session put back in service after a handshake that displaced it failed.
+ */
+public struct NoiseRestoredSession: Equatable, Hashable {
+    public var peerId: String
+    public var authenticatedSession: AuthenticatedNoiseSession
+    /**
+     * `true` when a recovery request for the same peer accompanies it.
+     */
+    public var recoveryPending: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peerId: String, authenticatedSession: AuthenticatedNoiseSession, 
+        /**
+         * `true` when a recovery request for the same peer accompanies it.
+         */recoveryPending: Bool) {
+        self.peerId = peerId
+        self.authenticatedSession = authenticatedSession
+        self.recoveryPending = recoveryPending
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoiseRestoredSession: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoiseRestoredSession: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoiseRestoredSession {
+        return
+            try NoiseRestoredSession(
+                peerId: FfiConverterString.read(from: &buf), 
+                authenticatedSession: FfiConverterTypeAuthenticatedNoiseSession.read(from: &buf), 
+                recoveryPending: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoiseRestoredSession, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.peerId, into: &buf)
+        FfiConverterTypeAuthenticatedNoiseSession.write(value.authenticatedSession, into: &buf)
+        FfiConverterBool.write(value.recoveryPending, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoiseRestoredSession_lift(_ buf: RustBuffer) throws -> NoiseRestoredSession {
+    return try FfiConverterTypeNoiseRestoredSession.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoiseRestoredSession_lower(_ value: NoiseRestoredSession) -> RustBuffer {
+    return FfiConverterTypeNoiseRestoredSession.lower(value)
 }
 
 
@@ -40082,6 +40173,31 @@ fileprivate struct FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest: FfiCon
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNoiseRestoredSession: FfiConverterRustBuffer {
+    typealias SwiftType = [NoiseRestoredSession]
+
+    public static func write(_ value: [NoiseRestoredSession], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoiseRestoredSession.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoiseRestoredSession] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoiseRestoredSession]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoiseRestoredSession.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNostrFilterRecord: FfiConverterRustBuffer {
     typealias SwiftType = [NostrFilterRecord]
 
@@ -48856,6 +48972,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_stats() != 23283) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_forget_event() != 58457) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_is_quarantined() != 19867) {

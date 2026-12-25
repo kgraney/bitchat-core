@@ -70,6 +70,7 @@ impl BleMeshPingTracker {
     /// Sliding-window inbound PING rate limiter (`5 / 10s` per physical BLE link).
     pub fn allow_inbound_ping(&mut self, link: &BleIngressLinkId, now_ms: u64) -> bool {
         self.inbound_windows.retain(|_, q| {
+            crate::pull_back_future_stamps(q, now_ms);
             while let Some(&ts) = q.front() {
                 if now_ms.saturating_sub(ts) >= BLE_PING_RATE_WINDOW_MS {
                     q.pop_front();

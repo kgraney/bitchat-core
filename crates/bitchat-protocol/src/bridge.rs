@@ -421,16 +421,19 @@ impl BoundedRateTracker {
     /// Whether [`Self::allow`] would admit `key` at `now_ms`, without charging anything.
     pub fn has_capacity(&self, key: &str, now_ms: u64) -> bool {
         let cutoff = now_ms.saturating_sub(self.window_ms);
-        let used = self
-            .events_by_key
-            .get(key)
-            .map_or(0, |times| times.iter().filter(|&&t| t >= cutoff).count());
+        let used = self.events_by_key.get(key).map_or(0, |times| {
+            times
+                .iter()
+                .filter(|&&t| t >= cutoff && t <= now_ms)
+                .count()
+        });
         used < self.max_events_per_window
     }
 
     pub fn allow(&mut self, key: &str, now_ms: u64) -> bool {
         let cutoff = now_ms.saturating_sub(self.window_ms);
         if let Some(times) = self.events_by_key.get_mut(key) {
+            crate::pull_back_future_stamps(times, now_ms);
             while let Some(&front) = times.front() {
                 if front < cutoff {
                     times.pop_front();
@@ -853,6 +856,7 @@ impl CarrierRelayState {
 
     fn trim_downlink_send_times(&mut self, now_ms: u64) {
         let cutoff = now_ms.saturating_sub(RATE_WINDOW_MS);
+        crate::pull_back_future_stamps(&mut self.downlink_send_times, now_ms);
         while let Some(&front) = self.downlink_send_times.front() {
             if front < cutoff {
                 self.downlink_send_times.pop_front();

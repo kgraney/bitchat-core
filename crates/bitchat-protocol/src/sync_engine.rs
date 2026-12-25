@@ -962,6 +962,8 @@ impl GossipSyncEngine {
     ///   every GCS prefix stays dependency-closed, breaking cleanly at the capacity boundary
     ///   (with a `limit == 1` fallback so non-empty caches never emit empty filters).
     /// - Emits `since_timestamp` iff not all fresh non-announce candidates fit.
+    /// - If announces alone would fill the filter, limits them to half of it: a filter covering no
+    ///   message has no `since_timestamp`, and the responder would resend its whole store.
     pub fn build_gcs_request_payload(
         &mut self,
         types: SyncTypeFlags,
@@ -1101,6 +1103,7 @@ impl GossipSyncEngine {
             .count();
         let mut max_bytes = gcs_max_bytes;
         let mut cap = cap;
+        let mut limit_announces = false;
 
         let (params, encoded_count, since_timestamp) = loop {
             let limit = cap.min(gcs_estimate_max_elements(max_bytes, p)).max(1);
@@ -1109,10 +1112,17 @@ impl GossipSyncEngine {
                 Vec::with_capacity(limit.min(candidates.len()));
             let mut selected_ids: HashSet<[u8; 16]> =
                 HashSet::with_capacity(limit.min(candidates.len()));
+            let mut announces_left = if limit_announces { limit / 2 } else { limit };
 
             for entry in &candidates {
                 if selected_ids.contains(&entry.packet_id) {
                     continue;
+                }
+                if entry.packet.packet_type == MessageType::Announce.as_u8() {
+                    if announces_left == 0 {
+                        continue;
+                    }
+                    announces_left -= 1;
                 }
                 let dep_announce = if entry.packet.packet_type == MessageType::Message.as_u8()
                     && include_announces
@@ -1155,6 +1165,15 @@ impl GossipSyncEngine {
                         None => entry.packet.timestamp,
                     });
                 }
+            }
+
+            if included_non_announce_count == 0
+                && total_non_announce > 0
+                && limit > 1
+                && !limit_announces
+            {
+                limit_announces = true;
+                continue;
             }
 
             let since_timestamp = if included_non_announce_count < total_non_announce {

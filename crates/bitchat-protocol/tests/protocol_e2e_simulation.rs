@@ -27,8 +27,11 @@ struct MeshNode {
 
 impl MeshNode {
     fn new(name: &str) -> Self {
-        let noise = X25519Keypair::generate().unwrap();
-        let signing = Ed25519Keypair::generate().unwrap();
+        // Fixed keys: the sync filter has a 1% false-positive rate, so random IDs fail some runs.
+        let mut key = [0x42; 32];
+        key[..name.len()].copy_from_slice(name.as_bytes());
+        let noise = X25519Keypair::from_private_key(&key).unwrap();
+        let signing = Ed25519Keypair::from_seed(&key).unwrap();
         let peer_id = short_peer_id_bytes(noise.public_key_bytes());
         Self {
             name: name.to_string(),

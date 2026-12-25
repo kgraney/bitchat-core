@@ -7,7 +7,7 @@ To defend against both **implementation-level bugs** (integer overflows, out-of-
 ## Contents
 
 - [Why 3 Complementary Layers?](#why-3-complementary-layers)
-- [Layer 1: Kani CBMC Proofs (92 Harnesses)](#layer-1-kani-cbmc-proofs-92-harnesses)
+- [Layer 1: Kani CBMC Proofs (93 Harnesses)](#layer-1-kani-cbmc-proofs-93-harnesses)
 - [Layer 2: TLA+ / TLC Model Checking (6 Specs, 32 Invariants)](#layer-2-tla--tlc-model-checking-6-specs-32-invariants)
 - [Layer 3: `proptest` Refinement & Differential Oracles (23 Suites)](#layer-3-proptest-refinement--differential-oracles-23-suites)
 - [Testing Pyramid & CI Quality Gates](#testing-pyramid--ci-quality-gates)
@@ -21,7 +21,7 @@ No single formal method catches every bug class efficiently on a practical Rust 
 
 ```mermaid
 flowchart TD
-    L1["Layer 1: Kani CBMC (92 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
+    L1["Layer 1: Kani CBMC (93 proofs across 4 crates) — Symbolic model checking directly on Rust MIR for panic-freedom, overflow-freedom, security & privacy policies, and exact math/bitmask equivalence"]
     L2["Layer 2: TLA+ / TLC (6 specs, 32 safety invariants) — Exhaustive state-space checking of adversarial concurrency, timing, epoch safety, bridge consent, and protocol safety"]
     L3["Layer 3: Proptest Refinement & Differential Oracles (23 suites, 1,000 CI runs) — Randomized stateful traces binding TLA+ invariants directly to compiled Rust"]
     F0["Foundation: Golden Vectors + Negative/Fuzz Sweeps + Multi-Node E2E + Cross-Language FFI E2E (Python, Swift 6, Kotlin)"]
@@ -37,7 +37,7 @@ flowchart TD
 
 ---
 
-## Layer 1: Kani CBMC Proofs (92 Harnesses)
+## Layer 1: Kani CBMC Proofs (93 Harnesses)
 
 Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constraints solved with CaDiCaL, mathematically proving properties hold for **every** possible input in the symbolic domain rather than sampled test points.
 
@@ -111,7 +111,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_dm_outbound_policy_invariants` | All `(channel, mode, has_favorite, content_len)` tuples | Geohash DMs always use anonymous legacy `v2:` without inbox lookup; standard NIP-17 peers suppress BitChat controls and enforce the 16 KiB plaintext cap; account peers never auto-upgrade to NIP-44 v2 without prior evidence. |
 | `proof_push_refresh_bounds_and_cashu_hint_panic_free` | Arbitrary wall timestamps & 0–16 B preview strings | Push wake-tag refresh intervals are overflow-free and bounded; `contains_cashu_token_hint` never panics on arbitrary ASCII/UTF-8 slices and always flags `"cashuA"` / `"cashuB"` prefixes. |
 
-### `bitchat-protocol` — 41 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
+### `bitchat-protocol` — 42 Proofs ([`crates/bitchat-protocol/src/kani_proofs.rs`](../crates/bitchat-protocol/src/kani_proofs.rs))
 
 | Proof Harness | Symbolic Domain | Property Proven |
 |---|---|---|
@@ -134,6 +134,7 @@ Kani compiles production Rust MIR (`#[cfg(kani)]`) directly into SAT/SMT constra
 | `proof_private_media_hsts_pin_never_downgrades` | All `(has_session, status, pinned)` | Missing session always yields `NeedsHandshake`; pinned peers **never** return `RequiresLegacyConsent`; `Encrypted` implies live session + proven support. |
 | `proof_bridge_outbound_policy_opt_in_and_opt_out_safety` | All $`(\text{en}_{\text{send}}, \text{nb}_{\text{send}}, \text{en}_{\text{now}}, \text{nb}_{\text{now}}) \in \{0,1\}^4`$ | Radio-only captures never publish, and disabling or enabling `nearby_only` immediately blocks queued publications. |
 | `proof_carrier_freshness_and_nip40_expiration_exact` | All symbolic kinds, `created_at`, `now_ms`, `max_age`, NIP-40 `exp` | Overflow-free freshness matches exact `i128` spec; expired NIP-40 timestamps and excessive future/past skew are always rejected. |
+| `proof_cooldown_ends_even_after_clock_is_set_back` | All `u64` stamps, clock readings & cooldowns | Link-revalidation, rebind and retirement cooldowns end within two cooldown lengths even if the clock is set back. |
 | `proof_group_delivery_retry_backoff_bounds` | All `u32` attempt & failure counts | `group_inbox_retry_delay_ms` and `group_key_delivery_retry_delay_ms` are overflow-free, monotonic, and strictly bounded. |
 | `proof_private_media_transfer_plan_enforces_size_and_hsts_pin` | All symbolic sizes, fragment caps, policies, fallback flags | Oversized payloads always reject fail-fast; pinned blocks never downgrade even when `allow_legacy_fallback == true`; raw `0x22` requires explicit consent; wire version is `2` whenever `payload_len > 65,535`. |
 | `proof_crew_radar_expiry_and_out_of_order_merge` | All symbolic `i64` timestamps, `u16` TTLs, delivery flags | Saturating location/check-in expiry never underflows; expired or strictly older fields are never accepted; `group_initial_delivery_status` matches exact transport rules. |
@@ -224,7 +225,7 @@ Beyond the 3 formal layers, `bitchat-core` maintains four additional verificatio
 3. **Multi-Node E2E Mesh Simulations:** Pure-Rust multi-peer routing, gossip sync, fragmentation, Noise sessions, Groups & Crews, Spam, Bridge/Gateway, and Nostr simulations (`e2e_mesh_scenarios.rs`, `protocol_e2e_simulation.rs`, `noise_security_and_e2e.rs`, `nostr_security_and_e2e.rs`, `groups_and_crews.rs`, `spam_filter.rs`, `remote_media_and_rotation.rs`, `friend_invite_and_media_urls.rs`).
 4. **Automated GitHub Actions Workflows:**
    - [`ci.yml`](../.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, dependency-tree invariants, Rust tests (Linux + macOS), golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM line-coverage gate.
-   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (92 proofs), Layer 2 TLA+/TLC (6 specs, 32 invariants), Layer 3 `proptest` refinement (23 suites, `PROPTEST_CASES=1000`).
+   - [`formal-verification.yml`](../.github/workflows/formal-verification.yml) — Layer 1 Kani CBMC (93 proofs), Layer 2 TLA+/TLC (6 specs, 32 invariants), Layer 3 `proptest` refinement (23 suites, `PROPTEST_CASES=1000`).
    - [`mutation-testing.yml`](../.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep across all four core crates enforcing per-crate mutation kill-rate floors.
    - [`security-audit.yml`](../.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
    - [`release-artifacts.yml`](../.github/workflows/release-artifacts.yml) — Deterministic Android Docker build & Apple XCFramework build + provenance verification.

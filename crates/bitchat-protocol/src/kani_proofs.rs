@@ -694,6 +694,25 @@ fn proof_group_delivery_retry_backoff_bounds() {
     }
 }
 
+/// Exhaustive symbolic proof over ALL stamps and clock readings, including a clock set back, that a
+/// cooldown ends within twice its own length.
+#[kani::proof]
+fn proof_cooldown_ends_even_after_clock_is_set_back() {
+    use crate::security::is_cooling_down;
+    let stamp: u64 = kani::any();
+    let first_now: u64 = kani::any();
+    let elapsed: u64 = kani::any();
+    let cooldown: u64 = kani::any();
+    kani::assume(cooldown > 0 && cooldown <= u64::MAX / 4);
+    kani::assume(first_now <= u64::MAX / 2);
+    // Up to one cooldown ahead of the clock still blocks, so two always suffice.
+    kani::assume(elapsed >= 2 * cooldown && elapsed <= u64::MAX / 2);
+    if is_cooling_down(stamp, first_now, cooldown) {
+        assert!(!is_cooling_down(stamp, first_now + elapsed, cooldown));
+    }
+    assert!(is_cooling_down(first_now, first_now, cooldown));
+}
+
 /// Exhaustive symbolic proof of private media transfer admission & framing invariants:
 /// - Any payload exceeding `max_fragments * max_fragment_size` is rejected immediately.
 /// - Pinned blocks NEVER downgrade to wire mode or legacy consent, even if fallback is requested.

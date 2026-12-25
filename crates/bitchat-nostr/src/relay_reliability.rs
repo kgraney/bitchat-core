@@ -1150,6 +1150,8 @@ pub struct PendingEventQueue {
     overflow_drop_count: u64,
     entries: VecDeque<QueueEntry>,
     in_flight: HashMap<(String, String), InFlightWrite>,
+    /// Entries dropped by calls that cannot report them, handed out by the next one that can.
+    unreported_drops: Vec<u64>,
 }
 
 impl PendingEventQueue {
@@ -1162,6 +1164,7 @@ impl PendingEventQueue {
             overflow_drop_count: 0,
             entries: VecDeque::new(),
             in_flight: HashMap::new(),
+            unreported_drops: Vec::new(),
         }
     }
 
@@ -1169,8 +1172,9 @@ impl PendingEventQueue {
         self.overflow_drop_count
     }
 
+    /// Drops expired entries and returns every dropped ID the caller has not been told about.
     fn prune_expired(&mut self, now_ms: u64) -> Vec<u64> {
-        let mut dropped = Vec::new();
+        let mut dropped = std::mem::take(&mut self.unreported_drops);
         self.entries.retain(|e| {
             let expired = e.expires_at_ms.is_some_and(|exp| exp <= now_ms);
             if expired {
@@ -1272,7 +1276,7 @@ impl PendingEventQueue {
     }
 
     pub fn has_pending_for(&mut self, relay_key: &str, now_ms: u64) -> bool {
-        let _ = self.prune_expired(now_ms);
+        self.unreported_drops = self.prune_expired(now_ms);
         self.entries
             .iter()
             .any(|e| e.pending_relays.contains(relay_key))
@@ -1378,10 +1382,11 @@ impl PendingEventQueue {
     pub fn clear(&mut self) {
         self.entries.clear();
         self.in_flight.clear();
+        self.unreported_drops.clear();
     }
 
     pub fn len(&mut self, now_ms: u64) -> usize {
-        let _ = self.prune_expired(now_ms);
+        self.unreported_drops = self.prune_expired(now_ms);
         self.entries.len()
     }
 
@@ -1462,9 +1467,12 @@ impl PendingEventQueue {
             return true;
         }
 
-        let _ = self.prune_expired(now_ms);
-        if self.entries.len() >= self.capacity && self.entries.pop_front().is_some() {
-            self.overflow_drop_count = self.overflow_drop_count.saturating_add(1);
+        self.unreported_drops = self.prune_expired(now_ms);
+        if self.entries.len() >= self.capacity {
+            if let Some(evicted) = self.entries.pop_front() {
+                self.unreported_drops.push(evicted.queue_id);
+                self.overflow_drop_count = self.overflow_drop_count.saturating_add(1);
+            }
         }
         let queue_id = self.next_queue_id;
         self.next_queue_id = self.next_queue_id.wrapping_add(1).max(1);

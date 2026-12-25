@@ -759,6 +759,8 @@ impl MessageRouter {
                     if entry.is_accepted() {
                         self.retire(key, DeliveryState::Sent);
                     } else {
+                        // It may have arrived all the same, so a late receipt still counts.
+                        self.retire(key, DeliveryState::Sending);
                         cmds.push(RouterCommand::DropMessage {
                             peer_key: entry.peer_key,
                             message_id: entry.message_id,
@@ -832,7 +834,9 @@ impl MessageRouter {
 
         let respects_backoff = matches!(
             trigger,
-            DispatchTrigger::ReachabilityChange | DispatchTrigger::TransportFailed
+            DispatchTrigger::ReachabilityChange
+                | DispatchTrigger::TransportFailed
+                | DispatchTrigger::FailoverTimer
         );
         let selected = self.select_transport(&entry.peer_key, &entry.content, |t| {
             !(nostr_accepted && t == TransportKind::Nostr
@@ -862,6 +866,7 @@ impl MessageRouter {
                     return;
                 }
                 let dropped = self.outbox.remove(key).unwrap();
+                self.retire(key.clone(), DeliveryState::Sending);
                 cmds.push(RouterCommand::DropMessage {
                     peer_key: dropped.peer_key,
                     message_id: dropped.message_id,

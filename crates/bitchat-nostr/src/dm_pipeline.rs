@@ -134,6 +134,10 @@ pub struct StandardRumorClock {
     timestamps: HashMap<[u8; 32], i64>,
 }
 
+/// Furthest ahead of the current time a repeated message may be dated. An earlier send dated later
+/// than this came from a wrong clock; following it would make recipients reject the message.
+const MAX_RUMOR_CLOCK_LEAD_SECS: i64 = 300;
+
 impl Default for StandardRumorClock {
     fn default() -> Self {
         Self::new(MAX_TRACKED_RUMOR_TIMES)
@@ -162,7 +166,12 @@ impl StandardRumorClock {
         let key: [u8; 32] = hasher.finalize().into();
 
         let next_ts = match self.timestamps.get(&key) {
-            Some(&prev) if prev >= now_secs => prev.saturating_add(1),
+            Some(&prev)
+                if prev >= now_secs
+                    && prev.saturating_sub(now_secs) < MAX_RUMOR_CLOCK_LEAD_SECS =>
+            {
+                prev.saturating_add(1)
+            }
             _ => now_secs,
         };
 
@@ -351,8 +360,9 @@ pub enum NostrDmInboundAction {
 /// Runs BEFORE host blocklist / self-copy lookups so forged or misaddressed events NEVER poison
 /// the deduplicator and NEVER touch peer state.
 ///
-/// An event dated in our future is not remembered either: it becomes acceptable once the clock is
-/// corrected, and must not be dropped as a duplicate then.
+/// An event rejected for its timestamp is not remembered either: our clock may be the wrong one,
+/// and once it is corrected the event must not be dropped as a duplicate. A caller that keeps its
+/// own duplicate filter in front must forget the ID too (see `RelayInboundAdmissionGate::forget_event`).
 pub fn preflight_and_decrypt_dm_gift_wrap(
     gift_wrap: &NostrEvent,
     recipient_private_key_hex: &str,
@@ -371,9 +381,6 @@ pub fn preflight_and_decrypt_dm_gift_wrap(
         return Err(NostrDmDropReason::InvalidOuterSignature);
     }
     if !is_acceptable_gift_wrap_timestamp(gift_wrap.created_at, now_secs) {
-        if gift_wrap.created_at <= now_secs {
-            dedup.is_duplicate(&gift_wrap.id);
-        }
         return Err(NostrDmDropReason::InvalidOuterTimestamp);
     }
     let decrypted = decrypt_private_message_with_options(
@@ -387,9 +394,6 @@ pub fn preflight_and_decrypt_dm_gift_wrap(
         NostrDmDropReason::DecryptionFailed
     })?;
 
-    if decrypted.timestamp <= now_secs {
-        dedup.is_duplicate(&gift_wrap.id);
-    }
     if !is_plausible_rumor_timestamp_with_lookback(
         decrypted.timestamp,
         now_secs,
@@ -397,9 +401,7 @@ pub fn preflight_and_decrypt_dm_gift_wrap(
     ) {
         return Err(NostrDmDropReason::ImplausibleRumorTimestamp);
     }
-    if decrypted.timestamp > now_secs {
-        dedup.is_duplicate(&gift_wrap.id);
-    }
+    dedup.is_duplicate(&gift_wrap.id);
     Ok(decrypted)
 }
 
@@ -1030,23 +1032,21 @@ mod tests {
         assert!(open(now).is_ok());
         assert_eq!(open(now), Err(NostrDmDropReason::Duplicate));
 
-        // An event that is too old stays too old, so it is remembered.
-        let mut dedup = NostrEventDeduplicator::new(64);
-        for expected in [
-            NostrDmDropReason::InvalidOuterTimestamp,
-            NostrDmDropReason::Duplicate,
-        ] {
-            assert_eq!(
+        // The same goes for one that a fast clock judged too old, by its wrap or by its rumor.
+        for fast_by in [400 * 86_400, 8 * 86_400] {
+            let mut dedup = NostrEventDeduplicator::new(64);
+            let mut open = |at: i64| {
                 preflight_and_decrypt_dm_gift_wrap(
                     &wrap,
                     &bob.private_key_hex,
                     &bob.public_key_hex,
                     &mut dedup,
-                    now + 400 * 86_400,
+                    at,
                     DM_SUBSCRIBE_LOOKBACK_SECS,
-                ),
-                Err(expected)
-            );
+                )
+            };
+            assert!(open(now + fast_by).is_err());
+            assert!(open(now).is_ok());
         }
     }
 

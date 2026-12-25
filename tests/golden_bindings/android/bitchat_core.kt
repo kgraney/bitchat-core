@@ -2755,6 +2755,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_stats(
     ): Int
+    external fun uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_forget_event(
+    ): Int
     external fun uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_is_quarantined(
     ): Int
     external fun uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_on_connected(
@@ -4446,6 +4448,8 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_stats(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_bitchat_core_fn_method_relayinboundadmissiongate_forget_event(`ptr`: Long,`eventId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_bitchat_core_fn_method_relayinboundadmissiongate_is_quarantined(`ptr`: Long,`relayKey`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_bitchat_core_fn_method_relayinboundadmissiongate_on_connected(`ptr`: Long,`relayKey`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
@@ -8800,6 +8804,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_dedup_stats() and 0xFFFF) != 23283) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_forget_event() and 0xFFFF) != 58457) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_bitchat_core_checksum_method_relayinboundadmissiongate_is_quarantined() and 0xFFFF) != 19867) {
@@ -31770,6 +31777,12 @@ public interface RelayInboundAdmissionGateInterface {
     
     fun `dedupStats`(): NostrDeduplicationStats
     
+    /**
+     * Forgets an admitted event, so a relay may deliver it again. Call it when
+     * `nostr_dm_preflight_and_decrypt` drops a message for its timestamp.
+     */
+    fun `forgetEvent`(`eventId`: kotlin.String): kotlin.Boolean
+    
     fun `isQuarantined`(`relayKey`: kotlin.String, `nowMs`: kotlin.ULong): kotlin.Boolean
     
     fun `onConnected`(`relayKey`: kotlin.String, `nowMs`: kotlin.ULong)
@@ -31999,6 +32012,24 @@ open class RelayInboundAdmissionGate: Disposable, AutoCloseable, RelayInboundAdm
     UniffiLib.uniffi_bitchat_core_fn_method_relayinboundadmissiongate_dedup_stats(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Forgets an admitted event, so a relay may deliver it again. Call it when
+     * `nostr_dm_preflight_and_decrypt` drops a message for its timestamp.
+     */override fun `forgetEvent`(`eventId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_bitchat_core_fn_method_relayinboundadmissiongate_forget_event(
+        it,
+        
+        FfiConverterString.lower(`eventId`),_status)
 }
     }
     )
@@ -40818,6 +40849,8 @@ data class NoiseExpiryReport (
     var `timedOutPeers`: List<kotlin.String>
     , 
     var `recoveryRequests`: List<NoiseHandshakeRecoveryRequest>
+    , 
+    var `restoredSessions`: List<NoiseRestoredSession> = listOf() 
     
 ){
     
@@ -40836,17 +40869,20 @@ public object FfiConverterTypeNoiseExpiryReport: FfiConverterRustBuffer<NoiseExp
         return NoiseExpiryReport(
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.read(buf),
+            FfiConverterSequenceTypeNoiseRestoredSession.read(buf),
         )
     }
 
     override fun allocationSize(value: NoiseExpiryReport) = (
             FfiConverterSequenceString.allocationSize(value.`timedOutPeers`) +
-            FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.allocationSize(value.`recoveryRequests`)
+            FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.allocationSize(value.`recoveryRequests`) +
+            FfiConverterSequenceTypeNoiseRestoredSession.allocationSize(value.`restoredSessions`)
     )
 
     override fun write(value: NoiseExpiryReport, buf: ByteBuffer) {
             FfiConverterSequenceString.write(value.`timedOutPeers`, buf)
             FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest.write(value.`recoveryRequests`, buf)
+            FfiConverterSequenceTypeNoiseRestoredSession.write(value.`restoredSessions`, buf)
     }
 }
 
@@ -41029,6 +41065,55 @@ public object FfiConverterTypeNoiseRateLimitConfig: FfiConverterRustBuffer<Noise
             FfiConverterULong.write(value.`messageWindowMs`, buf)
             FfiConverterUInt.write(value.`maxGlobalMessages`, buf)
             FfiConverterUInt.write(value.`maxPeerMessages`, buf)
+    }
+}
+
+
+
+/**
+ * An established session put back in service after a handshake that displaced it failed.
+ */
+data class NoiseRestoredSession (
+    var `peerId`: kotlin.String
+    , 
+    var `authenticatedSession`: AuthenticatedNoiseSession
+    , 
+    /**
+     * `true` when a recovery request for the same peer accompanies it.
+     */
+    var `recoveryPending`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoiseRestoredSession: FfiConverterRustBuffer<NoiseRestoredSession> {
+    override fun read(buf: ByteBuffer): NoiseRestoredSession {
+        return NoiseRestoredSession(
+            FfiConverterString.read(buf),
+            FfiConverterTypeAuthenticatedNoiseSession.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoiseRestoredSession) = (
+            FfiConverterString.allocationSize(value.`peerId`) +
+            FfiConverterTypeAuthenticatedNoiseSession.allocationSize(value.`authenticatedSession`) +
+            FfiConverterBoolean.allocationSize(value.`recoveryPending`)
+    )
+
+    override fun write(value: NoiseRestoredSession, buf: ByteBuffer) {
+            FfiConverterString.write(value.`peerId`, buf)
+            FfiConverterTypeAuthenticatedNoiseSession.write(value.`authenticatedSession`, buf)
+            FfiConverterBoolean.write(value.`recoveryPending`, buf)
     }
 }
 
@@ -57981,6 +58066,34 @@ public object FfiConverterSequenceTypeNoiseHandshakeRecoveryRequest: FfiConverte
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoiseHandshakeRecoveryRequest.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoiseRestoredSession: FfiConverterRustBuffer<List<NoiseRestoredSession>> {
+    override fun read(buf: ByteBuffer): List<NoiseRestoredSession> {
+        val len = buf.getInt()
+        return List<NoiseRestoredSession>(len) {
+            FfiConverterTypeNoiseRestoredSession.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoiseRestoredSession>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoiseRestoredSession.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoiseRestoredSession>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoiseRestoredSession.write(it, buf)
         }
     }
 }

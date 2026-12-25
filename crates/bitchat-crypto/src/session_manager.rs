@@ -25,6 +25,12 @@ pub const INITIATOR_COMPLETION_GRACE_MS: u64 = 1_000;
 pub const HANDSHAKE_COLLISION_RECOVERY_DELAY_MS: u64 = 200;
 /// Recommended retry delay after handshake rate-limit rejection (60 seconds).
 pub const HANDSHAKE_RATE_LIMIT_RECOVERY_DELAY_MS: u64 = 60_000;
+/// Minimum gap between recovery handshakes for unconfirmed replacements with one peer (60 seconds).
+///
+/// Message 1 is unauthenticated, so this also bounds how often a forged one makes us transmit.
+pub const REPLACEMENT_RECOVERY_INTERVAL_MS: u64 = 60_000;
+/// Recovery handshakes requested for one unconfirmed replacement before giving up.
+pub const REPLACEMENT_RECOVERY_MAX_ATTEMPTS: u32 = 5;
 /// Receive-only retention window for a replaced established session (30 seconds).
 pub const PREVIOUS_SESSION_LIFETIME_MS: u64 = 30_000;
 /// Exact wire length of Noise XX message 1 (`-> e`, 32-byte X25519 ephemeral key).
@@ -270,7 +276,8 @@ struct ManagedSession {
     session: NoiseSession,
     is_initiator: bool,
     last_handshake_activity_ms: u64,
-    /// Optional hard non-extendable deadline (used for iOS responder quarantine rollback).
+    /// Hard deadline of a responder. A repeated Message 1 inherits it instead of extending it, so
+    /// forged ones cannot hold the slot; iOS quarantine rollback uses the same deadline.
     hard_handshake_deadline_ms: Option<u64>,
     handshake_msg1: Option<Vec<u8>>,
 }
@@ -284,22 +291,34 @@ impl ManagedSession {
         self.session.is_established()
     }
 
+    fn is_past_hard_deadline(&self, now_ms: u64) -> bool {
+        self.hard_handshake_deadline_ms
+            .is_some_and(|deadline| now_ms > deadline)
+    }
+
+    /// Deadline a responder replacing this handshake must keep, if this is a responder too.
+    fn inherited_responder_deadline(&self) -> Option<u64> {
+        if self.is_initiator {
+            None
+        } else {
+            self.hard_handshake_deadline_ms
+        }
+    }
+
     fn is_handshake_stale(&self, now_ms: u64) -> bool {
         if !self.is_handshaking() {
             return false;
         }
-        if let Some(deadline) = self.hard_handshake_deadline_ms {
-            return now_ms > deadline;
-        }
-        now_ms.saturating_sub(self.last_handshake_activity_ms) > HANDSHAKE_TIMEOUT_MS
+        self.is_past_hard_deadline(now_ms)
+            || now_ms.saturating_sub(self.last_handshake_activity_ms) > HANDSHAKE_TIMEOUT_MS
     }
 
     fn is_handshake_stale_with_mode(&self, now_ms: u64, ios_quarantine_mode: bool) -> bool {
         if !self.is_handshaking() {
             return false;
         }
-        if let Some(deadline) = self.hard_handshake_deadline_ms {
-            return now_ms > deadline;
+        if self.is_past_hard_deadline(now_ms) {
+            return true;
         }
         let timeout = if ios_quarantine_mode && !self.is_initiator {
             HANDSHAKE_RESPONDER_TIMEOUT_MS
@@ -367,6 +386,13 @@ impl PreviousSession {
     }
 }
 
+/// We answered a Message 1 while keeping our established session, and have not seen Message 3.
+/// The peer may already have switched keys, in which case neither side can read the other.
+struct UnconfirmedReplacement {
+    due_at_ms: u64,
+    attempts: u32,
+}
+
 /// Sans-I/O multi-peer Noise XX session manager with deterministic collision tie-breaking,
 /// 64-to-16 hex slot normalization, non-destructive replacement candidates (or iOS
 /// `QuarantinedTransport` 20s rollback + 60s anti-DoS cooldown + 1s post-initiator grace),
@@ -386,6 +412,8 @@ pub struct NoiseSessionManager {
     retry_on_timeout_peers: HashSet<String>,
     pending_recoveries: HashMap<String, u64>,
     next_recovery_token: u64,
+    unconfirmed_replacements: HashMap<String, UnconfirmedReplacement>,
+    last_replacement_recovery_at: HashMap<String, u64>,
 }
 
 impl NoiseSessionManager {
@@ -404,6 +432,8 @@ impl NoiseSessionManager {
             retry_on_timeout_peers: HashSet::new(),
             pending_recoveries: HashMap::new(),
             next_recovery_token: 0,
+            unconfirmed_replacements: HashMap::new(),
+            last_replacement_recovery_at: HashMap::new(),
         }
     }
 
@@ -453,9 +483,71 @@ impl NoiseSessionManager {
             session: NoiseSession::new_xx(role, self.local_static.clone(), expected_id, now_ms),
             is_initiator,
             last_handshake_activity_ms: now_ms,
-            hard_handshake_deadline_ms: None,
+            hard_handshake_deadline_ms: (!is_initiator)
+                .then(|| now_ms.saturating_add(HANDSHAKE_RESPONDER_TIMEOUT_MS)),
             handshake_msg1: None,
         })
+    }
+
+    /// Records that `slot` answered a replacement handshake that is not confirmed yet. Repeated
+    /// Message 1s do not postpone the check.
+    fn note_unconfirmed_replacement(&mut self, slot: &str, now_ms: u64) {
+        let earliest = self
+            .last_replacement_recovery_at
+            .get(slot)
+            // A stamp ahead of `now_ms` (clock set back) must not postpone recovery further.
+            .map_or(0, |&at| {
+                at.min(now_ms)
+                    .saturating_add(REPLACEMENT_RECOVERY_INTERVAL_MS)
+            });
+        self.unconfirmed_replacements
+            .entry(slot.to_owned())
+            .or_insert(UnconfirmedReplacement {
+                due_at_ms: now_ms.saturating_add(HANDSHAKE_TIMEOUT_MS).max(earliest),
+                attempts: 0,
+            });
+    }
+
+    /// Issues recovery tokens for replacements whose Message 3 never arrived. Keeps asking, with
+    /// a doubling gap, until any handshake with the peer completes or the attempts run out.
+    fn collect_due_replacement_recoveries(
+        &mut self,
+        now_ms: u64,
+        out: &mut Vec<NoiseHandshakeRecoveryRequest>,
+    ) {
+        let sessions = &self.sessions;
+        self.unconfirmed_replacements.retain(|slot, _| {
+            sessions
+                .get(slot)
+                .is_some_and(ManagedSession::is_established)
+        });
+        let mut due: Vec<String> = self
+            .unconfirmed_replacements
+            .iter()
+            .filter(|(_, pending)| {
+                let longest_wait =
+                    REPLACEMENT_RECOVERY_INTERVAL_MS << REPLACEMENT_RECOVERY_MAX_ATTEMPTS;
+                now_ms > pending.due_at_ms
+                    || pending.due_at_ms.saturating_sub(now_ms) > longest_wait
+            })
+            .map(|(slot, _)| slot.clone())
+            .collect();
+        bitchat_wire::compact_sort_unstable_by(&mut due, String::cmp);
+        for slot in due {
+            if let Some(pending) = self.unconfirmed_replacements.get_mut(&slot) {
+                pending.attempts += 1;
+                pending.due_at_ms = now_ms
+                    .saturating_add(REPLACEMENT_RECOVERY_INTERVAL_MS << (pending.attempts - 1));
+                if pending.attempts >= REPLACEMENT_RECOVERY_MAX_ATTEMPTS {
+                    self.unconfirmed_replacements.remove(&slot);
+                }
+            }
+            self.last_replacement_recovery_at
+                .insert(slot.clone(), now_ms);
+            out.push(self.issue_recovery_token(&slot));
+        }
+        self.last_replacement_recovery_at
+            .retain(|_, &mut at| now_ms.saturating_sub(at) < REPLACEMENT_RECOVERY_INTERVAL_MS);
     }
 
     fn issue_recovery_token(&mut self, slot: &str) -> NoiseHandshakeRecoveryRequest {
@@ -551,6 +643,7 @@ impl NoiseSessionManager {
         self.retry_on_timeout_peers.remove(slot);
         self.pending_recoveries.remove(slot);
         self.suppressed_initiation_recovery_at.remove(slot);
+        self.unconfirmed_replacements.remove(slot);
     }
 
     fn promote_replacement(&mut self, slot: &str, next: ManagedSession, now_ms: u64) {
@@ -590,6 +683,8 @@ impl NoiseSessionManager {
         self.suppressed_initiation_recovery_at.clear();
         self.retry_on_timeout_peers.clear();
         self.pending_recoveries.clear();
+        self.unconfirmed_replacements.clear();
+        self.last_replacement_recovery_at.clear();
     }
 
     pub fn needs_sweep(&self) -> bool {
@@ -601,6 +696,7 @@ impl NoiseSessionManager {
             || !self.previous_sessions.is_empty()
             || !self.quarantined_transports.is_empty()
             || !self.suppressed_initiation_recovery_at.is_empty()
+            || !self.unconfirmed_replacements.is_empty()
     }
 
     pub fn has_established_session(&self, peer_id: &str) -> bool {
@@ -678,7 +774,8 @@ impl NoiseSessionManager {
     /// - When an established session exists and `replace_established == false`, returns `Ok(None)`.
     /// - When `replace_established == true`, runs the replacement as a candidate while keeping the
     ///   established session active until authentication completes.
-    /// - When an ordinary handshake is already fresh and in progress, returns `Ok(None)`.
+    /// - When an ordinary handshake is already fresh and in progress, returns `Ok(None)`. With
+    ///   `retry_on_timeout`, a recovery request follows if that is a responder that times out.
     /// - An established session past its lifetime or message quota does not count as established.
     /// - `peer_id` must be a 16-hex short ID or 64-hex static key; anything else cannot be bound to
     ///   the authenticated remote key and fails with `CryptoError::PeerIdentityMismatch`.
@@ -704,6 +801,9 @@ impl NoiseSessionManager {
                 return Ok(Some(msg));
             } else if existing.is_handshaking() {
                 if !existing.is_handshake_stale_with_mode(now_ms, self.ios_quarantine_mode) {
+                    if retry_on_timeout && !existing.is_initiator {
+                        self.retry_on_timeout_peers.insert(slot);
+                    }
                     return Ok(None);
                 }
                 self.remove_session(&slot);
@@ -765,7 +865,9 @@ impl NoiseSessionManager {
     }
 
     /// Starts the single retry owned by a recovery token, or transfers it to an in-progress
-    /// handshake. Returns Message 1 bytes to send, or `None` if cancelled/stale/already established.
+    /// handshake. An established session stays in service while a replacement runs, because the
+    /// token means the peer may no longer hold its keys. Returns Message 1 bytes to send, or `None`
+    /// if cancelled, stale, or superseded by a handshake that completed.
     pub fn prepare_handshake_recovery(
         &mut self,
         peer_id: &str,
@@ -781,7 +883,17 @@ impl NoiseSessionManager {
 
         if let Some(current) = self.sessions.get(&slot) {
             if current.is_established() {
-                return None;
+                let ours_in_flight = self.replacement_candidates.get(&slot).is_some_and(|c| {
+                    c.is_initiator && c.is_handshaking() && !c.is_handshake_stale(now_ms)
+                });
+                if ours_in_flight {
+                    return None;
+                }
+                let mut candidate = self.create_session(peer_id, true, now_ms).ok()?;
+                let msg = candidate.session.start_handshake(now_ms).ok()?;
+                candidate.handshake_msg1 = Some(msg.clone());
+                self.replacement_candidates.insert(slot, candidate);
+                return Some(msg);
             }
             if current.is_handshaking() {
                 self.retry_on_timeout_peers.insert(slot);
@@ -878,8 +990,13 @@ impl NoiseSessionManager {
                         return Ok(ignored);
                     }
                 }
+                let inherited = existing_cand.inherited_responder_deadline();
                 displaced = Some(existing_cand);
-                self.create_session(peer_id, false, now_ms)?
+                let mut resp = self.create_session(peer_id, false, now_ms)?;
+                if inherited.is_some() {
+                    resp.hard_handshake_deadline_ms = inherited;
+                }
+                resp
             } else {
                 existing_cand
             }
@@ -935,7 +1052,9 @@ impl NoiseSessionManager {
                     });
                     displaced = Some(existing);
                     let mut resp = self.create_session(peer_id, false, now_ms)?;
-                    resp.hard_handshake_deadline_ms = preserved_deadline;
+                    if preserved_deadline.is_some() {
+                        resp.hard_handshake_deadline_ms = preserved_deadline;
+                    }
                     resp
                 }
                 Some(existing) => existing,
@@ -1017,6 +1136,9 @@ impl NoiseSessionManager {
         // Still handshaking — store back into primary or replacement map.
         if !active.is_initiator {
             self.make_room_for_pending_responder(now_ms);
+            if is_replacement_candidate {
+                self.note_unconfirmed_replacement(&slot, now_ms);
+            }
         }
         if is_replacement_candidate {
             self.replacement_candidates.insert(slot, active);
@@ -1109,6 +1231,8 @@ impl NoiseSessionManager {
 
         self.replacement_candidates
             .retain(|_, cand| !cand.is_handshake_stale_with_mode(now_ms, ios_mode));
+
+        self.collect_due_replacement_recoveries(now_ms, &mut report.recovery_requests);
 
         self.previous_sessions
             .retain(|_, prev| !prev.is_expired(now_ms));

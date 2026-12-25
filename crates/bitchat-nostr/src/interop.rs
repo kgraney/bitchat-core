@@ -111,6 +111,25 @@ impl NostrEventDeduplicator {
         false
     }
 
+    /// Forgets `event_id` so it is treated as new next time. Returns whether it was tracked.
+    pub fn forget(&mut self, event_id: &str) -> bool {
+        let Some(&idx) = self.index_by_id.get(event_id) else {
+            return false;
+        };
+        self.move_to_front(idx);
+        let Some(node) = self.nodes[idx].take() else {
+            return false;
+        };
+        self.free_slots.push(idx);
+        self.index_by_id.remove(event_id);
+        self.head = node.next;
+        match node.next.and_then(|n| self.nodes[n].as_mut()) {
+            Some(new_head) => new_head.prev = None,
+            None => self.tail = None,
+        }
+        true
+    }
+
     pub fn contains(&self, event_id: &str) -> bool {
         self.index_by_id.contains_key(event_id)
     }
@@ -786,6 +805,9 @@ pub struct DmRelayFinishOutcome {
 struct ActiveSlot {
     subscription_id: String,
     generation: u64,
+    /// A relay repeated the list we already have. The lookup stays open for a newer one, but
+    /// ending without one is not a failure.
+    confirmed_current: bool,
 }
 
 /// Sans-I/O concurrency-capped (8), cooldown-gated, newer-version-aware scheduler for
@@ -803,7 +825,7 @@ pub struct DmRelayListResolverState {
     generation: u64,
     next_sub_seq: u64,
     cooldowns: BoundedOrderedMap<LookupCooldown>,
-    best_created_at_by_pubkey: BoundedOrderedMap<i64>,
+    best_event_by_pubkey: BoundedOrderedMap<(i64, String)>,
     in_flight: HashMap<String, ActiveSlot>,
     pending_queue: VecDeque<String>,
 }
@@ -821,7 +843,7 @@ impl DmRelayListResolverState {
             generation: 0,
             next_sub_seq: 0,
             cooldowns: BoundedOrderedMap::new(DM_RESOLVER_MAX_TRACKED_PUBKEYS),
-            best_created_at_by_pubkey: BoundedOrderedMap::new(DM_RESOLVER_MAX_TRACKED_PUBKEYS),
+            best_event_by_pubkey: BoundedOrderedMap::new(DM_RESOLVER_MAX_TRACKED_PUBKEYS),
             in_flight: HashMap::new(),
             pending_queue: VecDeque::new(),
         }
@@ -865,6 +887,7 @@ impl DmRelayListResolverState {
             ActiveSlot {
                 subscription_id: sub_id.clone(),
                 generation: gen,
+                confirmed_current: false,
             },
         );
         DmRelayStartedLookup {
@@ -921,8 +944,9 @@ impl DmRelayListResolverState {
     }
 
     /// Processes an incoming Nostr event for an active lookup. Verifies author match,
-    /// generation match, kind-10050 signature + public `wss://` relay list, and strict
-    /// monotonicity (`created_at > previous_created_at`).
+    /// generation match, kind-10050 signature + public `wss://` relay list, and that the list is
+    /// newer than the best one seen. A repeat of that one leaves the lookup open, because a slower
+    /// relay may have a newer list; `finish_lookup` then applies the full query cooldown.
     pub fn on_event(
         &mut self,
         pubkey_hex: &str,
@@ -950,13 +974,20 @@ impl DmRelayListResolverState {
         if parsed.is_empty() {
             return DmRelayEventOutcome::Ignored;
         }
-        if let Some(&prev_created_at) = self.best_created_at_by_pubkey.get(&normalized) {
-            if event.created_at <= prev_created_at {
+        // NIP-01: the newest replaceable event wins, and the lowest ID among equally new ones.
+        if let Some((best_at, best_id)) = self.best_event_by_pubkey.get(&normalized) {
+            if event.created_at < *best_at || (event.created_at == *best_at && event.id >= *best_id)
+            {
+                if event.id == *best_id {
+                    if let Some(slot) = self.in_flight.get_mut(&normalized) {
+                        slot.confirmed_current = true;
+                    }
+                }
                 return DmRelayEventOutcome::Ignored;
             }
         }
-        self.best_created_at_by_pubkey
-            .put(normalized.clone(), event.created_at);
+        self.best_event_by_pubkey
+            .put(normalized.clone(), (event.created_at, event.id.clone()));
         self.in_flight.remove(&normalized);
         if let Some(cooldown) = self.cooldowns.entries.get_mut(&normalized) {
             cooldown.unresolved_in_a_row = 0;
@@ -972,7 +1003,8 @@ impl DmRelayListResolverState {
 
     /// Completes (e.g. times out or fails) an active lookup if still current,
     /// starting any queued pending lookups that fit in freed slots. The pubkey can be looked up
-    /// again after `DM_RESOLVER_UNRESOLVED_RETRY_MS`, doubling up to the full query cooldown.
+    /// again after `DM_RESOLVER_UNRESOLVED_RETRY_MS`, doubling up to the full query cooldown, which
+    /// applies at once if a relay confirmed the list we already have.
     pub fn finish_lookup(
         &mut self,
         pubkey_hex: &str,
@@ -995,7 +1027,24 @@ impl DmRelayListResolverState {
                 started_next: Vec::new(),
             };
         }
-        self.in_flight.remove(&normalized);
+        let confirmed_current = self
+            .in_flight
+            .remove(&normalized)
+            .is_some_and(|slot| slot.confirmed_current);
+        if confirmed_current {
+            self.cooldowns.put(
+                normalized,
+                LookupCooldown {
+                    since_ms: now_ms,
+                    duration_ms: self.query_cooldown_ms,
+                    unresolved_in_a_row: 0,
+                },
+            );
+            return DmRelayFinishOutcome {
+                removed: true,
+                started_next: self.start_queued_lookups(now_ms),
+            };
+        }
         let failures = self
             .cooldowns
             .get(&normalized)
@@ -1022,7 +1071,7 @@ impl DmRelayListResolverState {
     pub fn clear(&mut self) -> Vec<String> {
         self.generation = self.generation.saturating_add(1);
         self.cooldowns.clear();
-        self.best_created_at_by_pubkey.clear();
+        self.best_event_by_pubkey.clear();
         self.pending_queue.clear();
         let active_subs: Vec<String> = self
             .in_flight

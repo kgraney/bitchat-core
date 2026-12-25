@@ -148,6 +148,6 @@ Outbound messages follow the inverse path: `MessageRouter` selects a transport (
 - [WIRE_AND_PROTOCOL.md](WIRE_AND_PROTOCOL.md) — Binary wire format, TLV/group/voice/Cashu codecs, GCS sync, routing, relay, spam, security/peer-state `0x21`, geohash/live-location privacy & `PrivacyMode`, bridge/gateway, group delivery/radar, and IRC command internals.
 - [CRYPTOGRAPHY.md](CRYPTOGRAPHY.md) — Noise Protocol, replay protection, Ed25519 & verification QR, Groups & Crews crypto, Blossom remote media, peer rotation, PBKDF2 channel encryption, NIP-01/44/17/59, legacy `v2:`, relay admission & anti-eclipse CSV validation, favorites anti-hijacking, and zeroization.
 - [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) — UniFFI architecture across all 21 modules and 61 stateful objects, Android Gradle/JNA integration (including 16 KiB alignment), and iOS/macOS SwiftPM XCFramework integration.
-- [FORMAL_VERIFICATION.md](FORMAL_VERIFICATION.md) — 3-layer formal verification (92 Kani CBMC proofs, 6 TLA+/TLC specs with 32 invariants, 23 `proptest` refinement & oracle suites) and CI quality gates.
+- [FORMAL_VERIFICATION.md](FORMAL_VERIFICATION.md) — 3-layer formal verification (93 Kani CBMC proofs, 6 TLA+/TLC specs with 32 invariants, 23 `proptest` refinement & oracle suites) and CI quality gates.
 - [BINARY_PROVENANCE.md](BINARY_PROVENANCE.md) — Reproducible native artifact builds, pinned toolchains, and SHA-256 verification.
 - [MOTIVATION.md](MOTIVATION.md) — Project background, design tradeoffs, and historical iOS/Android reconciliation.

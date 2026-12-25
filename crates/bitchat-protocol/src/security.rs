@@ -200,9 +200,7 @@ impl LinkAuthState {
         }
         let previous = self.last_attempts.get(link_id).cloned();
         if let Some(ref prev) = previous {
-            if now_ms < prev.timestamp_ms
-                || (now_ms - prev.timestamp_ms) < self.minimum_retry_interval_ms
-            {
+            if is_cooling_down(prev.timestamp_ms, now_ms, self.minimum_retry_interval_ms) {
                 return None;
             }
         }
@@ -254,7 +252,7 @@ impl LinkAuthState {
     /// At most one rotation rebind per link UUID per cooldown window (iOS containment policy).
     pub fn permit_rebind(&mut self, link_uuid: &str, now_ms: u64, cooldown_ms: u64) -> bool {
         self.last_rebind_at
-            .retain(|_, &mut ts| now_ms < ts || (now_ms - ts) < cooldown_ms);
+            .retain(|_, &mut ts| is_cooling_down(ts, now_ms, cooldown_ms));
         if self.last_rebind_at.contains_key(link_uuid) {
             return false;
         }
@@ -270,7 +268,7 @@ impl LinkAuthState {
         cooldown_ms: u64,
     ) -> bool {
         self.last_redundant_retirement_at
-            .retain(|_, &mut ts| now_ms < ts || (now_ms - ts) < cooldown_ms);
+            .retain(|_, &mut ts| is_cooling_down(ts, now_ms, cooldown_ms));
         if self.last_redundant_retirement_at.contains_key(peer_id) {
             return false;
         }
@@ -321,6 +319,12 @@ impl Default for NoiseRateLimitConfig {
     }
 }
 
+/// Whether `at_ms` is less than `cooldown_ms` away. A stamp further ahead than that was made
+/// before the clock was set back, and must not block until the clock catches up.
+pub(crate) const fn is_cooling_down(at_ms: u64, now_ms: u64, cooldown_ms: u64) -> bool {
+    now_ms.abs_diff(at_ms) < cooldown_ms
+}
+
 #[derive(Debug, Default, Clone)]
 struct SlidingWindowLimiter {
     entries: VecDeque<(u64, Option<String>)>,
@@ -329,6 +333,14 @@ struct SlidingWindowLimiter {
 
 impl SlidingWindowLimiter {
     fn trim(&mut self, now_ms: u64, window_ms: u64) {
+        // The clock was set back: count those entries as recent instead of keeping them, and
+        // everything behind them, until it catches up.
+        for (at_ms, _) in self.entries.iter_mut().rev() {
+            if *at_ms <= now_ms {
+                break;
+            }
+            *at_ms = now_ms;
+        }
         while let Some(&(at_ms, _)) = self.entries.front() {
             if now_ms >= at_ms && (now_ms - at_ms) >= window_ms {
                 if let Some((_, Some(peer))) = self.entries.pop_front() {

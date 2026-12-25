@@ -14,8 +14,9 @@ use sha2::{Digest, Sha256};
 
 use crate::error::WireError;
 
-/// Default maximum accepted token length in characters (Android `MAX_TOKEN_LENGTH = 60_000`).
-pub const CASHU_MAX_TOKEN_LENGTH: usize = 60_000;
+/// Default maximum token length in characters, matching iOS `CashuTokenDecoder.maxTokenLength`:
+/// room for `CASHU_WALLET_MAX_PROOFS_PER_TOKEN` proofs with DLEQ attachments in either version.
+pub const CASHU_MAX_TOKEN_LENGTH: usize = 160_000;
 /// Maximum per-proof and total amount sanity cap (`2.1 * 10^15`, order of total sats).
 pub const CASHU_MAX_AMOUNT: i64 = 2_100_000_000_000_000;
 /// Maximum nesting depth for both JSON (V3) and CBOR (V4).
@@ -1701,6 +1702,21 @@ fn cbor_write_text(text: &str, out: &mut Vec<u8>) {
 
 /// Encodes a `CashuToken` into a compact NUT-00 V4 (`cashuB`) definite-length CBOR token string.
 pub fn cashu_encode_v4_token(token: &CashuToken) -> Result<String, WireError> {
+    within_token_limit(encode_v4_of_any_length(token)?)
+}
+
+/// Refuses to hand out a token that our own decoder would reject.
+fn within_token_limit(encoded: String) -> Result<String, WireError> {
+    if encoded.len() > CASHU_MAX_TOKEN_LENGTH {
+        return Err(WireError::PayloadTooLarge {
+            actual: encoded.len(),
+            limit: CASHU_MAX_TOKEN_LENGTH,
+        });
+    }
+    Ok(encoded)
+}
+
+fn encode_v4_of_any_length(token: &CashuToken) -> Result<String, WireError> {
     let mint_url = canonical_mint_url(&token.mint_url);
     if mint_url.is_empty() || !mint_url.contains("://") {
         return Err(WireError::InvalidPayload("invalid Cashu mint URL"));
@@ -1808,7 +1824,7 @@ pub fn cashu_encode_v4_respecting_limit(
     token: &CashuToken,
     max_utf8_bytes: usize,
 ) -> Result<String, WireError> {
-    let full = cashu_encode_v4_token(token)?;
+    let full = encode_v4_of_any_length(token)?;
     if full.len() <= max_utf8_bytes {
         return Ok(full);
     }
@@ -1817,7 +1833,7 @@ pub fn cashu_encode_v4_respecting_limit(
         for p in &mut stripped.proofs {
             p.dleq = None;
         }
-        let compact = cashu_encode_v4_token(&stripped)?;
+        let compact = encode_v4_of_any_length(&stripped)?;
         if compact.len() <= max_utf8_bytes {
             return Ok(compact);
         }
@@ -1875,7 +1891,7 @@ pub fn cashu_encode_v3_token(token: &CashuToken) -> Result<String, WireError> {
     };
     let json = serde_json::to_vec(&root)
         .map_err(|_| WireError::InvalidPayload("failed to serialize V3 Cashu JSON"))?;
-    Ok(format!("cashuA{}", URL_SAFE_NO_PAD.encode(json)))
+    within_token_limit(format!("cashuA{}", URL_SAFE_NO_PAD.encode(json)))
 }
 
 #[cfg(test)]

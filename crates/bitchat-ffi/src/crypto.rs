@@ -1179,10 +1179,21 @@ pub struct NoiseHandshakeRecoveryRequest {
     pub token: u64,
 }
 
+/// An established session put back in service after a handshake that displaced it failed.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoiseRestoredSession {
+    pub peer_id: String,
+    pub authenticated_session: AuthenticatedNoiseSession,
+    /// `true` when a recovery request for the same peer accompanies it.
+    pub recovery_pending: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct NoiseExpiryReport {
     pub timed_out_peers: Vec<String>,
     pub recovery_requests: Vec<NoiseHandshakeRecoveryRequest>,
+    #[uniffi(default = [])]
+    pub restored_sessions: Vec<NoiseRestoredSession>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -1331,6 +1342,16 @@ impl NoiseSessionManager {
                 .map(|r| NoiseHandshakeRecoveryRequest {
                     peer_id: r.peer_id,
                     token: r.token,
+                })
+                .collect(),
+            restored_sessions: report
+                .restored_sessions
+                .into_iter()
+                .map(|r| NoiseRestoredSession {
+                    peer_id: r.peer_id,
+                    authenticated_session: r.authenticated_session.into(),
+                    recovery_pending: r.reason
+                        == crypto::NoiseSessionRestoreReason::PendingConvergence,
                 })
                 .collect(),
         }

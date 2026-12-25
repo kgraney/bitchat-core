@@ -1542,11 +1542,24 @@ impl PlaceFeedSession {
                     self.reaction_actors_by_target.len() + PLACE_FEED_REACTION_ORPHAN_SWEEP_STEP;
             } else {
                 let to_evict = (self.reaction_actors_by_target.len() / 4).max(1);
-                for orphan in orphans.into_iter().take(to_evict) {
-                    self.reaction_actors_by_target.remove(&orphan);
-                    self.reaction_emoji_order_by_target.remove(&orphan);
-                    self.reactions_by_post_id.remove(&orphan);
+                let evicted: HashSet<String> = orphans.into_iter().take(to_evict).collect();
+                for orphan in &evicted {
+                    self.reaction_actors_by_target.remove(orphan);
+                    self.reaction_emoji_order_by_target.remove(orphan);
+                    self.reactions_by_post_id.remove(orphan);
                 }
+                // Forget the events too, or their reactions would be refused as already seen when
+                // a relay sends them again after the note arrives.
+                let reaction_event_ids = &mut self.reaction_event_ids;
+                self.reaction_meta_by_event_id.retain(|event_id, meta| {
+                    let keep = !evicted.contains(&meta.target_id);
+                    if !keep {
+                        reaction_event_ids.remove(event_id);
+                    }
+                    keep
+                });
+                self.reaction_meta_order
+                    .retain(|k| self.reaction_meta_by_event_id.contains_key(k));
                 self.next_reaction_orphan_sweep_at = PLACE_FEED_MAX_TRACKED_REACTION_TARGETS
                     .max(self.reaction_actors_by_target.len());
             }

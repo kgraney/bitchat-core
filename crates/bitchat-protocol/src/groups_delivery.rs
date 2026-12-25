@@ -24,6 +24,8 @@ pub const GROUP_INBOX_MAX_WAITING: usize = 32;
 pub const GROUP_INBOX_MAX_WAITING_BYTES: usize = 64 * 1024;
 pub const GROUP_INBOX_MAX_TOTAL_WAITING_BYTES: usize = 4 * 1024 * 1024;
 pub const GROUP_INBOX_WAIT_MS: u64 = 60_000;
+/// Longest gap between key requests while messages wait; below `GROUP_INBOX_WAIT_MS`.
+pub const GROUP_INBOX_MAX_KEY_RETRY_MS: u64 = 40_000;
 pub const GROUP_INBOX_KEY_SYNC_COOLDOWN_MS: u64 = 10_000;
 pub const GROUP_INBOX_FIRST_KEY_RETRY_MS: u64 = 10_000;
 pub const GROUP_INBOX_MAX_SEEN_TEXTLESS_CHECK_INS: usize = 64;
@@ -125,6 +127,10 @@ impl GroupInboxBuffer {
             queue.retain(|w| w.expires_at_ms > now_ms);
             !queue.is_empty()
         });
+        // Without a waiting message its backoff is over; the next message starts afresh.
+        let awaiting_key = &self.awaiting_key;
+        self.key_retries
+            .retain(|cid, _| awaiting_key.contains_key(cid));
     }
 
     fn enqueue_into(
@@ -141,10 +147,10 @@ impl GroupInboxBuffer {
             return false;
         }
         let mut own_bytes: usize = queue.iter().map(|w| w.payload.len()).sum();
-        if queue.len() >= GROUP_INBOX_MAX_WAITING {
-            if let Some(dropped) = queue.pop_front() {
-                own_bytes = own_bytes.saturating_sub(dropped.payload.len());
-            }
+        let is_full = queue.len() >= GROUP_INBOX_MAX_WAITING;
+        if is_full {
+            let oldest = queue.front().map_or(0, |w| w.payload.len());
+            own_bytes = own_bytes.saturating_sub(oldest);
         }
         if total_other_bytes
             .saturating_add(own_bytes)
@@ -152,6 +158,9 @@ impl GroupInboxBuffer {
             > GROUP_INBOX_MAX_TOTAL_WAITING_BYTES
         {
             return false;
+        }
+        if is_full {
+            queue.pop_front();
         }
         queue.push_back(waiting);
         true
@@ -338,8 +347,11 @@ impl GroupInboxBuffer {
                     });
                     if let Some(sched) = self.key_retries.get_mut(&cid) {
                         sched.attempt = sched.attempt.saturating_add(1);
-                        sched.at_ms =
-                            now_ms.saturating_add(group_inbox_retry_delay_ms(sched.attempt));
+                        // Never wait longer than a message does, or it expires unasked for.
+                        sched.at_ms = now_ms.saturating_add(
+                            group_inbox_retry_delay_ms(sched.attempt)
+                                .min(GROUP_INBOX_MAX_KEY_RETRY_MS),
+                        );
                     }
                 }
                 None => {

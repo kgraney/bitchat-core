@@ -259,6 +259,10 @@ impl NotificationStreamAssembler {
                     self.pending_padding = ambiguous_padding_len(frame_len);
                     self.resyncing = false;
                 }
+                // Junk that merely looks like a header: a good frame may follow it.
+                StreamPrefixDecision::ResetStream if self.resyncing => {
+                    self.read_offset += 1;
+                }
                 StreamPrefixDecision::ResetStream => {
                     self.reset();
                     self.last_chunk_at_ms = Some(now_ms);

@@ -29,6 +29,17 @@ pub mod vouch;
 #[cfg(kani)]
 mod kani_proofs;
 
+/// Moves stamps ahead of `now_ms` back to it, in an oldest-first queue. They were made before the
+/// clock was set back; left alone, they would keep everything behind them from expiring.
+fn pull_back_future_stamps(times: &mut std::collections::VecDeque<u64>, now_ms: u64) {
+    for at_ms in times.iter_mut().rev() {
+        if *at_ms <= now_ms {
+            break;
+        }
+        *at_ms = now_ms;
+    }
+}
+
 pub use ble_policies::{
     ble_candidate_score, ble_dynamic_rssi_threshold, ble_failure_cooldown_ms,
     ble_fanout_bypasses_subset, ble_fanout_subset_size, ble_is_fringe_rssi,

@@ -2190,6 +2190,19 @@ def test_ios_parity_courier_prekeys_ble_and_utilities_across_ffi():
     )
     assert enq["outcome"] == "enqueued" and enq["pending"] == 1
 
+    def bridge(op, **args):
+        return json.loads(cpc.command_json(op, json.dumps({"now_ms": t0 + 1, **args})))
+
+    drop = bridge("bridge_begin_next_drop")["drop"]
+    assert drop["message_id"] == "br-1" and drop["recipient_tag_hex"] == rec_tag
+    assert bridge("bridge_begin_next_drop")["drop"] is None
+    assert bridge("bridge_finish_drop", drop=drop, result="retry")["finished"] is True
+    assert bridge("bridge_release_held_drops")["released"] == 1
+    again = bridge("bridge_begin_next_drop")["drop"]
+    assert again["envelope_hex"] == drop["envelope_hex"] and again["token"] != drop["token"]
+    assert bridge("bridge_finish_drop", drop=drop, result="published")["finished"] is False
+    assert bridge("bridge_finish_drop", drop=again, result="published")["finished"] is True
+
     # Local + Remote Prekeys lifecycle across FFI
     bob_ed = core.crypto_generate_ed25519_keypair()
     rep = json.loads(cpc.command_json("local_prekey_replenish", json.dumps({"now_ms": t0})))

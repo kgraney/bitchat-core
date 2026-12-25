@@ -838,6 +838,12 @@ impl RelayInboundAdmissionGate {
         self.quarantine.clear_all();
     }
 
+    /// Forgets an admitted event, so a relay may deliver it again. Call it when the event was
+    /// rejected for a reason that can change, such as its date being judged by a wrong clock.
+    pub fn forget_event(&mut self, event_id: &str) -> bool {
+        self.dedup.forget(event_id)
+    }
+
     pub fn dedup_contains(&self, event_id: &str) -> bool {
         self.dedup.contains(event_id)
     }

@@ -89,6 +89,14 @@ pub fn is_stable_private_media_id(candidate: &str) -> bool {
     rest.len() == MESH_MESSAGE_ID_HEX_LEN && is_lowercase_hex_ascii(rest.as_bytes())
 }
 
+/// The short form of a peer ID, so a full Noise key (64 hex digits) and its short ID agree.
+fn stable_id_peer_field(peer_id: &str) -> String {
+    match hex::decode(peer_id) {
+        Ok(key) if key.len() == 32 => crate::peer::short_peer_id_hex(&key),
+        _ => peer_id.to_ascii_lowercase(),
+    }
+}
+
 /// Deterministic ID shared by sender & recipient for Noise-encrypted private photos and voice notes.
 /// Matches iOS & Android `PrivateMediaMessageIdentity.stableID` byte-for-byte.
 pub fn private_media_stable_id(
@@ -127,8 +135,8 @@ pub fn private_media_stable_id(
     let mut hasher = Sha256::new();
     hasher.update(PRIVATE_MEDIA_DOMAIN);
     for field in [
-        sender_peer_id.to_ascii_lowercase(),
-        recipient_peer_id.to_ascii_lowercase(),
+        stable_id_peer_field(sender_peer_id),
+        stable_id_peer_field(recipient_peer_id),
         file_name.to_string(),
     ] {
         let bytes = field.as_bytes();

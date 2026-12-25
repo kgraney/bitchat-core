@@ -12,6 +12,8 @@ pub const DEFAULT_MAX_INTERMEDIATE_HOPS: usize = 4;
 pub const MAX_NEIGHBORS_PER_PEER: usize = 10;
 /// Cooldown after a route failure before re-attempting source routing to the same destination.
 pub const DEFAULT_ROUTE_FAILURE_COOLDOWN_MS: u64 = 60_000;
+/// Most `(from, to)` route failures remembered at once.
+pub const MAX_ROUTE_FAILURES: usize = 1_024;
 /// Maximum tracked peers in the topology table (`MeshTopologyTracker.defaultMaxTrackedNodes = 512`).
 pub const DEFAULT_MAX_TRACKED_NODES: usize = 512;
 
@@ -261,7 +263,26 @@ impl MeshTopologyGraph {
     }
 
     /// Record a route failure so origination temporarily falls back to flooding for `(from, to)`.
+    ///
+    /// The pair comes from unauthenticated packets, so the number remembered is bounded.
     pub fn record_route_failure(&mut self, from: PeerIdBytes, to: PeerIdBytes, now_ms: u64) {
+        if self.route_failures.len() >= MAX_ROUTE_FAILURES
+            && !self.route_failures.contains_key(&(from, to))
+        {
+            let cooldown = self.failure_cooldown_ms;
+            self.route_failures
+                .retain(|_, &mut failed_at| now_ms.abs_diff(failed_at) < cooldown);
+            if self.route_failures.len() >= MAX_ROUTE_FAILURES {
+                let oldest = self
+                    .route_failures
+                    .iter()
+                    .min_by_key(|(&pair, &failed_at)| (failed_at, pair))
+                    .map(|(&pair, _)| pair);
+                if let Some(pair) = oldest {
+                    self.route_failures.remove(&pair);
+                }
+            }
+        }
         self.route_failures.insert((from, to), now_ms);
     }
 
@@ -273,7 +294,7 @@ impl MeshTopologyGraph {
     ) -> bool {
         self.route_failures
             .get(&(from, to))
-            .is_some_and(|&failed_at| now_ms.saturating_sub(failed_at) < self.failure_cooldown_ms)
+            .is_some_and(|&failed_at| now_ms.abs_diff(failed_at) < self.failure_cooldown_ms)
     }
 
     /// Remove a peer completely (e.g., on verified Leave or timeout).
@@ -299,7 +320,7 @@ impl MeshTopologyGraph {
             .retain(|_, &mut until| now_ms <= until);
         let cd = self.failure_cooldown_ms;
         self.route_failures
-            .retain(|_, &mut failed_at| now_ms.saturating_sub(failed_at) < cd);
+            .retain(|_, &mut failed_at| now_ms.abs_diff(failed_at) < cd);
     }
 
     /// Return true iff both `a` and `b` have fresh, unexpired neighbor claims naming each other.
@@ -555,5 +576,25 @@ impl MeshTopologyGraph {
         } else {
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remembered_route_failures_are_bounded_and_keep_the_newest() {
+        let mut g = MeshTopologyGraph::default();
+        let me = [1; 8];
+        for i in 0..5_000u64 {
+            g.record_route_failure(me, i.to_be_bytes(), 1_000_000 + i);
+        }
+        assert_eq!(g.route_failures.len(), MAX_ROUTE_FAILURES);
+        assert!(g.has_recent_route_failure(me, 4_999u64.to_be_bytes(), 1_005_000));
+        assert!(!g.has_recent_route_failure(me, 0u64.to_be_bytes(), 1_005_000));
+        // A failure stamped before the clock was set back does not block the route for a day.
+        g.record_route_failure(me, [9; 8], 87_400_000);
+        assert!(!g.has_recent_route_failure(me, [9; 8], 1_000_000));
     }
 }

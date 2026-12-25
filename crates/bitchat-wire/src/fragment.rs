@@ -635,10 +635,11 @@ impl FragmentReassembler {
     }
 
     /// Drops the longest-idle stream if it received nothing for `FRAGMENT_IDLE_EVICTION_MS`.
-    fn evict_idle_stream(&mut self, now_ms: u64) -> bool {
+    fn evict_idle_stream(&mut self, now_ms: u64, protected: Option<FragmentKey>) -> bool {
         let idle = self
             .streams
             .iter()
+            .filter(|(k, _)| Some(**k) != protected)
             .min_by_key(|(k, s)| (s.last_updated_ms, **k))
             .filter(|(_, s)| now_ms.saturating_sub(s.last_updated_ms) >= FRAGMENT_IDLE_EVICTION_MS)
             .map(|(&k, _)| k);
@@ -831,13 +832,17 @@ impl FragmentReassembler {
                         });
                     }
                 }
-            } else if self.total_buffered_bytes.saturating_add(entry_charge)
-                > self.max_total_buffered_bytes
-            {
-                return Err(WireError::PayloadTooLarge {
-                    actual: self.total_buffered_bytes.saturating_add(entry_charge),
-                    limit: self.max_total_buffered_bytes,
-                });
+            } else {
+                while self.total_buffered_bytes.saturating_add(entry_charge)
+                    > self.max_total_buffered_bytes
+                {
+                    if !self.evict_idle_stream(now_ms, Some(key)) {
+                        return Err(WireError::PayloadTooLarge {
+                            actual: self.total_buffered_bytes.saturating_add(entry_charge),
+                            limit: self.max_total_buffered_bytes,
+                        });
+                    }
+                }
             }
 
             let stream_mut = self.streams.get_mut(&key).unwrap();
@@ -936,7 +941,7 @@ impl FragmentReassembler {
             while (self.streams.len() >= self.max_streams
                 || self.total_buffered_bytes.saturating_add(entry_charge)
                     > self.max_total_buffered_bytes)
-                && self.evict_idle_stream(now_ms)
+                && self.evict_idle_stream(now_ms, None)
             {}
             if self.streams.len() >= self.max_streams {
                 return Err(WireError::InvalidFragment);

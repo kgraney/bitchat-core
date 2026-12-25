@@ -294,6 +294,12 @@ impl RelayInboundAdmissionGate {
         self.inner.lock().unwrap().clear_all_quarantines();
     }
 
+    /// Forgets an admitted event, so a relay may deliver it again. Call it when
+    /// `nostr_dm_preflight_and_decrypt` drops a message for its timestamp.
+    pub fn forget_event(&self, event_id: String) -> bool {
+        self.inner.lock().unwrap().forget_event(&event_id)
+    }
+
     pub fn dedup_contains(&self, event_id: String) -> bool {
         self.inner.lock().unwrap().dedup_contains(&event_id)
     }

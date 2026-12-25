@@ -29,6 +29,7 @@
 - **On-the-Fly Generation & Golden Snapshots:**
   - `./scripts/generate-bindings.sh` generates Swift and Kotlin bindings on the fly under `bindings/` (excluded by `.gitignore`; only the hand-written [`bindings/swift/Package.swift`](../bindings/swift/Package.swift) manifest is tracked under `bindings/`).
   - Checked-in golden snapshots live under [`tests/golden_bindings/`](../tests/golden_bindings) and are diffed byte-for-byte against freshly generated outputs by [`tests/test_golden_bindings.py`](../tests/test_golden_bindings.py) so every FFI surface change is intentional and reviewable.
+  - [`scripts/patch-kotlin-bindings.py`](../scripts/patch-kotlin-bindings.py) runs after every Kotlin generation. UniFFI calls `Reference.reachabilityFence`, which Android only has since API 28; the script replaces it with an equivalent that works from API 26. It fails if the generated text changes, so check it after a UniFFI update.
 
 ---
 

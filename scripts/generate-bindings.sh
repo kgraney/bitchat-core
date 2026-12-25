@@ -38,6 +38,7 @@ cargo run -p uniffi-bindgen -- generate \
     --library "$LIB_PATH" \
     --language kotlin \
     --out-dir "$KOTLIN_OUT"
+python3 "$ROOT_DIR/scripts/patch-kotlin-bindings.py" "$KOTLIN_OUT/com/bitchat/core/bitchat_core.kt"
 
 echo "==> Bindings generated:"
 echo "  Swift:     $SWIFT_OUT/BitChatCore.swift"

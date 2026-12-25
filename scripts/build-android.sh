@@ -72,6 +72,7 @@ cargo run --locked -p uniffi-bindgen -- generate \
     --library "$ROOT_DIR/target/debug/libbitchat_core.so" \
     --language kotlin \
     --out-dir "$CHECK_KT_DIR"
+python3 "$ROOT_DIR/scripts/patch-kotlin-bindings.py" "$CHECK_KT_DIR/com/bitchat/core/bitchat_core.kt"
 
 diff -u \
     "$ROOT_DIR/tests/golden_bindings/android/bitchat_core.kt" \

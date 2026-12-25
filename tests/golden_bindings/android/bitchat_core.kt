@@ -9351,6 +9351,20 @@ object UniffiWithHandle
  * */
 object NoHandle
 /**
+ * Keeps an object reachable until this call, like `java.lang.ref.Reference.reachabilityFence`,
+ * which Android lacks before API 28.
+ */
+private object UniffiReachability {
+    @Volatile
+    private var sink: Any? = null
+
+    fun fence(value: Any) {
+        sink = value
+        sink = null
+    }
+}
+
+/**
  * The cleaner interface for Object finalization code to run.
  * This is the entry point to any implementation that we're using.
  *
@@ -9402,6 +9416,7 @@ private fun UniffiCleaner.Companion.create(): UniffiCleaner =
         UniffiJnaCleaner()
     }
 
+@Suppress("NewApi")
 private class JavaLangRefCleaner : UniffiCleaner {
     val cleaner = java.lang.ref.Cleaner.create()
 
@@ -9409,6 +9424,7 @@ private class JavaLangRefCleaner : UniffiCleaner {
         JavaLangRefCleanable(cleaner.register(value, cleanUpTask))
 }
 
+@Suppress("NewApi")
 private class JavaLangRefCleanable(
     val cleanable: java.lang.ref.Cleaner.Cleanable
 ) : UniffiCleaner.Cleanable {
@@ -9895,7 +9911,7 @@ open class BleTransportPolicyEngine: Disposable, AutoCloseable, BleTransportPoli
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -10177,7 +10193,7 @@ open class BlossomServerPool: Disposable, AutoCloseable, BlossomServerPoolInterf
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -10535,7 +10551,7 @@ open class BoardStore: Disposable, AutoCloseable, BoardStoreInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -10814,7 +10830,7 @@ open class BoundedIdSet: Disposable, AutoCloseable, BoundedIdSetInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -11129,7 +11145,7 @@ open class BoundedRateTracker: Disposable, AutoCloseable, BoundedRateTrackerInte
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -11516,7 +11532,7 @@ open class BridgeSession: Disposable, AutoCloseable, BridgeSessionInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -12362,7 +12378,7 @@ open class BridgeTimelineTracker: Disposable, AutoCloseable, BridgeTimelineTrack
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -12861,7 +12877,7 @@ open class CarrierRelayState: Disposable, AutoCloseable, CarrierRelayStateInterf
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -13498,7 +13514,7 @@ open class CashuWalletState: Disposable, AutoCloseable, CashuWalletStateInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -13796,7 +13812,7 @@ open class ChannelEncryptionStore: Disposable, AutoCloseable, ChannelEncryptionS
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -14194,7 +14210,7 @@ open class CourierPrekeyCoordinator: Disposable, AutoCloseable, CourierPrekeyCoo
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -14497,7 +14513,7 @@ open class CrewRadarState: Disposable, AutoCloseable, CrewRadarStateInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -14956,7 +14972,7 @@ open class DeviceLinkingState: Disposable, AutoCloseable, DeviceLinkingStateInte
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -15238,7 +15254,7 @@ open class DmRelayListResolverState: Disposable, AutoCloseable, DmRelayListResol
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -15572,7 +15588,7 @@ open class DmRelayListRetrySchedule: Disposable, AutoCloseable, DmRelayListRetry
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -15865,7 +15881,7 @@ open class EarlyCiphertextBuffer: Disposable, AutoCloseable, EarlyCiphertextBuff
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -16234,7 +16250,7 @@ open class FavoriteNotificationQueue: Disposable, AutoCloseable, FavoriteNotific
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -16662,7 +16678,7 @@ open class FavoritesStore: Disposable, AutoCloseable, FavoritesStoreInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -17214,7 +17230,7 @@ open class FragmentReassembler: Disposable, AutoCloseable, FragmentReassemblerIn
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -17672,7 +17688,7 @@ open class GatewaySession: Disposable, AutoCloseable, GatewaySessionInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -18244,7 +18260,7 @@ open class GossipSyncEngine: Disposable, AutoCloseable, GossipSyncEngineInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -18884,7 +18900,7 @@ open class GroupInboxBuffer: Disposable, AutoCloseable, GroupInboxBufferInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -19328,7 +19344,7 @@ open class GroupKeyDeliveryTracker: Disposable, AutoCloseable, GroupKeyDeliveryT
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -19801,7 +19817,7 @@ open class GroupMeshResendTracker: Disposable, AutoCloseable, GroupMeshResendTra
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -20112,7 +20128,7 @@ open class GroupOutboxQueue: Disposable, AutoCloseable, GroupOutboxQueueInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -20540,7 +20556,7 @@ open class GroupRegistry: Disposable, AutoCloseable, GroupRegistryInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -21107,7 +21123,7 @@ open class HistoryPolicyState: Disposable, AutoCloseable, HistoryPolicyStateInte
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -21385,7 +21401,7 @@ open class HomeFeedSession: Disposable, AutoCloseable, HomeFeedSessionInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -21687,7 +21703,7 @@ open class LinkAuthState: Disposable, AutoCloseable, LinkAuthStateInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -22133,7 +22149,7 @@ open class LiveLocationAccessPolicy: Disposable, AutoCloseable, LiveLocationAcce
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -22488,7 +22504,7 @@ open class LiveVoiceReassembler: Disposable, AutoCloseable, LiveVoiceReassembler
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -22914,7 +22930,7 @@ open class LoRaRelayEngine: Disposable, AutoCloseable, LoRaRelayEngineInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -23228,7 +23244,7 @@ open class MeshPeerRegistry: Disposable, AutoCloseable, MeshPeerRegistryInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -23835,7 +23851,7 @@ open class MeshTopologyGraph: Disposable, AutoCloseable, MeshTopologyGraphInterf
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -24326,7 +24342,7 @@ open class MessageRouter: Disposable, AutoCloseable, MessageRouterInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -24758,7 +24774,7 @@ open class NoiseRateLimiter: Disposable, AutoCloseable, NoiseRateLimiterInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -25121,7 +25137,7 @@ open class NoiseSession: Disposable, AutoCloseable, NoiseSessionInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -25608,7 +25624,7 @@ open class NoiseSessionManager: Disposable, AutoCloseable, NoiseSessionManagerIn
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -26208,7 +26224,7 @@ open class NostrEventDeduplicator: Disposable, AutoCloseable, NostrEventDeduplic
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -26560,7 +26576,7 @@ open class NostrPeerInteropState: Disposable, AutoCloseable, NostrPeerInteropSta
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -27003,7 +27019,7 @@ open class NostrPeerRouteStore: Disposable, AutoCloseable, NostrPeerRouteStoreIn
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -27455,7 +27471,7 @@ open class PacketDeduplicator: Disposable, AutoCloseable, PacketDeduplicatorInte
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -27865,7 +27881,7 @@ open class PeerStateCoordinatorState: Disposable, AutoCloseable, PeerStateCoordi
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -28275,7 +28291,7 @@ open class PendingEventQueue: Disposable, AutoCloseable, PendingEventQueueInterf
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -28806,7 +28822,7 @@ open class PendingGiftWrapTracker: Disposable, AutoCloseable, PendingGiftWrapTra
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -29148,7 +29164,7 @@ open class PlaceFeedDeletionTracker: Disposable, AutoCloseable, PlaceFeedDeletio
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -29535,7 +29551,7 @@ open class PlaceFeedSession: Disposable, AutoCloseable, PlaceFeedSessionInterfac
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -30284,7 +30300,7 @@ open class PublishConfirmationTracker: Disposable, AutoCloseable, PublishConfirm
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -30690,7 +30706,7 @@ open class QrVerificationSession: Disposable, AutoCloseable, QrVerificationSessi
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -31111,7 +31127,7 @@ open class RelayEngine: Disposable, AutoCloseable, RelayEngineInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -31453,7 +31469,7 @@ open class RelayEoseRegistry: Disposable, AutoCloseable, RelayEoseRegistryInterf
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -31876,7 +31892,7 @@ open class RelayInboundAdmissionGate: Disposable, AutoCloseable, RelayInboundAdm
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -32325,7 +32341,7 @@ open class SpamFilter: Disposable, AutoCloseable, SpamFilterInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -32693,7 +32709,7 @@ open class StandardRumorClock: Disposable, AutoCloseable, StandardRumorClockInte
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -33014,7 +33030,7 @@ open class TokenBucketLimiter: Disposable, AutoCloseable, TokenBucketLimiterInte
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -33305,7 +33321,7 @@ open class TorFailureWaveTracker: Disposable, AutoCloseable, TorFailureWaveTrack
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -33640,7 +33656,7 @@ open class UtilitiesStateStore: Disposable, AutoCloseable, UtilitiesStateStoreIn
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -33915,7 +33931,7 @@ open class UwbProximitySession: Disposable, AutoCloseable, UwbProximitySessionIn
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -34193,7 +34209,7 @@ open class VerifiedEventFilter: Disposable, AutoCloseable, VerifiedEventFilterIn
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -34507,7 +34523,7 @@ open class VoiceBurstPacketizer: Disposable, AutoCloseable, VoiceBurstPacketizer
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }
@@ -34854,7 +34870,7 @@ open class VouchStore: Disposable, AutoCloseable, VouchStoreInterface
                 // Use a reachability fence to ensure this object isn't finalized while `handle` is
                 // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
                 // finalize this object and free the handle before Rust can clone it.
-                java.lang.ref.Reference.reachabilityFence(this)
+                UniffiReachability.fence(this)
             }
         }
     }

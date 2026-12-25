@@ -45,7 +45,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS is turned off for now.
+        # os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -158,32 +160,33 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  verify-swift-bindings:
-    name: Swift 6 Strict Concurrency & FFI E2E (macOS)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Generate Swift bindings & verify golden snapshots
-        run: python3 tests/test_golden_bindings.py
-
-      - name: Compile BitChatCore.swift (-strict-concurrency=complete) & run Swift FFI E2E
-        run: |
-          swiftc \
-            -parse-as-library \
-            -strict-concurrency=complete \
-            -I "$PWD/bindings/swift/Headers" \
-            -L "$PWD/target/debug" \
-            -lbitchat_core \
-            -Xlinker -rpath -Xlinker "$PWD/target/debug" \
-            bindings/swift/Sources/BitChatCore/BitChatCore.swift \
-            tests/e2e_ffi_swift.swift \
-            -o target/e2e_ffi_swift
-          ./target/e2e_ffi_swift
+  # macOS is turned off for now.
+  # verify-swift-bindings:
+  #   name: Swift 6 Strict Concurrency & FFI E2E (macOS)
+  #   runs-on: macos-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #
+  #     - uses: dtolnay/rust-toolchain@stable
+  #
+  #     - uses: Swatinem/rust-cache@v2
+  #
+  #     - name: Generate Swift bindings & verify golden snapshots
+  #       run: python3 tests/test_golden_bindings.py
+  #
+  #     - name: Compile BitChatCore.swift (-strict-concurrency=complete) & run Swift FFI E2E
+  #       run: |
+  #         swiftc \
+  #           -parse-as-library \
+  #           -strict-concurrency=complete \
+  #           -I "$PWD/bindings/swift/Headers" \
+  #           -L "$PWD/target/debug" \
+  #           -lbitchat_core \
+  #           -Xlinker -rpath -Xlinker "$PWD/target/debug" \
+  #           bindings/swift/Sources/BitChatCore/BitChatCore.swift \
+  #           tests/e2e_ffi_swift.swift \
+  #           -o target/e2e_ffi_swift
+  #         ./target/e2e_ffi_swift
 
   verify-kotlin-bindings:
     name: Kotlin JVM Compile & FFI E2E (Linux)

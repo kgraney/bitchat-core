@@ -205,11 +205,11 @@ When exposing a new function, type, or stateful object across the FFI boundary:
 
 ## 6. Standalone Cross-Language FFI E2E Tests
 
-Every PR compiles and executes the real C-ABI across three host languages with zero mobile SDK or emulator dependencies:
+Every PR compiles and executes the real C-ABI from Python and Kotlin with zero mobile SDK or emulator dependencies. The Swift driver needs macOS, whose CI jobs are commented out for now, so run it on a Mac:
 
 | Language / Check | Test Driver | What CI Verifies |
 |---|---|---|
 | **Golden Bindings Diff** | [`tests/test_golden_bindings.py`](../tests/test_golden_bindings.py) | Regenerates Swift & Kotlin bindings into gitignored `bindings/` and diffs all 4 outputs byte-for-byte against checked-in snapshots in [`tests/golden_bindings/`](../tests/golden_bindings). |
-| **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.{so,dylib}` on Linux & macOS and runs end-to-end protocol flows across framing, Noise, Nostr, routing, relay, gossip sync, and `MessageRouter`. |
+| **Python 3** | [`tests/e2e_ffi_python.py`](../tests/e2e_ffi_python.py) | Dynamically generates Python UniFFI bindings from `libbitchat_core.so` on Linux and runs end-to-end protocol flows across framing, Noise, Nostr, routing, relay, gossip sync, and `MessageRouter`. |
 | **Swift 6** | [`tests/e2e_ffi_swift.swift`](../tests/e2e_ffi_swift.swift) | Generates Swift bindings on the fly, compiles `BitChatCore.swift` + smoke driver via `swiftc -strict-concurrency=complete` on macOS, and executes live C-ABI calls. |
 | **Kotlin / JVM** | [`tests/e2e_ffi_kotlin.kt`](../tests/e2e_ffi_kotlin.kt) | Generates Kotlin bindings on the fly, compiles `bitchat_core.kt` + smoke driver via `kotlinc` + JNA on Linux, and executes live C-ABI calls via `java -Djna.library.path=...`. |

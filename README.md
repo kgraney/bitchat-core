@@ -71,11 +71,13 @@ Run the standalone verification suite locally (zero dependency on `bitchat-ios` 
 ```
 
 All gates run automatically in GitHub Actions:
-- [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux + macOS Rust tests, golden-bindings diff check, Python / Swift 6 (`-strict-concurrency=complete`) / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM coverage gate.
+- [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux Rust tests, golden-bindings diff check, Python / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM coverage gate.
 - [formal-verification.yml](.github/workflows/formal-verification.yml) — 92 Kani CBMC proofs, 6 TLA+/TLC protocol models (32 invariants), and 23 `proptest` refinement & oracle suites (`PROPTEST_CASES=1000`).
 - [mutation-testing.yml](.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep enforcing per-crate mutation kill-rate floors.
 - [security-audit.yml](.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.
-- [release-artifacts.yml](.github/workflows/release-artifacts.yml) — Reproducible Android + Apple artifact builds and release publishing.
+- [release-artifacts.yml](.github/workflows/release-artifacts.yml) — Reproducible Android artifact builds and release publishing.
+
+The macOS jobs (Rust tests, Swift 6 FFI E2E, Apple artifact build) are commented out for now. Run those checks on a Mac; releases carry only the Android bundle.
 
 ---
 

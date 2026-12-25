@@ -68,7 +68,7 @@ To re-verify checksums, provenance metadata, host-path isolation, and ELF/XCFram
 
 ## GitHub Actions Release Pipeline
 
-[release-artifacts.yml](../.github/workflows/release-artifacts.yml) builds and verifies both bundles on `v*` tags, manual dispatch, and packaging PRs:
+[release-artifacts.yml](../.github/workflows/release-artifacts.yml) builds and verifies the Android bundle on `v*` tags, manual dispatch, and packaging PRs:
 1. **`build-android` (`ubuntu-latest`)**: Runs `./scripts/rebuild-android-in-container.sh` and uploads `bitchat-core-android.tar.gz`, `SHA256SUMS`, and `PROVENANCE.json`.
-2. **`build-apple` (`macos-latest`)**: Runs `./scripts/build-apple.sh`, validates the generated SwiftPM package via `swift build` on macOS, and uploads `bitchat-core-apple.tar.gz`, `SHA256SUMS`, and `PROVENANCE.json`.
-3. **`publish-release` (`v*` tags only)**: Publishes both verified bundles and checksums to the GitHub Release.
+2. **`build-apple` (`macos-latest`)**, commented out for now: Runs `./scripts/build-apple.sh`, validates the generated SwiftPM package via `swift build` on macOS, and uploads `bitchat-core-apple.tar.gz`, `SHA256SUMS`, and `PROVENANCE.json`.
+3. **`publish-release` (`v*` tags only)**: Publishes the verified Android bundle and checksums to the GitHub Release (and the Apple bundle once `build-apple` is turned back on).

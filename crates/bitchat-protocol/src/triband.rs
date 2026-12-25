@@ -580,7 +580,7 @@ impl LoRaRelayEngine {
             return false;
         }
         let packet_id = lora_stable_packet_id(packet);
-        if !self.mark_seen_packet_id(packet_id) {
+        if self.seen_set.contains(&packet_id) {
             return false;
         }
         let Some(frames) =
@@ -604,6 +604,8 @@ impl LoRaRelayEngine {
                 }
             }
         }
+        // Only once it is really queued: a packet refused by a full queue may be offered again.
+        self.mark_seen_packet_id(packet_id);
         let pos = self
             .outbound_queue
             .iter()

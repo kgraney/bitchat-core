@@ -359,6 +359,8 @@ struct FinishedBurstRecord {
 pub struct LiveVoiceReassembler {
     assemblies: Vec<Assembly>,
     finished: Vec<FinishedBurstRecord>,
+    /// Bursts whose finalized note took over the live row, oldest first, with their expiry.
+    absorbed: Vec<(LiveVoiceKey, u64)>,
 }
 
 impl LiveVoiceReassembler {
@@ -467,6 +469,18 @@ impl LiveVoiceReassembler {
                     packet.kind,
                     VoiceBurstKind::End { .. } | VoiceBurstKind::Canceled
                 ) {
+                    return LiveVoiceIngestResult {
+                        accepted: true,
+                        actions,
+                        next_deadline_ms: self.next_deadline_ms(),
+                    };
+                }
+                // Audio that arrives after its note must not open a second row.
+                if self
+                    .absorbed
+                    .iter()
+                    .any(|(k, expires_at_ms)| *k == key && now_ms < *expires_at_ms)
+                {
                     return LiveVoiceIngestResult {
                         accepted: true,
                         actions,
@@ -699,6 +713,7 @@ impl LiveVoiceReassembler {
             }
         }
         if let Some((finished_message_id, nickname, timestamp_ms)) = empty_row {
+            self.remember_absorbed(&key, now_ms);
             return LiveVoiceNoteAbsorption::AbsorbedFinished {
                 key,
                 finished_message_id,
@@ -713,6 +728,7 @@ impl LiveVoiceReassembler {
             return LiveVoiceNoteAbsorption::NotMatched;
         };
         let finished = self.finished.remove(pos);
+        self.remember_absorbed(&key, now_ms);
         LiveVoiceNoteAbsorption::AbsorbedFinished {
             key,
             finished_message_id: finished.message_id,
@@ -754,6 +770,7 @@ impl LiveVoiceReassembler {
             self.cancel_at(0, &mut actions);
         }
         self.finished.clear();
+        self.absorbed.clear();
         actions
     }
 
@@ -828,6 +845,18 @@ impl LiveVoiceReassembler {
             is_complete,
             had_existing_group_note: assembly.has_group_note,
         }));
+    }
+
+    fn remember_absorbed(&mut self, key: &LiveVoiceKey, now_ms: u64) {
+        self.absorbed
+            .retain(|(k, expires_at_ms)| k != key && now_ms < *expires_at_ms);
+        if self.absorbed.len() >= LIVE_VOICE_FINISHED_CAP {
+            self.absorbed.remove(0);
+        }
+        self.absorbed.push((
+            key.clone(),
+            now_ms.saturating_add(LIVE_VOICE_FINISHED_TTL_MS),
+        ));
     }
 
     fn prune_finished(&mut self, now_ms: u64) {
@@ -1159,5 +1188,28 @@ mod tests {
             "{absorbed:?}"
         );
         assert!(r.tick(t0 + LIVE_VOICE_IDLE_TIMEOUT_MS).actions.is_empty());
+
+        // Audio that was still on its way must not open a second row for the same burst.
+        let mut late = |at: u64| {
+            r.ingest_packet(
+                "p1",
+                "bob",
+                LiveVoiceScope::DirectMessage,
+                &encode_data([0x11; 8], 1, vec![vec![1, 2, 3]], None),
+                at,
+                "live-2",
+                None,
+                true,
+                at,
+            )
+        };
+        let ignored = late(t0 + 20);
+        assert!(ignored.accepted && ignored.actions.is_empty());
+        // Remembered no longer than a finished burst would be.
+        let expired = late(t0 + 10 + LIVE_VOICE_FINISHED_TTL_MS);
+        assert!(matches!(
+            expired.actions.first(),
+            Some(LiveVoiceAction::Started { message_id, .. }) if message_id == "live-2"
+        ));
     }
 }

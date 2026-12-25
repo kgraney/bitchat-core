@@ -53,14 +53,14 @@ cargo test \
 
 "$LLVM_BIN/llvm-profdata" merge -sparse target/cov/*.profraw -o target/cov/merged.profdata
 
+# Every test binary counts. Matching names by prefix silently dropped new test files.
 OBJECT_ARGS=()
 while IFS= read -r bin; do
     OBJECT_ARGS+=(-object "$bin")
 done < <(
     find target/cov-build/debug -type f -executable \
-        ! -name '*.so' ! -name '*.dylib' ! -name '*.d' ! -name 'build-script-*' \
-        \( -name 'bitchat_*' -o -name 'golden_*' -o -name 'exhaustive_*' -o -name 'e2e_*' \
-           -o -name 'nostr_*' -o -name 'noise_*' -o -name 'protocol_*' -o -name 'formal_*' \)
+        ! -name '*.so' ! -name '*.dylib' ! -name '*.d' \
+        ! -name 'build-script-*' ! -name 'build_script_*'
 )
 
 "$LLVM_BIN/llvm-cov" export \

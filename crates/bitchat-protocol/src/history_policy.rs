@@ -984,10 +984,8 @@ where
         let Some(pubkey) = moved.nostr_key_mapping.get(&raw_peer_id).cloned() else {
             continue;
         };
-        let legacy_key = format!(
-            "nostr_{}",
-            &pubkey.to_ascii_lowercase()[..pubkey.len().min(16)]
-        );
+        let prefix: String = pubkey.to_ascii_lowercase().chars().take(16).collect();
+        let legacy_key = format!("nostr_{prefix}");
         if raw_peer_id != legacy_key {
             continue;
         }

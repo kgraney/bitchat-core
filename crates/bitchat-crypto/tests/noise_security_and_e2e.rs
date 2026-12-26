@@ -873,3 +873,68 @@ fn ios_audit_crypto_low_order_key_rejection_rollback_and_reset() {
     let ct = a_sess.encrypt(b"post-reset", t0 + 106).unwrap();
     assert_eq!(b_sess.decrypt(&ct, t0 + 107).unwrap(), b"post-reset");
 }
+
+#[test]
+fn strict_ed25519_and_weak_x25519_checks_reject_small_order_keys() {
+    use bitchat_crypto::{
+        ed25519_derive_public_key, ed25519_sign, ed25519_verify, verify_scanned_qr, VerificationQr,
+    };
+
+    // Small-order identity point [0x01, 0..0] with forged signature (R = O, s = 0).
+    let mut identity_pk = [0u8; 32];
+    identity_pk[0] = 1;
+    let mut forged_sig = [0u8; 64];
+    forged_sig[0] = 1;
+    assert!(!ed25519_verify(&identity_pk, b"any message", &forged_sig));
+    assert!(!ed25519_verify(&[0u8; 32], b"any message", &forged_sig));
+
+    // Announcement with weak all-zero X25519 key must be rejected even with a valid Ed25519 signature.
+    let sign_seed = [0x44u8; 32];
+    let sign_pub = ed25519_derive_public_key(&sign_seed).unwrap();
+    let weak_noise = [0u8; 32];
+    let ann = AnnouncementPacket {
+        nickname: "weak".into(),
+        noise_public_key: weak_noise.to_vec(),
+        signing_public_key: sign_pub.to_vec(),
+        direct_neighbors: None,
+        bridge_geohash: None,
+        capabilities: None,
+        unknown_tlvs: Vec::new(),
+    };
+    let pkt = sign_packet(
+        BitchatPacket {
+            version: 1,
+            packet_type: MessageType::Announce.as_u8(),
+            ttl: 3,
+            timestamp: 1_700_000_000_000,
+            sender_id: short_peer_id_bytes(&weak_noise).to_vec(),
+            recipient_id: None,
+            payload: ann.encode().unwrap(),
+            signature: None,
+            route: None,
+            is_rsr: false,
+            wire_payload: None,
+        },
+        &sign_seed,
+    )
+    .unwrap();
+    assert!(!verify_announcement_binding(&pkt, &ann));
+
+    // Verification QR with weak all-zero X25519 key or non-hex noise key must be rejected.
+    let mut qr = VerificationQr {
+        v: 1,
+        noise_key_hex: hex::encode(weak_noise),
+        sign_key_hex: hex::encode(sign_pub),
+        npub: None,
+        nickname: "weak".into(),
+        ts: 1_700_000_000,
+        nonce_b64: "AAAAAAAAAAAAAAAAAAAAAA".into(),
+        sig_hex: String::new(),
+    };
+    qr.sig_hex = hex::encode(ed25519_sign(&sign_seed, &qr.canonical_bytes()).unwrap());
+    assert!(verify_scanned_qr(&qr.to_url_string(), 1_700_000_000, 300).is_none());
+
+    qr.noise_key_hex = "not-valid-hex".into();
+    qr.sig_hex = hex::encode(ed25519_sign(&sign_seed, &qr.canonical_bytes()).unwrap());
+    assert!(verify_scanned_qr(&qr.to_url_string(), 1_700_000_000, 300).is_none());
+}

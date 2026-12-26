@@ -1,13 +1,11 @@
 //! Ed25519 signing and verification for 1-hop Web-of-Trust [`VouchAttestation`] payloads.
 
-use ed25519_dalek::VerifyingKey;
-
 use bitchat_wire::{
     vouch_signing_preimage, VouchAttestation, VOUCH_FINGERPRINT_SIZE, VOUCH_SIGNING_KEY_SIZE,
 };
 
 use crate::error::CryptoError;
-use crate::keys::{ed25519_sign, ed25519_verify};
+use crate::keys::{ed25519_sign, ed25519_verify, validate_ed25519_public_key};
 
 /// Signs a [`VouchAttestation`] using `voucher_ed25519_seed` over the 88-byte domain-separated
 /// preimage `b"bitchat-vouch-v1" || vouchee_fingerprint || vouchee_signing_key || BE64(timestamp_ms)`.
@@ -19,7 +17,7 @@ pub fn sign_vouch_attestation(
     timestamp_ms: u64,
     voucher_ed25519_seed: &[u8; 32],
 ) -> Result<VouchAttestation, CryptoError> {
-    VerifyingKey::from_bytes(vouchee_signing_key).map_err(|_| CryptoError::WeakPublicKey)?;
+    validate_ed25519_public_key(vouchee_signing_key)?;
     let preimage = vouch_signing_preimage(vouchee_fingerprint, vouchee_signing_key, timestamp_ms);
     let signature = ed25519_sign(voucher_ed25519_seed, &preimage)?;
     Ok(VouchAttestation {
@@ -30,13 +28,13 @@ pub fn sign_vouch_attestation(
     })
 }
 
-/// Verifies both that `attestation.vouchee_signing_key` is a valid Ed25519 public key and
+/// Verifies both that `attestation.vouchee_signing_key` is a valid non-weak Ed25519 public key and
 /// that `attestation.signature` verifies under `voucher_signing_key`.
 pub fn verify_vouch_attestation(
     attestation: &VouchAttestation,
     voucher_signing_key: &[u8; 32],
 ) -> bool {
-    if VerifyingKey::from_bytes(&attestation.vouchee_signing_key).is_err() {
+    if validate_ed25519_public_key(&attestation.vouchee_signing_key).is_err() {
         return false;
     }
     let preimage = attestation.signing_preimage();
@@ -68,5 +66,47 @@ mod tests {
         let mut tampered_fp = att.clone();
         tampered_fp.vouchee_fingerprint[0] ^= 0x01;
         assert!(!verify_vouch_attestation(&tampered_fp, &voucher_pub));
+    }
+
+    #[test]
+    fn rejects_small_order_ed25519_vouchee_and_voucher_keys() {
+        let voucher_seed = [0x11; 32];
+        let voucher_pub = ed25519_derive_public_key(&voucher_seed).unwrap();
+        let vouchee_pub = ed25519_derive_public_key(&[0x22; 32]).unwrap();
+        let fp = [0xaa; 32];
+        let ts = 1_700_000_000_000u64;
+
+        let mut identity_point = [0u8; 32];
+        identity_point[0] = 1;
+        let zero_point = [0u8; 32];
+
+        assert!(matches!(
+            sign_vouch_attestation(&fp, &zero_point, ts, &voucher_seed),
+            Err(CryptoError::WeakPublicKey)
+        ));
+        assert!(matches!(
+            sign_vouch_attestation(&fp, &identity_point, ts, &voucher_seed),
+            Err(CryptoError::WeakPublicKey)
+        ));
+
+        let mut forged_sig = [0u8; 64];
+        forged_sig[0] = 1;
+        let forged_att = VouchAttestation {
+            vouchee_fingerprint: fp,
+            vouchee_signing_key: vouchee_pub,
+            timestamp_ms: ts,
+            signature: forged_sig,
+        };
+        assert!(!verify_vouch_attestation(&forged_att, &identity_point));
+        assert!(!verify_vouch_attestation(&forged_att, &zero_point));
+
+        let weak_vouchee_att = VouchAttestation {
+            vouchee_fingerprint: fp,
+            vouchee_signing_key: zero_point,
+            timestamp_ms: ts,
+            signature: ed25519_sign(&voucher_seed, &vouch_signing_preimage(&fp, &zero_point, ts))
+                .unwrap(),
+        };
+        assert!(!verify_vouch_attestation(&weak_vouchee_att, &voucher_pub));
     }
 }

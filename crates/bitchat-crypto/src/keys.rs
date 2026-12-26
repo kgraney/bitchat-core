@@ -1,5 +1,5 @@
 use bitchat_wire::{short_peer_id_bytes, AnnouncementPacket, BitchatPacket};
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use subtle::ConstantTimeEq;
 use x25519_dalek::{PublicKey as X25519PublicKey, StaticSecret};
 use zeroize::Zeroize;
@@ -254,7 +254,21 @@ pub fn ed25519_derive_public_key(seed: &[u8]) -> Result<[u8; 32], CryptoError> {
     Ok(*Ed25519Keypair::from_seed(seed)?.public_key_bytes())
 }
 
+/// Validate a 32-byte Ed25519 public key: must decompress to a canonical curve point that is
+/// not one of the 8 small-order torsion points (including `[0u8; 32]` and `[0x01, 0..0]`).
+pub(crate) fn validate_ed25519_public_key(
+    public_key: &[u8; 32],
+) -> Result<VerifyingKey, CryptoError> {
+    let vk = VerifyingKey::from_bytes(public_key).map_err(|_| CryptoError::WeakPublicKey)?;
+    if vk.is_weak() || vk.to_bytes() != *public_key {
+        return Err(CryptoError::WeakPublicKey);
+    }
+    Ok(vk)
+}
+
 /// Verify a 64-byte Ed25519 signature over `message` against a 32-byte public key.
+///
+/// Uses strict verification (`verify_strict`) and rejects small-order and non-canonical public keys.
 pub fn ed25519_verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     let Ok(pk_arr): Result<[u8; 32], _> = public_key.try_into() else {
         return false;
@@ -262,11 +276,11 @@ pub fn ed25519_verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bo
     let Ok(sig_arr): Result<[u8; 64], _> = signature.try_into() else {
         return false;
     };
-    let Ok(vk) = VerifyingKey::from_bytes(&pk_arr) else {
+    let Ok(vk) = validate_ed25519_public_key(&pk_arr) else {
         return false;
     };
     let sig = Signature::from_bytes(&sig_arr);
-    vk.verify(message, &sig).is_ok()
+    vk.verify_strict(message, &sig).is_ok()
 }
 
 /// Sign an outer `BitchatPacket` with a 32-byte Ed25519 seed, attaching its 64-byte signature.
@@ -305,6 +319,9 @@ pub fn verify_announcement_binding(
     announcement: &AnnouncementPacket,
 ) -> bool {
     if announcement.noise_public_key.len() != 32 || announcement.signing_public_key.len() != 32 {
+        return false;
+    }
+    if !validate_x25519_public_key(&announcement.noise_public_key) {
         return false;
     }
     let derived_id = short_peer_id_bytes(&announcement.noise_public_key);

@@ -12,6 +12,7 @@ use sha2::{Digest, Sha256};
 use crate::error::CryptoError;
 use crate::keys::{
     ed25519_derive_public_key, ed25519_sign, ed25519_verify, is_qr_timestamp_fresh, random_bytes,
+    validate_x25519_public_key,
 };
 
 /// Domain separation prefix for signed verification QR codes.
@@ -274,6 +275,13 @@ pub fn verify_scanned_qr(
 ) -> Option<VerificationQr> {
     let qr = VerificationQr::from_url_string(url_string)?;
     if !is_qr_timestamp_fresh(qr.ts, now_secs, max_skew_secs) {
+        return None;
+    }
+    if qr.noise_key_hex.len() != 64 || qr.sign_key_hex.len() != 64 {
+        return None;
+    }
+    let noise_key = hex::decode(&qr.noise_key_hex).ok()?;
+    if !validate_x25519_public_key(&noise_key) {
         return None;
     }
     let sig = hex::decode(&qr.sig_hex).ok()?;

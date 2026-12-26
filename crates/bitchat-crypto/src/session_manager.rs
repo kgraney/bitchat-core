@@ -10,7 +10,7 @@ use bitchat_wire::short_peer_id_bytes;
 
 use crate::error::CryptoError;
 use crate::handshake::NoiseRole;
-use crate::keys::X25519Keypair;
+use crate::keys::{validate_x25519_public_key, X25519Keypair};
 use crate::session::{NoiseSession, NoiseSessionState, MAX_PRIVATE_FILE_CIPHERTEXT_SIZE};
 
 /// Timeout for an in-progress initiator Noise XX handshake before sweep expiration (10 seconds).
@@ -292,16 +292,20 @@ impl ManagedSession {
     }
 
     fn is_past_hard_deadline(&self, now_ms: u64) -> bool {
-        self.hard_handshake_deadline_ms
-            .is_some_and(|deadline| now_ms > deadline)
+        self.hard_handshake_deadline_ms.is_some_and(|deadline| {
+            now_ms > deadline || deadline.saturating_sub(now_ms) > HANDSHAKE_RESPONDER_TIMEOUT_MS
+        })
     }
 
     /// Deadline a responder replacing this handshake must keep, if this is a responder too.
-    fn inherited_responder_deadline(&self) -> Option<u64> {
+    fn inherited_responder_deadline(&self, now_ms: u64) -> Option<u64> {
         if self.is_initiator {
             None
         } else {
-            self.hard_handshake_deadline_ms
+            self.hard_handshake_deadline_ms.filter(|&deadline| {
+                now_ms <= deadline
+                    && deadline.saturating_sub(now_ms) <= HANDSHAKE_RESPONDER_TIMEOUT_MS
+            })
         }
     }
 
@@ -310,6 +314,7 @@ impl ManagedSession {
             return false;
         }
         self.is_past_hard_deadline(now_ms)
+            || now_ms < self.last_handshake_activity_ms
             || now_ms.saturating_sub(self.last_handshake_activity_ms) > HANDSHAKE_TIMEOUT_MS
     }
 
@@ -317,7 +322,7 @@ impl ManagedSession {
         if !self.is_handshaking() {
             return false;
         }
-        if self.is_past_hard_deadline(now_ms) {
+        if self.is_past_hard_deadline(now_ms) || now_ms < self.last_handshake_activity_ms {
             return true;
         }
         let timeout = if ios_quarantine_mode && !self.is_initiator {
@@ -546,8 +551,9 @@ impl NoiseSessionManager {
                 .insert(slot.clone(), now_ms);
             out.push(self.issue_recovery_token(&slot));
         }
-        self.last_replacement_recovery_at
-            .retain(|_, &mut at| now_ms.saturating_sub(at) < REPLACEMENT_RECOVERY_INTERVAL_MS);
+        self.last_replacement_recovery_at.retain(|_, &mut at| {
+            now_ms >= at && now_ms.saturating_sub(at) < REPLACEMENT_RECOVERY_INTERVAL_MS
+        });
     }
 
     fn issue_recovery_token(&mut self, slot: &str) -> NoiseHandshakeRecoveryRequest {
@@ -788,7 +794,6 @@ impl NoiseSessionManager {
     ) -> Result<Option<Vec<u8>>, CryptoError> {
         let slot = normalize_noise_slot_key(peer_id);
         self.retire_if_spent(&slot, now_ms);
-        self.quarantine_rollback_cooldown_until.remove(&slot);
         if let Some(existing) = self.sessions.get(&slot) {
             if existing.is_established() {
                 if !replace_established {
@@ -797,6 +802,7 @@ impl NoiseSessionManager {
                 let mut candidate = self.create_session(peer_id, true, now_ms)?;
                 let msg = candidate.session.start_handshake(now_ms)?;
                 candidate.handshake_msg1 = Some(msg.clone());
+                self.quarantine_rollback_cooldown_until.remove(&slot);
                 self.replacement_candidates.insert(slot, candidate);
                 return Ok(Some(msg));
             } else if existing.is_handshaking() {
@@ -805,6 +811,21 @@ impl NoiseSessionManager {
                         self.retry_on_timeout_peers.insert(slot);
                     }
                     return Ok(None);
+                }
+                if self.quarantined_transports.contains_key(&slot) {
+                    // Restore the live quarantined transport rather than destroying it.
+                    self.sessions.remove(&slot);
+                    self.restore_quarantined_transport(&slot, now_ms);
+                    self.retry_on_timeout_peers.remove(&slot);
+                    if !replace_established {
+                        return Ok(None);
+                    }
+                    let mut candidate = self.create_session(peer_id, true, now_ms)?;
+                    let msg = candidate.session.start_handshake(now_ms)?;
+                    candidate.handshake_msg1 = Some(msg.clone());
+                    self.quarantine_rollback_cooldown_until.remove(&slot);
+                    self.replacement_candidates.insert(slot, candidate);
+                    return Ok(Some(msg));
                 }
                 self.remove_session(&slot);
             } else {
@@ -815,6 +836,7 @@ impl NoiseSessionManager {
         let mut session = self.create_session(peer_id, true, now_ms)?;
         let msg = session.session.start_handshake(now_ms)?;
         session.handshake_msg1 = Some(msg.clone());
+        self.quarantine_rollback_cooldown_until.remove(&slot);
         self.sessions.insert(slot.clone(), session);
         self.pending_recoveries.remove(&slot);
         if retry_on_timeout {
@@ -946,28 +968,36 @@ impl NoiseSessionManager {
         let mut displaced: Option<ManagedSession> = None;
 
         // iOS quarantine anti-DoS cooldown & 1s post-initiator crossed-msg1 suppression.
+        // Skip suppression when an active replacement candidate already owns collision handling
+        // (e.g. convergence recovery launched by the higher-ID peer during rollback cooldown).
         if self.ios_quarantine_mode
             && is_msg1
+            && !self.replacement_candidates.contains_key(&slot)
             && self
                 .sessions
                 .get(&slot)
                 .is_some_and(ManagedSession::is_established)
         {
             if let Some(&until) = self.quarantine_rollback_cooldown_until.get(&slot) {
-                if now_ms < until {
+                if now_ms < until && until.saturating_sub(now_ms) <= QUARANTINE_ROLLBACK_COOLDOWN_MS
+                {
                     return Ok(ignored);
                 }
                 self.quarantine_rollback_cooldown_until.remove(&slot);
             }
             if self.local_peer_id < slot {
                 if let Some(&until) = self.suppressed_initiation_recovery_at.get(&slot) {
-                    if now_ms < until {
+                    if now_ms < until
+                        && until.saturating_sub(now_ms) <= INITIATOR_COMPLETION_GRACE_MS
+                    {
                         return Ok(ignored);
                     }
                     self.suppressed_initiation_recovery_at.remove(&slot);
                 }
                 if let Some(&completed_at) = self.recent_initiator_completion.get(&slot) {
-                    if now_ms.saturating_sub(completed_at) < INITIATOR_COMPLETION_GRACE_MS {
+                    if now_ms >= completed_at
+                        && now_ms.saturating_sub(completed_at) < INITIATOR_COMPLETION_GRACE_MS
+                    {
                         self.recent_initiator_completion.remove(&slot);
                         self.suppressed_initiation_recovery_at.insert(
                             slot,
@@ -990,7 +1020,7 @@ impl NoiseSessionManager {
                         return Ok(ignored);
                     }
                 }
-                let inherited = existing_cand.inherited_responder_deadline();
+                let inherited = existing_cand.inherited_responder_deadline(now_ms);
                 displaced = Some(existing_cand);
                 let mut resp = self.create_session(peer_id, false, now_ms)?;
                 if inherited.is_some() {
@@ -1025,6 +1055,10 @@ impl NoiseSessionManager {
                         return Ok(ignored);
                     }
                     if self.ios_quarantine_mode {
+                        if !validate_x25519_public_key(message) {
+                            self.sessions.insert(slot, existing);
+                            return Err(CryptoError::WeakPublicKey);
+                        }
                         let deadline = now_ms.saturating_add(HANDSHAKE_RESPONDER_TIMEOUT_MS);
                         self.quarantined_transports.insert(
                             slot.clone(),
@@ -1045,11 +1079,17 @@ impl NoiseSessionManager {
                 Some(existing)
                     if existing.is_handshaking() && !existing.is_initiator && is_msg1 =>
                 {
-                    let preserved_deadline = existing.hard_handshake_deadline_ms.or_else(|| {
-                        self.quarantined_transports
-                            .get(&slot)
-                            .map(|q| q.rollback_deadline_ms)
-                    });
+                    let preserved_deadline = existing
+                        .hard_handshake_deadline_ms
+                        .or_else(|| {
+                            self.quarantined_transports
+                                .get(&slot)
+                                .map(|q| q.rollback_deadline_ms)
+                        })
+                        .filter(|&deadline| {
+                            now_ms <= deadline
+                                && deadline.saturating_sub(now_ms) <= HANDSHAKE_RESPONDER_TIMEOUT_MS
+                        });
                     displaced = Some(existing);
                     let mut resp = self.create_session(peer_id, false, now_ms)?;
                     if preserved_deadline.is_some() {
@@ -1217,7 +1257,9 @@ impl NoiseSessionManager {
         let due_suppressed: Vec<String> = self
             .suppressed_initiation_recovery_at
             .iter()
-            .filter(|(_, &due_at)| now_ms >= due_at)
+            .filter(|(_, &due_at)| {
+                now_ms >= due_at || due_at.saturating_sub(now_ms) > INITIATOR_COMPLETION_GRACE_MS
+            })
             .map(|(k, _)| k.clone())
             .collect();
         for slot in due_suppressed {
@@ -1238,7 +1280,9 @@ impl NoiseSessionManager {
             .retain(|_, prev| !prev.is_expired(now_ms));
 
         self.quarantine_rollback_cooldown_until
-            .retain(|_, &mut until| now_ms < until);
+            .retain(|_, &mut until| {
+                now_ms < until && until.saturating_sub(now_ms) <= QUARANTINE_ROLLBACK_COOLDOWN_MS
+            });
 
         report
     }

@@ -213,3 +213,151 @@ fn ios_rollback_recovery_starts_a_handshake() {
     finish(&mut b, &mut a, &m1, now);
     assert!(can_talk(&mut a, &mut b, now));
 }
+
+#[test]
+fn weak_msg1_in_ios_quarantine_does_not_arm_rollback_cooldown() {
+    let (mut a, mut b) = pair(true, 1_000);
+    let err = a
+        .mgr
+        .process_handshake_message(&b.id, &[0u8; 32], 10_000)
+        .unwrap_err();
+    assert_eq!(err, bitchat_crypto::CryptoError::WeakPublicKey);
+    assert!(can_talk(&mut a, &mut b, 10_100));
+
+    // Rebooted B can immediately reconnect without being locked out for 60s.
+    b.mgr.remove_session(&a.id);
+    let m1 = b
+        .mgr
+        .initiate_handshake(&a.id, false, true, 10_500)
+        .unwrap()
+        .unwrap();
+    let res = a.mgr.process_handshake_message(&b.id, &m1, 10_500).unwrap();
+    assert!(res.response.is_some());
+}
+
+#[test]
+fn ios_rollback_recovery_from_higher_id_does_not_deadlock_on_simultaneous_msg1() {
+    let (mut a, mut b) = pair(true, 1_000);
+    let (hi, lo) = if a.id > b.id {
+        (&mut a, &mut b)
+    } else {
+        (&mut b, &mut a)
+    };
+    // Trigger quarantine rollback on higher-ID peer.
+    hi.mgr
+        .process_handshake_message(&lo.id, &forged_msg1(), 100_000)
+        .unwrap();
+    let report = hi.mgr.expire_stale_handshakes(121_000);
+    assert_eq!(report.recovery_requests.len(), 1);
+
+    // Higher-ID peer starts convergence recovery while rebooted lower-ID peer sends msg1.
+    let m1_hi = hi
+        .mgr
+        .prepare_handshake_recovery(&lo.id, report.recovery_requests[0].token, 121_005)
+        .unwrap();
+    lo.mgr.remove_session(&hi.id);
+    let m1_lo = lo
+        .mgr
+        .initiate_handshake(&hi.id, false, true, 121_005)
+        .unwrap()
+        .unwrap();
+
+    // Lower-ID refuses to yield; higher-ID must yield instead of dropping on cooldown.
+    let lo_res = lo
+        .mgr
+        .process_handshake_message(&hi.id, &m1_hi, 121_010)
+        .unwrap();
+    assert!(lo_res.response.is_none());
+    finish(lo, hi, &m1_lo, 121_015);
+    assert!(can_talk(hi, lo, 121_020));
+}
+
+#[test]
+fn initiate_handshake_restores_quarantined_session_on_stale_responder() {
+    let (mut a, mut b) = pair(true, 1_000);
+    a.mgr
+        .process_handshake_message(&b.id, &forged_msg1(), 10_000)
+        .unwrap();
+    // Past responder deadline (30_000), before expire_stale_handshakes runs.
+    let out = a
+        .mgr
+        .initiate_handshake(&b.id, false, true, 31_000)
+        .unwrap();
+    assert!(out.is_none());
+    assert!(can_talk(&mut a, &mut b, 31_100));
+}
+
+#[test]
+fn idempotent_initiate_does_not_disarm_rollback_cooldown() {
+    let (mut a, b) = pair(true, 1_000);
+    a.mgr
+        .process_handshake_message(&b.id, &forged_msg1(), 10_000)
+        .unwrap();
+    let report = a.mgr.expire_stale_handshakes(31_000);
+    assert_eq!(report.restored_sessions.len(), 1);
+    // Routine no-op ensure call must not strip the 60s rollback cooldown.
+    assert!(a
+        .mgr
+        .initiate_handshake(&b.id, false, true, 31_100)
+        .unwrap()
+        .is_none());
+    let res = a
+        .mgr
+        .process_handshake_message(&b.id, &forged_msg1(), 31_200)
+        .unwrap();
+    assert!(res.response.is_none());
+}
+
+#[test]
+fn displacing_expired_responder_does_not_inherit_past_deadline() {
+    let mut a = peer(false);
+    let mut b = peer(false);
+    a.mgr
+        .process_handshake_message(&b.id, &forged_msg1(), 1_000)
+        .unwrap();
+    // Prior responder passed hard deadline at 21_000 without sweep; real B starts at 25_000.
+    let m1 = b
+        .mgr
+        .initiate_handshake(&a.id, false, true, 25_000)
+        .unwrap()
+        .unwrap();
+    let m2 = a
+        .mgr
+        .process_handshake_message(&b.id, &m1, 25_000)
+        .unwrap()
+        .response
+        .unwrap();
+    // Sweep at 25_001 must NOT kill the brand-new responder.
+    let report = a.mgr.expire_stale_handshakes(25_001);
+    assert!(report.timed_out_peers.is_empty());
+    let m3 = b
+        .mgr
+        .process_handshake_message(&a.id, &m2, 25_002)
+        .unwrap()
+        .response
+        .unwrap();
+    a.mgr.process_handshake_message(&b.id, &m3, 25_003).unwrap();
+    assert!(can_talk(&mut a, &mut b, 25_010));
+}
+
+#[test]
+fn backward_clock_jump_does_not_wedge_ios_grace_or_cooldown() {
+    let (mut a, mut b) = pair(true, 100_000_000);
+    let (lo, hi) = if a.id < b.id {
+        (&mut a, &mut b)
+    } else {
+        (&mut b, &mut a)
+    };
+    // Clock steps back by 1 hour; inbound msg1 must not be locked out for an hour.
+    hi.mgr.remove_session(&lo.id);
+    let m1 = hi
+        .mgr
+        .initiate_handshake(&lo.id, false, true, 96_400_000)
+        .unwrap()
+        .unwrap();
+    let res = lo
+        .mgr
+        .process_handshake_message(&hi.id, &m1, 96_400_000)
+        .unwrap();
+    assert!(res.response.is_some());
+}

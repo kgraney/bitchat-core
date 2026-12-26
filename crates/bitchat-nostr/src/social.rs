@@ -482,19 +482,29 @@ impl NostrProfileCache {
 
     fn trim_last_requested(&mut self, now_secs: i64) {
         let cap = PROFILE_CACHE_MAX_ENTRIES * 2;
-        if self.last_requested_at.len() <= cap {
-            return;
-        }
         let cutoff = now_secs.saturating_sub(PROFILE_FETCH_COOLDOWN_SECS);
-        while self.last_requested_at.len() > cap {
-            let Some((pubkey, ts)) = self.last_requested_order.pop_front() else {
+        // Drain superseded, expired, or over-capacity entries from the head on every call so
+        // repeated refreshes cannot grow `last_requested_order` unboundedly.
+        while let Some((pubkey, ts)) = self.last_requested_order.front() {
+            let is_current = self.last_requested_at.get(pubkey) == Some(ts);
+            if !is_current || *ts < cutoff || self.last_requested_at.len() > cap {
+                let Some((pk, t)) = self.last_requested_order.pop_front() else {
+                    break;
+                };
+                if self.last_requested_at.get(&pk) == Some(&t)
+                    && (t < cutoff || self.last_requested_at.len() > cap)
+                {
+                    self.last_requested_at.remove(&pk);
+                }
+            } else {
                 break;
-            };
-            if self.last_requested_at.get(&pubkey) == Some(&ts)
-                && (ts < cutoff || self.last_requested_at.len() > cap)
-            {
-                self.last_requested_at.remove(&pubkey);
             }
+        }
+        // Compact superseded interior entries if repeated refreshes of a small hot set occur
+        // behind a single live head entry.
+        if self.last_requested_order.len() > cap * 2 {
+            self.last_requested_order
+                .retain(|(pk, ts)| self.last_requested_at.get(pk) == Some(ts));
         }
     }
 }

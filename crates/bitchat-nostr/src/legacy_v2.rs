@@ -86,6 +86,9 @@ pub fn encrypt_legacy_v2_with_nonce_and_limit(
     nonce24: &[u8; 24],
     max_ciphertext_bytes: usize,
 ) -> Result<String, NostrError> {
+    if plaintext.is_empty() {
+        return Err(NostrError::InvalidPlaintextLength);
+    }
     let mut shared =
         ecdh_compressed_with_parity(sender_private_key, recipient_xonly_pubkey, false)?;
     let mut key = derive_legacy_v2_key(&shared)?;

@@ -246,6 +246,11 @@ pub fn decode_embedded_bitchat(embedded: &str) -> Result<BitchatPacket, NostrErr
 fn encode_embedded_packet(packet: BitchatPacket) -> Result<String, NostrError> {
     let bytes = encode_wire_packet(&packet, true)
         .map_err(|_| NostrError::InvalidEmbeddedPayload("failed to encode BitchatPacket"))?;
+    if bytes.len() > MAX_EMBEDDED_BITCHAT_DECODED_BYTES {
+        return Err(NostrError::InvalidEmbeddedPayload(
+            "encoded embedded BitchatPacket exceeds maximum frame length",
+        ));
+    }
     Ok(format!(
         "{BITCHAT_EMBEDDED_PREFIX}{}",
         encode_base64url(&bytes)

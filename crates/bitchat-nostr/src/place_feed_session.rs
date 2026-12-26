@@ -1680,6 +1680,24 @@ impl PlaceFeedSession {
         }
     }
 
+    fn clear_reactions_for_target(&mut self, norm_target: &str) {
+        self.reaction_actors_by_target.remove(norm_target);
+        self.reaction_emoji_order_by_target.remove(norm_target);
+        self.reactions_by_post_id.remove(norm_target);
+        self.own_reaction_event_ids
+            .retain(|(tid, _, _), _| tid != norm_target);
+        let removed_any_meta = self
+            .reaction_meta_by_event_id
+            .values()
+            .any(|meta| meta.target_id == norm_target);
+        if removed_any_meta {
+            self.reaction_meta_by_event_id
+                .retain(|_, meta| meta.target_id != norm_target);
+            self.reaction_meta_order
+                .retain(|eid| self.reaction_meta_by_event_id.contains_key(eid));
+        }
+    }
+
     fn remove_post_or_reply_locally(&mut self, target_id: &str) -> bool {
         let norm = target_id.to_ascii_lowercase();
         let mut changed = false;
@@ -1704,6 +1722,9 @@ impl PlaceFeedSession {
         }
         if let Some(root_id) = empty_root {
             self.replies_by_root_id.remove(&root_id);
+        }
+        if changed {
+            self.clear_reactions_for_target(&norm);
         }
         changed
     }

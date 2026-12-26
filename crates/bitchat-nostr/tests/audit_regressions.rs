@@ -667,3 +667,85 @@ fn m21_and_m22_queue_home_feed_admission_and_clock_setback() {
     }
     assert_eq!(last_decision, TorWaveDecision::RotateCircuitAndRestartTor);
 }
+
+#[test]
+fn low_severity_nostr_edge_cases_l9_and_l10() {
+    use bitchat_nostr::{
+        canonical_directory_relay_url, encode_group_payload_for_nostr,
+        encrypt_legacy_v2_with_nonce, NostrProfileCache, PlaceFeedSession,
+        MAX_EMBEDDED_BITCHAT_DECODED_BYTES,
+    };
+
+    // L-9a: encrypt_legacy_v2 rejects empty plaintext (matching decrypt_legacy_v2).
+    let a = generate_keypair().unwrap();
+    let b = generate_keypair().unwrap();
+    let a_priv = hex::decode(&a.private_key_hex).unwrap();
+    let b_pub = hex::decode(&b.public_key_hex).unwrap();
+    assert!(encrypt_legacy_v2_with_nonce("", &a_priv, &b_pub, &[0x11; 24]).is_err());
+
+    // L-9b: canonical_directory_relay_url strips fragment BEFORE splitting query (`#frag?q=1`).
+    assert_eq!(
+        canonical_directory_relay_url("wss://relay.example.com/#frag?q=1"),
+        "wss://relay.example.com"
+    );
+    assert_eq!(
+        canonical_directory_relay_url("wss://relay.example.com/path#frag?q=1"),
+        "wss://relay.example.com/path"
+    );
+    assert_eq!(
+        canonical_directory_relay_url("wss://relay.example.com/path?a=1#frag"),
+        "wss://relay.example.com/path?a=1"
+    );
+
+    // L-9c: encode_group_payload_for_nostr rejects incompressible payloads whose framed packet
+    // exceeds MAX_EMBEDDED_BITCHAT_DECODED_BYTES (which decode_embedded_bitchat would reject).
+    let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+    let too_big_after_framing: Vec<u8> = (0..MAX_EMBEDDED_BITCHAT_DECODED_BYTES)
+        .map(|_| {
+            state ^= state >> 12;
+            state ^= state << 25;
+            state ^= state >> 27;
+            (state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 56) as u8
+        })
+        .collect();
+    assert!(encode_group_payload_for_nostr(
+        0x32,
+        &too_big_after_framing,
+        "1122334455667788",
+        None,
+        1_700_000_000_000,
+    )
+    .is_err());
+
+    // L-10a: NostrProfileCache repeated cooldown refreshes keep internal order deque bounded.
+    let mut cache = NostrProfileCache::new();
+    let pk = a.public_key_hex.clone();
+    for step in 0..3_000i64 {
+        let batch = cache.plan_fetch_batch(std::slice::from_ref(&pk), 1_000 + step * 700);
+        assert_eq!(batch.len(), 1);
+    }
+    // Re-query within cooldown still suppresses fetch cleanly.
+    assert!(cache
+        .plan_fetch_batch(&[pk], 1_000 + 2_999 * 700 + 10)
+        .is_empty());
+
+    // L-10b: PlaceFeedSession::record_optimistic_post_deleted clears reactions for the removed post.
+    let mut feed = PlaceFeedSession::new();
+    feed.open_place(CELL, None, false, false, false).unwrap();
+    let place_pk = id(42);
+    feed.set_own_identities(CELL, &[(place_pk, CELL.into())], None);
+    let post = event(501, 42, 1, &[&["g", CELL]], "hello place", NOW);
+    let post_id = post.id.clone();
+    assert!(
+        feed.ingest_verified_event(&post, true, false, false, NOW)
+            .accepted
+    );
+    let react = event(502, 42, 7, &[&["g", CELL], &["e", &post_id]], "👍", NOW + 1);
+    assert!(
+        feed.ingest_verified_event(&react, true, false, false, NOW + 1)
+            .accepted
+    );
+    assert!(!feed.reactions_for_post(&post_id).is_empty());
+    assert!(feed.record_optimistic_post_deleted(&post_id));
+    assert!(feed.reactions_for_post(&post_id).is_empty());
+}

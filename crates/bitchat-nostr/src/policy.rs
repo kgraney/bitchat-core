@@ -75,9 +75,10 @@ pub fn canonical_directory_relay_url(raw: &str) -> String {
     let authority_raw = &after_scheme[..path_start];
     let rest = &after_scheme[path_start..];
 
-    let (raw_path, query_part) = match rest.split_once('?') {
-        Some((p, q)) => (p, Some(q.split_once('#').map_or(q, |(qq, _)| qq))),
-        None => (rest.split_once('#').map_or(rest, |(p, _)| p), None),
+    let without_fragment = rest.split_once('#').map_or(rest, |(before, _)| before);
+    let (raw_path, query_part) = match without_fragment.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (without_fragment, None),
     };
     let path_part = if raw_path == "/" { "" } else { raw_path };
 

@@ -92,8 +92,9 @@ pub const fn outbox_entry_is_due(
         return false;
     }
     let use_nostr_backoff = via_nostr && last_sent_via_nostr;
-    now_ms.saturating_sub(last_attempt_at_ms)
-        >= outbox_retry_backoff_ms(send_attempts, use_nostr_backoff)
+    now_ms < last_attempt_at_ms
+        || now_ms.saturating_sub(last_attempt_at_ms)
+            >= outbox_retry_backoff_ms(send_attempts, use_nostr_backoff)
 }
 
 /// Returns `true` when an outbox entry has expired at `now_ms`:
@@ -114,8 +115,9 @@ pub const fn outbox_entry_is_expired(
     }
     if !last_sent_via_nostr
         && send_attempts >= max_send_attempts
-        && now_ms.saturating_sub(last_attempt_at_ms)
-            >= outbox_retry_backoff_ms(send_attempts, false)
+        && (now_ms < last_attempt_at_ms
+            || now_ms.saturating_sub(last_attempt_at_ms)
+                >= outbox_retry_backoff_ms(send_attempts, false))
     {
         return true;
     }
@@ -391,7 +393,8 @@ impl OutboxEntry {
     fn is_backing_off(&self, transport: TransportKind, now_ms: u64) -> bool {
         self.last_attempts.iter().any(|&(t, at)| {
             t == transport
-                && now_ms.saturating_sub(at)
+                && now_ms >= at
+                && (now_ms - at)
                     < outbox_retry_backoff_ms(self.attempts, transport == TransportKind::Nostr)
         })
     }
@@ -748,6 +751,18 @@ impl MessageRouter {
         let mut cmds = Vec::new();
 
         for key in keys {
+            // Pull back timestamps ahead of `now_ms` if wall clock stepped backward so TTL and
+            // failover deadlines never freeze for the duration of the clock rollback.
+            if let Some(entry) = self.outbox.get_mut(&key) {
+                if entry.created_at_ms > now_ms {
+                    entry.created_at_ms = now_ms;
+                }
+                if let Some(d) = entry.failover_deadline_ms {
+                    if d > now_ms.saturating_add(self.failover_delay_ms) {
+                        entry.failover_deadline_ms = Some(now_ms);
+                    }
+                }
+            }
             let expired = self
                 .outbox
                 .get(&key)
@@ -824,7 +839,9 @@ impl MessageRouter {
                 let within_window = if active == TransportKind::Nostr {
                     entry.is_backing_off(active, now_ms)
                 } else {
-                    entry.failover_deadline_ms.is_some_and(|d| now_ms < d)
+                    entry.failover_deadline_ms.is_some_and(|d| {
+                        now_ms < d && d.saturating_sub(now_ms) <= self.failover_delay_ms
+                    })
                 };
                 if active_still_live && within_window {
                     return;

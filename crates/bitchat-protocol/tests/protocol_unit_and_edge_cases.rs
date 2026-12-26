@@ -1425,7 +1425,7 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
             max_announcement_age_ms: 180_000,
         },
     );
-    // Insert 5 messages + 2 announcements = 7 candidates > seen_capacity(5)
+    // Insert 5 messages + 2 older file transfers = 7 non-announce candidates > seen_capacity(5).
     for i in 0..5u64 {
         let mut p = mk_pkt(
             C,
@@ -1438,21 +1438,21 @@ fn protocol_state_machines_boundary_eviction_disable_and_filter_checks() {
         assert!(cursor_sync.on_public_packet_seen(p));
     }
     for (peer, ts) in [(B, t0 + 500), (D, t0 + 600)] {
-        let mut ann = mk_pkt(peer, None, MessageType::Announce.as_u8(), 5, ts);
-        ann.payload = vec![peer[0]; 8];
-        assert!(cursor_sync.on_public_packet_seen(ann));
+        let mut ft = mk_pkt(peer, None, MessageType::FileTransfer.as_u8(), 5, ts);
+        ft.payload = vec![peer[0]; 8];
+        assert!(cursor_sync.on_public_packet_seen(ft));
     }
     let cursor_req_pkt = cursor_sync
         .build_sync_request(
             Some(B),
-            Some(SyncTypeFlags::PUBLIC_MESSAGES),
+            Some(SyncTypeFlags::PUBLIC_MESSAGES.union(SyncTypeFlags::FILE_TRANSFER)),
             Some(&[]), // empty fragment_id_filter normalized to None!
             t0 + 10_000,
         )
         .unwrap();
     let cursor_req = RequestSyncPacket::decode(&cursor_req_pkt.payload).unwrap();
     assert!(cursor_req.fragment_id_filter.is_none());
-    // 7 candidates > limit 5 -> included_count == 5 < 7 -> since_timestamp MUST be Some(oldest included = t0 + 1_000)!
+    // 7 non-announce candidates > limit 5 -> oldest included non-announce is t0 + 1_000!
     assert_eq!(cursor_req.since_timestamp, Some(t0 + 1_000));
 
     //    (b) handle_sync_request: types==None defaults strictly to PUBLIC_MESSAGES (Announce | Message),

@@ -687,7 +687,9 @@ impl BleSourceRouteFailureCache {
             return false;
         };
         if let Some(pending) = rec.pending_since_ms {
-            if now_ms.saturating_sub(pending) >= BLE_ROUTE_CONFIRMATION_WINDOW_MS {
+            if now_ms < pending {
+                rec.pending_since_ms = Some(now_ms);
+            } else if now_ms.saturating_sub(pending) >= BLE_ROUTE_CONFIRMATION_WINDOW_MS {
                 rec.pending_since_ms = None;
                 rec.suppressed_until_ms =
                     Some(now_ms.saturating_add(BLE_ROUTE_SUPPRESSION_WINDOW_MS));
@@ -695,7 +697,7 @@ impl BleSourceRouteFailureCache {
             }
         }
         if let Some(until) = rec.suppressed_until_ms {
-            if now_ms < until {
+            if now_ms < until && until.saturating_sub(now_ms) <= BLE_ROUTE_SUPPRESSION_WINDOW_MS {
                 return true;
             }
             rec.suppressed_until_ms = None;
@@ -705,8 +707,10 @@ impl BleSourceRouteFailureCache {
 
     pub fn prune(&mut self, now_ms: u64) {
         self.records.retain(|_, rec| {
-            let still_suppressed = rec.suppressed_until_ms.is_some_and(|u| now_ms < u);
-            let still_fresh = now_ms.saturating_sub(rec.last_touched_ms) < BLE_ROUTE_PRUNE_AGE_MS;
+            let still_suppressed = rec.suppressed_until_ms.is_some_and(|u| {
+                now_ms < u && u.saturating_sub(now_ms) <= BLE_ROUTE_SUPPRESSION_WINDOW_MS
+            });
+            let still_fresh = now_ms.abs_diff(rec.last_touched_ms) < BLE_ROUTE_PRUNE_AGE_MS;
             still_suppressed || still_fresh
         });
     }
@@ -1066,16 +1070,32 @@ impl BlePrivateMediaReceiptStore {
         let safe_paths: Vec<String> = paths_to_unlink
             .into_iter()
             .filter(|p| is_safe_incoming_media_path(p))
-            .take(BLE_MEDIA_MAX_PATHS_PER_DELETION)
             .collect();
-        self.tombstones.insert(
-            message_id.clone(),
-            TombstoneMediaReceipt {
-                message_id,
-                deleted_at_ms: now_ms,
-                pending_unlink_paths: safe_paths,
-            },
-        );
+        if let Some(existing) = self.tombstones.get_mut(&message_id) {
+            existing.deleted_at_ms = existing.deleted_at_ms.max(now_ms);
+            for path in safe_paths {
+                if !existing.pending_unlink_paths.contains(&path)
+                    && existing.pending_unlink_paths.len() < BLE_MEDIA_MAX_PATHS_PER_DELETION
+                {
+                    existing.pending_unlink_paths.push(path);
+                }
+            }
+        } else {
+            let mut deduped = Vec::new();
+            for path in safe_paths {
+                if !deduped.contains(&path) && deduped.len() < BLE_MEDIA_MAX_PATHS_PER_DELETION {
+                    deduped.push(path);
+                }
+            }
+            self.tombstones.insert(
+                message_id.clone(),
+                TombstoneMediaReceipt {
+                    message_id,
+                    deleted_at_ms: now_ms,
+                    pending_unlink_paths: deduped,
+                },
+            );
+        }
         self.trim_tombstones(now_ms);
         true
     }
@@ -1337,10 +1357,13 @@ impl BleConnectionScheduler {
             return None;
         }
         if let Some(last) = self.last_connect_attempt_ms {
-            if now_ms.saturating_sub(last) < BLE_CONNECT_RATE_LIMIT_MS {
+            if now_ms < last {
+                self.last_connect_attempt_ms = None;
+            } else if now_ms - last < BLE_CONNECT_RATE_LIMIT_MS {
                 return None;
             }
         }
+        let max_cooldown_ms = BLE_CONNECT_COOLDOWN_LADDER_MS.last().copied().unwrap_or(0);
         let non_fringe_cap = BLE_MAX_CENTRAL_CONNECTIONS - BLE_RESERVED_FRINGE_SLOTS;
         let active_non_fringe = active_central_count.saturating_sub(active_fringe_count);
         let must_be_fringe = active_non_fringe >= non_fringe_cap;
@@ -1355,7 +1378,12 @@ impl BleConnectionScheduler {
                 continue;
             }
             let (fail_count, recent_to) = match self.failures.get(id) {
-                Some(f) if now_ms < f.cooldown_until_ms => continue,
+                Some(f)
+                    if now_ms < f.cooldown_until_ms
+                        && f.cooldown_until_ms.saturating_sub(now_ms) <= max_cooldown_ms =>
+                {
+                    continue
+                }
                 Some(f) => (f.failures, f.recent_timeout),
                 None => (0, false),
             };

@@ -227,7 +227,7 @@ fn consume_url_body(text: &str, start: usize) -> usize {
     while i < bytes.len() {
         let b = bytes[i];
         if b < 128 {
-            if b.is_ascii_whitespace() || b == b'<' || b == b'>' {
+            if is_link_whitespace(b as char) || b == b'<' || b == b'>' {
                 return i;
             }
             i += 1;
@@ -844,6 +844,26 @@ impl TokenBucketSchedule {
         None
     }
 
+    /// Pulls timestamps ahead of `now_ms` back to `now_ms` so a backward wall-clock jump
+    /// does not freeze token refills for the entire rollback duration.
+    pub fn pull_back_future(&mut self, now_ms: i64) {
+        if let Some(cp) = self.checkpoint_ms {
+            if cp > now_ms {
+                self.checkpoint_ms = Some(now_ms);
+            }
+        }
+        for entry in &mut self.entries {
+            if entry.time_ms > now_ms {
+                entry.time_ms = now_ms;
+            }
+        }
+        if let Some(tail) = self.tail_time_ms {
+            if tail > now_ms {
+                self.tail_time_ms = Some(now_ms);
+            }
+        }
+    }
+
     /// Folds entries strictly older than `cutoff_ms` into the checkpoint.
     pub fn prune(&mut self, cutoff_ms: i64) {
         let mut folded = 0usize;
@@ -1029,6 +1049,7 @@ impl SpamFilter {
             });
         self.activity = self.activity.saturating_add(1);
         state.last_active = self.activity;
+        state.rate.pull_back_future(now_ms);
         state.rate.prune(oldest_trusted);
 
         let rep = cfg.repetition;
@@ -1063,7 +1084,12 @@ impl SpamFilter {
                     state.history.pop_front();
                 }
             }
-            if norm.len() >= rep.cross_user_min_length && rep.cross_user_history_size > 0 {
+            // Only record Allowed messages in the global cross-user pool so rejected spam
+            // cannot poison honest users or flush out real cross-user Sybil history.
+            if verdict == SpamVerdict::Allowed
+                && norm.len() >= rep.cross_user_min_length
+                && rep.cross_user_history_size > 0
+            {
                 self.remember_recent_text(
                     SharedEntry {
                         sender_key: sender_key.to_string(),
@@ -1151,19 +1177,21 @@ impl SpamFilter {
             },
             positions: None,
         };
-        let mut copies = 0usize;
+        let mut matched_senders: std::collections::HashSet<&str> = std::collections::HashSet::new();
 
         if message.trigrams.is_empty() {
             for entry in self.recent_texts.iter().rev() {
                 if budget.is_spent() {
                     break;
                 }
-                if entry.sender_key == sender_key {
+                if entry.sender_key == sender_key
+                    || matched_senders.contains(entry.sender_key.as_str())
+                {
                     continue;
                 }
                 if Self::is_near_copy(&entry.fingerprint, message, 1.0, rep, &mut budget) {
-                    copies += 1;
-                    if copies > rep.cross_user_allowed_repeats {
+                    matched_senders.insert(entry.sender_key.as_str());
+                    if matched_senders.len() > rep.cross_user_allowed_repeats {
                         return true;
                     }
                 }
@@ -1194,7 +1222,8 @@ impl SpamFilter {
             let Some(entry) = self.recent_texts.get(idx) else {
                 continue;
             };
-            if entry.sender_key == sender_key {
+            if entry.sender_key == sender_key || matched_senders.contains(entry.sender_key.as_str())
+            {
                 continue;
             }
             let overlap = if entry.fingerprint.trigrams.is_empty() {
@@ -1203,8 +1232,8 @@ impl SpamFilter {
                 shared as f64 / entry.fingerprint.trigrams.len().max(message.trigrams.len()) as f64
             };
             if Self::is_near_copy(&entry.fingerprint, message, overlap, rep, &mut budget) {
-                copies += 1;
-                if copies > rep.cross_user_allowed_repeats {
+                matched_senders.insert(entry.sender_key.as_str());
+                if matched_senders.len() > rep.cross_user_allowed_repeats {
                     return true;
                 }
             }

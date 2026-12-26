@@ -137,6 +137,12 @@ pub fn is_own_message(
         {
             return true;
         }
+        // An explicit non-matching sender_peer_id identifies another peer — never fall back to
+        // nickname matching, which would let a peer sharing our nickname hijack Reactor::Me.
+        return false;
+    }
+    if msg.sender_nostr_pubkey.is_some() {
+        return false;
     }
     msg.is_private && my_nickname.is_some_and(|nick| !nick.is_empty() && msg.sender == nick)
 }
@@ -319,6 +325,7 @@ fn stands_after(
     my_nickname: Option<&str>,
     is_group: bool,
 ) -> bool {
+    let target_key = short_reaction_key(&reaction.target_short_id);
     let count = messages
         .iter()
         .filter(|candidate| {
@@ -329,9 +336,7 @@ fn stands_after(
                 return false;
             };
             parsed.emoji == reaction.emoji
-                && parsed
-                    .target_short_id
-                    .eq_ignore_ascii_case(&reaction.target_short_id)
+                && short_reaction_key(&parsed.target_short_id) == target_key
                 && reactor_of(candidate, my_peer_id, my_nickname, is_group) == *reactor
         })
         .count();

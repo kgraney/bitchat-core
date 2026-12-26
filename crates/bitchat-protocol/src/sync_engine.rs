@@ -261,11 +261,11 @@ impl RequestSyncTracker {
 
     pub fn prune_expired(&mut self, now_ms: u64) {
         self.unicast.retain(|_, req| {
-            now_ms.saturating_sub(req.last_activity_ms) <= RSR_ACTIVITY_WINDOW_MS
-                && now_ms.saturating_sub(req.requested_at_ms) <= RSR_MAX_RESPONSE_LIFETIME_MS
+            now_ms.abs_diff(req.last_activity_ms) <= RSR_ACTIVITY_WINDOW_MS
+                && now_ms.abs_diff(req.requested_at_ms) <= RSR_MAX_RESPONSE_LIFETIME_MS
         });
         if let Some(ts) = self.last_broadcast_ms {
-            if now_ms.saturating_sub(ts) > RSR_BROADCAST_WINDOW_MS {
+            if now_ms.abs_diff(ts) > RSR_BROADCAST_WINDOW_MS {
                 self.last_broadcast_ms = None;
             }
         }
@@ -319,7 +319,7 @@ impl RequestSyncTracker {
 
         // 5. Check discovery broadcast window
         if let Some(bcast_ts) = self.last_broadcast_ms {
-            if now_ms.saturating_sub(bcast_ts) <= RSR_BROADCAST_WINDOW_MS {
+            if now_ms.abs_diff(bcast_ts) <= RSR_BROADCAST_WINDOW_MS {
                 return RsrValidation::Accepted;
             }
         }
@@ -752,7 +752,10 @@ impl GossipSyncEngine {
 
         match msg_type {
             MessageType::GroupMessage => {
-                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                if !is_broadcast
+                    || !is_fresh_broadcast_packet(&packet, wall_now_ms)
+                    || packet.retained_payload_bytes() > GROUP_MESSAGE_MAX_BYTES
+                {
                     return GossipSeenOutcome::default();
                 }
                 if group_message_is_silent_telemetry(&packet.payload) {
@@ -774,7 +777,10 @@ impl GossipSyncEngine {
                 }
             }
             MessageType::Message => {
-                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                if !is_broadcast
+                    || !is_fresh_broadcast_packet(&packet, wall_now_ms)
+                    || packet.retained_payload_bytes() > PUBLIC_MESSAGE_MAX_BYTES
+                {
                     return GossipSeenOutcome::default();
                 }
                 let packet_id = compute_packet_id(&packet);
@@ -805,7 +811,10 @@ impl GossipSyncEngine {
                 }
             }
             MessageType::Fragment => {
-                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                if !is_broadcast
+                    || !is_fresh_broadcast_packet(&packet, wall_now_ms)
+                    || packet.retained_payload_bytes() > FRAGMENT_MAX_BYTES
+                {
                     return GossipSeenOutcome::default();
                 }
                 let Ok(frag) = FragmentPayload::decode(&packet.payload) else {
@@ -830,7 +839,10 @@ impl GossipSyncEngine {
                 }
             }
             MessageType::FileTransfer => {
-                if !is_broadcast || !is_fresh_broadcast_packet(&packet, wall_now_ms) {
+                if !is_broadcast
+                    || !is_fresh_broadcast_packet(&packet, wall_now_ms)
+                    || packet.retained_payload_bytes() > FILE_TRANSFER_MAX_BYTES
+                {
                     return GossipSeenOutcome::default();
                 }
                 let packet_id = compute_packet_id(&packet);
@@ -862,6 +874,11 @@ impl GossipSyncEngine {
                 let age = wall_now_ms.saturating_sub(packet.timestamp);
 
                 if age <= self.config.max_announcement_age_ms {
+                    if let Some(prev) = self.latest_announcements.get(&sender) {
+                        if packet.timestamp < prev.packet.timestamp {
+                            return GossipSeenOutcome::default();
+                        }
+                    }
                     self.latest_announcements.insert(
                         sender,
                         StoredGossipPacket {
@@ -1238,52 +1255,90 @@ impl GossipSyncEngine {
         let effective_types = wire_types.unwrap_or(SyncTypeFlags::PUBLIC_MESSAGES);
 
         let all_candidates = self.select_sync_candidates(effective_types, normalized_fids, now_ms);
+        let total_non_announce = all_candidates
+            .iter()
+            .filter(|e| e.packet.packet_type != MessageType::Announce.as_u8())
+            .count();
 
-        let build = |max_bytes: usize, capacity: usize| {
-            let gcs_cap =
-                gcs_estimate_max_elements(max_bytes, gcs_derive_p(self.config.gcs_target_fpr));
-            let limit = capacity.min(gcs_cap).max(1);
-            let id_refs: Vec<&[u8]> = all_candidates
-                .iter()
-                .take(limit)
-                .map(|c| c.packet_id.as_slice())
-                .collect();
-            gcs_build_filter(&id_refs, max_bytes, self.config.gcs_target_fpr)
-        };
-        let capacity = if effective_types == SyncTypeFlags::PREKEY_BUNDLE {
+        let mut max_bytes = self.config.gcs_max_bytes;
+        let mut capacity = if effective_types == SyncTypeFlags::PREKEY_BUNDLE {
             PREKEY_BUNDLE_CAPACITY
         } else if effective_types == SyncTypeFlags::BOARD_POST {
             BOARD_POST_CAPACITY
         } else {
             self.config.seen_capacity
         };
-        let mut params = build(self.config.gcs_max_bytes, capacity);
-        // All fragments of one packet share a timestamp. If the filter ends inside such a stream,
-        // `since_timestamp` cannot exclude the uncovered rest and the responder re-sends it every
-        // round, so widen the filter to the largest size receivers accept.
-        let covered = params.included_count;
-        let splits_fragment_stream = covered > 0
-            && all_candidates.get(covered).is_some_and(|next| {
-                next.fragment_stream_id.is_some()
-                    && next.packet.timestamp == all_candidates[covered - 1].packet.timestamp
-            });
-        if splits_fragment_stream {
-            params = build(
-                self.config
-                    .gcs_max_bytes
-                    .max(RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES),
-                capacity.max(FRAGMENT_CAPACITY),
-            );
-        }
-        // Compare `included_count` against the UNTRUNCATED total candidate count so
-        // `since_timestamp` is always emitted whenever stored candidates exceed `limit`
-        // or the GCS byte budget (matching iOS `GossipSyncManager.swift:784`).
-        let since_timestamp =
-            if params.included_count > 0 && params.included_count < all_candidates.len() {
-                Some(all_candidates[params.included_count - 1].packet.timestamp)
+        let mut limit_announces = false;
+        let p = gcs_derive_p(self.config.gcs_target_fpr);
+
+        let (params, since_timestamp) = loop {
+            let gcs_cap = gcs_estimate_max_elements(max_bytes, p);
+            let limit = capacity.min(gcs_cap).max(1);
+            let mut announces_left = if limit_announces { limit / 2 } else { limit };
+            let mut selected: Vec<&StoredGossipPacket> =
+                Vec::with_capacity(limit.min(all_candidates.len()));
+            for entry in &all_candidates {
+                if selected.len() >= limit {
+                    break;
+                }
+                if entry.packet.packet_type == MessageType::Announce.as_u8() {
+                    if announces_left == 0 {
+                        continue;
+                    }
+                    announces_left -= 1;
+                }
+                selected.push(entry);
+            }
+            let id_refs: Vec<&[u8]> = selected.iter().map(|c| c.packet_id.as_slice()).collect();
+            let params = gcs_build_filter(&id_refs, max_bytes, self.config.gcs_target_fpr);
+            let covered = params.included_count.min(selected.len());
+            let included = &selected[..covered];
+
+            let mut included_non_announce_count = 0usize;
+            let mut min_included_non_announce_ts: Option<u64> = None;
+            for entry in included {
+                if entry.packet.packet_type != MessageType::Announce.as_u8() {
+                    included_non_announce_count += 1;
+                    min_included_non_announce_ts = Some(match min_included_non_announce_ts {
+                        Some(prev) => prev.min(entry.packet.timestamp),
+                        None => entry.packet.timestamp,
+                    });
+                }
+            }
+
+            if included_non_announce_count == 0
+                && total_non_announce > 0
+                && limit > 1
+                && !limit_announces
+            {
+                limit_announces = true;
+                continue;
+            }
+
+            let since_timestamp = if included_non_announce_count < total_non_announce {
+                min_included_non_announce_ts
             } else {
                 None
             };
+
+            // All fragments of one packet share a timestamp. If the filter ends inside such a stream,
+            // `since_timestamp` cannot exclude the uncovered rest and the responder re-sends it every
+            // round, so widen the filter to the largest size receivers accept.
+            let included_ids: HashSet<[u8; 16]> = included.iter().map(|e| e.packet_id).collect();
+            let splits_fragment_stream = since_timestamp.is_some_and(|since| {
+                all_candidates.iter().any(|e| {
+                    e.fragment_stream_id.is_some()
+                        && e.packet.timestamp >= since
+                        && !included_ids.contains(&e.packet_id)
+                })
+            });
+            if splits_fragment_stream && max_bytes < RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES {
+                max_bytes = RequestSyncPacket::DEFAULT_MAX_ACCEPT_BYTES;
+                capacity = capacity.max(FRAGMENT_CAPACITY);
+                continue;
+            }
+            break (params, since_timestamp);
+        };
 
         let fid_str = normalized_fids.and_then(RequestSyncPacket::encode_fragment_id_filter);
         let req = RequestSyncPacket {
@@ -2254,6 +2309,7 @@ impl GossipSyncEngine {
 
     fn prune_response_history(&mut self, now_ms: u64) {
         self.response_history.retain(|_, hist| {
+            crate::pull_back_future_stamps(hist, now_ms);
             while let Some(&ts) = hist.front() {
                 if now_ms.saturating_sub(ts) >= SYNC_RESPONSE_RATE_WINDOW_MS {
                     hist.pop_front();
@@ -2266,8 +2322,10 @@ impl GossipSyncEngine {
     }
 
     fn check_and_record_response_rate(&mut self, peer: PeerIdBytes, now_ms: u64) -> bool {
-        // Prune expired timestamps and drop empty queues so departed peers do not leak keys.
+        const SYNC_RESPONSE_MAX_TRACKED_PEERS: usize = 512;
+        // Prune expired timestamps and pull back future stamps so clock setback never wedges sync.
         self.response_history.retain(|_, hist| {
+            crate::pull_back_future_stamps(hist, now_ms);
             while let Some(&ts) = hist.front() {
                 if now_ms.saturating_sub(ts) > SYNC_RESPONSE_RATE_WINDOW_MS {
                     hist.pop_front();
@@ -2277,6 +2335,19 @@ impl GossipSyncEngine {
             }
             !hist.is_empty()
         });
+
+        if !self.response_history.contains_key(&peer)
+            && self.response_history.len() >= SYNC_RESPONSE_MAX_TRACKED_PEERS
+        {
+            if let Some(oldest_peer) = self
+                .response_history
+                .iter()
+                .min_by_key(|(k, hist)| (hist.back().copied().unwrap_or(0), *k))
+                .map(|(k, _)| *k)
+            {
+                self.response_history.remove(&oldest_peer);
+            }
+        }
 
         let hist = self.response_history.entry(peer).or_default();
         if hist.len() >= SYNC_RESPONSE_MAX_PER_WINDOW {
@@ -2559,12 +2630,13 @@ where
                 .or_else(|| {
                     live_by_peer
                         .get(&sender)
-                        .and_then(|p| p.signing_public_key.as_deref())
-                })
-                .or_else(|| {
-                    historical_by_peer
-                        .get(&sender)
-                        .and_then(|p| p.signing_public_key.as_deref())
+                        .or_else(|| historical_by_peer.get(&sender))
+                        .and_then(|p| {
+                            p.noise_public_key
+                                .as_deref()
+                                .and_then(|nk| auth_by_noise.get(nk).copied())
+                                .or(p.signing_public_key.as_deref())
+                        })
                 })
         };
         let Some(signing_key) = signing_key else {

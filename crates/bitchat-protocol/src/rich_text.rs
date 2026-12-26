@@ -463,7 +463,14 @@ fn scan_geohashes_and_hashtags(text: &str, out: &mut Vec<ByteSpanToken>) {
             i += 1;
             continue;
         }
-        let prev_ok = i == 0 || (!is_ascii_word_byte(bytes[i - 1]) && bytes[i - 1] != b'#');
+        let prev_ok = i == 0
+            || text[..i].chars().next_back().is_none_or(|ch| {
+                ch != '#'
+                    && !ch.is_ascii_alphanumeric()
+                    && ch != '_'
+                    && !is_unicode_letter(ch)
+                    && !is_unicode_mark(ch)
+            });
         if !prev_ok {
             i += 1;
             continue;
@@ -471,6 +478,14 @@ fn scan_geohashes_and_hashtags(text: &str, out: &mut Vec<ByteSpanToken>) {
         let mut cursor = i + 1;
         while cursor < bytes.len() && is_ascii_word_byte(bytes[cursor]) {
             cursor += 1;
+        }
+        let next_is_word = text[cursor..]
+            .chars()
+            .next()
+            .is_some_and(|ch| is_unicode_letter(ch) || is_unicode_mark(ch));
+        if next_is_word {
+            i = cursor;
+            continue;
         }
         let token_len = cursor - (i + 1);
         if token_len == 0 {
@@ -570,13 +585,26 @@ pub fn tokenize_rich_text(text: &str) -> Vec<RichTextToken> {
     if text.is_empty() || !text.bytes().any(|b| matches!(b, b'@' | b'#' | b'.' | b':')) {
         return Vec::new();
     }
+    let mut url_spans = Vec::new();
+    if text.as_bytes().contains(&b'.') || text.as_bytes().contains(&b':') {
+        scan_urls(text, &mut url_spans);
+    }
     let mut spans = Vec::new();
     if text.as_bytes().contains(&b'@') {
-        scan_mentions(text, &mut spans);
+        let mut mention_spans = Vec::new();
+        scan_mentions(text, &mut mention_spans);
+        // Never let a `/@handle` inside a valid URL (e.g. `https://youtube.com/@alice`) evict
+        // the enclosing URL token or leak embedded `#geohash` fragments.
+        for m in mention_spans {
+            let inside_url = url_spans
+                .iter()
+                .any(|u| u.start_byte < m.start_byte && m.end_byte <= u.end_byte);
+            if !inside_url {
+                spans.push(m);
+            }
+        }
     }
-    if text.as_bytes().contains(&b'.') || text.as_bytes().contains(&b':') {
-        scan_urls(text, &mut spans);
-    }
+    spans.extend(url_spans);
     if text.as_bytes().contains(&b'#') {
         scan_geohashes_and_hashtags(text, &mut spans);
     }
@@ -621,17 +649,20 @@ fn matches_reply_identity(
         if hash_idx > 0 {
             let name = &cleaned[..hash_idx];
             let suffix = &cleaned[hash_idx + 1..];
-            if canonical_nickname(name) != my_canonical_nick {
-                return false;
+            if suffix.len() == 4
+                && suffix.bytes().all(|b| b.is_ascii_hexdigit())
+                && canonical_nickname(name) == my_canonical_nick
+                && my_suffix.is_none_or(|s| suffix.eq_ignore_ascii_case(s))
+            {
+                return true;
             }
-            return my_suffix.is_none_or(|s| suffix.eq_ignore_ascii_case(s));
         }
     }
     canonical_nickname(cleaned) == my_canonical_nick
 }
 
 fn is_strict_mention_word_char(c: char) -> bool {
-    is_unicode_letter(c) || c.is_ascii_digit() || c == '_'
+    is_unicode_letter(c) || is_unicode_mark(c) || c.is_ascii_digit() || c == '_'
 }
 
 /// Classifies whether an inbound public mesh or geohash message warrants a mention or reply alert

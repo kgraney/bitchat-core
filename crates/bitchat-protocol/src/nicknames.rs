@@ -249,7 +249,7 @@ pub fn resolve_member_selector(
     };
     let target_base = canonical_nickname(&selector.base_name);
 
-    let matches: Vec<&MemberCandidate> = members
+    let mut matches: Vec<&MemberCandidate> = members
         .iter()
         .filter(|m| {
             if canonical_nickname(&m.nickname) != target_base {
@@ -264,6 +264,21 @@ pub fn resolve_member_selector(
             }
         })
         .collect();
+
+    // If splitting `#<4..=64 hex>` found no match, fall back to exact canonical match against the
+    // full unsplit query so members whose nickname literally ends in `#<hex>` stay selectable.
+    if matches.is_empty() && selector.hex_suffix.is_some() {
+        let full_trimmed = raw_query
+            .trim()
+            .strip_prefix('@')
+            .unwrap_or(raw_query.trim())
+            .trim();
+        let full_canonical = canonical_nickname(full_trimmed);
+        matches = members
+            .iter()
+            .filter(|m| canonical_nickname(&m.nickname) == full_canonical)
+            .collect();
+    }
 
     match matches.as_slice() {
         [] => MemberSelectionResult::None,
@@ -319,15 +334,27 @@ pub fn find_geohash_pubkey_for_block(
         }
     }
 
-    // 2. Nickname (or name#xxxx) resolution.
+    // 2. Check both nickname resolution and short hex suffix resolution; if they uniquely resolve
+    //    to *different* peers (e.g. nickname "abcd" vs another peer's pubkey ending in "abcd"),
+    //    fail closed as Ambiguous rather than blocking the wrong peer.
     let by_name =
         resolve_peer_id_for_nickname(cleaned, participants, NicknameSuffixMode::GeohashSuffix4);
-    if by_name != NicknameResolution::None {
-        return by_name;
+    let by_short = find_pubkey_by_short_id(cleaned, participants);
+    match (by_name, by_short) {
+        (NicknameResolution::Ambiguous, _) | (_, NicknameResolution::Ambiguous) => {
+            NicknameResolution::Ambiguous
+        }
+        (NicknameResolution::Unique(a), NicknameResolution::Unique(b)) => {
+            if a.eq_ignore_ascii_case(&b) {
+                NicknameResolution::Unique(a)
+            } else {
+                NicknameResolution::Ambiguous
+            }
+        }
+        (NicknameResolution::Unique(a), NicknameResolution::None) => NicknameResolution::Unique(a),
+        (NicknameResolution::None, NicknameResolution::Unique(b)) => NicknameResolution::Unique(b),
+        (NicknameResolution::None, NicknameResolution::None) => NicknameResolution::None,
     }
-
-    // 3. Fallback: unambiguous short hex suffix lookup.
-    find_pubkey_by_short_id(cleaned, participants)
 }
 
 /// Resolves a short hex pubkey suffix (4..=64 hex chars, optional leading `#`) against `participants`.

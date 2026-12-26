@@ -306,9 +306,17 @@ impl MeshPeerRegistry {
                 ex.verified_announcement_at_ms,
             )
         } else {
+            // Preserve previously known/authenticated capabilities when an incoming update omits
+            // `capabilities_raw` (`None`) for the same cryptographic identity.
+            let preserved_caps =
+                if capabilities_raw.is_none() && !noise_key_changed && !signing_key_changed {
+                    existing.as_ref().and_then(|p| p.capabilities_raw)
+                } else {
+                    capabilities_raw
+                };
             (
                 nickname,
-                capabilities_raw,
+                preserved_caps,
                 bridge_geohash,
                 verified_announcement_at_ms,
             )
@@ -715,6 +723,9 @@ impl MeshPeerRegistry {
             .filter(|(id, info)| {
                 info.nickname == nickname
                     && id.as_str() != peer_id
+                    && !info.is_verified_nickname
+                    && !info.has_verified_announcement
+                    && !self.authenticated_peers.contains(id.as_str())
                     && now_ms.saturating_sub(info.last_seen_ms)
                         >= LEGACY_DUPLICATE_NICKNAME_STALE_MS
             })
@@ -725,8 +736,11 @@ impl MeshPeerRegistry {
         }
 
         let is_first = self.announced_peers.insert(peer_id.to_owned());
+        let is_auth = self.authenticated_peers.contains(peer_id);
         if let Some(existing) = self.peers.get_mut(peer_id) {
-            existing.nickname = nickname;
+            if !existing.is_verified_nickname && !existing.has_verified_announcement && !is_auth {
+                existing.nickname = nickname;
+            }
             existing.last_seen_ms = now_ms;
             existing.is_connected = true;
         } else {

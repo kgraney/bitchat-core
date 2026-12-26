@@ -421,12 +421,12 @@ impl BoundedRateTracker {
     /// Whether [`Self::allow`] would admit `key` at `now_ms`, without charging anything.
     pub fn has_capacity(&self, key: &str, now_ms: u64) -> bool {
         let cutoff = now_ms.saturating_sub(self.window_ms);
-        let used = self.events_by_key.get(key).map_or(0, |times| {
-            times
-                .iter()
-                .filter(|&&t| t >= cutoff && t <= now_ms)
-                .count()
-        });
+        // `allow` pulls timestamps ahead of `now_ms` back to `now_ms` (>= cutoff), so every
+        // recorded timestamp >= cutoff still occupies capacity.
+        let used = self
+            .events_by_key
+            .get(key)
+            .map_or(0, |times| times.iter().filter(|&&t| t >= cutoff).count());
         used < self.max_events_per_window
     }
 
@@ -642,8 +642,9 @@ pub struct CarrierRelayState {
 }
 
 impl CarrierRelayState {
-    pub fn new(config: CarrierRelayConfig) -> Self {
+    pub fn new(mut config: CarrierRelayConfig) -> Self {
         let cap = config.max_tracked_event_ids.max(1);
+        config.max_queued_uplinks = config.max_queued_uplinks.max(1);
         Self {
             mesh_broadcast_event_ids: BoundedIdSet::new(cap),
             published_event_ids: BoundedIdSet::new(cap),
@@ -755,6 +756,9 @@ impl CarrierRelayState {
         if from_depositor >= self.config.max_queued_uplinks_per_depositor {
             return false;
         }
+        if self.config.max_queued_uplinks == 0 {
+            return false;
+        }
         while self.queued_uplinks.len() >= self.config.max_queued_uplinks {
             self.queued_uplinks.pop_front();
         }
@@ -839,6 +843,7 @@ impl CarrierRelayState {
     /// (marked ONLY after emit succeeds) and charging the 60-second airtime budget.
     pub fn record_downlink_emitted(&mut self, event_id: String, now_ms: u64) {
         self.rebroadcast_event_ids.add(event_id);
+        self.trim_downlink_send_times(now_ms);
         self.downlink_send_times.push_back(now_ms);
     }
 
@@ -1060,7 +1065,12 @@ impl BridgeTimelineTracker {
 
     fn prune_participants_inner(&mut self, now_ms: u64) {
         let cutoff = now_ms.saturating_sub(BRIDGE_PARTICIPANT_FRESHNESS_MS);
-        self.participants.retain(|_, p| p.last_seen_ms >= cutoff);
+        self.participants.retain(|_, p| {
+            if p.last_seen_ms > now_ms {
+                p.last_seen_ms = now_ms;
+            }
+            p.last_seen_ms >= cutoff
+        });
     }
 
     /// Removes a blocked sender (case-insensitive pubkey match). Returns `true` if removed.
@@ -1088,7 +1098,11 @@ impl BridgeTimelineTracker {
 
     /// Computes delay until the earliest participant expires (minimum 1,000 ms), or `None` if empty.
     pub fn next_participant_prune_delay_ms(&self, now_ms: u64) -> Option<u64> {
-        let earliest = self.participants.values().map(|p| p.last_seen_ms).min()?;
+        let earliest = self
+            .participants
+            .values()
+            .map(|p| p.last_seen_ms.min(now_ms))
+            .min()?;
         let expires_at = earliest.saturating_add(BRIDGE_PARTICIPANT_FRESHNESS_MS);
         Some(expires_at.saturating_sub(now_ms).max(1_000))
     }
@@ -1925,10 +1939,10 @@ impl BridgeSessionState {
         if !self.timeline.mark_received_event(event_id.to_owned()) {
             return false;
         }
-        if !self.timeline.allow_inbound(pubkey, now_ms) {
+        if sender_is_blocked {
             return false;
         }
-        if sender_is_blocked {
+        if !self.timeline.allow_inbound(pubkey, now_ms) {
             return false;
         }
         matches!(classified, BridgeClassifiedEvent::Message(_))

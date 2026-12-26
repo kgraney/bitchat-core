@@ -731,9 +731,8 @@ pub fn merge_history_snapshots(
     live_timers: &HashMap<String, DisappearingTimer>,
     now_secs: i64,
 ) -> PrunedHistorySnapshot {
-    let Some(disk) = disk else {
-        return prune_history_snapshot(live, now_secs);
-    };
+    let empty_disk = HistorySnapshot::default();
+    let disk = disk.unwrap_or(&empty_disk);
 
     let mut timers: BTreeMap<String, DisappearingTimer> = BTreeMap::new();
     for (k, &t) in live_timers {
@@ -813,6 +812,7 @@ pub fn merge_history_snapshots(
         all_peers.insert(k);
     }
     let mut merged_messages: BTreeMap<String, Vec<HistoryMessageRecord>> = BTreeMap::new();
+    let mut tombstoned_messages: Vec<HistoryMessageRecord> = Vec::new();
 
     for raw_id in all_peers {
         let thread_id = scoped_nostr_thread_id(raw_id);
@@ -840,15 +840,19 @@ pub fn merge_history_snapshots(
                     thread_id: tid.to_string(),
                     message_id: msg.id.clone(),
                 }) {
+                    tombstoned_messages.push(msg.clone());
                     continue;
                 }
             } else if seen_del_ids.contains(&msg.id) {
+                tombstoned_messages.push(msg.clone());
                 continue;
             }
             if peer_cutoff.is_some_and(|c| msg.timestamp_secs <= c) {
+                tombstoned_messages.push(msg.clone());
                 continue;
             }
             if pubkey_cutoff.is_some_and(|c| msg.timestamp_secs <= c) {
+                tombstoned_messages.push(msg.clone());
                 continue;
             }
             if let Some(existing) = by_id.get_mut(&msg.id) {
@@ -961,7 +965,41 @@ pub fn merge_history_snapshots(
         deleted_thread_messages: merged_thread_tombs,
         deleted_before_by_key: merged_del_before,
     };
-    prune_history_snapshot(&merged, now_secs)
+    let mut pruned = prune_history_snapshot(&merged, now_secs);
+    if !tombstoned_messages.is_empty() {
+        let mut surviving_keys = HashSet::new();
+        for msgs in pruned.snapshot.messages_by_peer_id.values() {
+            for m in msgs {
+                if let Some(desc) = RemoteMediaDescriptor::parse(&m.content) {
+                    surviving_keys.insert((desc.cipher_sha256, desc.plain_sha256, desc.url));
+                }
+            }
+        }
+        let mut seen_orphans: HashSet<(String, String, String)> = pruned
+            .orphaned_remote_media
+            .iter()
+            .map(|d| {
+                (
+                    d.cipher_sha256.clone(),
+                    d.plain_sha256.clone(),
+                    d.url.clone(),
+                )
+            })
+            .collect();
+        for m in tombstoned_messages {
+            if let Some(desc) = RemoteMediaDescriptor::parse(&m.content) {
+                let key = (
+                    desc.cipher_sha256.clone(),
+                    desc.plain_sha256.clone(),
+                    desc.url.clone(),
+                );
+                if !surviving_keys.contains(&key) && seen_orphans.insert(key) {
+                    pruned.orphaned_remote_media.push(desc);
+                }
+            }
+        }
+    }
+    pruned
 }
 
 /// Moves legacy `nostr_<pubkey16>` location-DM threads (those with a `geo_dm_geohash_by_peer_id`
@@ -1044,10 +1082,48 @@ where
         if let Some(cutoff) = moved.deleted_before_by_key.remove(&raw_peer_id) {
             moved
                 .deleted_before_by_key
-                .entry(dest)
+                .entry(dest.clone())
                 .and_modify(|c| *c = (*c).max(cutoff))
                 .or_insert(cutoff);
         }
+        if let Some(anchor) = moved
+            .first_unread_message_id_by_peer_id
+            .remove(&raw_peer_id)
+        {
+            moved
+                .first_unread_message_id_by_peer_id
+                .entry(dest.clone())
+                .or_insert(anchor);
+        }
+        let mut seen_tombs = HashSet::new();
+        for tomb in &mut moved.deleted_thread_messages {
+            if tomb.thread_id == raw_peer_id {
+                tomb.thread_id = dest.clone();
+            }
+        }
+        moved
+            .deleted_thread_messages
+            .retain(|t| seen_tombs.insert(t.clone()));
+
+        let mut seen_reads = HashSet::new();
+        for rr in &mut moved.scoped_read_receipts {
+            if rr.thread_id == raw_peer_id {
+                rr.thread_id = dest.clone();
+            }
+        }
+        moved
+            .scoped_read_receipts
+            .retain(|r| seen_reads.insert(r.clone()));
+
+        let mut seen_withheld = HashSet::new();
+        for rr in &mut moved.scoped_withheld_read_receipts {
+            if rr.thread_id == raw_peer_id {
+                rr.thread_id = dest.clone();
+            }
+        }
+        moved
+            .scoped_withheld_read_receipts
+            .retain(|r| seen_withheld.insert(r.clone()));
     }
     moved
 }

@@ -257,7 +257,12 @@ impl GeohashParticipantTracker {
             return;
         }
         let table = self.by_geohash.entry(gh).or_default();
-        table.retain(|_, &mut ts| now_ms.saturating_sub(ts) < GEOHASH_PARTICIPANT_TTL_MS);
+        table.retain(|_, ts| {
+            if *ts > now_ms {
+                *ts = now_ms;
+            }
+            now_ms.saturating_sub(*ts) < GEOHASH_PARTICIPANT_TTL_MS
+        });
         table.insert(pk, now_ms);
         while table.len() > GEOHASH_PARTICIPANT_CAP {
             let victim = table
@@ -274,13 +279,23 @@ impl GeohashParticipantTracker {
         let Some(table) = self.by_geohash.get_mut(&gh) else {
             return 0;
         };
-        table.retain(|_, &mut ts| now_ms.saturating_sub(ts) < GEOHASH_PARTICIPANT_TTL_MS);
+        table.retain(|_, ts| {
+            if *ts > now_ms {
+                *ts = now_ms;
+            }
+            now_ms.saturating_sub(*ts) < GEOHASH_PARTICIPANT_TTL_MS
+        });
         table.len()
     }
 
     pub fn sweep(&mut self, now_ms: u64) {
         self.by_geohash.retain(|_, table| {
-            table.retain(|_, &mut ts| now_ms.saturating_sub(ts) < GEOHASH_PARTICIPANT_TTL_MS);
+            table.retain(|_, ts| {
+                if *ts > now_ms {
+                    *ts = now_ms;
+                }
+                now_ms.saturating_sub(*ts) < GEOHASH_PARTICIPANT_TTL_MS
+            });
             !table.is_empty()
         });
     }
@@ -308,18 +323,53 @@ impl GeohashChatActivityTracker {
     }
 
     pub fn record_chat(&mut self, geohash: &str, author_pubkey: &str, now_ms: u64) {
+        const MAX_TRACKED_CHAT_GEOHASHES: usize = 128;
         let gh = geohash.trim().to_ascii_lowercase();
         let pk = author_pubkey.trim().to_ascii_lowercase();
         if gh.is_empty() || pk.is_empty() {
             return;
         }
+        if !self.by_geohash.contains_key(&gh) && self.by_geohash.len() >= MAX_TRACKED_CHAT_GEOHASHES
+        {
+            self.sweep(now_ms);
+            while self.by_geohash.len() >= MAX_TRACKED_CHAT_GEOHASHES {
+                let oldest_gh = self
+                    .by_geohash
+                    .iter()
+                    .min_by_key(|(k, table)| {
+                        (table.values().copied().max().unwrap_or(0), k.as_str())
+                    })
+                    .map(|(k, _)| k.clone());
+                let Some(v) = oldest_gh else { break };
+                self.by_geohash.remove(&v);
+            }
+        }
         let table = self.by_geohash.entry(gh).or_default();
+        table.retain(|_, ts| {
+            if *ts > now_ms {
+                *ts = now_ms;
+            }
+            now_ms.saturating_sub(*ts) < GEOHASH_CHAT_ACTIVITY_TTL_MS
+        });
         table.insert(pk, now_ms);
+        while table.len() > GEOHASH_PARTICIPANT_CAP {
+            let victim = table
+                .iter()
+                .min_by_key(|(k, &ts)| (ts, k.as_str()))
+                .map(|(k, _)| k.clone());
+            let Some(v) = victim else { break };
+            table.remove(&v);
+        }
     }
 
     pub fn sweep(&mut self, now_ms: u64) {
         self.by_geohash.retain(|_, table| {
-            table.retain(|_, &mut ts| now_ms.saturating_sub(ts) < GEOHASH_CHAT_ACTIVITY_TTL_MS);
+            table.retain(|_, ts| {
+                if *ts > now_ms {
+                    *ts = now_ms;
+                }
+                now_ms.saturating_sub(*ts) < GEOHASH_CHAT_ACTIVITY_TTL_MS
+            });
             !table.is_empty()
         });
     }

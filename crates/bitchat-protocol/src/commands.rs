@@ -404,11 +404,11 @@ pub fn command_suggestions(
 /// Splits a trailing `#xxxx` 4-hex-digit disambiguator suffix from a display name.
 pub fn split_nickname_suffix(name: &str) -> (&str, &str) {
     let bytes = name.as_bytes();
-    if bytes.len() < 5 {
+    if bytes.len() <= 5 {
         return (name, "");
     }
     let split_at = bytes.len() - 5;
-    if !name.is_char_boundary(split_at) {
+    if !name.is_char_boundary(split_at) || name[..split_at].trim().is_empty() {
         return (name, "");
     }
     let suffix = &bytes[split_at..];

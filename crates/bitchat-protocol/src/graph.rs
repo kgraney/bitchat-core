@@ -109,9 +109,14 @@ impl MeshTopologyGraph {
         let mut changed = false;
         let is_stale_claim = self.claims.get(&origin).is_some_and(|prev| {
             prev.packet_timestamp_ms >= packet_timestamp_ms
-                && now_ms.saturating_sub(prev.observed_at_ms) <= self.entry_ttl_ms
+                && now_ms.abs_diff(prev.observed_at_ms) <= self.entry_ttl_ms
         });
         if let Some(nick) = nickname {
+            if !self.nicknames.contains_key(&origin)
+                && self.nicknames.len() >= self.max_tracked_nodes
+            {
+                self.prune_expired(now_ms);
+            }
             let nick_changed = self
                 .nicknames
                 .get(&origin)

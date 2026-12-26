@@ -68,6 +68,14 @@ impl PacketDeduplicator {
         self.next_seq = self.next_seq.wrapping_add(1);
         self.seen.insert(packet_id, (now_ms, seq));
         self.order.push_back((packet_id, now_ms, seq));
+        if self.order.len() > self.capacity.saturating_mul(2) {
+            let ttl_ms = self.ttl_ms;
+            self.seen
+                .retain(|_, &mut (ts, _)| now_ms.saturating_sub(ts) < ttl_ms);
+            let seen = &self.seen;
+            self.order
+                .retain(|&(id, ts, s)| seen.get(&id) == Some(&(ts, s)));
+        }
         true
     }
 

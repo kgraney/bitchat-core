@@ -832,6 +832,7 @@ pub struct HomeFeedSession {
     following_replies_by_root: HashMap<String, Vec<PlaceFeedPost>>,
     following_note_ids: HashSet<String>,
     deleted_following_ids: HashSet<String>,
+    deleted_following_order: VecDeque<String>,
     requested_profile_pubkeys: HashSet<String>,
     items: Vec<HomeFeedItem>,
 }
@@ -999,13 +1000,33 @@ impl HomeFeedSession {
 
     pub fn mark_deleted(&mut self, event_id: &str) {
         let target = event_id.to_ascii_lowercase();
-        if self.deleted_following_ids.len() >= HOME_FEED_MAX_DELETED_FOLLOWING_IDS {
-            self.deleted_following_ids.clear();
+        if self.deleted_following_ids.insert(target.clone()) {
+            self.deleted_following_order.push_back(target.clone());
+            while self.deleted_following_ids.len() > HOME_FEED_MAX_DELETED_FOLLOWING_IDS {
+                if let Some(oldest) = self.deleted_following_order.pop_front() {
+                    self.deleted_following_ids.remove(&oldest);
+                } else {
+                    break;
+                }
+            }
         }
-        self.deleted_following_ids.insert(target.clone());
         self.following_note_ids.remove(&target);
-        self.following_replies_by_root.remove(&target);
+        if let Some(evicted_replies) = self.following_replies_by_root.remove(&target) {
+            for r in evicted_replies {
+                self.following_note_ids.remove(&r.id);
+            }
+        }
         self.following_notes.retain(|n| n.id != target);
+        let mut empty_roots = Vec::new();
+        for (root, replies) in &mut self.following_replies_by_root {
+            replies.retain(|r| r.id != target);
+            if replies.is_empty() {
+                empty_roots.push(root.clone());
+            }
+        }
+        for root in empty_roots {
+            self.following_replies_by_root.remove(&root);
+        }
     }
 
     pub fn prune_expired_following_notes(&mut self, now_secs: i64) -> usize {
@@ -1216,6 +1237,7 @@ impl HomeFeedSession {
         self.following_replies_by_root.clear();
         self.following_note_ids.clear();
         self.deleted_following_ids.clear();
+        self.deleted_following_order.clear();
         self.requested_profile_pubkeys.clear();
         self.items.clear();
     }

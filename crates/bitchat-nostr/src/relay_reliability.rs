@@ -226,6 +226,10 @@ pub fn filter_allowed_relays(
     allow_default_relays: bool,
     should_use_tor: bool,
 ) -> Vec<String> {
+    let default_norm: HashSet<String> = default_relays
+        .iter()
+        .map(|d| d.trim().trim_end_matches('/').to_ascii_lowercase())
+        .collect();
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     for raw in urls {
@@ -233,13 +237,24 @@ pub fn filter_allowed_relays(
         if trimmed.is_empty() {
             continue;
         }
-        let lower = trimmed.to_ascii_lowercase();
-        let is_onion =
-            lower.contains(".onion:") || lower.ends_with(".onion") || lower.contains(".onion/");
+        let is_onion = if let Ok(parsed) = url::Url::parse(trimmed) {
+            parsed.host_str().is_some_and(|h| {
+                let stripped = h.trim_end_matches('.').to_ascii_lowercase();
+                stripped == "onion" || stripped.ends_with(".onion")
+            })
+        } else {
+            let lower = trimmed.to_ascii_lowercase();
+            lower.contains(".onion:")
+                || lower.ends_with(".onion")
+                || lower.ends_with(".onion.")
+                || lower.contains(".onion/")
+                || lower.contains(".onion./")
+        };
         if is_onion && !should_use_tor {
             continue;
         }
-        if !allow_default_relays && default_relays.iter().any(|d| d == trimmed) {
+        let norm_key = trimmed.trim_end_matches('/').to_ascii_lowercase();
+        if !allow_default_relays && default_norm.contains(&norm_key) {
             continue;
         }
         if seen.insert(trimmed.to_string()) {
@@ -356,7 +371,7 @@ impl RelayBackoffPolicy {
         via_tor: bool,
     ) -> bool {
         if let Some(disc_ms) = last_disconnected_at_ms {
-            if now_ms.saturating_sub(disc_ms) >= self.failure_cooldown_ms {
+            if now_ms < disc_ms || now_ms.saturating_sub(disc_ms) >= self.failure_cooldown_ms {
                 return false;
             }
         }
@@ -466,7 +481,7 @@ impl TorFailureWaveTracker {
             let cooldown = stalled_tor_restart_cooldown_ms(self.consecutive_stalled_restarts);
             let cooldown_elapsed = self
                 .last_stalled_restart_ms
-                .is_none_or(|last| now_ms.saturating_sub(last) >= cooldown);
+                .is_none_or(|last| now_ms < last || now_ms.saturating_sub(last) >= cooldown);
             if cooldown_elapsed {
                 self.failed_wave_count = 0;
                 self.last_stalled_restart_ms = Some(now_ms);
@@ -1449,13 +1464,22 @@ impl PendingEventQueue {
             return false;
         }
 
-        // Coalesce into existing queued entry with matching event.id if present.
+        // Prune expired entries BEFORE coalescing so a live rescued write never folds into an
+        // already-expired entry and gets discarded on the next poll.
+        self.unreported_drops = self.prune_expired(now_ms);
+
+        // Coalesce into existing live queued entry with matching event.id if present.
         if let Some(existing) = self
             .entries
             .iter_mut()
             .find(|e| e.event.id == write.event.id)
         {
             existing.pending_relays.insert(relay_key.to_string());
+            existing.requires_location_authorization |= write.requires_location_authorization;
+            existing.expires_at_ms = match (existing.expires_at_ms, write.expires_at_ms) {
+                (None, _) | (_, None) => None,
+                (Some(a), Some(b)) => Some(a.max(b)),
+            };
             let prior = existing
                 .retry_count_by_relay
                 .get(relay_key)
@@ -1467,7 +1491,6 @@ impl PendingEventQueue {
             return true;
         }
 
-        self.unreported_drops = self.prune_expired(now_ms);
         if self.entries.len() >= self.capacity {
             if let Some(evicted) = self.entries.pop_front() {
                 self.unreported_drops.push(evicted.queue_id);

@@ -682,6 +682,11 @@ impl RelayQuarantineTracker {
                 escalation_count: st.escalation_count,
             }
         } else {
+            // Reset clean-uptime baseline on every invalid-signature strike so continuous
+            // sub-threshold forged bursts cannot reset escalation.
+            if st.connected_at_ms.is_some() {
+                st.connected_at_ms = Some(now_ms);
+            }
             RelayStrikeOutcome::Recorded {
                 strike_count: st.strikes.len(),
                 threshold,
@@ -1023,6 +1028,7 @@ pub enum ScopedInboundCommit {
 pub struct SubscriptionScopedInboundGate {
     reset_epoch: u64,
     next_seq: u64,
+    next_sub_generation: u64,
     active_scopes: HashMap<String, (String, Vec<String>)>,
     sub_generations: HashMap<String, u64>,
     seen: HashMap<(String, String), u64>,
@@ -1040,6 +1046,7 @@ impl SubscriptionScopedInboundGate {
         Self {
             reset_epoch: 0,
             next_seq: 0,
+            next_sub_generation: 0,
             active_scopes: HashMap::new(),
             sub_generations: HashMap::new(),
             seen: HashMap::new(),
@@ -1054,12 +1061,10 @@ impl SubscriptionScopedInboundGate {
         context_key: String,
         relay_urls: Vec<String>,
     ) -> u64 {
-        let gen = self
-            .sub_generations
-            .entry(subscription_id.clone())
-            .and_modify(|g| *g = g.wrapping_add(1))
-            .or_insert(1);
-        let current_gen = *gen;
+        self.next_sub_generation = self.next_sub_generation.wrapping_add(1).max(1);
+        let current_gen = self.next_sub_generation;
+        self.sub_generations
+            .insert(subscription_id.clone(), current_gen);
         self.active_scopes
             .insert(subscription_id, (context_key, relay_urls));
         current_gen
@@ -1068,10 +1073,9 @@ impl SubscriptionScopedInboundGate {
     /// Removes one subscription, purges its dedup entries, and bumps its generation fence.
     pub fn remove_subscription(&mut self, subscription_id: &str) {
         self.active_scopes.remove(subscription_id);
+        self.next_sub_generation = self.next_sub_generation.wrapping_add(1).max(1);
         self.sub_generations
-            .entry(subscription_id.to_owned())
-            .and_modify(|g| *g = g.wrapping_add(1))
-            .or_insert(1);
+            .insert(subscription_id.to_owned(), self.next_sub_generation);
         self.seen.retain(|(sub, _), _| sub != subscription_id);
         self.order.retain(|((sub, _), _)| sub != subscription_id);
         if self.sub_generations.len() > 2_048 {
@@ -1084,6 +1088,7 @@ impl SubscriptionScopedInboundGate {
     pub fn reset_all(&mut self) {
         self.reset_epoch = self.reset_epoch.wrapping_add(1);
         self.active_scopes.clear();
+        self.sub_generations.clear();
         self.seen.clear();
         self.order.clear();
     }

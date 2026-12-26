@@ -195,15 +195,21 @@ fn find_favorite_by_nostr_hex<'a>(
     })
 }
 
-fn resolve_nostr_alias_pubkey(alias: &str, snap: &ContactResolutionSnapshot) -> Option<String> {
+/// Returns `(pubkey_hex, is_location_scoped_geohash_alias)`.
+fn resolve_nostr_alias_pubkey(
+    alias: &str,
+    snap: &ContactResolutionSnapshot,
+) -> Option<(String, bool)> {
     if let Some(pk) = snap.account_dm_pubkeys_by_alias.get(alias) {
         if let Some(norm) = nostr_pubkey_hex_strict(pk) {
-            return Some(norm);
+            return Some((norm, false));
         }
     }
     if let Some(pk) = snap.geohash_pubkeys_by_alias.get(alias) {
         if let Some(norm) = nostr_pubkey_hex_strict(pk) {
-            return Some(norm);
+            let is_geohash_scoped =
+                nostr_alias_for_pubkey(&norm).is_none_or(|bare| !bare.eq_ignore_ascii_case(alias));
+            return Some((norm, is_geohash_scoped));
         }
     }
     let prefix = alias
@@ -228,7 +234,7 @@ fn resolve_nostr_alias_pubkey(alias: &str, snap: &ContactResolutionSnapshot) -> 
         }
     }
     if matches.len() == 1 {
-        matches.pop()
+        matches.pop().map(|m| (m, false))
     } else {
         None
     }
@@ -245,6 +251,7 @@ pub fn resolve_contact(raw: &str, snap: &ContactResolutionSnapshot) -> ResolvedC
     let mut live_peer: Option<&ContactLivePeer> = None;
     let mut favorite: Option<&ContactFavoriteBinding> = None;
     let mut nostr_hex: Option<String> = None;
+    let mut is_geohash_scoped_alias = false;
 
     if let Some(fp) = fingerprint_from_contact_conversation_id(value) {
         fingerprint = Some(fp.clone());
@@ -299,14 +306,19 @@ pub fn resolve_contact(raw: &str, snap: &ContactResolutionSnapshot) -> ResolvedC
             }
         }
     } else if is_nostr_alias(value) {
-        nostr_hex = resolve_nostr_alias_pubkey(value, snap);
-        if let Some(ref nh) = nostr_hex {
-            if let Some(fav) = find_favorite_by_nostr_hex(&snap.favorites, nh) {
-                favorite = Some(fav);
-                if fav.peer_noise_public_key.len() == 32 {
-                    let fp = public_key_fingerprint_hex(&fav.peer_noise_public_key);
-                    fingerprint = Some(fp);
-                    noise_key = Some(fav.peer_noise_public_key.clone());
+        if let Some((nh, geo_scoped)) = resolve_nostr_alias_pubkey(value, snap) {
+            is_geohash_scoped_alias = geo_scoped;
+            nostr_hex = Some(nh.clone());
+            // Never fold a location-scoped geohash DM alias (`nostr_<geodm_hash16>`) into a
+            // favorite's Account/Mesh `contact_<fp>` thread.
+            if !geo_scoped {
+                if let Some(fav) = find_favorite_by_nostr_hex(&snap.favorites, &nh) {
+                    favorite = Some(fav);
+                    if fav.peer_noise_public_key.len() == 32 {
+                        let fp = public_key_fingerprint_hex(&fav.peer_noise_public_key);
+                        fingerprint = Some(fp);
+                        noise_key = Some(fav.peer_noise_public_key.clone());
+                    }
                 }
             }
         }
@@ -375,9 +387,11 @@ pub fn resolve_contact(raw: &str, snap: &ContactResolutionSnapshot) -> ResolvedC
         push_unique(hex::encode(nk));
         push_unique(short_peer_id_hex(nk));
     }
-    if let Some(ref nh) = nostr_hex {
-        if let Some(alias) = nostr_alias_for_pubkey(nh) {
-            push_unique(alias);
+    if !is_geohash_scoped_alias {
+        if let Some(ref nh) = nostr_hex {
+            if let Some(alias) = nostr_alias_for_pubkey(nh) {
+                push_unique(alias);
+            }
         }
     }
 

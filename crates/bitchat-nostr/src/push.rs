@@ -100,6 +100,10 @@ pub fn normalize_push_gateway_url(raw: &str, default_url: &str) -> String {
 pub fn validate_push_gateway_url(raw: &str, allow_onion: bool) -> Option<String> {
     let trimmed = raw.trim();
     let validated = validate_remote_https_url_with_options(trimmed, allow_onion)?;
+    let parsed = url::Url::parse(&validated).ok()?;
+    if parsed.query().is_some() || parsed.fragment().is_some() {
+        return None;
+    }
     let base = validated.trim_end_matches('/').to_string();
     if base.is_empty() {
         None
@@ -1050,7 +1054,8 @@ fn append_list(out: &mut Vec<u8>, list: &[String]) {
 }
 
 fn read_u32(data: &[u8], offset: &mut usize) -> Option<usize> {
-    if *offset + 4 > data.len() {
+    let end = offset.checked_add(4)?;
+    if end > data.len() {
         return None;
     }
     let v = u32::from_be_bytes([
@@ -1059,19 +1064,18 @@ fn read_u32(data: &[u8], offset: &mut usize) -> Option<usize> {
         data[*offset + 2],
         data[*offset + 3],
     ]);
-    *offset += 4;
-    Some(v as usize)
+    *offset = end;
+    usize::try_from(v).ok()
 }
 
 fn read_str(data: &[u8], offset: &mut usize) -> Option<String> {
     let len = read_u32(data, offset)?;
-    if *offset + len > data.len() {
+    let end = offset.checked_add(len)?;
+    if end > data.len() {
         return None;
     }
-    let s = std::str::from_utf8(&data[*offset..*offset + len])
-        .ok()?
-        .to_string();
-    *offset += len;
+    let s = std::str::from_utf8(&data[*offset..end]).ok()?.to_string();
+    *offset = end;
     Some(s)
 }
 

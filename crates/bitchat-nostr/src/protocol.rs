@@ -538,7 +538,9 @@ fn apply_timestamp_randomization(
                 return Ok(now_unix_secs);
             }
             let span = (max_jitter_secs as u64).saturating_mul(2).saturating_add(1);
-            let offset = random_u64_below(span)? as i64 - max_jitter_secs;
+            let draw = i128::from(random_u64_below(span)?);
+            let offset = (draw - i128::from(max_jitter_secs))
+                .clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64;
             Ok(now_unix_secs.saturating_add(offset))
         }
     }

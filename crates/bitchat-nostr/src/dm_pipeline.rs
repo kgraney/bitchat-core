@@ -443,7 +443,8 @@ pub fn classify_decrypted_dm(
         if ctx.is_self_copy_peer_blocked {
             return NostrDmInboundAction::Drop(NostrDmDropReason::SelfCopyPeerBlocked);
         }
-        let peer_conv_key = format!("nostr_{}", &peer_pubkey[..16.min(peer_pubkey.len())]);
+        let peer_prefix: String = peer_pubkey.chars().take(16).collect();
+        let peer_conv_key = format!("nostr_{peer_prefix}");
         if ctx.is_self_copy_geohash_collision {
             return NostrDmInboundAction::Drop(NostrDmDropReason::AccountGeohashCollision);
         }
@@ -483,14 +484,21 @@ pub fn classify_decrypted_dm(
 
     let conv_key = match geohash_opt.as_deref() {
         Some(gh) => geodm_conversation_key(&sender_pubkey, gh),
-        None => format!("nostr_{}", &sender_pubkey[..16.min(sender_pubkey.len())]),
+        None => {
+            let prefix: String = sender_pubkey.chars().take(16).collect();
+            format!("nostr_{prefix}")
+        }
     };
     let recent = is_dm_recent_for_notification(decrypted.timestamp, ctx.now_secs);
 
-    // 2. Non-BitChat plaintext path: strictly Account DM only (never accepted on Geohash DM).
+    // 2. Non-BitChat plaintext path: strictly NIP-44 v2 Account DM only (never accepted on Geohash DM
+    //    and never upgraded from LegacyV2 without observed NIP-44 v2 evidence).
     if !decrypted.content.starts_with(BITCHAT_EMBEDDED_PREFIX) {
         if is_geohash_dm {
             return NostrDmInboundAction::Drop(NostrDmDropReason::GeohashRequiresBitChatEnvelope);
+        }
+        if decrypted.format != EnvelopeFormat::Nip44V2 {
+            return NostrDmInboundAction::Drop(NostrDmDropReason::InvalidEmbeddedPayload);
         }
         if !is_acceptable_plain_nip17_content(&decrypted.content) {
             return NostrDmInboundAction::Drop(NostrDmDropReason::InvalidPlainNip17Content);

@@ -336,6 +336,9 @@ pub fn meets_retention_threshold(
     baseline: &[GeoRelayEntry],
     min_retained_fraction: f64,
 ) -> bool {
+    if !min_retained_fraction.is_finite() {
+        return false;
+    }
     if baseline.is_empty() || min_retained_fraction <= 0.0 {
         return true;
     }
@@ -350,16 +353,17 @@ pub fn meets_retention_threshold(
         })
         .collect();
     let required = ((base_set.len() as f64) * min_retained_fraction).ceil() as usize;
-    let overlap = parsed
+    let parsed_set: HashSet<(&str, u64, u64)> = parsed
         .iter()
-        .filter(|e| {
-            base_set.contains(&(
+        .map(|e| {
+            (
                 e.url.as_str(),
                 canonical_coord_bits(e.latitude),
                 canonical_coord_bits(e.longitude),
-            ))
+            )
         })
-        .count();
+        .collect();
+    let overlap = parsed_set.iter().filter(|k| base_set.contains(*k)).count();
     overlap >= required
 }
 
@@ -420,8 +424,10 @@ pub fn decide_remote_relay_directory_csv(
             if relay_directory_hold_elapsed(h.since_ms, now_ms, hold_period_ms) {
                 return RemoteRelayDirectoryDecision::Accept(parsed);
             }
+            // Keep the original held anchor list while `since_ms` is preserved so incremental
+            // 50%-overlap ("Ship of Theseus") replacements cannot bypass the 3-day hold window.
             return RemoteRelayDirectoryDecision::Hold {
-                relays: parsed,
+                relays: h.relays.clone(),
                 since_ms: h.since_ms,
             };
         }

@@ -43,9 +43,16 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
     };
 
     // Inspect raw authority before `url::Url::parse` percent-decodes hosts or discards empty `@`.
-    let after_scheme = candidate.split_once("://")?.1;
+    let (raw_scheme, after_scheme) = candidate.split_once("://")?;
+    if raw_scheme.is_empty()
+        || !raw_scheme
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
+    {
+        return None;
+    }
     let raw_authority = after_scheme
-        .split(['/', '?', '#'])
+        .split(['/', '\\', '?', '#'])
         .next()
         .unwrap_or_default();
     if raw_authority.is_empty() || raw_authority.contains('@') || raw_authority.contains('%') {
@@ -56,7 +63,11 @@ pub fn normalize_relay_url(raw: &str, default_scheme: Option<&str>) -> Option<St
     }
 
     let mut parsed = Url::parse(&candidate).ok()?;
-    if !parsed.username().is_empty() || parsed.password().is_some() || parsed.query().is_some() {
+    if !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.query().is_some()
+        || parsed.port() == Some(0)
+    {
         return None;
     }
 
@@ -139,7 +150,7 @@ pub fn validate_remote_https_url_with_options(raw: &str, allow_onion: bool) -> O
         return None;
     }
     let raw_authority = after_scheme
-        .split(['/', '?', '#'])
+        .split(['/', '\\', '?', '#'])
         .next()
         .unwrap_or_default();
     if raw_authority.is_empty() || raw_authority.contains('@') || raw_authority.contains('%') {
@@ -149,7 +160,11 @@ pub fn validate_remote_https_url_with_options(raw: &str, allow_onion: bool) -> O
         return None;
     }
     let mut parsed = Url::parse(trimmed).ok()?;
-    if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
+    if parsed.scheme() != "https"
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.port() == Some(0)
+    {
         return None;
     }
     let raw_host = parsed.host_str()?.to_ascii_lowercase();

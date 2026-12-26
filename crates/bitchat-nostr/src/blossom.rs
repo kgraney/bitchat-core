@@ -117,6 +117,13 @@ pub fn resolve_blossom_upload_targets(
         if !trimmed.is_empty() {
             let mut validated = validate_remote_https_url_with_options(trimmed, allow_onion)
                 .ok_or(NostrError::InvalidEvent("invalid Blossom server URL"))?;
+            let parsed = url::Url::parse(&validated)
+                .map_err(|_| NostrError::InvalidEvent("invalid Blossom server URL"))?;
+            if parsed.query().is_some() || parsed.fragment().is_some() {
+                return Err(NostrError::InvalidEvent(
+                    "Blossom server URL must not contain query or fragment",
+                ));
+            }
             while validated.ends_with('/') {
                 validated.pop();
             }

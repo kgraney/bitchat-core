@@ -219,7 +219,9 @@ pub struct PlaceFeedSession {
     reaction_event_ids: HashSet<String>,
     reaction_actors_by_target: HashMap<String, HashMap<String, HashSet<String>>>,
     reaction_emoji_order_by_target: HashMap<String, Vec<String>>,
-    own_reaction_event_ids: HashMap<String, String>,
+    /// Keyed by `(target_id, emoji, actor_pubkey)` so per-cell personas and persistent public
+    /// identities never cross-reference each other's reaction event IDs in NIP-09 deletions.
+    own_reaction_event_ids: HashMap<(String, String, String), String>,
     reaction_meta_order: VecDeque<String>,
     reaction_meta_by_event_id: HashMap<String, ReactionMeta>,
 
@@ -433,10 +435,15 @@ impl PlaceFeedSession {
             .map(|p| p.trim().to_ascii_lowercase())
             .filter(|p| !p.is_empty());
 
+        self.own_reaction_event_ids.clear();
         for event_id in &self.reaction_meta_order {
             if let Some(meta) = self.reaction_meta_by_event_id.get(event_id) {
                 if self.is_own_pubkey(&meta.actor_pubkey) {
-                    let key = place_feed_reaction_target_key(&meta.target_id, &meta.emoji);
+                    let key = (
+                        meta.target_id.clone(),
+                        meta.emoji.clone(),
+                        meta.actor_pubkey.clone(),
+                    );
                     self.own_reaction_event_ids
                         .entry(key)
                         .or_insert_with(|| event_id.clone());
@@ -690,7 +697,11 @@ impl PlaceFeedSession {
                     })
                     .map(|(k, _)| k.clone());
 
-                let key = place_feed_reaction_target_key(&meta.target_id, &meta.emoji);
+                let key = (
+                    meta.target_id.clone(),
+                    meta.emoji.clone(),
+                    meta.actor_pubkey.clone(),
+                );
                 if other_backing.is_none()
                     && self.remove_reaction(&meta.target_id, &meta.emoji, &meta.actor_pubkey)
                 {
@@ -898,7 +909,11 @@ impl PlaceFeedSession {
         };
 
         if let Some(actor_pubkey) = own_actor {
-            let key = place_feed_reaction_target_key(&target_id, &normalized_emoji);
+            let key = (
+                target_id.clone(),
+                normalized_emoji.clone(),
+                actor_pubkey.clone(),
+            );
             let mut ids: Vec<String> = Vec::new();
             if let Some(id) = self.own_reaction_event_ids.get(&key) {
                 ids.push(id.clone());
@@ -967,7 +982,7 @@ impl PlaceFeedSession {
         let tid = target_id.trim().to_ascii_lowercase();
         let eid = reaction_event_id.trim().to_ascii_lowercase();
         let actor = actor_pubkey.trim().to_ascii_lowercase();
-        let key = place_feed_reaction_target_key(&tid, emoji);
+        let key = (tid.clone(), emoji.to_string(), actor.clone());
         self.remove_reaction_meta_entry(&eid);
         self.deletion_tracker.record_deleted(&eid);
         if self.own_reaction_event_ids.get(&key).map(String::as_str) == Some(eid.as_str()) {
@@ -1335,6 +1350,7 @@ impl PlaceFeedSession {
                     if let Some(evicted_thread) = self.replies_by_root_id.remove(&orphan) {
                         for r in evicted_thread {
                             self.live_note_ids.remove(&r.id);
+                            self.note_ids.remove(&r.id);
                         }
                     }
                 }
@@ -1411,10 +1427,8 @@ impl PlaceFeedSession {
         for eid in stale_event_ids {
             self.remove_reaction_meta_entry(&eid);
         }
-        self.own_reaction_event_ids.retain(|key, _| {
-            let tid = key.split('\0').next().unwrap_or("");
-            !evicted_targets.contains(tid)
-        });
+        self.own_reaction_event_ids
+            .retain(|(tid, _, _), _| !evicted_targets.contains(tid));
     }
 
     fn record_note_id(&mut self, id: &str) {
@@ -1585,7 +1599,7 @@ impl PlaceFeedSession {
         let newly_added = actors.insert(norm_actor.clone());
 
         if self.is_own_pubkey(&norm_actor) {
-            let key = place_feed_reaction_target_key(&norm_target, emoji);
+            let key = (norm_target.clone(), emoji.to_string(), norm_actor.clone());
             self.own_reaction_event_ids.insert(key, norm_event_id);
         }
 

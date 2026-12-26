@@ -744,11 +744,14 @@ pub fn evaluate_inbound_favorite_control(
                         }
                     }
                     // Over Nostr, NEVER overwrite an already-stored different `npub` for this Noise key.
+                    // Fail closed if the stored pubkey string is present but malformed.
                     let existing_differs = input
                         .existing_stored_nostr_pubkey_for_target
                         .as_deref()
-                        .and_then(normalize_nostr_pubkey)
-                        .is_some_and(|(existing_hex, _)| existing_hex != auth_hex);
+                        .is_some_and(|raw| match normalize_nostr_pubkey(raw) {
+                            Some((existing_hex, _)) => existing_hex != auth_hex,
+                            None => true,
+                        });
                     // Nor replace a signing key we already hold for it.
                     let signing_key_ok = parsed.signing_public_key.is_some_and(|sk| {
                         input.pinned_signing_key.is_none_or(|pinned| pinned == sk)
@@ -766,11 +769,13 @@ pub fn evaluate_inbound_favorite_control(
                         noise_public_key: *nk,
                         bind_nostr_npub,
                         verified_signing_public_key: parsed.signing_public_key.filter(|_| {
-                            signing_key_ok
+                            !existing_differs
+                                && signing_key_ok
                                 && parsed.has_verified_binding()
                                 && parsed.noise_public_key == Some(*nk)
                         }),
-                        pin_signing_key: signing_key_ok
+                        pin_signing_key: !existing_differs
+                            && signing_key_ok
                             && parsed.has_verified_ed25519_binding()
                             && parsed.noise_public_key == Some(*nk),
                         authenticated_over_noise: false,
@@ -782,6 +787,11 @@ pub fn evaluate_inbound_favorite_control(
         FavoriteControlTransport::BleMesh {
             sender_noise_public_key,
         } => {
+            if !input.stores_loaded {
+                return FavoriteControlAdmission::Reject {
+                    reason: FavoriteControlRejectReason::StoresNotLoaded,
+                };
+            }
             if *sender_noise_public_key == input.local_noise_public_key {
                 return FavoriteControlAdmission::Reject {
                     reason: FavoriteControlRejectReason::SelfSender,
@@ -807,8 +817,14 @@ pub fn evaluate_inbound_favorite_control(
             let owned_by_other = input
                 .existing_npub_owner_noise_key
                 .is_some_and(|owner| owner != *sender_noise_public_key);
+            let signing_key_ok = parsed.signing_public_key.is_some_and(|sk| {
+                input.pinned_signing_key.is_none_or(|pinned| pinned == sk)
+                    && input
+                        .authenticated_noise_signing_key
+                        .is_none_or(|auth| auth == sk)
+            });
 
-            let bind_nostr_npub = if verified_matches_sender && !owned_by_other {
+            let bind_nostr_npub = if verified_matches_sender && !owned_by_other && signing_key_ok {
                 parsed.npub.clone()
             } else {
                 None
@@ -817,13 +833,17 @@ pub fn evaluate_inbound_favorite_control(
                 is_favorite: true,
                 noise_public_key: *sender_noise_public_key,
                 bind_nostr_npub,
-                verified_signing_public_key: if verified_matches_sender && !owned_by_other {
+                verified_signing_public_key: if verified_matches_sender
+                    && !owned_by_other
+                    && signing_key_ok
+                {
                     parsed.signing_public_key
                 } else {
                     None
                 },
                 pin_signing_key: verified_matches_sender
                     && !owned_by_other
+                    && signing_key_ok
                     && parsed.has_verified_ed25519_binding(),
                 authenticated_over_noise: true,
                 should_send_delivered_ack: true,

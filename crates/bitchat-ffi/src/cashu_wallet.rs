@@ -44,9 +44,15 @@ pub fn cashu_wallet_op_json(op: String, input_json: String) -> Result<String, Cr
                 .get("token")
                 .and_then(wire::CashuToken::from_json_value)
                 .ok_or(CryptoError::InvalidState)?;
-            let encoded = match v.get("max_utf8_bytes").and_then(Value::as_u64) {
-                Some(limit) => wire::cashu_encode_v4_respecting_limit(&token, limit as usize),
-                None => wire::cashu_encode_v4_token(&token),
+            let encoded = match v.get("max_utf8_bytes") {
+                None | Some(Value::Null) => wire::cashu_encode_v4_token(&token),
+                Some(val) => {
+                    let limit = val
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?;
+                    wire::cashu_encode_v4_respecting_limit(&token, limit)
+                }
             }
             .map_err(|_| CryptoError::InvalidState)?;
             out.insert("token".into(), Value::String(encoded));
@@ -254,7 +260,11 @@ pub fn cashu_wallet_op_json(op: String, input_json: String) -> Result<String, Cr
             );
         }
         "is_definitive_rejection" => {
-            let status = v.get("http_status").and_then(Value::as_u64).unwrap_or(0) as u16;
+            let status = v
+                .get("http_status")
+                .and_then(Value::as_u64)
+                .and_then(|n| u16::try_from(n).ok())
+                .ok_or(CryptoError::InvalidState)?;
             out.insert(
                 "definitive".into(),
                 Value::Bool(proto::cashu_is_definitive_mint_rejection(

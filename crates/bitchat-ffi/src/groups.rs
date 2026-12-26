@@ -2042,6 +2042,9 @@ pub fn group_should_include_nostr_binding(crew: Option<CrewTelemetry>) -> bool {
     let Some(c) = crew else {
         return true;
     };
+    if c.location.is_none() && c.check_in.is_none() {
+        return crypto::group_should_include_nostr_binding(None);
+    }
     let Ok(inner) = wire::CrewTelemetry::try_from(c) else {
         return false;
     };

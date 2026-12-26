@@ -65,9 +65,13 @@ pub fn board_wire_op_json(op: String, input_json: String) -> Result<String, Wire
         reason: "invalid JSON".into(),
     })?;
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
-    let u = |k: &str| v.get(k).and_then(Value::as_u64).unwrap_or(0);
     let err = |reason: &str| WireError::InvalidPayload {
         reason: reason.into(),
+    };
+    let req_u = |k: &str| {
+        v.get(k)
+            .and_then(Value::as_u64)
+            .ok_or_else(|| err("missing or non-integer timestamp"))
     };
     match op.as_str() {
         "sign_post" => {
@@ -87,8 +91,8 @@ pub fn board_wire_op_json(op: String, input_json: String) -> Result<String, Wire
                 s("geohash").to_owned(),
                 s("content").to_owned(),
                 s("author_nickname").to_owned(),
-                u("created_at_ms"),
-                u("expires_at_ms"),
+                req_u("created_at_ms")?,
+                req_u("expires_at_ms")?,
                 flags,
                 &sk,
             )
@@ -105,7 +109,7 @@ pub fn board_wire_op_json(op: String, input_json: String) -> Result<String, Wire
                 .map_err(|_| err("bad post_id len"))?;
             let sk = hex::decode(s("signing_private_key_hex"))
                 .map_err(|_| err("bad signing_private_key_hex"))?;
-            let tomb = crypto::sign_board_tombstone(id, u("deleted_at_ms"), &sk)
+            let tomb = crypto::sign_board_tombstone(id, req_u("deleted_at_ms")?, &sk)
                 .map_err(|_| err("sign_board_tombstone failed"))?;
             let bytes = wire::BoardWire::Tombstone(tomb).encode()?;
             let mut out = Map::new();
@@ -160,11 +164,13 @@ impl BoardStore {
             return r#"{"ok":false}"#.to_string();
         };
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
-        let now_ms = v.get("now_ms").and_then(Value::as_u64).unwrap_or(0);
         let mut guard = self.inner.lock().unwrap();
         let mut out = Map::new();
         match s("op") {
             "ingest_raw_packet" => {
+                let Some(now_ms) = v.get("now_ms").and_then(Value::as_u64) else {
+                    return r#"{"ok":false}"#.to_string();
+                };
                 let Ok(raw_packet) = hex::decode(s("raw_packet_hex")) else {
                     return r#"{"ok":false}"#.to_string();
                 };
@@ -190,6 +196,9 @@ impl BoardStore {
                 out.insert("result".into(), Value::String(status.into()));
             }
             "active_posts" => {
+                let Some(now_ms) = v.get("now_ms").and_then(Value::as_u64) else {
+                    return r#"{"ok":false}"#.to_string();
+                };
                 let posts = match v.get("geohash").and_then(Value::as_str) {
                     Some(gh) => guard.posts_for_geohash(gh, now_ms),
                     None => guard.all_posts(now_ms),

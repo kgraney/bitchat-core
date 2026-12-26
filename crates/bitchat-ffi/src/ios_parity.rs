@@ -69,6 +69,20 @@ fn parse_str_list(v: &Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn parse_opt_hex32(v: &Value, key: &str) -> Result<Option<[u8; 32]>, CryptoError> {
+    match v.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => {
+            let bytes = hex::decode(s).map_err(|_| CryptoError::InvalidKeyLength)?;
+            let arr: [u8; 32] = bytes
+                .try_into()
+                .map_err(|_| CryptoError::InvalidKeyLength)?;
+            Ok(Some(arr))
+        }
+        Some(_) => Err(CryptoError::InvalidKeyLength),
+    }
+}
+
 fn parse_courier_envelope(v: &Value) -> Result<wire::CourierEnvelope, CryptoError> {
     let tag = parse_hex16(v, "recipient_tag_hex")?;
     let expiry_ms = v
@@ -81,11 +95,21 @@ fn parse_courier_envelope(v: &Value) -> Result<wire::CourierEnvelope, CryptoErro
             .ok_or(CryptoError::InvalidState)?,
     )
     .map_err(|_| CryptoError::InvalidCiphertext)?;
-    let copies = v.get("copies").and_then(Value::as_u64).unwrap_or(1) as u8;
-    let prekey_id = v
-        .get("prekey_id")
-        .and_then(Value::as_u64)
-        .and_then(|n| u32::try_from(n).ok());
+    let copies = match v.get("copies") {
+        None | Some(Value::Null) => 1u8,
+        Some(val) => val
+            .as_u64()
+            .and_then(|n| u8::try_from(n).ok())
+            .ok_or(CryptoError::InvalidState)?,
+    };
+    let prekey_id = match v.get("prekey_id") {
+        None | Some(Value::Null) => None,
+        Some(val) => Some(
+            val.as_u64()
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or(CryptoError::InvalidState)?,
+        ),
+    };
     Ok(wire::CourierEnvelope::new(
         tag, expiry_ms, ct, copies, prekey_id,
     ))
@@ -109,9 +133,17 @@ fn encode_courier_envelope_val(env: &wire::CourierEnvelope) -> Value {
     Value::Object(m)
 }
 
-fn parse_msg_type(v: &Value, key: &str) -> wire::MessageType {
-    let raw = v.get(key).and_then(Value::as_u64).unwrap_or(2) as u8;
-    wire::MessageType::from_u8(raw).unwrap_or(wire::MessageType::Message)
+fn parse_msg_type(v: &Value, key: &str) -> Result<wire::MessageType, CryptoError> {
+    match v.get(key) {
+        None | Some(Value::Null) => Ok(wire::MessageType::Message),
+        Some(val) => {
+            let raw = val
+                .as_u64()
+                .and_then(|n| u8::try_from(n).ok())
+                .ok_or(CryptoError::InvalidState)?;
+            wire::MessageType::from_u8(raw).ok_or(CryptoError::InvalidState)
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -134,15 +166,25 @@ pub fn ios_parity_op_json(op: String, input_json: String) -> Result<String, Cryp
 
     match op.as_str() {
         "fragment_chunk_size_mtu" => {
-            let mtu = v.get("mtu").and_then(Value::as_u64).unwrap_or(512) as usize;
+            let mtu = match v.get("mtu") {
+                None | Some(Value::Null) => 512usize,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| usize::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
             let has_recipient = v
                 .get("has_recipient")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
-            let route_hops = v
-                .get("route_hops")
-                .and_then(Value::as_u64)
-                .map(|n| n as usize);
+            let route_hops = match v.get("route_hops") {
+                None | Some(Value::Null) => None,
+                Some(val) => Some(
+                    val.as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?,
+                ),
+            };
             let size =
                 wire::compute_outbound_fragment_data_size_with_mtu(mtu, has_recipient, route_hops);
             out.insert(
@@ -165,7 +207,14 @@ pub fn ios_parity_op_json(op: String, input_json: String) -> Result<String, Cryp
         "nostr_filter_named" => {
             let kind = s("filter");
             let since = v.get("since").and_then(Value::as_i64);
-            let limit = v.get("limit").and_then(Value::as_u64).map(|n| n as u32);
+            let limit = match v.get("limit") {
+                None | Some(Value::Null) => None,
+                Some(val) => Some(
+                    val.as_u64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?,
+                ),
+            };
             let filter = match kind {
                 "gift_wraps_for" => nostr::NostrFilter::gift_wraps_for(s("pubkey"), since, limit),
                 "geohash_ephemeral" => {
@@ -468,7 +517,13 @@ pub fn ios_parity_op_json(op: String, input_json: String) -> Result<String, Cryp
             }
         }
         "is_valid_action_name" => {
-            let max_chars = v.get("max_chars").and_then(Value::as_u64).unwrap_or(32) as usize;
+            let max_chars = match v.get("max_chars") {
+                None | Some(Value::Null) => 32usize,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| usize::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
             out.insert(
                 "valid".into(),
                 Value::Bool(proto::is_valid_action_name_token(s("token"), max_chars)),
@@ -579,11 +634,7 @@ impl CourierPrekeyCoordinator {
             }
             "courier_plan_direct_handover" => {
                 let tags = parse_tag_list(&v, "candidate_tags_hex");
-                let link_key = v
-                    .get("recipient_link_key_hex")
-                    .and_then(Value::as_str)
-                    .and_then(|h| hex::decode(h).ok())
-                    .and_then(|b| <[u8; 32]>::try_from(b).ok());
+                let link_key = parse_opt_hex32(&v, "recipient_link_key_hex")?;
                 let items = g.courier.plan_direct_handover(&tags, link_key, now_ms);
                 let arr: Vec<Value> = items
                     .iter()
@@ -601,11 +652,7 @@ impl CourierPrekeyCoordinator {
             }
             "courier_commit_direct_handover" => {
                 let hash = parse_hex32(&v, "ciphertext_hash_hex")?;
-                let link_key = v
-                    .get("recipient_link_key_hex")
-                    .and_then(Value::as_str)
-                    .and_then(|h| hex::decode(h).ok())
-                    .and_then(|b| <[u8; 32]>::try_from(b).ok());
+                let link_key = parse_opt_hex32(&v, "recipient_link_key_hex")?;
                 let retain = v
                     .get("retain_prekey_copy")
                     .and_then(Value::as_bool)
@@ -638,7 +685,11 @@ impl CourierPrekeyCoordinator {
             "courier_commit_spray" => {
                 let hash = parse_hex32(&v, "ciphertext_hash_hex")?;
                 let peer = parse_hex32(&v, "peer_key_hex")?;
-                let sent = v.get("sent_copies").and_then(Value::as_u64).unwrap_or(0) as u8;
+                let sent = v
+                    .get("sent_copies")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u8::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?;
                 out.insert(
                     "committed".into(),
                     Value::Bool(g.courier.commit_spray_copy(&hash, peer, sent)),
@@ -754,7 +805,11 @@ impl CourierPrekeyCoordinator {
                     })
                     .unwrap_or_default();
                 let cand = parse_tag_list(&v, "local_candidate_tags_hex");
-                let kind = v.get("kind").and_then(Value::as_u64).unwrap_or(1401) as u32;
+                let kind = v
+                    .get("kind")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u32::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?;
                 match g.bridge.preflight_inbound_drop_event(
                     s("event_id"),
                     kind,
@@ -1084,7 +1139,7 @@ impl BleTransportPolicyEngine {
                 }
                 let selected = proto::select_ble_fanout_targets(
                     &links,
-                    parse_msg_type(&v, "msg_type"),
+                    parse_msg_type(&v, "msg_type")?,
                     s("message_id"),
                     v.get("recipient_peer_id").and_then(Value::as_str),
                     v.get("exclude_link_id").and_then(Value::as_str),
@@ -1139,21 +1194,40 @@ impl BleTransportPolicyEngine {
                     "low" => proto::BleRelayPriority::Low,
                     _ => proto::BleRelayPriority::Normal,
                 };
+                let payload = match v.get("payload_hex") {
+                    None | Some(Value::Null) => Vec::new(),
+                    Some(Value::String(raw_hex)) => {
+                        hex::decode(raw_hex).map_err(|_| CryptoError::InvalidState)?
+                    }
+                    Some(_) => return Err(CryptoError::InvalidState),
+                };
                 let ok = g.relays.schedule(
                     s("id").to_owned(),
                     prio,
                     v.get("due_at_ms").and_then(Value::as_u64).unwrap_or(now_ms),
-                    hex::decode(s("payload_hex")).unwrap_or_default(),
+                    payload,
                 );
                 out.insert("scheduled".into(), Value::Bool(ok));
                 out.insert("len".into(), Value::from(g.relays.len() as u64));
             }
             "relay_drain_due" => {
                 let due = g.relays.drain_due(now_ms);
-                out.insert(
-                    "ids".into(),
-                    Value::Array(due.into_iter().map(|d| Value::String(d.id)).collect()),
-                );
+                let ids: Vec<Value> = due.iter().map(|d| Value::String(d.id.clone())).collect();
+                let items: Vec<Value> = due
+                    .into_iter()
+                    .map(|d| {
+                        let mut m = Map::new();
+                        m.insert("id".into(), Value::String(d.id));
+                        m.insert("due_at_ms".into(), Value::from(d.due_at_ms));
+                        m.insert(
+                            "payload_hex".into(),
+                            Value::String(hex::encode(d.payload_bytes)),
+                        );
+                        Value::Object(m)
+                    })
+                    .collect();
+                out.insert("ids".into(), Value::Array(ids));
+                out.insert("items".into(), Value::Array(items));
             }
             "route_note_send" => {
                 g.route_cache.note_routed_send(s("peer_id"), now_ms);
@@ -1201,10 +1275,17 @@ impl BleTransportPolicyEngine {
                 );
             }
             "conn_observe" => {
+                let rssi = match v.get("rssi") {
+                    None | Some(Value::Null) => -80i32,
+                    Some(val) => val
+                        .as_i64()
+                        .and_then(|n| i32::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?,
+                };
                 g.conn_scheduler
                     .observe_candidate(proto::BleConnectCandidate {
                         peripheral_id: s("peripheral_id").to_owned(),
-                        rssi: v.get("rssi").and_then(Value::as_i64).unwrap_or(-80) as i32,
+                        rssi,
                         connectable: v
                             .get("connectable")
                             .and_then(Value::as_bool)
@@ -1217,13 +1298,23 @@ impl BleTransportPolicyEngine {
                 );
             }
             "conn_pick_next" => {
+                let active_central_count = match v.get("active_central_count") {
+                    None | Some(Value::Null) => 0usize,
+                    Some(val) => val
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?,
+                };
+                let active_fringe_count = match v.get("active_fringe_count") {
+                    None | Some(Value::Null) => 0usize,
+                    Some(val) => val
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?,
+                };
                 let picked = g.conn_scheduler.pick_next_to_connect(
-                    v.get("active_central_count")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0) as usize,
-                    v.get("active_fringe_count")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0) as usize,
+                    active_central_count,
+                    active_fringe_count,
                     v.get("isolated_for_ms")
                         .and_then(Value::as_u64)
                         .unwrap_or(0),
@@ -1349,7 +1440,13 @@ impl UtilitiesStateStore {
                 out.insert("len".into(), Value::from(g.frame_queue.len() as u64));
             }
             "frame_queue_next_batch" => {
-                let max = v.get("max_count").and_then(Value::as_u64).unwrap_or(16) as usize;
+                let max = match v.get("max_count") {
+                    None | Some(Value::Null) => 16usize,
+                    Some(val) => val
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(CryptoError::InvalidState)?,
+                };
                 let batch = g.frame_queue.next_batch(max);
                 out.insert(
                     "frames".into(),

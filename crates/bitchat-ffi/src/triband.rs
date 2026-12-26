@@ -76,11 +76,13 @@ pub fn triband_op_json(op: String, input_json: String) -> Result<String, CryptoE
             out.insert("proof_hex".into(), Value::String(hex::encode(proof)));
         }
         "wifi_bulk_seal" => {
-            let chunk_size = v
-                .get("chunk_size")
-                .and_then(Value::as_u64)
-                .unwrap_or(crypto::WIFI_BULK_DEFAULT_CHUNK_SIZE as u64)
-                as usize;
+            let chunk_size = match v.get("chunk_size") {
+                None | Some(Value::Null) => crypto::WIFI_BULK_DEFAULT_CHUNK_SIZE,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| usize::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
             let sealed = crypto::wifi_bulk_seal_stream(
                 &hex_field("payload_hex")?,
                 &hex_field("transfer_key_hex")?,
@@ -92,8 +94,11 @@ pub fn triband_op_json(op: String, input_json: String) -> Result<String, CryptoE
             out.insert("stream_hex".into(), Value::String(hex::encode(sealed)));
         }
         "wifi_bulk_open" => {
-            let expected_size =
-                v.get("expected_size").and_then(Value::as_u64).unwrap_or(0) as usize;
+            let expected_size = v
+                .get("expected_size")
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .ok_or(CryptoError::MessageTooLarge)?;
             let plain = crypto::wifi_bulk_open_stream(
                 &hex_field("stream_hex")?,
                 &hex_field("transfer_key_hex")?,
@@ -105,16 +110,43 @@ pub fn triband_op_json(op: String, input_json: String) -> Result<String, CryptoE
             out.insert("payload_hex".into(), Value::String(hex::encode(plain)));
         }
         "lora_kiss_encode" => {
-            let cmd = v.get("command").and_then(Value::as_u64).unwrap_or(0) as u8;
+            let cmd = match v.get("command") {
+                None | Some(Value::Null) => 0u8,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| u8::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
             let frame = wire::kiss_encode(&hex_field("payload_hex")?, cmd);
             out.insert("frame_hex".into(), Value::String(hex::encode(frame)));
         }
         "lora_meshtastic_encode" => {
+            let packet_id = match v.get("packet_id") {
+                None | Some(Value::Null) => 1u32,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
+            let channel = match v.get("channel") {
+                None | Some(Value::Null) => 0u32,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
+            let hop_limit = match v.get("hop_limit") {
+                None | Some(Value::Null) => 3u32,
+                Some(val) => val
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .ok_or(CryptoError::InvalidState)?,
+            };
             let encoded = wire::meshtastic_encode_to_radio(
                 &hex_field("payload_hex")?,
-                v.get("packet_id").and_then(Value::as_u64).unwrap_or(1) as u32,
-                v.get("channel").and_then(Value::as_u64).unwrap_or(0) as u32,
-                v.get("hop_limit").and_then(Value::as_u64).unwrap_or(3) as u32,
+                packet_id,
+                channel,
+                hop_limit,
             )
             .ok_or(CryptoError::InvalidState)?;
             out.insert("frame_hex".into(), Value::String(hex::encode(encoded)));

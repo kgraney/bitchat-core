@@ -1245,6 +1245,10 @@ pub fn crypto_classify_noise_decrypt_failure(
         "PeerIdentityMismatch" => crypto::CryptoError::PeerIdentityMismatch,
         "WeakPublicKey" => crypto::CryptoError::WeakPublicKey,
         "InvalidState" => crypto::CryptoError::InvalidState,
+        "CryptographicFailure" => crypto::CryptoError::CryptographicFailure,
+        "InvalidKeyLength" => crypto::CryptoError::InvalidKeyLength,
+        "InvalidSignature" => crypto::CryptoError::InvalidSignature,
+        "HandshakeFailed" => crypto::CryptoError::HandshakeFailed(""),
         _ => crypto::CryptoError::DecryptionFailed,
     };
     crypto::classify_decrypt_failure(

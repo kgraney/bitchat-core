@@ -502,21 +502,51 @@ pub fn nostr_evaluate_inbound_favorite_control(
         }
     };
 
+    let existing_npub_owner_noise_key = match input.existing_npub_owner_noise_key {
+        Some(v) => match v.try_into() {
+            Ok(arr) => Some(arr),
+            Err(_) => {
+                return FavoriteControlAdmissionFfi::Reject {
+                    reason: FavoriteControlRejectReasonFfi::UnverifiedIdentityBinding,
+                };
+            }
+        },
+        None => None,
+    };
+    let pinned_signing_key = match input.pinned_signing_key {
+        Some(v) => match v.try_into() {
+            Ok(arr) => Some(arr),
+            Err(_) => {
+                return FavoriteControlAdmissionFfi::Reject {
+                    reason: FavoriteControlRejectReasonFfi::UnverifiedIdentityBinding,
+                };
+            }
+        },
+        None => None,
+    };
+    let authenticated_noise_signing_key = match input.authenticated_noise_signing_key {
+        Some(v) => match v.try_into() {
+            Ok(arr) => Some(arr),
+            Err(_) => {
+                return FavoriteControlAdmissionFfi::Reject {
+                    reason: FavoriteControlRejectReasonFfi::UnverifiedIdentityBinding,
+                };
+            }
+        },
+        None => None,
+    };
+
     let core_in = nostr::FavoriteControlAdmissionInput {
         content: input.content,
         transport,
         local_noise_public_key: local_nk,
         is_sender_blocked: input.is_sender_blocked,
         stores_loaded: input.stores_loaded,
-        existing_npub_owner_noise_key: input
-            .existing_npub_owner_noise_key
-            .and_then(|v| v.try_into().ok()),
+        existing_npub_owner_noise_key,
         existing_stored_nostr_pubkey_for_target: input.existing_stored_nostr_pubkey_for_target,
         is_locally_known_contact: input.is_locally_known_contact,
-        pinned_signing_key: input.pinned_signing_key.and_then(|v| v.try_into().ok()),
-        authenticated_noise_signing_key: input
-            .authenticated_noise_signing_key
-            .and_then(|v| v.try_into().ok()),
+        pinned_signing_key,
+        authenticated_noise_signing_key,
     };
 
     match nostr::evaluate_inbound_favorite_control(&core_in) {
@@ -597,7 +627,13 @@ pub fn nostr_evaluate_route_exchange_inbound(
     ) else {
         return NostrRouteExchangeAdmissionFfi::Reject;
     };
-    let owner = existing_npub_owner_noise_key.and_then(|v| v.try_into().ok());
+    let owner = match existing_npub_owner_noise_key {
+        Some(v) => match v.try_into() {
+            Ok(arr) => Some(arr),
+            Err(_) => return NostrRouteExchangeAdmissionFfi::Reject,
+        },
+        None => None,
+    };
     match nostr::evaluate_nostr_route_exchange_inbound(
         &payload_utf8,
         &sender_nk,

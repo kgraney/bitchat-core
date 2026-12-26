@@ -57,7 +57,7 @@ pub fn identity_device_link_op_json(op: String, input_json: String) -> Result<St
             let exp = v
                 .get("expires_at_epoch")
                 .and_then(Value::as_i64)
-                .unwrap_or(0);
+                .ok_or(CryptoError::InvalidState)?;
             let url = crypto::seal_device_link_v2(
                 s("envelope_json").as_bytes(),
                 s("pairing_secret"),
@@ -67,7 +67,10 @@ pub fn identity_device_link_op_json(op: String, input_json: String) -> Result<St
             out.insert("link_url".into(), Value::String(url));
         }
         "open_v2" => {
-            let now = v.get("now_epoch").and_then(Value::as_i64).unwrap_or(0);
+            let now = v
+                .get("now_epoch")
+                .and_then(Value::as_i64)
+                .ok_or(CryptoError::InvalidState)?;
             let opened = crypto::open_device_link_v2(s("link_url"), s("pairing_secret"), now)
                 .map_err(map_backup_err)?;
             let env = String::from_utf8(opened.envelope_json)
@@ -105,25 +108,34 @@ impl DeviceLinkingState {
         let mut guard = self.inner.lock().unwrap();
         let changed = match s("op") {
             "record" => {
+                let Some(linked_at_ms) = v.get("linked_at_ms").and_then(Value::as_u64) else {
+                    return r#"{"ok":false}"#.to_string();
+                };
                 guard.record_linked_device(proto::LinkedDeviceRecord {
                     id: s("id").to_owned(),
                     name: s("name").to_owned(),
                     platform: s("platform").to_owned(),
-                    linked_at_ms: v.get("linked_at_ms").and_then(Value::as_u64).unwrap_or(0),
+                    linked_at_ms,
                 });
                 true
             }
             "remove" => guard.remove_linked_device(s("id")),
-            "implicit" => guard.record_implicit_linked_device_if_needed(
-                s("id").to_owned(),
-                s("platform"),
-                v.get("now_ms").and_then(Value::as_u64).unwrap_or(0),
-            ),
+            "implicit" => {
+                let Some(now_ms) = v.get("now_ms").and_then(Value::as_u64) else {
+                    return r#"{"ok":false}"#.to_string();
+                };
+                guard.record_implicit_linked_device_if_needed(
+                    s("id").to_owned(),
+                    s("platform"),
+                    now_ms,
+                )
+            }
+            "status" => false,
             "reset_for_panic" => {
                 guard.reset_for_panic();
                 true
             }
-            _ => false,
+            _ => return r#"{"ok":false}"#.to_string(),
         };
         let mut out = Map::new();
         out.insert("ok".into(), Value::Bool(true));

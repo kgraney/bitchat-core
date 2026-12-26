@@ -14,7 +14,13 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
     })?;
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
     let b = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
-    let i = |k: &str| v.get(k).and_then(Value::as_i64).unwrap_or(0);
+    let req_i = |k: &str| {
+        v.get(k)
+            .and_then(Value::as_i64)
+            .ok_or_else(|| NostrError::InvalidJson {
+                reason: format!("missing or non-integer {k}"),
+            })
+    };
     let mut out = Map::new();
 
     match op.as_str() {
@@ -25,7 +31,7 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
                 .map_err(|_| NostrError::InvalidPrivateKey)?;
             out.insert(
                 "wake_tag".into(),
-                Value::String(nostr::blinded_wake_tag(&arr, i("unix_secs"))),
+                Value::String(nostr::blinded_wake_tag(&arr, req_i("unix_secs")?)),
             );
         }
         "nip98_header" => {
@@ -35,7 +41,7 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
                 s("method"),
                 body,
                 s("nostr_privkey_hex"),
-                i("created_at_secs"),
+                req_i("created_at_secs")?,
             )?;
             out.insert("authorization_header".into(), Value::String(auth));
         }
@@ -49,7 +55,7 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
                 b("sandbox"),
                 b("silent_only"),
                 s("nostr_privkey_hex"),
-                i("now_secs"),
+                req_i("now_secs")?,
             )?;
             out.insert("url".into(), Value::String(req.url));
             out.insert("method".into(), Value::String(req.method));
@@ -65,7 +71,7 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
                 b("allow_onion"),
                 s("device_token_hex"),
                 s("nostr_privkey_hex"),
-                i("now_secs"),
+                req_i("now_secs")?,
             )?;
             out.insert("url".into(), Value::String(req.url));
             out.insert("method".into(), Value::String(req.method));
@@ -81,7 +87,7 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
                 b("tor_enabled"),
                 s("device_token_hex"),
                 s("nostr_privkey_hex"),
-                i("now_secs"),
+                req_i("now_secs")?,
             ) {
                 out.insert("suppressed".into(), Value::Bool(false));
                 out.insert("url".into(), Value::String(plan.request.url));
@@ -100,7 +106,7 @@ pub fn push_op_json(op: String, params_json: String) -> Result<String, NostrErro
                 s("ephemeral_pubkey_hex"),
                 s("ciphertext"),
                 s("recipient_privkey_hex"),
-                i("now_secs"),
+                req_i("now_secs")?,
             ) {
                 out.insert("ok".into(), Value::Bool(true));
                 out.insert(

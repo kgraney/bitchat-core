@@ -164,8 +164,10 @@ pub struct DecodeLimits {
 impl From<DecodeLimits> for wire::DecodeLimits {
     fn from(value: DecodeLimits) -> Self {
         Self {
-            max_media_payload_bytes: value.max_media_payload_bytes as usize,
-            max_media_deflate_ratio: value.max_media_deflate_ratio as usize,
+            max_media_payload_bytes: usize::try_from(value.max_media_payload_bytes)
+                .unwrap_or(usize::MAX),
+            max_media_deflate_ratio: usize::try_from(value.max_media_deflate_ratio)
+                .unwrap_or(usize::MAX),
         }
     }
 }
@@ -583,7 +585,8 @@ impl From<FragmentReassemblerPolicy> for wire::FragmentReassemblerPolicy {
         Self {
             limits: p.limits.into(),
             max_streams: p.max_streams as usize,
-            max_total_buffered_bytes: p.max_total_buffered_bytes as usize,
+            max_total_buffered_bytes: usize::try_from(p.max_total_buffered_bytes)
+                .unwrap_or(usize::MAX),
             per_entry_overhead_bytes: p.per_entry_overhead_bytes as usize,
             stream_ttl_ms: p.stream_ttl_ms,
             max_assembly_lifetime_ms: p.max_assembly_lifetime_ms,
@@ -905,17 +908,26 @@ pub fn max_deflate_ratio_for_type(packet_type: u8) -> u64 {
 
 #[uniffi::export]
 pub fn optimal_wire_block_size(data_size: u64) -> u64 {
-    wire::optimal_block_size(data_size as usize) as u64
+    let Ok(sz) = usize::try_from(data_size) else {
+        return data_size;
+    };
+    wire::optimal_block_size(sz) as u64
 }
 
 #[uniffi::export]
 pub fn signing_block_size(data_size: u64) -> u64 {
-    wire::signing_block_size(data_size as usize) as u64
+    let Ok(sz) = usize::try_from(data_size) else {
+        return data_size;
+    };
+    wire::signing_block_size(sz) as u64
 }
 
 #[uniffi::export]
 pub fn pad_pkcs7(data: Vec<u8>, target_size: u64) -> Vec<u8> {
-    wire::pad(&data, target_size as usize)
+    let Ok(sz) = usize::try_from(target_size) else {
+        return data;
+    };
+    wire::pad(&data, sz)
 }
 
 #[uniffi::export]
@@ -1117,14 +1129,10 @@ pub fn plan_outbound_fragments(
         .try_into()
         .map_err(|_| WireError::InvalidFragment)?;
     let inner: wire::BitchatPacket = packet.into();
-    wire::plan_outbound_fragments(
-        &inner,
-        fid,
-        max_fragments as usize,
-        max_frame_bytes.map(|n| n as usize),
-    )
-    .map(|v| v.into_iter().map(Into::into).collect())
-    .map_err(Into::into)
+    let max_frame = max_frame_bytes.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
+    wire::plan_outbound_fragments(&inner, fid, max_fragments as usize, max_frame)
+        .map(|v| v.into_iter().map(Into::into).collect())
+        .map_err(Into::into)
 }
 
 // --- GCS Filter & RequestSync ---

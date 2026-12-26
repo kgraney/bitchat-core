@@ -399,10 +399,14 @@ struct RemoteMediaWireJson {
 
 /// Decodes a Base64URL (padded or unpadded) 32-byte symmetric key.
 pub fn decode_remote_media_key(key_b64url: &str) -> Option<[u8; REMOTE_MEDIA_KEY_BYTES]> {
-    let bytes = URL_SAFE_NO_PAD
-        .decode(key_b64url)
-        .or_else(|_| URL_SAFE.decode(key_b64url))
-        .ok()?;
+    if key_b64url.len() > 44 {
+        return None;
+    }
+    let bytes = if key_b64url.contains('=') {
+        URL_SAFE.decode(key_b64url).ok()?
+    } else {
+        URL_SAFE_NO_PAD.decode(key_b64url).ok()?
+    };
     bytes.try_into().ok()
 }
 
@@ -482,22 +486,31 @@ impl RemoteMediaDescriptor {
     /// Parses and structurally validates a standalone `[bitchat-media:v1:<base64url JSON>]` marker.
     /// Does not make network/SSRF policy decisions on `url` (those belong to the fetch layer / `bitchat-nostr`).
     pub fn parse(content: &str) -> Option<Self> {
+        const MAX_MARKER_PAYLOAD_BYTES: usize = 8_192;
+        const MAX_MIME_TYPE_BYTES: usize = 128;
+        const MAX_RAW_FILE_NAME_BYTES: usize = 1_024;
+
         let trimmed = swift_trim_whitespace_and_newlines(content);
         let payload = trimmed
             .strip_prefix(REMOTE_MEDIA_MARKER_PREFIX)?
             .strip_suffix(REMOTE_MEDIA_MARKER_SUFFIX)?;
-        if payload.is_empty() {
+        if payload.is_empty() || payload.len() > MAX_MARKER_PAYLOAD_BYTES {
             return None;
         }
-        let json_bytes = URL_SAFE_NO_PAD
-            .decode(payload)
-            .or_else(|_| URL_SAFE.decode(payload))
-            .ok()?;
+        let json_bytes = if payload.contains('=') {
+            URL_SAFE.decode(payload).ok()?
+        } else {
+            URL_SAFE_NO_PAD.decode(payload).ok()?
+        };
         let wire: RemoteMediaWireJson = serde_json::from_slice(&json_bytes).ok()?;
         if wire.v != i64::from(REMOTE_MEDIA_VERSION) {
             return None;
         }
-        if wire.u.len() > REMOTE_MEDIA_MAX_URL_LENGTH {
+        if wire.u.trim().is_empty()
+            || wire.u.len() > REMOTE_MEDIA_MAX_URL_LENGTH
+            || wire.m.len() > MAX_MIME_TYPE_BYTES
+            || wire.n.len() > MAX_RAW_FILE_NAME_BYTES
+        {
             return None;
         }
         if wire.s < 1 || wire.s > REMOTE_MEDIA_MAX_PLAINTEXT_BYTES as i64 {

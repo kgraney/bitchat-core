@@ -1431,7 +1431,7 @@ fn decode_full_v3(payload: &[u8]) -> Result<Vec<CashuToken>, WireError> {
 
     let mut mint_order: Vec<String> = Vec::new();
     let mut proofs_by_mint: Vec<(String, Vec<CashuProof>)> = Vec::new();
-    let mut seen: HashSet<(String, String, String)> = HashSet::new();
+    let mut seen: HashSet<(String, String)> = HashSet::new();
     let mut total_proofs = 0usize;
     let mut total_amount = 0u64;
 
@@ -1502,11 +1502,7 @@ fn decode_full_v3(payload: &[u8]) -> Result<Vec<CashuToken>, WireError> {
                 c: c_hex.to_string(),
                 dleq,
             })?;
-            if !seen.insert((
-                mint_url.clone(),
-                validated.id.clone(),
-                validated.secret.clone(),
-            )) {
+            if !seen.insert((mint_url.clone(), validated.secret.clone())) {
                 return Err(WireError::InvalidPayload("duplicate Cashu proof in token"));
             }
             total_amount = total_amount
@@ -1598,7 +1594,7 @@ fn decode_full_v4(payload: &[u8]) -> Result<CashuToken, WireError> {
     };
 
     let mut proofs_out: Vec<CashuProof> = Vec::new();
-    let mut seen: HashSet<(String, String)> = HashSet::new();
+    let mut seen: HashSet<String> = HashSet::new();
     let mut total_amount = 0u64;
 
     for group in groups {
@@ -1661,7 +1657,7 @@ fn decode_full_v4(payload: &[u8]) -> Result<CashuToken, WireError> {
                 c: c_hex,
                 dleq,
             })?;
-            if !seen.insert((validated.id.clone(), validated.secret.clone())) {
+            if !seen.insert(validated.secret.clone()) {
                 return Err(WireError::InvalidPayload("duplicate Cashu proof in token"));
             }
             total_amount = total_amount
@@ -1737,20 +1733,35 @@ fn encode_v4_of_any_length(token: &CashuToken) -> Result<String, WireError> {
     if token.proofs.is_empty() || token.proofs.len() > CASHU_WALLET_MAX_PROOFS_PER_TOKEN {
         return Err(WireError::InvalidPayload("invalid Cashu proof count"));
     }
-    let unit = if token.unit.trim().is_empty() {
-        "sat"
-    } else {
-        token.unit.trim()
+    let unit = match ParsedUnit::parse(&token.unit) {
+        ParsedUnit::Valid(u) => u,
+        ParsedUnit::Omitted => "sat".to_string(),
+        ParsedUnit::Invalid => return Err(WireError::InvalidPayload("invalid Cashu unit")),
     };
 
-    // Group validated proofs by keyset ID preserving insertion order.
+    // Group validated proofs by canonical keyset ID preserving insertion order, rejecting
+    // duplicate secrets and aggregate amount overflows so every encoded token decodes cleanly.
     let mut groups: Vec<(String, Vec<CashuProof>)> = Vec::new();
+    let mut seen_secrets: HashSet<String> = HashSet::new();
+    let mut total_amount = 0u64;
     for p in &token.proofs {
         let vp = validate_proof(p)?;
-        if let Some((_, list)) = groups.iter_mut().find(|(id, _)| id == &vp.id) {
+        if !seen_secrets.insert(vp.secret.clone()) {
+            return Err(WireError::InvalidPayload("duplicate Cashu proof in token"));
+        }
+        total_amount = total_amount
+            .checked_add(vp.amount)
+            .filter(|&sum| sum <= CASHU_MAX_AMOUNT as u64)
+            .ok_or(WireError::InvalidPayload("Cashu token amount overflow"))?;
+        let group_id = if vp.id.len().is_multiple_of(2) && hex::decode(&vp.id).is_ok() {
+            vp.id.to_ascii_lowercase()
+        } else {
+            vp.id.clone()
+        };
+        if let Some((_, list)) = groups.iter_mut().find(|(id, _)| id == &group_id) {
             list.push(vp);
         } else {
-            groups.push((vp.id.clone(), vec![vp]));
+            groups.push((group_id, vec![vp]));
         }
     }
 
@@ -1762,7 +1773,7 @@ fn encode_v4_of_any_length(token: &CashuToken) -> Result<String, WireError> {
     cbor_write_text("m", &mut cbor);
     cbor_write_text(&mint_url, &mut cbor);
     cbor_write_text("u", &mut cbor);
-    cbor_write_text(unit, &mut cbor);
+    cbor_write_text(&unit, &mut cbor);
     if let Some(m) = memo_opt {
         cbor_write_text("d", &mut cbor);
         cbor_write_text(m, &mut cbor);
@@ -1837,8 +1848,9 @@ pub fn cashu_encode_v4_respecting_limit(
     token: &CashuToken,
     max_utf8_bytes: usize,
 ) -> Result<String, WireError> {
+    let effective_limit = max_utf8_bytes.min(CASHU_MAX_TOKEN_LENGTH);
     let full = encode_v4_of_any_length(token)?;
-    if full.len() <= max_utf8_bytes {
+    if full.len() <= effective_limit {
         return Ok(full);
     }
     if token.proofs.iter().any(|p| p.dleq.is_some()) {
@@ -1847,17 +1859,17 @@ pub fn cashu_encode_v4_respecting_limit(
             p.dleq = None;
         }
         let compact = encode_v4_of_any_length(&stripped)?;
-        if compact.len() <= max_utf8_bytes {
+        if compact.len() <= effective_limit {
             return Ok(compact);
         }
         return Err(WireError::PayloadTooLarge {
             actual: compact.len(),
-            limit: max_utf8_bytes,
+            limit: effective_limit,
         });
     }
     Err(WireError::PayloadTooLarge {
         actual: full.len(),
-        limit: max_utf8_bytes,
+        limit: effective_limit,
     })
 }
 
@@ -1870,16 +1882,25 @@ pub fn cashu_encode_v3_token(token: &CashuToken) -> Result<String, WireError> {
     if token.proofs.is_empty() || token.proofs.len() > CASHU_WALLET_MAX_PROOFS_PER_TOKEN {
         return Err(WireError::InvalidPayload("invalid Cashu proof count"));
     }
-    let proofs: Vec<CashuProof> = token
-        .proofs
-        .iter()
-        .map(validate_proof)
-        .collect::<Result<_, _>>()?;
-    let unit = if token.unit.trim().is_empty() {
-        "sat".to_string()
-    } else {
-        token.unit.trim().to_string()
+    let unit = match ParsedUnit::parse(&token.unit) {
+        ParsedUnit::Valid(u) => u,
+        ParsedUnit::Omitted => "sat".to_string(),
+        ParsedUnit::Invalid => return Err(WireError::InvalidPayload("invalid Cashu unit")),
     };
+    let mut proofs = Vec::with_capacity(token.proofs.len());
+    let mut seen_secrets: HashSet<String> = HashSet::new();
+    let mut total_amount = 0u64;
+    for p in &token.proofs {
+        let vp = validate_proof(p)?;
+        if !seen_secrets.insert(vp.secret.clone()) {
+            return Err(WireError::InvalidPayload("duplicate Cashu proof in token"));
+        }
+        total_amount = total_amount
+            .checked_add(vp.amount)
+            .filter(|&sum| sum <= CASHU_MAX_AMOUNT as u64)
+            .ok_or(WireError::InvalidPayload("Cashu token amount overflow"))?;
+        proofs.push(vp);
+    }
 
     #[derive(Serialize)]
     struct V3Entry<'a> {

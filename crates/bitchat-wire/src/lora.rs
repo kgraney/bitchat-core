@@ -320,17 +320,27 @@ impl LoRaReassemblyBuffer {
     /// Inserts a validated chunk and returns the reassembled raw `BitchatPacket` bytes when complete.
     pub fn insert(&mut self, frame: LoRaChunkFrame, now_ms: u64) -> Option<Vec<u8>> {
         self.prune_expired(now_ms);
-        if frame.chunk_total == 1 {
-            return lora_decode_reassembled_body(&frame.payload, frame.is_compressed);
-        }
         let total = usize::from(frame.chunk_total);
         let idx = usize::from(frame.chunk_index);
         if total == 0 || total > LORA_CHUNK_MAX_CHUNKS || idx >= total {
             return None;
         }
+        let max_assembly_bytes = LORA_CHUNK_MAX_ENCODED_PACKET_BYTES + 16;
+        if frame.payload.len() > max_assembly_bytes {
+            return None;
+        }
+        if frame.chunk_total == 1 {
+            return lora_decode_reassembled_body(&frame.payload, frame.is_compressed);
+        }
 
         if let Some(existing) = self.assemblies.get(&frame.packet_id) {
             if existing.total != total || existing.is_compressed != frame.is_compressed {
+                return None;
+            }
+            if !existing.chunks.contains_key(&idx)
+                && existing.total_bytes.saturating_add(frame.payload.len()) > max_assembly_bytes
+            {
+                // Reject oversized chunk without destroying an active legitimate assembly.
                 return None;
             }
         } else {
@@ -355,9 +365,7 @@ impl LoRaReassemblyBuffer {
 
         let assembly = self.assemblies.get_mut(&frame.packet_id)?;
         if let std::collections::hash_map::Entry::Vacant(e) = assembly.chunks.entry(idx) {
-            if assembly.total_bytes + frame.payload.len() > LORA_CHUNK_MAX_ENCODED_PACKET_BYTES + 16
-            {
-                self.assemblies.remove(&frame.packet_id);
+            if assembly.total_bytes.saturating_add(frame.payload.len()) > max_assembly_bytes {
                 return None;
             }
             assembly.total_bytes += frame.payload.len();
@@ -384,8 +392,7 @@ impl LoRaReassemblyBuffer {
 pub fn kiss_encode(payload: &[u8], command: u8) -> Vec<u8> {
     let mut out = Vec::with_capacity(payload.len() + 8);
     out.push(KISS_FEND);
-    out.push(command);
-    for &b in payload {
+    for &b in std::iter::once(&command).chain(payload.iter()) {
         if b == KISS_FEND {
             out.push(KISS_FESC);
             out.push(KISS_TFEND);
@@ -423,7 +430,7 @@ impl KissStreamDecoder {
         let mut completed = Vec::new();
         for &byte in bytes {
             if byte == KISS_FEND {
-                if self.in_frame && self.buffer.len() > 1 {
+                if self.in_frame && !self.escaping && self.buffer.len() > 1 {
                     let cmd = self.buffer[0];
                     if (cmd & 0x0F) == KISS_CMD_DATA_FRAME {
                         completed.push(self.buffer[1..].to_vec());

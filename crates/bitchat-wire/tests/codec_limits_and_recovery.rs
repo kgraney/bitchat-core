@@ -338,3 +338,209 @@ fn packet_encode_rejects_non_64_byte_signature() {
     };
     assert!(encode(&pkt, false).is_err());
 }
+
+#[test]
+fn remote_media_descriptor_parse_bounds_and_rejects_empty_url() {
+    use base64::engine::general_purpose::{URL_SAFE, URL_SAFE_NO_PAD};
+    use base64::Engine;
+
+    let valid = RemoteMediaDescriptor {
+        url: "https://blossom.example.com/blob".into(),
+        key: URL_SAFE_NO_PAD.encode([0x42u8; 32]),
+        cipher_sha256: "a".repeat(64),
+        plain_sha256: "b".repeat(64),
+        mime_type: "image/jpeg".into(),
+        file_name: "photo.jpg".into(),
+        size_bytes: 512,
+    };
+    let encoded = valid.encode().unwrap();
+    assert_eq!(RemoteMediaDescriptor::parse(&encoded), Some(valid.clone()));
+
+    // Padded base64url marker payload & padded key still decode cleanly.
+    let inner_b64 = encoded
+        .strip_prefix(REMOTE_MEDIA_MARKER_PREFIX)
+        .unwrap()
+        .strip_suffix(REMOTE_MEDIA_MARKER_SUFFIX)
+        .unwrap();
+    let json_bytes = URL_SAFE_NO_PAD.decode(inner_b64).unwrap();
+    let padded_marker = format!(
+        "{REMOTE_MEDIA_MARKER_PREFIX}{}{REMOTE_MEDIA_MARKER_SUFFIX}",
+        URL_SAFE.encode(&json_bytes)
+    );
+    assert_eq!(
+        RemoteMediaDescriptor::parse(&padded_marker),
+        Some(valid.clone())
+    );
+
+    // Empty / whitespace-only URL is rejected.
+    let empty_url = RemoteMediaDescriptor {
+        url: "   ".into(),
+        ..valid.clone()
+    }
+    .encode()
+    .unwrap();
+    assert!(RemoteMediaDescriptor::parse(&empty_url).is_none());
+
+    // Oversized mime_type (> 128) and file_name (> 1024) are rejected.
+    let huge_mime = RemoteMediaDescriptor {
+        mime_type: format!("image/{}", "x".repeat(128)),
+        ..valid.clone()
+    }
+    .encode()
+    .unwrap();
+    assert!(RemoteMediaDescriptor::parse(&huge_mime).is_none());
+
+    let huge_name = RemoteMediaDescriptor {
+        file_name: format!("{}.jpg", "a".repeat(1025)),
+        ..valid.clone()
+    }
+    .encode()
+    .unwrap();
+    assert!(RemoteMediaDescriptor::parse(&huge_name).is_none());
+
+    // Oversized raw marker payload (> 8192 bytes) is rejected before decoding.
+    let giant = format!(
+        "{REMOTE_MEDIA_MARKER_PREFIX}{}{REMOTE_MEDIA_MARKER_SUFFIX}",
+        "A".repeat(8_200)
+    );
+    assert!(RemoteMediaDescriptor::parse(&giant).is_none());
+}
+
+#[test]
+fn kiss_and_lora_reassembly_edge_cases() {
+    // M-16a: kiss_encode must escape command byte when it equals KISS_FEND (0xC0) or KISS_FESC (0xDB).
+    let encoded_fend_cmd = kiss_encode(b"hi", KISS_FEND);
+    assert_eq!(
+        encoded_fend_cmd,
+        vec![KISS_FEND, KISS_FESC, KISS_TFEND, b'h', b'i', KISS_FEND]
+    );
+    let mut dec = KissStreamDecoder::new();
+    // 0xC0 & 0x0F == KISS_CMD_DATA_FRAME (0x00), so round-trip must recover b"hi".
+    assert_eq!(dec.append(&encoded_fend_cmd), vec![b"hi".to_vec()]);
+
+    let encoded_fesc_cmd = kiss_encode(b"ok", KISS_FESC);
+    assert_eq!(
+        encoded_fesc_cmd,
+        vec![KISS_FEND, KISS_FESC, KISS_TFESC, b'o', b'k', KISS_FEND]
+    );
+
+    // M-16b: Dangling KISS_FESC right before KISS_FEND must discard the truncated frame.
+    let mut dec2 = KissStreamDecoder::new();
+    let dangling = [KISS_FEND, KISS_CMD_DATA_FRAME, b'A', KISS_FESC, KISS_FEND];
+    assert!(dec2.append(&dangling).is_empty());
+
+    // M-16c: chunk_total == 1 with chunk_index >= 1 must be rejected.
+    let mut reasm = LoRaReassemblyBuffer::new();
+    let bad_single = LoRaChunkFrame {
+        packet_id: 1,
+        chunk_index: 1,
+        chunk_total: 1,
+        is_compressed: false,
+        payload: b"hello".to_vec(),
+    };
+    assert!(reasm.insert(bad_single, 1_000).is_none());
+
+    // M-16d: Oversized chunk on an active assembly must be rejected without destroying it,
+    // and oversized new chunks must not evict existing active assemblies.
+    for id in 0..LORA_REASSEMBLY_MAX_ASSEMBLIES {
+        let c0 = LoRaChunkFrame {
+            packet_id: (id + 10) as u32,
+            chunk_index: 0,
+            chunk_total: 2,
+            is_compressed: false,
+            payload: vec![0x11; 100],
+        };
+        assert!(reasm.insert(c0, 1_000 + id as u64).is_none());
+    }
+
+    // Oversized single new chunk (packet_id = 999) must NOT evict oldest assembly (id = 10).
+    let oversized_new = LoRaChunkFrame {
+        packet_id: 999,
+        chunk_index: 0,
+        chunk_total: 2,
+        is_compressed: false,
+        payload: vec![0x88; LORA_CHUNK_MAX_ENCODED_PACKET_BYTES + 17],
+    };
+    assert!(reasm.insert(oversized_new, 1_500).is_none());
+
+    // Oversized second chunk on active assembly (id = 10) must NOT destroy it.
+    let spoofed_oversized = LoRaChunkFrame {
+        packet_id: 10,
+        chunk_index: 1,
+        chunk_total: 2,
+        is_compressed: false,
+        payload: vec![0x99; LORA_CHUNK_MAX_ENCODED_PACKET_BYTES + 10],
+    };
+    assert!(reasm.insert(spoofed_oversized, 1_505).is_none());
+
+    // Legitimate chunk 1 still completes the preserved oldest assembly (id = 10)!
+    let c1 = LoRaChunkFrame {
+        packet_id: 10,
+        chunk_index: 1,
+        chunk_total: 2,
+        is_compressed: false,
+        payload: vec![0x22; 100],
+    };
+    let done = reasm
+        .insert(c1, 1_510)
+        .expect("active assembly must survive");
+    assert_eq!(done.len(), 200);
+    assert_eq!(&done[..100], &[0x11; 100]);
+    assert_eq!(&done[100..], &[0x22; 100]);
+}
+
+#[test]
+fn cashu_full_wallet_dedup_and_encoder_invariants() {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine;
+
+    // M-17(a): duplicate secret across case-variant or distinct keyset IDs on the same mint
+    // must be rejected by cashu_decode_full_tokens (both V3 and V4).
+    let c_hex = format!("02{}", "11".repeat(32));
+    let v3_dup_case = format!(
+        r#"{{"token":[{{"mint":"https://mint.example.com","proofs":[{{"id":"009a1f293253e41e","amount":10,"secret":"same-secret","C":"{c_hex}"}},{{"id":"009A1F293253E41E","amount":10,"secret":"same-secret","C":"{c_hex}"}}]}}],"unit":"sat"}}"#
+    );
+    let v3_tok = format!("cashuA{}", URL_SAFE_NO_PAD.encode(v3_dup_case.as_bytes()));
+    assert!(cashu_decode_full_tokens(&v3_tok).is_err());
+
+    let v3_dup_other_ks = format!(
+        r#"{{"token":[{{"mint":"https://mint.example.com","proofs":[{{"id":"009a1f293253e41e","amount":10,"secret":"same-secret","C":"{c_hex}"}},{{"id":"00bbbbbbbbbbbbbb","amount":10,"secret":"same-secret","C":"{c_hex}"}}]}}],"unit":"sat"}}"#
+    );
+    let v3_tok2 = format!(
+        "cashuA{}",
+        URL_SAFE_NO_PAD.encode(v3_dup_other_ks.as_bytes())
+    );
+    assert!(cashu_decode_full_tokens(&v3_tok2).is_err());
+
+    // M-17(a) mixed-case hex keyset IDs in V4 merge cleanly into one canonical lowercase group.
+    let mut mixed = token(2, false);
+    mixed.proofs[0].id = "009A1F293253E41E".into();
+    mixed.proofs[1].id = "009a1f293253e41e".into();
+    let encoded_v4 = cashu_encode_v4_token(&mixed).unwrap();
+    let decoded_v4 = cashu_decode_full_tokens(&encoded_v4).unwrap();
+    assert_eq!(decoded_v4[0].proofs.len(), 2);
+    assert_eq!(decoded_v4[0].proofs[0].id, "009a1f293253e41e");
+    assert_eq!(decoded_v4[0].proofs[1].id, "009a1f293253e41e");
+
+    // M-17(b): V3 and V4 encoders reject invalid unit, duplicate proofs, and aggregate overflow.
+    let mut bad_unit = token(1, false);
+    bad_unit.unit = "bad unit!".into();
+    assert!(cashu_encode_v3_token(&bad_unit).is_err());
+    assert!(cashu_encode_v4_token(&bad_unit).is_err());
+
+    let mut dup_proofs = token(2, false);
+    dup_proofs.proofs[1].secret = dup_proofs.proofs[0].secret.clone();
+    assert!(cashu_encode_v3_token(&dup_proofs).is_err());
+    assert!(cashu_encode_v4_token(&dup_proofs).is_err());
+
+    let mut overflow = token(2, false);
+    overflow.proofs[0].amount = CASHU_MAX_AMOUNT as u64;
+    overflow.proofs[1].amount = 1;
+    assert!(cashu_encode_v3_token(&overflow).is_err());
+    assert!(cashu_encode_v4_token(&overflow).is_err());
+
+    // M-17(b): cashu_encode_v4_respecting_limit never exceeds CASHU_MAX_TOKEN_LENGTH.
+    let mut huge_memo = token(1, false);
+    huge_memo.memo = Some("x".repeat(CASHU_MAX_TOKEN_LENGTH));
+    assert!(cashu_encode_v4_respecting_limit(&huge_memo, usize::MAX).is_err());
+}

@@ -303,17 +303,61 @@ pub fn sanitize_incoming_filename(raw: Option<&str>, mime: AllowedMimeType) -> S
         .collect();
 
     // Prevent hidden dotfiles, `.` / `..`, trailing dots, or empty names in O(N) time.
-    let trimmed = cleaned.trim_matches('.');
+    // Every byte in `cleaned` is guaranteed ASCII (`[A-Za-z0-9._-]`), so byte slicing is exact
+    // and avoids UTF-8 pattern-searcher overhead (including CBMC/Kani loop unwinding).
+    fn trim_dots(s: &str) -> &str {
+        let bytes = s.as_bytes();
+        let mut start = 0;
+        let mut end = bytes.len();
+        while start < end && bytes[start] == b'.' {
+            start += 1;
+        }
+        while end > start && bytes[end - 1] == b'.' {
+            end -= 1;
+        }
+        &s[start..end]
+    }
+    fn trim_end_dots(s: &str) -> &str {
+        let bytes = s.as_bytes();
+        let mut end = bytes.len();
+        while end > 0 && bytes[end - 1] == b'.' {
+            end -= 1;
+        }
+        &s[..end]
+    }
+
+    let trimmed = trim_dots(&cleaned);
     let allowed = mime.allowed_extensions();
-    let (raw_stem, safe_ext) = match trimmed.rsplit_once('.') {
-        Some((s, e)) => {
-            let ext_lower = e.to_ascii_lowercase();
-            if let Some(&matched) = allowed.iter().find(|&&a| a == ext_lower.as_str()) {
-                (s.trim_matches('.'), matched)
+    let last_dot = {
+        let bytes = trimmed.as_bytes();
+        let mut idx = bytes.len();
+        let mut found = None;
+        while idx > 0 {
+            idx -= 1;
+            if bytes[idx] == b'.' {
+                found = Some(idx);
+                break;
+            }
+        }
+        found
+    };
+    let (raw_stem, safe_ext) = match last_dot {
+        Some(dot) => {
+            let s = &trimmed[..dot];
+            let e = &trimmed[dot + 1..];
+            let mut matched = None;
+            for &a in allowed {
+                if a.eq_ignore_ascii_case(e) {
+                    matched = Some(a);
+                    break;
+                }
+            }
+            if let Some(ext) = matched {
+                (trim_dots(s), ext)
             } else {
                 // Reject arbitrary attacker-controlled extensions (.html, .svg, .apk, etc.)
                 // by keeping the stem and assigning the validated MIME default extension.
-                (s.trim_matches('.'), mime.default_extension())
+                (trim_dots(s), mime.default_extension())
             }
         }
         None => (trimmed, mime.default_extension()),
@@ -327,7 +371,7 @@ pub fn sanitize_incoming_filename(raw: Option<&str>, mime: AllowedMimeType) -> S
 
     let max_stem = MAX_MEDIA_FILENAME_BYTES.saturating_sub(safe_ext.len() + 1);
     let mut stem = if stem_source.len() > max_stem {
-        stem_source[..max_stem].trim_end_matches('.')
+        trim_end_dots(&stem_source[..max_stem])
     } else {
         stem_source
     };
@@ -335,9 +379,17 @@ pub fn sanitize_incoming_filename(raw: Option<&str>, mime: AllowedMimeType) -> S
         stem = default_stem;
     }
 
-    let result = format!("{stem}.{safe_ext}");
+    let mut result = String::with_capacity(stem.len() + 1 + safe_ext.len());
+    result.push_str(stem);
+    result.push('.');
+    result.push_str(safe_ext);
     if !is_safe_media_filename(&result) {
-        return format!("{default_stem}.{}", mime.default_extension());
+        let ext = mime.default_extension();
+        let mut fallback = String::with_capacity(default_stem.len() + 1 + ext.len());
+        fallback.push_str(default_stem);
+        fallback.push('.');
+        fallback.push_str(ext);
+        return fallback;
     }
     result
 }

@@ -2043,6 +2043,9 @@ impl GossipSyncEngine {
         let mut added_count = 0usize;
 
         for packet in &restored_messages {
+            if packet.retained_payload_bytes() > PUBLIC_MESSAGE_MAX_BYTES {
+                continue;
+            }
             let id = compute_packet_id(packet);
             if !existing_ids.contains(&id) {
                 self.messages.insert(StoredGossipPacket {
@@ -2056,7 +2059,8 @@ impl GossipSyncEngine {
         for entry in existing {
             self.messages.insert(entry);
         }
-        self.messages.trim_by_count(cap);
+        self.messages
+            .trim_by_count_and_bytes(cap, PUBLIC_MESSAGE_MAX_BYTES);
 
         let retained_senders: HashSet<PeerIdBytes> = self
             .messages

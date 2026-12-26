@@ -735,6 +735,10 @@ impl ExpiringIdSet {
                 break;
             }
         }
+        if self.order.len() > self.capacity.saturating_mul(2) {
+            self.order
+                .retain(|(id, exp)| self.entries.get(id) == Some(exp));
+        }
     }
 
     pub fn contains(&self, id: &str, now_ms: u64) -> bool {
@@ -754,6 +758,10 @@ impl ExpiringIdSet {
             if self.entries.get(&old_id) == Some(&old_exp) {
                 self.entries.remove(&old_id);
             }
+        }
+        if self.order.len() > self.capacity.saturating_mul(2) {
+            self.order
+                .retain(|(entry_id, entry_exp)| self.entries.get(entry_id) == Some(entry_exp));
         }
         !existed
     }

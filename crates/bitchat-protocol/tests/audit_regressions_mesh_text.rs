@@ -624,4 +624,17 @@ fn h28_h29_h30_m24_interactions_nicknames_and_rich_text() {
 
     assert!(find_standalone_geohashes("café#9q8yy and #9q8yyé").is_empty());
     assert_eq!(find_standalone_geohashes("meet at #9q8yy!").len(), 1);
+
+    // L-11b: restore_archive_snapshot enforces PUBLIC_MESSAGE_MAX_BYTES.
+    let mut engine = GossipSyncEngine::new([0x01; 8], SyncConfig::default());
+    let oversized_msg = pkt(
+        MessageType::Message,
+        [0x77; 8],
+        1_000,
+        vec![0x42; bitchat_protocol::PUBLIC_MESSAGE_MAX_BYTES + 1],
+    );
+    let restored = engine.restore_archive_snapshot(vec![oversized_msg], vec![], 100, 1_000);
+    assert_eq!(restored.added_count, 0);
+    assert!(restored.retained_messages.is_empty());
+    assert!(engine.messages_is_empty());
 }

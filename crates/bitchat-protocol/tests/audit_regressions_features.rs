@@ -703,3 +703,105 @@ fn h20_and_m23_lora_admission_uwb_nonce_and_courier_handover() {
     );
     assert_eq!(courier.entries()[0].envelope.copies, 1);
 }
+
+#[test]
+fn low_severity_protocol_edge_cases_l10_and_l11() {
+    use bitchat_protocol::{
+        ExpiringIdSet, ExtendedDeliveryStatus, GroupInboxBuffer, PrivateDeliveryAlias,
+        PrivateDeliveryAttemptTracker, TransportKind, GROUP_INBOX_MAX_WAITING_BYTES,
+    };
+
+    // L-10c: ExpiringIdSet stays bounded across thousands of refreshes of the same ID.
+    let mut expiring = ExpiringIdSet::new(4, 1_000);
+    for t in 0..200u64 {
+        expiring.insert("hot-id".into(), t * 10);
+    }
+    assert_eq!(expiring.len(), 1);
+    assert!(expiring.contains("hot-id", 1_990 + 500));
+
+    // L-10d: GroupInboxBuffer::enqueue_awaiting_key does not schedule phantom retry on rejected payload.
+    let mut inbox = GroupInboxBuffer::new();
+    let oversized = vec![0xAA; GROUP_INBOX_MAX_WAITING_BYTES + 1];
+    assert!(inbox
+        .enqueue_awaiting_key("group:deadbeef".into(), 2, oversized, 1_000)
+        .is_none());
+    assert!(inbox.pop_due_key_retries(100_000).due.is_empty());
+
+    // L-11a: PrivateDeliveryAttemptTracker ranks WifiAware with BleMesh, rejects reached == 0
+    // as Delivered, and refuses status downgrades after Delivered / PartiallyDelivered.
+    let mut tracker = PrivateDeliveryAttemptTracker::new();
+    tracker.begin_attempt(
+        "conv-wifi".into(),
+        "msg-wifi".into(),
+        vec![
+            PrivateDeliveryAlias {
+                alias_id: "nostr".into(),
+                transport: TransportKind::Nostr,
+                is_connected: true,
+                is_secure: true,
+                last_activity_ms: 500,
+            },
+            PrivateDeliveryAlias {
+                alias_id: "wifi".into(),
+                transport: TransportKind::WifiAware,
+                is_connected: true,
+                is_secure: true,
+                last_activity_ms: 100,
+            },
+        ],
+    );
+    assert_eq!(
+        tracker
+            .next_alias_to_try("conv-wifi", "msg-wifi")
+            .unwrap()
+            .alias_id,
+        "wifi"
+    );
+    // reached == 0 must not claim Delivered.
+    assert_eq!(
+        tracker.record_delivered("conv-wifi", "msg-wifi", 0, 1),
+        Some(ExtendedDeliveryStatus::Sending)
+    );
+    // Partial delivery cannot be downgraded to Failed or Sending.
+    assert_eq!(
+        tracker.record_delivered("conv-wifi", "msg-wifi", 1, 2),
+        Some(ExtendedDeliveryStatus::PartiallyDelivered {
+            reached: 1,
+            total: 2
+        })
+    );
+    assert_eq!(
+        tracker
+            .next_alias_to_try("conv-wifi", "msg-wifi")
+            .unwrap()
+            .alias_id,
+        "nostr"
+    );
+    assert_eq!(
+        tracker.status("conv-wifi", "msg-wifi"),
+        Some(ExtendedDeliveryStatus::PartiallyDelivered {
+            reached: 1,
+            total: 2
+        })
+    );
+    assert_eq!(
+        tracker.record_alias_failure("conv-wifi", "msg-wifi", "nostr", "timeout"),
+        ExtendedDeliveryStatus::PartiallyDelivered {
+            reached: 1,
+            total: 2
+        }
+    );
+    // Full delivery cannot be downgraded back to PartiallyDelivered or Failed.
+    assert_eq!(
+        tracker.record_delivered("conv-wifi", "msg-wifi", 2, 2),
+        Some(ExtendedDeliveryStatus::Delivered)
+    );
+    assert_eq!(
+        tracker.record_delivered("conv-wifi", "msg-wifi", 1, 2),
+        Some(ExtendedDeliveryStatus::Delivered)
+    );
+    assert_eq!(
+        tracker.record_alias_failure("conv-wifi", "msg-wifi", "wifi", "late err"),
+        ExtendedDeliveryStatus::Delivered
+    );
+}

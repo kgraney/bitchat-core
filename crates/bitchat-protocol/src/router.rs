@@ -1004,10 +1004,10 @@ impl PrivateDeliveryAttemptTracker {
         bitchat_wire::compact_sort_unstable_by(&mut aliases, |a, b| {
             let rank = |x: &PrivateDeliveryAlias| -> u8 {
                 match (x.transport, x.is_connected, x.is_secure) {
-                    (TransportKind::BleMesh, true, true) => 4,
-                    (TransportKind::BleMesh, true, false) => 3,
+                    (TransportKind::BleMesh | TransportKind::WifiAware, true, true) => 4,
+                    (TransportKind::BleMesh | TransportKind::WifiAware, true, false) => 3,
                     (TransportKind::Nostr, _, _) => 2,
-                    (TransportKind::Courier, _, _) => 1,
+                    (TransportKind::Courier | TransportKind::BridgeCourier, _, _) => 1,
                     _ => 0,
                 }
             };
@@ -1038,6 +1038,9 @@ impl PrivateDeliveryAttemptTracker {
         let rec = self
             .attempts
             .get_mut(&(conversation_id.to_owned(), message_id.to_owned()))?;
+        if matches!(rec.status, ExtendedDeliveryStatus::Delivered) {
+            return None;
+        }
         let next = rec
             .aliases
             .iter()
@@ -1047,7 +1050,12 @@ impl PrivateDeliveryAttemptTracker {
             })?
             .clone();
         rec.attempted_aliases.push(next.alias_id.clone());
-        rec.status = ExtendedDeliveryStatus::Sending;
+        if !matches!(
+            rec.status,
+            ExtendedDeliveryStatus::Delivered | ExtendedDeliveryStatus::PartiallyDelivered { .. }
+        ) {
+            rec.status = ExtendedDeliveryStatus::Sending;
+        }
         Some(next)
     }
 
@@ -1068,6 +1076,12 @@ impl PrivateDeliveryAttemptTracker {
         };
         if !rec.failed_aliases.iter().any(|a| a == alias_id) {
             rec.failed_aliases.push(alias_id.to_owned());
+        }
+        if matches!(
+            rec.status,
+            ExtendedDeliveryStatus::Delivered | ExtendedDeliveryStatus::PartiallyDelivered { .. }
+        ) {
+            return rec.status.clone();
         }
         let has_more = rec
             .aliases
@@ -1091,11 +1105,27 @@ impl PrivateDeliveryAttemptTracker {
         let rec = self
             .attempts
             .get_mut(&(conversation_id.to_owned(), message_id.to_owned()))?;
-        rec.status = if total > 1 && reached < total {
-            ExtendedDeliveryStatus::PartiallyDelivered { reached, total }
+        if reached == 0 {
+            return Some(rec.status.clone());
+        }
+        if matches!(rec.status, ExtendedDeliveryStatus::Delivered) {
+            return Some(rec.status.clone());
+        }
+        let next = if total > 1 && reached < total {
+            match rec.status {
+                ExtendedDeliveryStatus::PartiallyDelivered {
+                    reached: prev_reached,
+                    total: prev_total,
+                } => ExtendedDeliveryStatus::PartiallyDelivered {
+                    reached: reached.max(prev_reached),
+                    total: total.max(prev_total),
+                },
+                _ => ExtendedDeliveryStatus::PartiallyDelivered { reached, total },
+            }
         } else {
             ExtendedDeliveryStatus::Delivered
         };
+        rec.status = next;
         Some(rec.status.clone())
     }
 

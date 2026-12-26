@@ -215,7 +215,7 @@ impl GroupInboxBuffer {
             .awaiting_key
             .entry(conversation_id.clone())
             .or_default();
-        let _ = Self::enqueue_into(
+        let inserted = Self::enqueue_into(
             queue,
             other_bytes,
             WaitingGroupMessage {
@@ -226,12 +226,17 @@ impl GroupInboxBuffer {
             },
             now_ms,
         );
-        self.key_retries
-            .entry(conversation_id)
-            .or_insert(KeyRetrySchedule {
-                attempt: 0,
-                at_ms: now_ms.saturating_add(GROUP_INBOX_FIRST_KEY_RETRY_MS),
-            });
+        if queue.is_empty() {
+            self.awaiting_key.remove(&conversation_id);
+        }
+        if inserted {
+            self.key_retries
+                .entry(conversation_id)
+                .or_insert(KeyRetrySchedule {
+                    attempt: 0,
+                    at_ms: now_ms.saturating_add(GROUP_INBOX_FIRST_KEY_RETRY_MS),
+                });
+        }
         self.next_retry_at_ms()
     }
 

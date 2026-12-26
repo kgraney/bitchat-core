@@ -1116,6 +1116,11 @@ impl FragmentReassembler {
                 if inner.packet_type != original_type {
                     return Err(WireError::InvalidFragment);
                 }
+                if original_type == MessageType::RequestSync.as_u8()
+                    && (inner.ttl != 0 || inner.is_rsr)
+                {
+                    return Err(WireError::InvalidFragment);
+                }
                 if inner.is_rsr && !all_chunks_rsr {
                     return Err(WireError::InvalidFragment);
                 }

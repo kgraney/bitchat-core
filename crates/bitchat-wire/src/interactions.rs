@@ -187,6 +187,9 @@ pub fn encode_reaction(emoji: &str, target_id: &str) -> String {
     )
 }
 
+const REACTION_MAX_TARGET_BYTES: usize = 128;
+const REACTION_MAX_EMOJI_BYTES: usize = 128;
+
 /// Parses `[react:<target>:<emoji>]` using Swift-exact whitespace trimming and UAX #29 grapheme counts.
 pub fn parse_reaction(content: &str) -> Option<ParsedReaction> {
     let trimmed = swift_trim_whitespace_and_newlines(content);
@@ -194,7 +197,11 @@ pub fn parse_reaction(content: &str) -> Option<ParsedReaction> {
         .strip_prefix(REACTION_PREFIX)?
         .strip_suffix(REACTION_SUFFIX)?;
     let (target, emoji) = inner.split_once(':')?;
-    if target.is_empty() || emoji.is_empty() {
+    if target.is_empty()
+        || emoji.is_empty()
+        || target.len() > REACTION_MAX_TARGET_BYTES
+        || emoji.len() > REACTION_MAX_EMOJI_BYTES
+    {
         return None;
     }
     let target_graphemes = target.graphemes(true).count();

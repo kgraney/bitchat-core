@@ -203,9 +203,11 @@ pub fn decode_to_sorted_set(p: u8, m: u32, data: &[u8]) -> Vec<u64> {
             return values;
         };
 
-        let Some(shifted) = q.checked_shl(p_u32) else {
+        let max_q = u64::MAX >> p_u32;
+        if q > max_q {
             break;
-        };
+        }
+        let shifted = q << p_u32;
         let Some(delta) = shifted.checked_add(r).and_then(|v| v.checked_add(1)) else {
             break;
         };

@@ -544,3 +544,158 @@ fn cashu_full_wallet_dedup_and_encoder_invariants() {
     huge_memo.memo = Some("x".repeat(CASHU_MAX_TOKEN_LENGTH));
     assert!(cashu_encode_v4_respecting_limit(&huge_memo, usize::MAX).is_err());
 }
+
+#[test]
+fn low_severity_wire_edge_cases_l1_through_l6() {
+    use bitchat_wire::{
+        decode_group_routing, encode_group_roster, gcs, matches_isobmff,
+        meshtastic_decode_from_radio_message, parse_reaction, GroupKeySyncRequest, GroupMember,
+        GroupMessageEnvelope, VouchAttestation,
+    };
+
+    // L-1: Extended 64-bit ftyp box validates largesize (>= 20 && <= data.len()).
+    let mut bad_ext_short = vec![0u8; 20];
+    bad_ext_short[3] = 1; // extended 64-bit box
+    bad_ext_short[4..8].copy_from_slice(b"ftyp");
+    bad_ext_short[8..16].copy_from_slice(&16u64.to_be_bytes()); // < 20
+    assert!(!matches_isobmff(&bad_ext_short));
+
+    let mut bad_ext_oob = vec![0u8; 20];
+    bad_ext_oob[3] = 1;
+    bad_ext_oob[4..8].copy_from_slice(b"ftyp");
+    bad_ext_oob[8..16].copy_from_slice(&100u64.to_be_bytes()); // > data.len()
+    assert!(!matches_isobmff(&bad_ext_oob));
+
+    let mut ok_ext = vec![0u8; 24];
+    ok_ext[3] = 1;
+    ok_ext[4..8].copy_from_slice(b"ftyp");
+    ok_ext[8..16].copy_from_slice(&24u64.to_be_bytes());
+    assert!(matches_isobmff(&ok_ext));
+
+    // L-2: FragmentReassembler rejects reassembled RequestSync with inner.ttl != 0 or inner.is_rsr.
+    let mut reasm = FragmentReassembler::canonical();
+    let bad_sync = BitchatPacket {
+        version: 1,
+        packet_type: MessageType::RequestSync.as_u8(),
+        sender_id: vec![0x11; 8],
+        recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+        timestamp: 1_000,
+        payload: vec![0x01, 0x02, 0x03],
+        signature: None,
+        ttl: 3, // illegal for RequestSync
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    let encoded_sync = encode(&bad_sync, false).unwrap();
+    let frag = FragmentPayload {
+        fragment_id: [0x22; 8],
+        index: 0,
+        total: 1,
+        original_type: MessageType::RequestSync.as_u8(),
+        data: encoded_sync,
+    };
+    let outer = BitchatPacket {
+        version: 1,
+        packet_type: MessageType::Fragment.as_u8(),
+        sender_id: vec![0x11; 8],
+        recipient_id: Some(BROADCAST_RECIPIENT_ID.to_vec()),
+        timestamp: 1_000,
+        payload: frag.encode().unwrap(),
+        signature: None,
+        ttl: 0, // outer ttl is 0, inner ttl is 3
+        route: None,
+        is_rsr: false,
+        wire_payload: None,
+    };
+    assert!(reasm.insert_packet(&outer, 1_000).is_err());
+
+    // L-3: GCS decode stops cleanly when q << p would overflow (sanity check normal decode too).
+    let params = gcs::build_filter(&[b"pkt-1", b"pkt-2"], 512, 0.01);
+    assert_eq!(
+        gcs::decode_to_sorted_set(params.p, params.m, &params.data).len(),
+        2
+    );
+
+    // L-4: Grapheme-safe 64-byte nickname truncation, GroupMessageEnvelope encode/decode symmetry,
+    // and duplicate TLV / routing fingerprint rejection.
+    let emoji_nick = format!("{}👨‍👩‍👧‍👦", "a".repeat(60)); // 60 + 25 = 85 bytes
+    let member = GroupMember {
+        fingerprint: "11".repeat(32),
+        signing_key: [0x11; 32],
+        nickname: emoji_nick,
+        nostr_pubkey_hex: None,
+    };
+    let roster_bytes = encode_group_roster(&[member]).unwrap();
+    let nick_len = roster_bytes[1 + 64] as usize;
+    assert_eq!(
+        nick_len, 60,
+        "must truncate on grapheme boundary, not mid-ZWJ"
+    );
+
+    let short_env = GroupMessageEnvelope {
+        group_id: [0xAA; 16],
+        epoch: 1,
+        nonce: [0xBB; 12],
+        ciphertext: vec![0u8; 16], // <= 16-byte tag is invalid
+        is_silent_telemetry: false,
+    };
+    assert!(short_env.encode().is_err());
+
+    let valid_env = GroupMessageEnvelope {
+        group_id: [0xAA; 16],
+        epoch: 1,
+        nonce: [0xBB; 12],
+        ciphertext: vec![0xCC; 24],
+        is_silent_telemetry: false,
+    };
+    let mut dup_env_bytes = valid_env.encode().unwrap();
+    // Append duplicate silent telemetry TLV with invalid marker 0x02.
+    dup_env_bytes.extend_from_slice(&[0x05, 0x00, 0x01, 0x02]);
+    assert!(GroupMessageEnvelope::decode(&dup_env_bytes).is_none());
+
+    let mut dup_routing = vec![2u8];
+    dup_routing.extend_from_slice(&[0x33; 64]);
+    dup_routing.extend_from_slice(&[0x33; 64]);
+    assert!(decode_group_routing(&dup_routing).is_none());
+
+    let req = GroupKeySyncRequest {
+        group_id: [0x44; 16],
+        current_epoch: 1,
+        observed_epoch: 2,
+        requester_fingerprint: "55".repeat(32),
+        timestamp_ms: 1_700_000_000_000,
+        signature: [0x66; 64],
+    };
+    let mut dup_req = req.encode().unwrap();
+    // Append duplicate current_epoch TLV (tag 0x02, len 4).
+    dup_req.extend_from_slice(&[0x02, 0x00, 0x04, 0x00, 0x00, 0x00, 0x09]);
+    assert!(GroupKeySyncRequest::decode(&dup_req).is_none());
+
+    // L-5: Meshtastic protobuf rejects field number 0 and 10th varint byte > 1.
+    assert!(meshtastic_decode_from_radio_message(&[0x00, 0x01]).is_none());
+    let mut overflow_varint = vec![0x38]; // field 7, wire type 0 (config_complete_id)
+    overflow_varint.extend_from_slice(&[0x80; 9]);
+    overflow_varint.push(0x02); // 10th byte > 1 overflows u64
+    assert!(meshtastic_decode_from_radio_message(&overflow_varint).is_none());
+
+    // L-6: parse_reaction rejects combining-mark byte bomb; VouchAttestation::decode_list bounds entry iterations.
+    let combining_bomb = format!("[react:abcd1234:a{}]", "\u{0301}".repeat(200));
+    assert!(parse_reaction(&combining_bomb).is_none());
+
+    let good_vouch = VouchAttestation {
+        vouchee_fingerprint: [0x01; 32],
+        vouchee_signing_key: [0x02; 32],
+        timestamp_ms: 1_700_000_000_000,
+        signature: [0x03; 64],
+    }
+    .encode();
+    let mut batch = vec![1u8]; // declares count = 1
+                               // Entry 0: corrupt 1-byte entry
+    batch.extend_from_slice(&1u16.to_be_bytes());
+    batch.push(0xFF);
+    // Trailing entry 1 (beyond declared count = 1): valid vouch that must NOT be read
+    batch.extend_from_slice(&(good_vouch.len() as u16).to_be_bytes());
+    batch.extend_from_slice(&good_vouch);
+    assert!(VouchAttestation::decode_list(&batch).is_empty());
+}

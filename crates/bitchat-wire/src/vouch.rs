@@ -216,8 +216,8 @@ impl VouchAttestation {
         let limit = (data[0] as usize).min(VOUCH_MAX_BATCH_COUNT);
         let mut out = Vec::with_capacity(limit);
         let mut offset = 1usize;
-        while out.len() < limit && offset < data.len() {
-            if data.len() - offset < 2 {
+        for _ in 0..limit {
+            if offset >= data.len() || data.len() - offset < 2 {
                 break;
             }
             let entry_len = u16::from_be_bytes([data[offset], data[offset + 1]]) as usize;

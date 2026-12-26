@@ -537,6 +537,9 @@ pub fn meshtastic_decode_from_radio_message(bytes: &[u8]) -> Option<MeshtasticFr
         let tag = read_varint(bytes, &mut cursor)?;
         let field_number = tag >> 3;
         let wire_type = tag & 0x07;
+        if field_number == 0 {
+            return None;
+        }
         match (field_number, wire_type) {
             (2, 2) => {
                 mesh_packet = Some(read_length_delimited(bytes, &mut cursor)?);
@@ -582,6 +585,9 @@ fn decode_private_app_payload(mesh_packet: &[u8]) -> Option<Vec<u8>> {
         let tag = read_varint(data_msg, &mut cursor)?;
         let field_number = tag >> 3;
         let wire_type = tag & 0x07;
+        if field_number == 0 {
+            return None;
+        }
         match (field_number, wire_type) {
             (1, 0) => portnum = Some(read_varint(data_msg, &mut cursor)?),
             (2, 2) => payload = Some(read_length_delimited(data_msg, &mut cursor)?),
@@ -634,6 +640,9 @@ fn read_varint(data: &[u8], cursor: &mut usize) -> Option<u64> {
     while *cursor < data.len() {
         let byte = data[*cursor];
         *cursor += 1;
+        if shift == 63 && byte > 1 {
+            return None;
+        }
         result |= u64::from(byte & 0x7F) << shift;
         if (byte & 0x80) == 0 {
             return Some(result);
@@ -693,6 +702,9 @@ fn find_length_delimited_field(target: u64, data: &[u8]) -> Option<&[u8]> {
         let tag = read_varint(data, &mut cursor)?;
         let field_number = tag >> 3;
         let wire_type = tag & 0x07;
+        if field_number == 0 {
+            return None;
+        }
         if field_number == target && wire_type == 2 {
             return read_length_delimited(data, &mut cursor);
         }

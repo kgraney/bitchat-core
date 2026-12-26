@@ -283,8 +283,8 @@ impl BitchatGroup {
 
 fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> &[u8] {
     let mut end = 0usize;
-    for ch in s.chars() {
-        let next = end + ch.len_utf8();
+    for g in s.graphemes(true) {
+        let next = end + g.len();
         if next > max_bytes {
             break;
         }
@@ -420,7 +420,9 @@ pub fn decode_group_routing(data: &[u8]) -> Option<HashMap<String, String>> {
         let start = 1 + i * 64;
         let fp = hex::encode(&data[start..start + 32]);
         let pk = hex::encode(&data[start + 32..start + 64]);
-        map.insert(fp, pk);
+        if map.insert(fp, pk).is_some() {
+            return None;
+        }
     }
     Some(map)
 }
@@ -441,6 +443,11 @@ pub struct GroupMessageEnvelope {
 
 impl GroupMessageEnvelope {
     pub fn encode(&self) -> Result<Vec<u8>, WireError> {
+        if self.ciphertext.len() <= 16 {
+            return Err(WireError::InvalidPayload(
+                "group envelope ciphertext must exceed 16-byte authentication tag",
+            ));
+        }
         let epoch_bytes = self.epoch.to_be_bytes();
         let silent = [SILENT_TELEMETRY_MARKER];
         let mut fields: Vec<(u8, &[u8])> = vec![
@@ -461,29 +468,44 @@ impl GroupMessageEnvelope {
         let mut epoch: Option<u32> = None;
         let mut nonce: Option<[u8; 12]> = None;
         let mut ciphertext: Option<Vec<u8>> = None;
-        let mut is_silent_telemetry = false;
+        let mut is_silent_telemetry: Option<bool> = None;
 
         for f in fields {
             match f.field_type {
                 ENV_FIELD_GROUP_ID => {
-                    group_id = f.value.try_into().ok();
+                    if group_id.is_some() {
+                        return None;
+                    }
+                    group_id = Some(f.value.try_into().ok()?);
                 }
                 ENV_FIELD_EPOCH => {
-                    let arr: Option<[u8; 4]> = f.value.try_into().ok();
-                    epoch = arr.map(u32::from_be_bytes);
+                    if epoch.is_some() {
+                        return None;
+                    }
+                    let arr: [u8; 4] = f.value.try_into().ok()?;
+                    epoch = Some(u32::from_be_bytes(arr));
                 }
                 ENV_FIELD_NONCE => {
-                    nonce = f.value.try_into().ok();
+                    if nonce.is_some() {
+                        return None;
+                    }
+                    nonce = Some(f.value.try_into().ok()?);
                 }
                 ENV_FIELD_CIPHERTEXT => {
-                    ciphertext = if f.value.len() > 16 {
-                        Some(f.value)
-                    } else {
-                        None
-                    };
+                    if ciphertext.is_some() || f.value.len() <= 16 {
+                        return None;
+                    }
+                    ciphertext = Some(f.value);
                 }
                 ENV_FIELD_SILENT_TELEMETRY => {
-                    is_silent_telemetry = f.value.as_slice() == [SILENT_TELEMETRY_MARKER];
+                    if is_silent_telemetry.is_some() {
+                        return None;
+                    }
+                    is_silent_telemetry = match f.value.as_slice() {
+                        [SILENT_TELEMETRY_MARKER] => Some(true),
+                        [0x00] => Some(false),
+                        _ => return None,
+                    };
                 }
                 _ => {}
             }
@@ -494,7 +516,7 @@ impl GroupMessageEnvelope {
             epoch: epoch?,
             nonce: nonce?,
             ciphertext: ciphertext?,
-            is_silent_telemetry,
+            is_silent_telemetry: is_silent_telemetry.unwrap_or(false),
         })
     }
 }
@@ -1187,27 +1209,45 @@ impl GroupKeySyncRequest {
 
         for f in fields {
             match f.field_type {
-                KEYSYNC_FIELD_GROUP_ID => group_id = f.value.try_into().ok(),
+                KEYSYNC_FIELD_GROUP_ID => {
+                    if group_id.is_some() {
+                        return None;
+                    }
+                    group_id = Some(f.value.try_into().ok()?);
+                }
                 KEYSYNC_FIELD_CURRENT_EPOCH => {
-                    let arr: Option<[u8; 4]> = f.value.try_into().ok();
-                    current_epoch = arr.map(u32::from_be_bytes);
+                    if current_epoch.is_some() {
+                        return None;
+                    }
+                    let arr: [u8; 4] = f.value.try_into().ok()?;
+                    current_epoch = Some(u32::from_be_bytes(arr));
                 }
                 KEYSYNC_FIELD_OBSERVED_EPOCH => {
-                    let arr: Option<[u8; 4]> = f.value.try_into().ok();
-                    observed_epoch = arr.map(u32::from_be_bytes);
+                    if observed_epoch.is_some() {
+                        return None;
+                    }
+                    let arr: [u8; 4] = f.value.try_into().ok()?;
+                    observed_epoch = Some(u32::from_be_bytes(arr));
                 }
                 KEYSYNC_FIELD_REQUESTER => {
-                    if f.value.len() == 32 {
-                        requester = Some(hex::encode(&f.value));
-                    } else {
-                        requester = None;
+                    if requester.is_some() || f.value.len() != 32 {
+                        return None;
                     }
+                    requester = Some(hex::encode(&f.value));
                 }
                 KEYSYNC_FIELD_TIMESTAMP => {
-                    let arr: Option<[u8; 8]> = f.value.try_into().ok();
-                    timestamp_ms = arr.map(i64::from_be_bytes);
+                    if timestamp_ms.is_some() {
+                        return None;
+                    }
+                    let arr: [u8; 8] = f.value.try_into().ok()?;
+                    timestamp_ms = Some(i64::from_be_bytes(arr));
                 }
-                KEYSYNC_FIELD_SIGNATURE => signature = f.value.try_into().ok(),
+                KEYSYNC_FIELD_SIGNATURE => {
+                    if signature.is_some() {
+                        return None;
+                    }
+                    signature = Some(f.value.try_into().ok()?);
+                }
                 _ => {}
             }
         }

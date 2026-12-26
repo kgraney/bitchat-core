@@ -207,8 +207,19 @@ pub fn matches_isobmff(data: &[u8]) -> bool {
     if &data[4..8] != b"ftyp" {
         return false;
     }
-    let box_size = u32::from_be_bytes([data[0], data[1], data[2], data[3]]) as usize;
-    (box_size >= 12 && box_size <= data.len()) || (box_size == 1 && data.len() >= 16)
+    let box_size = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
+    if box_size == 1 {
+        // Extended 64-bit box header: 4-byte size(1) + 4-byte 'ftyp' + 8-byte largesize + >=4-byte brand.
+        if data.len() < 20 {
+            return false;
+        }
+        let large_size = u64::from_be_bytes([
+            data[8], data[9], data[10], data[11], data[12], data[13], data[14], data[15],
+        ]);
+        return large_size >= 20 && large_size <= data.len() as u64;
+    }
+    let size = box_size as usize;
+    size >= 12 && size <= data.len()
 }
 
 /// ADTS-framed AAC: 12-bit syncword (`0xFFF`) with MPEG layer bits `00` and frame length `>= 7`.

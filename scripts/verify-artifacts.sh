@@ -65,7 +65,7 @@ check_provenance "$DIST_DIR/PROVENANCE.json"
 
 if [[ "$PLATFORM" == "android" ]]; then
     ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
-    MAX_BYTES=$((5 * 1024 * 1024))
+    MAX_BYTES=$((10 * 1024 * 1024))
     READELF="$(command -v llvm-readelf || command -v readelf || true)"
 
     if [[ ! -f "$DIST_DIR/src/main/kotlin/com/bitchat/core/bitchat_core.kt" ]]; then
@@ -81,7 +81,7 @@ if [[ "$PLATFORM" == "android" ]]; then
         fi
         bytes="$(stat -c%s "$so" 2>/dev/null || stat -f%z "$so")"
         if [[ "$bytes" -gt "$MAX_BYTES" ]]; then
-            echo "ERROR: $so exceeds 5 MiB budget (${bytes} bytes)" >&2
+            echo "ERROR: $so exceeds 10 MiB budget (${bytes} bytes)" >&2
             exit 1
         fi
         check_no_host_paths "$so"

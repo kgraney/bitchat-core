@@ -36,7 +36,7 @@ RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
 
 # Strip host paths and GNU build-id for bit-for-bit reproducibility, enforce 16 KiB ELF page
 # alignment, and enable Android packed dynamic relocations (API 23+) + lld identical code
-# folding on Android JNI cdylibs to keep all 4 ABIs comfortably under the 5 MiB budget.
+# folding on Android JNI cdylibs to keep all 4 ABIs comfortably under the 10 MiB budget.
 # Note: rustc applies the LAST matching --remap-path-prefix rule, so put broader prefixes first.
 COMMON_RUSTFLAGS="\
 --remap-path-prefix=${HOME}=/userhome \

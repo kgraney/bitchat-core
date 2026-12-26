@@ -649,9 +649,17 @@ fn low_severity_wire_edge_cases_l1_through_l6() {
         ciphertext: vec![0xCC; 24],
         is_silent_telemetry: false,
     };
-    let mut dup_env_bytes = valid_env.encode().unwrap();
-    // Append duplicate silent telemetry TLV with invalid marker 0x02.
-    dup_env_bytes.extend_from_slice(&[0x05, 0x00, 0x01, 0x02]);
+    let mut non_silent_marker = valid_env.encode().unwrap();
+    // Forward-compat: non-0x01 silent telemetry marker decodes as is_silent_telemetry == false.
+    non_silent_marker.extend_from_slice(&[0x05, 0x00, 0x01, 0x02]);
+    assert!(
+        !GroupMessageEnvelope::decode(&non_silent_marker)
+            .unwrap()
+            .is_silent_telemetry
+    );
+    // Duplicate silent telemetry TLV is rejected.
+    let mut dup_env_bytes = non_silent_marker;
+    dup_env_bytes.extend_from_slice(&[0x05, 0x00, 0x01, 0x01]);
     assert!(GroupMessageEnvelope::decode(&dup_env_bytes).is_none());
 
     let mut dup_routing = vec![2u8];

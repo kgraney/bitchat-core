@@ -501,11 +501,9 @@ impl GroupMessageEnvelope {
                     if is_silent_telemetry.is_some() {
                         return None;
                     }
-                    is_silent_telemetry = match f.value.as_slice() {
-                        [SILENT_TELEMETRY_MARKER] => Some(true),
-                        [0x00] => Some(false),
-                        _ => return None,
-                    };
+                    // Only exact [0x01] marks silent telemetry; other values decode as false
+                    // for forward compatibility (matches iOS & Android CrewModeProtocolTest).
+                    is_silent_telemetry = Some(f.value.as_slice() == [SILENT_TELEMETRY_MARKER]);
                 }
                 _ => {}
             }

@@ -30,8 +30,8 @@
 
 4. **Strict Resource Ceilings & Mobile-Safe Footprint**
    - Release builds use `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, and `strip = true`.
-   - CI enforces a hard **5 MiB** release binary ceiling so the library fits comfortably inside iOS Notification Service Extensions (24 MiB RAM limit), Wear OS watches, and low-end Android devices.
-   - Every decoder enforces bounded allocations, per-type payload/frame caps, DEFLATE expansion limits, bounded CBOR nesting depth (Cashu), and bounded stream/dedup/LRU caches.
+   - CI enforces a **5 MiB** ceiling on the host Linux release `cdylib` (`.github/workflows/ci.yml`), while `scripts/verify-artifacts.sh android` enforces a **10 MiB** per-ABI ceiling on Android JNI `.so` builds (linked with `--pack-dyn-relocs=android` and `--icf=all`) so the library fits comfortably inside iOS Notification Service Extensions (24 MiB RAM limit), Wear OS watches, and low-end Android devices.
+   - Every decoder enforces bounded allocations, per-type payload/frame caps, DEFLATE expansion limits, bounded CBOR nesting depth (Cashu), fail-closed FFI validation (no silent integer narrowing or default-0 timestamps), and bounded stream/dedup/LRU caches.
 
 5. **Thin Vendored FFI Boundary**
    - `bitchat-ffi` exposes immutable value types (`Sendable` in Swift 6, `data class` in Kotlin) and 61 `Mutex`-guarded stateful objects via **UniFFI 0.33**.

@@ -23,6 +23,7 @@
 - **Stateful Engine Objects (`#[derive(uniffi::Object)]`):**
   - Exported as opaque, reference-counted handles with `std::sync::Mutex` interior mutability so concurrent calls from Swift 6 actors or Kotlin coroutines are data-race free.
   - In Kotlin, every UniFFI object implements `AutoCloseable`, allowing deterministic native cleanup with `.use { ... }` (or explicit `.close()`).
+- **Fail-Closed Boundary Validation:** Every FFI wrapper and JSON dispatcher rejects malformed optional key lengths (never downgrading invalid bytes to `None`), requires explicit integer timestamps (never defaulting omitted/float timestamps to `0`), uses checked integer conversions (`try_from`) to prevent silent `u64 -> usize` / `u8` / `u32` truncation on 32-bit Android ABIs, separates single-message deletion (`record_deleted`) from thread-wide cutoffs (`clear_thread`), and returns explicit errors (`{"ok":false}`) on unknown command ops.
 - **Binding Configuration ([`crates/bitchat-ffi/uniffi.toml`](../crates/bitchat-ffi/uniffi.toml)):**
   - **Swift:** Module `BitChatCore` wrapping C module `BitChatCoreFFI` (`BitChatCoreFFI.h` + `module.modulemap`).
   - **Kotlin:** Package `com.bitchat.core`, loading native library `"bitchat_core"` via JNA.
@@ -97,7 +98,7 @@ dependencies {
 
 Android 15+ devices with 16 KiB memory pages require **every** 64-bit shared library (`arm64-v8a` and `x86_64`) in an APK/AAB to meet two requirements:
 1. **ELF `PT_LOAD` alignment `>= 0x4000` (16,384 bytes)** with `(Offset % 0x4000) == (VirtAddr % 0x4000)`:
-   - `bitchat-core` links all Android ABIs with `-Wl,-z,max-page-size=16384`, verified automatically by `scripts/verify-artifacts.sh android` via `readelf`.
+   - `bitchat-core` links all Android ABIs with `-Wl,-z,max-page-size=16384`, `-Wl,--pack-dyn-relocs=android`, and `-Wl,--icf=all`, verified automatically by `scripts/verify-artifacts.sh android` via `readelf` under a **10 MiB per-ABI** ceiling.
    - Consuming Gradle modules must pin **`net.java.dev.jna:jna:5.17.0@aar` or newer** so JNA's bundled `libjnidispatch.so` is also 16 KiB aligned on both `arm64-v8a` and `x86_64`.
 2. **Uncompressed (`Stored`) ZIP entry aligned to a 16 KiB file offset** (default in AGP 8.5+ with `jniLibs.useLegacyPackaging = false`).
 
@@ -154,9 +155,9 @@ dist/apple/BitChatCore/
 
 ### Apple Integration Highlights
 
-- **Swift 6 Strict Concurrency:** [`bindings/swift/Package.swift`](../bindings/swift/Package.swift) compiles `BitChatCore` with `-strict-concurrency=complete`, enforced on every PR by CI's `verify-swift-bindings` job.
+- **Swift 6 Strict Concurrency:** [`bindings/swift/Package.swift`](../bindings/swift/Package.swift) compiles `BitChatCore` with `-strict-concurrency=complete` (verified via `tests/e2e_ffi_swift.swift` on macOS; the macOS CI job is commented out for now).
 - **Zero Static Symbol Collisions:** Pure-Rust `k256` and the ban on `secp256k1-sys` / `openssl-sys` ensure `BitChatCoreFFI.xcframework` links cleanly alongside `BitSecp256k1` and `Arti`.
-- **Notification Service Extension (NSE) Safe:** No background threads, no async runtime, and a `< 5 MiB` binary ceiling preserve the 24 MiB iOS NSE memory budget.
+- **Notification Service Extension (NSE) Safe:** No background threads, no async runtime, and a size-optimized `opt-level = "z"` / LTO binary footprint preserve the 24 MiB iOS NSE memory budget.
 - **Thin Swift Façade Pattern:** `bitchat-ios` imports `localPackages/BitChatCore` from `BitFoundation` and delegates framing, codecs, cryptography, Nostr, and protocol state machines to `BitChatCore`.
 
 ### Swift Usage Example

@@ -25,8 +25,8 @@ This document describes how vendored native artifacts for `bitchat-android` and 
 
 This runs inside the pinned `rust:1.100.1-slim-bookworm` container (pinned by OCI digest) with SHA-256-verified Android NDK `r27d` (`27.3.13750724`) and `cargo-ndk 4.1.2`:
 - Compiles `libbitchat_core.so` (`--locked --release`) for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86` targeting Android API 26+.
-- Remaps all workspace/home/cargo/rustup paths and disables non-deterministic ELF `--build-id`.
-- Enforces **16 KiB ELF `LOAD` segment alignment (`>= 0x4000`)** on `arm64-v8a` and `x86_64` (Android 15+ Play Store requirement; see [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) for matching `jna >= 5.17.0` requirements on the consuming Android module).
+- Remaps all workspace/home/cargo/rustup paths, disables non-deterministic ELF `--build-id`, and links Android JNI libraries with Android packed dynamic relocations (`-Wl,--pack-dyn-relocs=android`, API 23+) and `lld` identical code folding (`-Wl,--icf=all`).
+- Enforces **16 KiB ELF `LOAD` segment alignment (`>= 0x4000`)** on `arm64-v8a` and `x86_64` (Android 15+ Play Store requirement; see [FFI_AND_WRAPPERS.md](FFI_AND_WRAPPERS.md) for matching `jna >= 5.17.0` requirements on the consuming Android module) and a **10 MiB per-ABI** binary size ceiling (`scripts/verify-artifacts.sh android`).
 - Verifies freshly generated Kotlin bindings match the checked-in golden snapshot (`tests/golden_bindings/android/bitchat_core.kt`) with zero diff.
 - Verifies zero host-specific paths (`/Users/`, `/home/`, `C:\Users\`) exist in any `.so`.
 - Emits `dist/android/{jniLibs,src,PROVENANCE.json,SHA256SUMS}` and deterministic tarball `dist/bitchat-core-android.tar.gz`.
@@ -50,7 +50,7 @@ This:
 - Compiles `libbitchat_core.a` (`--locked --release`) for all 5 Apple targets with path remapping and `ZERO_AR_DATE=1`.
 - Normalizes every archive deterministically with `xcrun libtool -static -D` before `lipo` and `xcodebuild -create-xcframework`.
 - Verifies freshly generated `BitChatCore.swift`, `BitChatCoreFFI.h`, and `module.modulemap` match their checked-in golden snapshots under `tests/golden_bindings/swift/` with zero diff.
-- Verifies all 3 XCFramework target platforms (`ios-arm64`, `ios-arm64_x86_64-simulator`, `macos-arm64_x86_64`) and zero host-path leakage.
+- Verifies all 3 XCFramework target platforms (`ios-arm64`, `ios-arm64_x86_64-simulator`, `macos-arm64_x86_64`), zero host-path leakage, and zero non-FFI global symbol leakage (`_uniffi_bitchat_core_*` / `_ffi_bitchat_core_*` only).
 - Emits `dist/apple/{BitChatCore,PROVENANCE.json,SHA256SUMS}` and `dist/bitchat-core-apple.tar.gz`.
 
 ---

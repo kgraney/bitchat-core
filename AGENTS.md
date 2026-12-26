@@ -23,8 +23,8 @@ All changes must preserve these CI-enforced invariants (`./scripts/check-invaria
 3. **Strict Crate DAG:**
    - `crates/bitchat-wire` — leaf crate (outer framing, TLV codecs, media/Cashu/group/voice codecs).
    - `crates/bitchat-crypto`, `crates/bitchat-nostr`, `crates/bitchat-protocol` — depend only on `bitchat-wire` (never on each other).
-   - `crates/bitchat-ffi` — thin UniFFI 0.29 facade depending on all four core crates; stateful engines are wrapped in `std::sync::Mutex`.
-4. **Mobile Size Budget:** Release `cdylib` must stay under the CI-enforced **5 MiB** ceiling (`opt-level = "z"`, LTO, `panic = "abort"`, stripped).
+   - `crates/bitchat-ffi` — thin UniFFI 0.33 facade depending on all four core crates; stateful engines are wrapped in `std::sync::Mutex`.
+4. **Mobile Size Budget:** Release builds use `opt-level = "z"`, LTO, `panic = "abort"`, and stripping. CI enforces a **5 MiB** ceiling on the host Linux release `cdylib` (`.github/workflows/ci.yml`), and `scripts/verify-artifacts.sh android` enforces a **10 MiB** per-ABI ceiling on Android JNI `.so` libraries (linked with `--pack-dyn-relocs=android` and `--icf=all`).
 
 ## UniFFI Bindings & Golden Snapshots
 

@@ -25,7 +25,7 @@ flowchart TD
 
 - **Pure, Synchronous, Sans-I/O:** Zero async runtime (`tokio`, `async-std`, `smol`), zero network/BLE/disk I/O, and explicit caller-supplied clocks (`now_ms` / `now_secs`) for deterministic behavior.
 - **Pure-Rust Cryptography:** Zero C crypto dependencies (`secp256k1-sys` and `openssl-sys` are banned in CI), preventing symbol collisions with iOS native packages and simplifying reproducible builds.
-- **Mobile & Extension Safe:** Size-optimized release profile (`opt-level = "z"`, LTO, `panic = "abort"`, stripped) under a CI-enforced **5 MiB** binary budget—safe for iOS Notification Service Extensions (24 MiB RAM limit) and Wear OS.
+- **Mobile & Extension Safe:** Size-optimized release profile (`opt-level = "z"`, LTO, `panic = "abort"`, stripped) with a **5 MiB** CI ceiling on the host release `cdylib` and a **10 MiB** per-ABI ceiling on Android JNI `.so` builds (linked with Android packed relocations and `lld` ICF)—safe for iOS Notification Service Extensions (24 MiB RAM limit) and Wear OS.
 
 ---
 
@@ -71,7 +71,7 @@ Run the standalone verification suite locally (zero dependency on `bitchat-ios` 
 ```
 
 All gates run automatically in GitHub Actions:
-- [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux Rust tests, golden-bindings diff check, Python / Kotlin JVM FFI E2E, 5 MiB size gate, and `>= 85%` LLVM coverage gate.
+- [ci.yml](.github/workflows/ci.yml) — `rustfmt`, `clippy -D warnings`, invariants, Linux Rust tests, golden-bindings diff check, Python / Kotlin JVM FFI E2E, 5 MiB host release size gate, and `>= 85%` LLVM coverage gate.
 - [formal-verification.yml](.github/workflows/formal-verification.yml) — 93 Kani CBMC proofs, 6 TLA+/TLC protocol models (32 invariants), and 23 `proptest` refinement & oracle suites (`PROPTEST_CASES=1000`).
 - [mutation-testing.yml](.github/workflows/mutation-testing.yml) — Weekly & manual `cargo-mutants` sweep enforcing per-crate mutation kill-rate floors.
 - [security-audit.yml](.github/workflows/security-audit.yml) — RustSec `cargo audit` on push/PR and weekly schedule.

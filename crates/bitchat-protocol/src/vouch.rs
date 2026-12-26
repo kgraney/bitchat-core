@@ -156,7 +156,11 @@ pub struct VouchApplyOutcome {
 #[derive(Debug, Clone, Default)]
 pub struct VouchStore {
     verified_fingerprints: HashSet<String>,
+    /// Directly Noise-authenticated signing keys set via `set_authenticated_signing_key`.
     authenticated_signing_keys: HashMap<String, [u8; 32]>,
+    /// Signing keys attested per `(vouchee_fp, voucher_fp)` so revoking or expiring a voucher
+    /// immediately stops their attestation from pinning or poisoning the vouchee's key.
+    vouch_signing_keys: HashMap<(String, String), [u8; 32]>,
     vouches_by_vouchee: HashMap<String, Vec<VouchRecord>>,
     last_batch_sent_ms: HashMap<String, u64>,
 }
@@ -205,7 +209,49 @@ impl VouchStore {
 
     pub fn authenticated_signing_key(&self, fingerprint: &str) -> Option<[u8; 32]> {
         let fp = normalize_fp(fingerprint)?;
-        self.authenticated_signing_keys.get(&fp).copied()
+        if let Some(direct) = self.authenticated_signing_keys.get(&fp) {
+            return Some(*direct);
+        }
+        let records = self.vouches_by_vouchee.get(&fp)?;
+        for rec in records {
+            if rec.voucher_fingerprint != fp
+                && self
+                    .verified_fingerprints
+                    .contains(&rec.voucher_fingerprint)
+            {
+                if let Some(sk) = self
+                    .vouch_signing_keys
+                    .get(&(fp.clone(), rec.voucher_fingerprint.clone()))
+                {
+                    return Some(*sk);
+                }
+            }
+        }
+        None
+    }
+
+    fn active_signing_key_at(&self, vouchee_fp: &str, now_ms: u64) -> Option<[u8; 32]> {
+        if let Some(direct) = self.authenticated_signing_keys.get(vouchee_fp) {
+            return Some(*direct);
+        }
+        let records = self.vouches_by_vouchee.get(vouchee_fp)?;
+        for rec in records {
+            if rec.voucher_fingerprint != vouchee_fp
+                && self
+                    .verified_fingerprints
+                    .contains(&rec.voucher_fingerprint)
+                && now_ms.saturating_sub(rec.timestamp_ms) <= VOUCH_MAX_AGE_MS
+                && !vouch_is_expired(rec.timestamp_ms, now_ms)
+            {
+                if let Some(sk) = self
+                    .vouch_signing_keys
+                    .get(&(vouchee_fp.to_string(), rec.voucher_fingerprint.clone()))
+                {
+                    return Some(*sk);
+                }
+            }
+        }
+        None
     }
 
     /// Applies cryptographically verified vouch entries received from `voucher_fingerprint`.
@@ -240,12 +286,33 @@ impl VouchStore {
             if vouch_is_expired(entry.timestamp_ms, now_ms) {
                 continue;
             }
-            if let Some(existing_key) = self.authenticated_signing_keys.get(&vouchee_fp) {
-                if existing_key != &entry.vouchee_signing_key {
+            let existing_active_key = self.active_signing_key_at(&vouchee_fp, now_ms);
+            if let Some(existing_key) = existing_active_key {
+                if existing_key != entry.vouchee_signing_key {
                     continue;
                 }
             }
 
+            // If no direct/live-vouch key is active, clear any stale revoked/expired vouch
+            // attestations that recorded a conflicting signing key for this vouchee.
+            if existing_active_key.is_none() {
+                if let Some(list) = self.vouches_by_vouchee.get_mut(&vouchee_fp) {
+                    let vouchee_key = &vouchee_fp;
+                    let vouch_keys = &mut self.vouch_signing_keys;
+                    list.retain(|r| {
+                        let k = (vouchee_key.clone(), r.voucher_fingerprint.clone());
+                        if let Some(old_sk) = vouch_keys.get(&k) {
+                            if *old_sk != entry.vouchee_signing_key {
+                                vouch_keys.remove(&k);
+                                return false;
+                            }
+                        }
+                        true
+                    });
+                }
+            }
+
+            let verified = &self.verified_fingerprints;
             let list = self
                 .vouches_by_vouchee
                 .entry(vouchee_fp.clone())
@@ -261,18 +328,36 @@ impl VouchStore {
                     timestamp_ms: entry.timestamp_ms,
                 });
             }
-            bitchat_wire::compact_sort_unstable_by(list, Self::cmp_vouch_record);
-            list.truncate(VOUCH_MAX_VOUCHERS_PER_VOUCHEE);
+            // Keep currently valid (verified & non-expired) vouchers ahead of revoked/expired
+            // entries so revoked vouchers can never evict live ones at the 8-voucher cap.
+            bitchat_wire::compact_sort_unstable_by(list, |a, b| {
+                let a_live = verified.contains(&a.voucher_fingerprint)
+                    && now_ms.saturating_sub(a.timestamp_ms) <= VOUCH_MAX_AGE_MS
+                    && !vouch_is_expired(a.timestamp_ms, now_ms);
+                let b_live = verified.contains(&b.voucher_fingerprint)
+                    && now_ms.saturating_sub(b.timestamp_ms) <= VOUCH_MAX_AGE_MS
+                    && !vouch_is_expired(b.timestamp_ms, now_ms);
+                b_live
+                    .cmp(&a_live)
+                    .then_with(|| Self::cmp_vouch_record(a, b))
+            });
+            if list.len() > VOUCH_MAX_VOUCHERS_PER_VOUCHEE {
+                for dropped in list.drain(VOUCH_MAX_VOUCHERS_PER_VOUCHEE..) {
+                    self.vouch_signing_keys
+                        .remove(&(vouchee_fp.clone(), dropped.voucher_fingerprint));
+                }
+            }
 
             // Bind key only if this voucher survived the top-8 retention cap.
             if !list.iter().any(|r| r.voucher_fingerprint == voucher_fp) {
                 continue;
             }
+            self.vouch_signing_keys.insert(
+                (vouchee_fp.clone(), voucher_fp.clone()),
+                entry.vouchee_signing_key,
+            );
             outcome.accepted_count += 1;
-            if let std::collections::hash_map::Entry::Vacant(slot) =
-                self.authenticated_signing_keys.entry(vouchee_fp.clone())
-            {
-                slot.insert(entry.vouchee_signing_key);
+            if existing_active_key.is_none() {
                 outcome
                     .newly_bound_signing_keys
                     .push((vouchee_fp, entry.vouchee_signing_key));
@@ -461,6 +546,7 @@ impl VouchStore {
     pub fn clear(&mut self) {
         self.verified_fingerprints.clear();
         self.authenticated_signing_keys.clear();
+        self.vouch_signing_keys.clear();
         self.vouches_by_vouchee.clear();
         self.last_batch_sent_ms.clear();
     }

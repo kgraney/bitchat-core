@@ -708,9 +708,13 @@ impl GroupOutboxQueue {
 // GroupKeyDeliveryTracker
 // ---------------------------------------------------------------------------
 
+const GROUP_KEY_SYNC_MAX_TRACKED_FUTURE_TIMESTAMPS: usize = 16;
+
 #[derive(Debug, Clone)]
 struct KeySyncAnswerWindow {
     newest_request_ms: u64,
+    highest_future_raw_ms: u64,
+    seen_future_raw_ms: VecDeque<u64>,
     sent_at_ms: Vec<u64>,
 }
 
@@ -973,11 +977,16 @@ impl GroupKeyDeliveryTracker {
         now_ms: u64,
     ) -> bool {
         let key = (conversation_id, sender_fingerprint);
-        // A requester whose clock runs ahead must not lock itself out once the clock is corrected.
-        let newest_request_ms =
-            request_timestamp_ms.min(now_ms.saturating_add(GROUP_KEY_SYNC_MAX_REQUEST_SKEW_MS));
+        // A requester whose clock runs ahead must not lock itself out once the clock is corrected,
+        // while replaying a captured future-skewed request must still be rejected.
+        let skew_cap = now_ms.saturating_add(GROUP_KEY_SYNC_MAX_REQUEST_SKEW_MS);
+        let is_future_skewed = request_timestamp_ms > skew_cap;
+        let clamped_request_ms = request_timestamp_ms.min(skew_cap);
         if let Some(prev) = self.answered.get(&key) {
-            if request_timestamp_ms <= prev.newest_request_ms {
+            if request_timestamp_ms <= prev.newest_request_ms
+                || prev.seen_future_raw_ms.contains(&request_timestamp_ms)
+                || (is_future_skewed && request_timestamp_ms <= prev.highest_future_raw_ms)
+            {
                 return false;
             }
             let recent: Vec<u64> = prev
@@ -995,19 +1004,39 @@ impl GroupKeyDeliveryTracker {
             }
             let mut next = recent;
             next.push(now_ms);
+            let mut seen_future = prev.seen_future_raw_ms.clone();
+            let mut highest_future = prev.highest_future_raw_ms;
+            if is_future_skewed {
+                highest_future = highest_future.max(request_timestamp_ms);
+                if seen_future.len() >= GROUP_KEY_SYNC_MAX_TRACKED_FUTURE_TIMESTAMPS {
+                    seen_future.pop_front();
+                }
+                seen_future.push_back(request_timestamp_ms);
+            }
             self.answered.insert(
                 key,
                 KeySyncAnswerWindow {
-                    newest_request_ms,
+                    newest_request_ms: prev.newest_request_ms.max(clamped_request_ms),
+                    highest_future_raw_ms: highest_future,
+                    seen_future_raw_ms: seen_future,
                     sent_at_ms: next,
                 },
             );
             true
         } else {
+            let mut seen_future = VecDeque::new();
+            let highest_future = if is_future_skewed {
+                seen_future.push_back(request_timestamp_ms);
+                request_timestamp_ms
+            } else {
+                0
+            };
             self.answered.insert(
                 key,
                 KeySyncAnswerWindow {
-                    newest_request_ms,
+                    newest_request_ms: clamped_request_ms,
+                    highest_future_raw_ms: highest_future,
+                    seen_future_raw_ms: seen_future,
                     sent_at_ms: vec![now_ms],
                 },
             );

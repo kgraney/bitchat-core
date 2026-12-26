@@ -109,6 +109,7 @@ impl UwbProximitySession {
         remote_fingerprint: String,
         local_nonce: [u8; 16],
     ) {
+        self.retire_active_nonce();
         self.active_peer_id = Some(peer_id.clone());
         self.active_fingerprint = Some(remote_fingerprint);
         self.active_local_nonce = Some(local_nonce);
@@ -135,6 +136,12 @@ impl UwbProximitySession {
         if self.active_peer_id.as_deref() != Some(peer_id) {
             return false;
         }
+        if !matches!(&self.state, UwbVerificationState::AwaitingToken { peer_id: p } if p == peer_id)
+        {
+            return false;
+        }
+        self.retire_active_nonce();
+        self.active_local_nonce = None;
         self.active_sas_code = Some(sas_code);
         self.close_sample_timestamps_ms.clear();
         self.state = UwbVerificationState::Ranging {
@@ -654,11 +661,20 @@ impl LoRaRelayEngine {
     }
 
     /// Ingests raw LoRa chunk bytes received from the external radio, returning a decoded,
-    /// loop-checked, TTL-clamped (`<= 3`) `BitchatPacket` when reassembly completes.
+    /// admission-checked, loop-checked, TTL-clamped (`<= 3`) `BitchatPacket` when reassembly completes.
     pub fn ingest_air_chunk(&mut self, chunk_bytes: &[u8], now_ms: u64) -> Option<BitchatPacket> {
         let frame = LoRaChunkFrame::decode(chunk_bytes)?;
+        if self.seen_set.contains(&frame.packet_id) {
+            return None;
+        }
         let raw_packet = self.reassembler.insert(frame, now_ms)?;
         let mut packet = decode_packet(&raw_packet).ok()?;
+        let msg_type = MessageType::from_u8(packet.packet_type)?;
+        let (_, max_bytes) = lora_admission_rule(msg_type, packet.ttl)?;
+        let cap = max_bytes.min(LORA_CHUNK_MAX_ENCODED_PACKET_BYTES);
+        if raw_packet.is_empty() || raw_packet.len() > cap {
+            return None;
+        }
         let packet_id = lora_stable_packet_id(&packet);
         if !self.mark_seen_packet_id(packet_id) {
             return None;

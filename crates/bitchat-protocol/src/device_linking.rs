@@ -125,6 +125,7 @@ impl DeviceLinkingState {
         platform: Option<String>,
         now_ms: u64,
     ) -> Option<LinkedDeviceRecord> {
+        self.prune_expired_offers(now_ms);
         let idx = self.pending_offers.iter().position(|o| o.id == offer_id)?;
         let offer = self.pending_offers.remove(idx);
         let record = LinkedDeviceRecord {

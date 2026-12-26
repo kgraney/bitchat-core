@@ -294,7 +294,7 @@ impl CourierStore {
             if tier > existing.depositor_tier {
                 existing.depositor_tier = tier;
             }
-            if existing.sprayed_to.is_empty() {
+            if !existing.has_progressed() {
                 existing.envelope.copies = existing.envelope.copies.max(normalized.copies);
             }
             return CourierDepositOutcome::DuplicateUpdated;

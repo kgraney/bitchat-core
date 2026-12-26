@@ -205,7 +205,33 @@ impl LocalPrekeyStore {
         }
         rec.consumed_at_ms = Some(now_ms);
         self.generated_at_ms = prekey_next_generated_at(self.generated_at_ms, now_ms);
+        self.enforce_record_cap();
         true
+    }
+
+    /// Ensures `self.records.len() <= PREKEY_SNAPSHOT_MAX_RECORDS` (256) by evicting the oldest
+    /// consumed records first (zeroizing removed keys) so exported snapshots always round-trip.
+    fn enforce_record_cap(&mut self) {
+        while self.records.len() > PREKEY_SNAPSHOT_MAX_RECORDS {
+            let victim_idx = self
+                .records
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| r.consumed_at_ms.is_some())
+                .min_by_key(|(_, r)| (r.consumed_at_ms.unwrap_or(u64::MAX), r.created_at_ms, r.id))
+                .or_else(|| {
+                    self.records
+                        .iter()
+                        .enumerate()
+                        .min_by_key(|(_, r)| (r.created_at_ms, r.id))
+                })
+                .map(|(i, _)| i);
+            let Some(idx) = victim_idx else {
+                break;
+            };
+            let mut removed = self.records.remove(idx);
+            removed.private_key.zeroize();
+        }
     }
 
     /// Removes expired consumed (>= 48h) and unconsumed (>= 30d) prekeys, zeroizing removed keys.
@@ -246,6 +272,7 @@ impl LocalPrekeyStore {
         if added {
             self.generated_at_ms = prekey_next_generated_at(self.generated_at_ms, now_ms);
         }
+        self.enforce_record_cap();
         added
     }
 
@@ -303,6 +330,9 @@ impl LocalPrekeyStore {
     /// devices can carry it across platforms: `{ nextID, generatedAt, records: [...] }` with record
     /// dates in seconds since 2001-01-01 (Swift's default `Date` encoding).
     pub fn export_snapshot_json(&self) -> Result<Vec<u8>, &'static str> {
+        if self.records.len() > PREKEY_SNAPSHOT_MAX_RECORDS {
+            return Err("record count exceeds 256 cap");
+        }
         let mut records_arr = Vec::with_capacity(self.records.len());
         for rec in &self.records {
             let mut obj = Map::new();

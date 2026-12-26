@@ -564,7 +564,7 @@ impl LiveVoiceReassembler {
                         next_deadline_ms: self.next_deadline_ms(),
                     };
                 }
-                if a.buffered.len() >= LIVE_VOICE_MAX_BUFFERED_PACKETS {
+                if dist > 0 && a.buffered.len() >= LIVE_VOICE_MAX_BUFFERED_PACKETS {
                     return LiveVoiceIngestResult {
                         accepted: false,
                         actions,

@@ -131,11 +131,20 @@ fn reconcile_record(record: &mut GroupRegistryRecord) {
             .get(fp.as_str())
             .is_some_and(|sk| *sk == binding.signing_key)
     });
-    // Preserve verified Nostr pubkeys onto roster members when incoming state omitted them.
+    // Verified Nostr routes always take precedence over unverified roster claims, and no
+    // unverified member may claim a Nostr pubkey already held by another member's verified route.
+    let verified_pubkeys: HashSet<String> = record
+        .verified_routes
+        .values()
+        .map(|b| b.nostr_pubkey_hex.trim().to_ascii_lowercase())
+        .collect();
     for member in &mut record.group.members {
-        if member.nostr_pubkey_hex.is_none() {
-            if let Some(binding) = record.verified_routes.get(&member.fingerprint) {
-                member.nostr_pubkey_hex = Some(binding.nostr_pubkey_hex.clone());
+        if let Some(binding) = record.verified_routes.get(&member.fingerprint) {
+            member.nostr_pubkey_hex = Some(binding.nostr_pubkey_hex.trim().to_ascii_lowercase());
+        } else if let Some(ref claimed) = member.nostr_pubkey_hex {
+            let norm = claimed.trim().to_ascii_lowercase();
+            if verified_pubkeys.contains(&norm) {
+                member.nostr_pubkey_hex = None;
             }
         }
     }
@@ -486,24 +495,10 @@ impl GroupRegistry {
             return false;
         }
         // Reject hijacking another member's already-verified Nostr pubkey.
-        if rec
-            .verified_routes
-            .iter()
-            .any(|(other_fp, binding)| other_fp != &fp && binding.nostr_pubkey_hex == pubkey)
-        {
+        if rec.verified_routes.iter().any(|(other_fp, binding)| {
+            other_fp != &fp && binding.nostr_pubkey_hex.eq_ignore_ascii_case(&pubkey)
+        }) {
             return false;
-        }
-        // Scrub any unverified conflicting claims on other members.
-        for member in &mut rec.group.members {
-            if member.fingerprint != fp
-                && member.nostr_pubkey_hex.as_deref() == Some(pubkey.as_str())
-                && !rec.verified_routes.contains_key(&member.fingerprint)
-            {
-                member.nostr_pubkey_hex = None;
-            }
-            if member.fingerprint == fp {
-                member.nostr_pubkey_hex = Some(pubkey.clone());
-            }
         }
         rec.verified_routes.insert(
             fp,
@@ -512,6 +507,7 @@ impl GroupRegistry {
                 nostr_pubkey_hex: pubkey,
             },
         );
+        reconcile_record(rec);
         true
     }
 
@@ -565,6 +561,12 @@ impl GroupRegistry {
             if !is_lowercase_hex_64(&pk) {
                 continue;
             }
+            // Never allow an unverified update to hijack another member's verified Nostr pubkey.
+            if rec.verified_routes.iter().any(|(other_fp, binding)| {
+                other_fp != &fp && binding.nostr_pubkey_hex.eq_ignore_ascii_case(&pk)
+            }) {
+                continue;
+            }
             let Some(member) = rec.group.members.iter_mut().find(|m| m.fingerprint == fp) else {
                 continue;
             };
@@ -610,7 +612,7 @@ impl GroupRegistry {
                 continue;
             }
             if self.records.len() >= GROUP_MAX_GROUPS {
-                break;
+                continue;
             }
             if self
                 .records
@@ -670,7 +672,7 @@ impl GroupRegistry {
                 continue;
             }
             if self.records.len() >= GROUP_MAX_GROUPS {
-                break;
+                continue;
             }
             reconcile_record(&mut rec);
             self.records.push(rec);

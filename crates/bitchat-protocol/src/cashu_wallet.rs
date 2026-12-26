@@ -67,11 +67,31 @@ pub fn cashu_validated_mint_base_url(
         || parsed.password().is_some()
         || parsed.query().is_some()
         || parsed.fragment().is_some()
+        || parsed.port() == Some(0)
     {
         return Err(CashuMintCodecError::InvalidMintUrl);
     }
     let host_lower = host.to_ascii_lowercase();
-    let is_onion = host_lower.ends_with(".onion");
+    let trimmed_host = if let Some(stripped) = host_lower.strip_suffix('.') {
+        if stripped.is_empty() || stripped.ends_with('.') {
+            return Err(CashuMintCodecError::InvalidMintUrl);
+        }
+        stripped
+    } else {
+        host_lower.as_str()
+    };
+    if trimmed_host == "onion" || trimmed_host == ".onion" {
+        return Err(CashuMintCodecError::InvalidMintUrl);
+    }
+    let is_onion = trimmed_host.ends_with(".onion");
+    if is_onion {
+        let valid_onion = trimmed_host.len() > 6
+            && !trimmed_host.starts_with('.')
+            && trimmed_host.split('.').all(|l| !l.is_empty());
+        if !valid_onion {
+            return Err(CashuMintCodecError::InvalidMintUrl);
+        }
+    }
     match parsed.scheme() {
         "https" if tor_enabled || !is_onion => Ok(canonical),
         "http" if tor_enabled && is_onion => Ok(canonical),
@@ -138,10 +158,14 @@ pub fn cashu_parse_keysets_response(
             .get("active")
             .and_then(|x| x.as_bool())
             .ok_or(CashuMintCodecError::MissingField)?;
-        let fee = obj
-            .get("input_fee_ppk")
-            .and_then(|x| x.as_u64())
-            .unwrap_or(0);
+        let fee = match obj.get("input_fee_ppk") {
+            None | Some(serde_json::Value::Null) => 0,
+            Some(val) => match val.as_u64() {
+                Some(v) => v,
+                None if val.is_number() => return Err(CashuMintCodecError::FeeOutOfRange),
+                None => return Err(CashuMintCodecError::MalformedJson),
+            },
+        };
         if fee > CASHU_MAX_INPUT_FEE_PPK {
             return Err(CashuMintCodecError::FeeOutOfRange);
         }
@@ -189,10 +213,14 @@ pub fn cashu_parse_keys_response(
             .trim()
             .to_ascii_lowercase();
         let active = obj.get("active").and_then(|x| x.as_bool()).unwrap_or(true);
-        let fee = obj
-            .get("input_fee_ppk")
-            .and_then(|x| x.as_u64())
-            .unwrap_or(expected_input_fee_ppk);
+        let fee = match obj.get("input_fee_ppk") {
+            None | Some(serde_json::Value::Null) => expected_input_fee_ppk,
+            Some(val) => match val.as_u64() {
+                Some(v) => v,
+                None if val.is_number() => return Err(CashuMintCodecError::FeeOutOfRange),
+                None => return Err(CashuMintCodecError::MalformedJson),
+            },
+        };
         if fee > CASHU_MAX_INPUT_FEE_PPK {
             return Err(CashuMintCodecError::FeeOutOfRange);
         }
@@ -420,8 +448,16 @@ pub fn cashu_compute_input_fee(
 ) -> u64 {
     let mut total_ppk: u128 = 0;
     for id in keyset_ids {
+        let trimmed = id.trim();
         let ppk = fee_ppk_by_keyset
-            .get(id)
+            .get(trimmed)
+            .or_else(|| fee_ppk_by_keyset.get(&trimmed.to_ascii_lowercase()))
+            .or_else(|| {
+                fee_ppk_by_keyset
+                    .iter()
+                    .find(|(k, _)| k.trim().eq_ignore_ascii_case(trimmed))
+                    .map(|(_, v)| v)
+            })
             .copied()
             .unwrap_or(0)
             .min(CASHU_MAX_INPUT_FEE_PPK);
@@ -523,15 +559,20 @@ pub fn cashu_select_minimal_cover_with_fees(
         return Some(vec![idx]);
     }
 
-    // Largest-first accumulation
+    // Largest net-value-first accumulation, excluding proofs whose fee >= amount (net <= 0)
+    // because adding them can never increase `total_amt - ceil(total_ppk / 1000)`.
     let mut indexed: Vec<(usize, u64, u64)> = proofs
         .iter()
         .enumerate()
-        .filter(|(_, &(a, _))| a > 0)
         .map(|(i, &(a, ppk))| (i, a, ppk.min(CASHU_MAX_INPUT_FEE_PPK)))
+        .filter(|&(_, a, ppk)| u128::from(a).saturating_mul(1000) > u128::from(ppk))
         .collect();
     bitchat_wire::compact_sort_unstable_by(&mut indexed, |a, b| {
-        b.1.cmp(&a.1)
+        let net_a = u128::from(a.1).saturating_mul(1000) - u128::from(a.2);
+        let net_b = u128::from(b.1).saturating_mul(1000) - u128::from(b.2);
+        net_b
+            .cmp(&net_a)
+            .then_with(|| b.1.cmp(&a.1))
             .then_with(|| a.2.cmp(&b.2))
             .then(a.0.cmp(&b.0))
     });
@@ -815,7 +856,12 @@ impl CashuWalletState {
         for id in saved_ids {
             *id = StoredCashuProof::canonicalize_saved_id(id);
         }
-        Self { snapshot }
+        let raw_keysets = std::mem::take(&mut snapshot.cached_keysets);
+        let mut state = Self { snapshot };
+        for (mint, keysets) in raw_keysets {
+            state.upsert_keysets(&mint, keysets);
+        }
+        state
     }
 
     /// Proof IDs a pending swap has already committed to the mint as inputs.
@@ -1134,7 +1180,7 @@ impl CashuWalletState {
         let canonical = canonical_mint_url(mint_url);
         let entry = self.snapshot.cached_keysets.entry(canonical).or_default();
         for ks in keysets {
-            if let Some(existing) = entry.iter_mut().find(|e| e.id == ks.id) {
+            if let Some(existing) = entry.iter_mut().find(|e| e.id.eq_ignore_ascii_case(&ks.id)) {
                 existing.unit = ks.unit;
                 existing.active = ks.active;
                 existing.input_fee_ppk = ks.input_fee_ppk;
@@ -1168,12 +1214,20 @@ impl CashuWalletState {
         proof.mint_url = canonical_mint_url(&proof.mint_url);
         proof.id =
             StoredCashuProof::canonical_id(&proof.mint_url, &proof.proof.id, &proof.proof.secret);
-        if self.snapshot.proofs.iter().any(|p| p.id == proof.id)
-            || self
-                .snapshot
-                .claimed_input_proof_ids
-                .iter()
-                .any(|id| id == &proof.id)
+        if self.snapshot.proofs.iter().any(|p| {
+            p.id == proof.id
+                || StoredCashuProof::canonical_id(&p.mint_url, &p.proof.id, &p.proof.secret)
+                    == proof.id
+        }) || self
+            .snapshot
+            .claimed_input_proof_ids
+            .iter()
+            .any(|id| id == &proof.id || StoredCashuProof::canonicalize_saved_id(id) == proof.id)
+            || self.snapshot.pending_swaps.iter().any(|s| {
+                s.input_proof_ids.iter().any(|id| {
+                    id == &proof.id || StoredCashuProof::canonicalize_saved_id(id) == proof.id
+                })
+            })
         {
             return false;
         }

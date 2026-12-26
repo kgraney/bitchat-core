@@ -13,6 +13,8 @@ pub const BOARD_MAX_POSTS_PER_AUTHOR: usize = 5;
 pub const BOARD_ORPHAN_TOMBSTONE_LIFETIME_MS: u64 = BOARD_MAX_LIFETIME_MS;
 pub const BOARD_MAX_ORPHAN_TOMBSTONES: usize = 100;
 pub const BOARD_MAX_ORPHAN_TOMBSTONES_PER_AUTHOR: usize = 5;
+pub const BOARD_MAX_TOMBSTONES: usize = 400;
+pub const BOARD_MAX_TOMBSTONES_PER_AUTHOR: usize = 20;
 /// Allowance for clock skew between peers (1 hour).
 pub const BOARD_CLOCK_SKEW_MS: u64 = 60 * 60 * 1000;
 
@@ -40,6 +42,7 @@ pub enum BoardIngestResult {
 pub struct BoardPersistedEntry {
     pub raw_packet: Vec<u8>,
     pub retain_until_ms: Option<u64>,
+    pub is_orphan: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -91,7 +94,7 @@ impl BoardStore {
         raw_packet: Vec<u8>,
         now_ms: u64,
     ) -> (BoardIngestResult, Option<BoardPostPacket>) {
-        self.ingest_inner(wire, packet, raw_packet, now_ms, None)
+        self.ingest_inner(wire, packet, raw_packet, now_ms, None, None)
     }
 
     /// Restores persisted raw packets from disk using `verify_wire` fail-closed.
@@ -124,6 +127,7 @@ impl BoardStore {
                 entry.raw_packet.clone(),
                 now_ms,
                 entry.retain_until_ms,
+                Some(entry.is_orphan),
             );
             if res == BoardIngestResult::Accepted {
                 restored += 1;
@@ -140,12 +144,14 @@ impl BoardStore {
             out.push(BoardPersistedEntry {
                 raw_packet: p.raw_packet.clone(),
                 retain_until_ms: None,
+                is_orphan: false,
             });
         }
         for t in &self.tombstones {
             out.push(BoardPersistedEntry {
                 raw_packet: t.raw_packet.clone(),
                 retain_until_ms: Some(t.retain_until_ms),
+                is_orphan: t.is_orphan,
             });
         }
         out
@@ -198,12 +204,20 @@ impl BoardStore {
         raw_packet: Vec<u8>,
         now_ms: u64,
         retain_until_override: Option<u64>,
+        persisted_is_orphan: Option<bool>,
     ) -> (BoardIngestResult, Option<BoardPostPacket>) {
         self.prune_expired(now_ms);
         match wire {
             BoardWire::Post(post) => self.ingest_post(post, packet, raw_packet, now_ms),
             BoardWire::Tombstone(tombstone) => (
-                self.ingest_tombstone(tombstone, packet, raw_packet, now_ms, retain_until_override),
+                self.ingest_tombstone(
+                    tombstone,
+                    packet,
+                    raw_packet,
+                    now_ms,
+                    retain_until_override,
+                    persisted_is_orphan,
+                ),
                 None,
             ),
         }
@@ -267,6 +281,7 @@ impl BoardStore {
         raw_packet: Vec<u8>,
         now_ms: u64,
         retain_until_override: Option<u64>,
+        persisted_is_orphan: Option<bool>,
     ) -> BoardIngestResult {
         if self.tombstones.iter().any(|t| {
             t.tombstone.post_id == tombstone.post_id
@@ -293,7 +308,10 @@ impl BoardStore {
             });
             (expires_at, false)
         } else if let Some(override_ms) = retain_until_override {
-            (override_ms.min(max_retain), false)
+            (
+                override_ms.min(max_retain),
+                persisted_is_orphan.unwrap_or(false),
+            )
         } else {
             (max_retain, true)
         };
@@ -313,6 +331,7 @@ impl BoardStore {
         if is_orphan {
             self.enforce_orphan_tombstone_caps(author);
         }
+        self.enforce_total_tombstone_caps(author);
         BoardIngestResult::Accepted
     }
 
@@ -371,6 +390,27 @@ impl BoardStore {
                 !(t.is_orphan
                     && victims.contains(&(t.tombstone.post_id, t.tombstone.author_signing_key)))
             });
+        }
+    }
+
+    fn enforce_total_tombstone_caps(&mut self, author: [u8; BOARD_SIGNING_KEY_LEN]) {
+        let author_all: Vec<([u8; BOARD_POST_ID_LEN], [u8; BOARD_SIGNING_KEY_LEN])> = self
+            .tombstones
+            .iter()
+            .filter(|t| t.tombstone.author_signing_key == author)
+            .map(|t| (t.tombstone.post_id, t.tombstone.author_signing_key))
+            .collect();
+        if author_all.len() > BOARD_MAX_TOMBSTONES_PER_AUTHOR {
+            let drop_n = author_all.len() - BOARD_MAX_TOMBSTONES_PER_AUTHOR;
+            let victims: HashSet<_> = author_all.into_iter().take(drop_n).collect();
+            self.tombstones.retain(|t| {
+                !victims.contains(&(t.tombstone.post_id, t.tombstone.author_signing_key))
+            });
+        }
+
+        if self.tombstones.len() > BOARD_MAX_TOMBSTONES {
+            let drop_n = self.tombstones.len() - BOARD_MAX_TOMBSTONES;
+            self.tombstones.drain(0..drop_n);
         }
     }
 }

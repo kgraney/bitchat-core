@@ -34,9 +34,11 @@ export CARGO_INCREMENTAL=0
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
 
-# Strip host paths and GNU build-id for bit-for-bit reproducibility + enforce 16 KiB ELF page alignment.
+# Strip host paths and GNU build-id for bit-for-bit reproducibility, enforce 16 KiB ELF page
+# alignment, and enable Android packed dynamic relocations (API 23+) + lld identical code
+# folding on Android JNI cdylibs to keep all 4 ABIs comfortably under the 5 MiB budget.
 # Note: rustc applies the LAST matching --remap-path-prefix rule, so put broader prefixes first.
-export RUSTFLAGS="\
+COMMON_RUSTFLAGS="\
 --remap-path-prefix=${HOME}=/userhome \
 --remap-path-prefix=${ROOT_DIR}=/bitchat-core \
 --remap-path-prefix=${CARGO_HOME_DIR}=/cargo \
@@ -46,6 +48,7 @@ export RUSTFLAGS="\
 -C force-unwind-tables=no \
 -C link-arg=-Wl,-z,max-page-size=16384 \
 -C link-arg=-Wl,--build-id=none"
+ANDROID_RUSTFLAGS="${COMMON_RUSTFLAGS} -C link-arg=-Wl,--pack-dyn-relocs=android -C link-arg=-Wl,--icf=all"
 
 DIST_DIR="$ROOT_DIR/dist/android"
 JNI_OUT="$DIST_DIR/jniLibs"
@@ -54,7 +57,7 @@ rm -rf "$DIST_DIR"
 mkdir -p "$JNI_OUT" "$KT_OUT"
 
 echo "==> Building libbitchat_core.so (platform API ${ANDROID_PLATFORM}) for 4 ABIs..."
-cargo ndk \
+RUSTFLAGS="$ANDROID_RUSTFLAGS" cargo ndk \
     -t arm64-v8a \
     -t armeabi-v7a \
     -t x86_64 \
@@ -67,7 +70,7 @@ echo "==> Verifying generated Kotlin bindings match golden snapshot..."
 CHECK_KT_DIR="$ROOT_DIR/target/uniffi-android-check"
 rm -rf "$CHECK_KT_DIR"
 mkdir -p "$CHECK_KT_DIR"
-cargo build --locked -p bitchat-ffi
+RUSTFLAGS="$COMMON_RUSTFLAGS" cargo build --locked -p bitchat-ffi
 cargo run --locked -p uniffi-bindgen -- generate \
     --library "$ROOT_DIR/target/debug/libbitchat_core.so" \
     --language kotlin \

@@ -137,12 +137,6 @@ pub fn is_own_message(
         {
             return true;
         }
-        // An explicit non-matching sender_peer_id identifies another peer — never fall back to
-        // nickname matching, which would let a peer sharing our nickname hijack Reactor::Me.
-        return false;
-    }
-    if msg.sender_nostr_pubkey.is_some() {
-        return false;
     }
     msg.is_private && my_nickname.is_some_and(|nick| !nick.is_empty() && msg.sender == nick)
 }
@@ -153,7 +147,10 @@ fn reactor_of(
     my_nickname: Option<&str>,
     is_group: bool,
 ) -> Reactor {
-    if is_own_message(msg, my_peer_id, my_nickname) {
+    // In multi-party groups, never fall back to nickname matching so another member sharing
+    // our display name cannot hijack `Reactor::Me` or toggle our reactions.
+    let effective_nickname = if is_group { None } else { my_nickname };
+    if is_own_message(msg, my_peer_id, effective_nickname) {
         return Reactor::Me;
     }
     if msg.is_private && !is_group {

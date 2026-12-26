@@ -519,14 +519,20 @@ fn h28_h29_h30_m24_interactions_nicknames_and_rich_text() {
         timestamp_ms: 1_000,
     };
 
-    // H-28: peer with different sender_peer_id sharing our nickname must NOT match is_own_message!
+    // H-28: in multi-party groups, a peer sharing our nickname with a different sender_peer_id
+    // must NOT hijack Reactor::Me even if my_nickname is supplied, while 1:1 private messages
+    // still allow nickname fallback across rotated peer IDs (and public chats never do).
     let impostor = mk_msg(
         "r1",
         "alice",
         &encode_reaction("👍", "msg-12345678"),
         Some("other-peer"),
     );
-    assert!(!is_own_message(&impostor, "my-peer", Some("alice")));
+    let mut public_impostor = impostor.clone();
+    public_impostor.is_private = false;
+    assert!(!is_own_message(&public_impostor, "my-peer", Some("alice")));
+    assert!(is_own_message(&impostor, "my-peer", Some("alice")));
+    assert!(!is_own_message(&impostor, "my-peer", None));
     let base = mk_msg("msg-12345678", "bob", "hi", Some("bob-peer"));
     let my_react = mk_msg(
         "r0",

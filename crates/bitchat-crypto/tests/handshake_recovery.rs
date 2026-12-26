@@ -361,3 +361,95 @@ fn backward_clock_jump_does_not_wedge_ios_grace_or_cooldown() {
         .unwrap();
     assert!(res.response.is_some());
 }
+
+#[test]
+fn l7_early_ciphertext_normalizes_peer_id_and_decrypt_uses_previous_session_while_handshaking() {
+    use bitchat_crypto::{normalize_noise_slot_key, EarlyCiphertextBuffer};
+
+    // L-7c: EarlyCiphertextBuffer normalizes uppercase/noise:/64-hex peer IDs into one slot.
+    let mut buf = EarlyCiphertextBuffer::new();
+    let p = peer(false);
+    let upper_short = p.id.to_ascii_uppercase();
+    let prefixed = format!("noise:{}", p.id);
+    assert!(buf.defer(&upper_short, 1_000, vec![1, 2, 3], 1_000));
+    assert!(buf.defer(&prefixed, 1_001, vec![4, 5, 6], 1_001));
+    assert_eq!(buf.total_count(), 2);
+    let drained = buf.drain_for_peer(&normalize_noise_slot_key(&upper_short), 1_002);
+    assert_eq!(drained.len(), 2);
+    assert_eq!(buf.total_count(), 0);
+
+    // L-7b: decrypt_with_session checks previous_sessions even while a new handshake is in flight.
+    let (mut a, mut b) = pair(true, 1_000);
+    // Encrypt a packet on session 1 before rekeying.
+    let old_ct = b.mgr.encrypt(&a.id, b"in-flight-s1", 2_000).unwrap();
+    // Rekey cleanly from A so A promotes session 2 and moves session 1 into a.previous_sessions
+    // (30s receive-only grace window).
+    let m1 = a
+        .mgr
+        .initiate_handshake(&b.id, true, false, 3_000)
+        .unwrap()
+        .unwrap();
+    finish(&mut a, &mut b, &m1, 3_005);
+    // Now start a responder handshake on A (past the 1s post-initiator grace so it always
+    // enters quarantine, moving session 2 into quarantined_transports and putting an
+    // unestablished responder in sessions[slot]) while session 1 is still in previous_sessions.
+    a.mgr
+        .process_handshake_message(&b.id, &forged_msg1(), 5_000)
+        .unwrap();
+    assert!(!a.mgr.has_established_session(&b.id));
+    let dec = a.mgr.decrypt_with_session(&b.id, &old_ct, 5_100).unwrap();
+    assert_eq!(dec.plaintext, b"in-flight-s1");
+    assert!(dec.used_previous_session);
+}
+
+#[test]
+fn l7_64_hex_static_key_pinning_survives_subsequent_16_hex_handshake_frames() {
+    let mut a = peer(false);
+    let b_kp = X25519Keypair::generate().unwrap();
+    let b_pub = *b_kp.public_key_bytes();
+    let b_id = bitchat_wire::short_peer_id_hex(&b_pub);
+    let mut b_mgr = NoiseSessionManager::new(b_kp, b_id.clone());
+
+    // 1. Legitimate 64-hex static-key pin succeeds even when subsequent frames use 16-hex IDs.
+    let b_pin_hex = hex::encode(b_pub);
+    let ok_m1 = a
+        .mgr
+        .initiate_handshake(&b_pin_hex, false, false, 1_000)
+        .unwrap()
+        .unwrap();
+    let ok_m2 = b_mgr
+        .process_handshake_message(&a.id, &ok_m1, 1_005)
+        .unwrap()
+        .response
+        .unwrap();
+    let ok_m3 = a
+        .mgr
+        .process_handshake_message(&b_id, &ok_m2, 1_010)
+        .unwrap();
+    assert!(ok_m3.established_now);
+    assert_eq!(ok_m3.authenticated_remote_static_key, Some(b_pub));
+
+    // 2. Mismatched 64-hex static-key pin fails with PeerIdentityMismatch even when the
+    // response arrives tagged with the pinned key's 16-hex short ID.
+    let mut a2 = peer(false);
+    let fake_pin = [0x99u8; 32];
+    let fake_pin_hex = hex::encode(fake_pin);
+    let fake_short_id = bitchat_wire::short_peer_id_hex(&fake_pin);
+    let m1 = a2
+        .mgr
+        .initiate_handshake(&fake_pin_hex, false, false, 2_000)
+        .unwrap()
+        .unwrap();
+    let mut c = peer(false);
+    let m2 = c
+        .mgr
+        .process_handshake_message(&a2.id, &m1, 2_005)
+        .unwrap()
+        .response
+        .unwrap();
+    let err = a2
+        .mgr
+        .process_handshake_message(&fake_short_id, &m2, 2_010)
+        .unwrap_err();
+    assert_eq!(err, CryptoError::PeerIdentityMismatch);
+}

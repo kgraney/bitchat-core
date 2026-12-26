@@ -170,6 +170,20 @@ fn parse_nonzero_scalar_hex(hex_str: &str) -> Result<Scalar, CashuCryptoError> {
     res
 }
 
+fn random_nonzero_scalar_only() -> Result<Scalar, CashuCryptoError> {
+    let mut buf = [0u8; 32];
+    for _ in 0..64 {
+        getrandom::getrandom(&mut buf).map_err(|_| CashuCryptoError::RandomGenerationFailed)?;
+        if let Ok(sk) = SecretKey::from_slice(&buf) {
+            let scalar = *sk.to_nonzero_scalar().as_ref();
+            buf.zeroize();
+            return Ok(scalar);
+        }
+    }
+    buf.zeroize();
+    Err(CashuCryptoError::RandomGenerationFailed)
+}
+
 fn random_nonzero_scalar() -> Result<(Scalar, String), CashuCryptoError> {
     let mut buf = [0u8; 32];
     for _ in 0..64 {
@@ -394,20 +408,36 @@ pub fn cashu_create_dleq_proof(
 ) -> Result<CashuDleq, CashuCryptoError> {
     let b_prime = parse_compressed_point(b_prime_hex)?;
     let c_prime = parse_compressed_point(c_prime_hex)?;
-    let k = parse_nonzero_scalar_hex(mint_privkey_hex)?;
+    let mut k = parse_nonzero_scalar_hex(mint_privkey_hex)?;
     let k_pub = ProjectivePoint::GENERATOR * k;
 
-    let p = match nonce_p_hex_override {
+    let mut p = match nonce_p_hex_override {
         Some(ph) => parse_nonzero_scalar_hex(ph)?,
-        None => random_nonzero_scalar()?.0,
+        None => random_nonzero_scalar_only()?,
     };
 
     let r1 = ProjectivePoint::GENERATOR * p;
     let r2 = b_prime * p;
-    let e_bytes = nut12_dleq_hash_e(r1, r2, k_pub, c_prime)?;
+    let e_bytes = match nut12_dleq_hash_e(r1, r2, k_pub, c_prime) {
+        Ok(b) => b,
+        Err(err) => {
+            k.zeroize();
+            p.zeroize();
+            return Err(err);
+        }
+    };
     let e_hex = hex::encode(e_bytes);
-    let e_scalar = parse_nonzero_scalar_hex(&e_hex)?;
+    let e_scalar = match parse_nonzero_scalar_hex(&e_hex) {
+        Ok(s) => s,
+        Err(err) => {
+            k.zeroize();
+            p.zeroize();
+            return Err(err);
+        }
+    };
     let s_scalar = p + (e_scalar * k);
+    k.zeroize();
+    p.zeroize();
     let s_hex = hex::encode(s_scalar.to_bytes());
 
     Ok(CashuDleq {

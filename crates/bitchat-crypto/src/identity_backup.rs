@@ -116,18 +116,20 @@ pub fn validate_identity_key_material(
     {
         return Err(IdentityBackupError::CorruptedKeyMaterial);
     }
-    let noise_arr: [u8; 32] = noise_static_private_key
-        .try_into()
-        .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
-    let noise_secret = x25519_dalek::StaticSecret::from(noise_arr);
+    let noise_arr = Zeroizing::new(
+        <[u8; 32]>::try_from(noise_static_private_key)
+            .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?,
+    );
+    let noise_secret = x25519_dalek::StaticSecret::from(*noise_arr);
     let noise_pub = x25519_dalek::PublicKey::from(&noise_secret);
     if !validate_x25519_public_key(noise_pub.as_bytes()) {
         return Err(IdentityBackupError::CorruptedKeyMaterial);
     }
     // Validate Ed25519 signing seed can construct a SigningKey.
-    let ed_arr: [u8; 32] = ed25519_signing_private_key
-        .try_into()
-        .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
+    let ed_arr = Zeroizing::new(
+        <[u8; 32]>::try_from(ed25519_signing_private_key)
+            .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?,
+    );
     let _signing = ed25519_dalek::SigningKey::from_bytes(&ed_arr);
     // Validate secp256k1 Nostr private key scalar range [1, n-1].
     if Secp256k1SecretKey::from_slice(nostr_private_key).is_err() {
@@ -151,13 +153,14 @@ pub fn validate_identity_backup_json(json_bytes: &[u8]) -> Result<(), IdentityBa
         .as_object()
         .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
 
-    let decode_b64 = |field: &str| -> Result<Vec<u8>, IdentityBackupError> {
+    let decode_b64 = |field: &str| -> Result<Zeroizing<Vec<u8>>, IdentityBackupError> {
         let s = obj
             .get(field)
             .and_then(|v| v.as_str())
             .ok_or(IdentityBackupError::CorruptedKeyMaterial)?;
         STANDARD
             .decode(s)
+            .map(Zeroizing::new)
             .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)
     };
 
@@ -166,14 +169,14 @@ pub fn validate_identity_backup_json(json_bytes: &[u8]) -> Result<(), IdentityBa
     let nostr = decode_b64("nostrPrivateKey")?;
     let seed = match obj.get("nostrDeviceSeed") {
         None | Some(serde_json::Value::Null) => None,
-        Some(serde_json::Value::String(s)) => Some(
+        Some(serde_json::Value::String(s)) => Some(Zeroizing::new(
             STANDARD
                 .decode(s)
                 .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?,
-        ),
+        )),
         Some(_) => return Err(IdentityBackupError::CorruptedKeyMaterial),
     };
-    validate_identity_key_material(&noise, &ed, &nostr, seed.as_deref())?;
+    validate_identity_key_material(&noise, &ed, &nostr, seed.as_deref().map(Vec::as_slice))?;
     if let Some(prekeys_val) = obj.get("prekeysV1") {
         if !prekeys_val.is_null() {
             validate_backup_prekeys_v1(prekeys_val)?;
@@ -193,9 +196,11 @@ fn validate_backup_prekeys_v1(val: &serde_json::Value) -> Result<(), IdentityBac
             if b64.len() > BACKUP_PREKEYS_MAX_BYTES * 2 {
                 return Err(IdentityBackupError::CorruptedKeyMaterial);
             }
-            let raw = STANDARD
-                .decode(b64)
-                .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?;
+            let raw = Zeroizing::new(
+                STANDARD
+                    .decode(b64)
+                    .map_err(|_| IdentityBackupError::CorruptedKeyMaterial)?,
+            );
             if raw.len() > BACKUP_PREKEYS_MAX_BYTES {
                 return Err(IdentityBackupError::CorruptedKeyMaterial);
             }
@@ -569,7 +574,7 @@ pub fn seal_device_link_v2_deterministic(
     salt: [u8; 16],
     nonce: [u8; 12],
 ) -> Result<String, IdentityBackupError> {
-    let normalized = normalize_pairing_secret(pairing_secret);
+    let normalized = Zeroizing::new(normalize_pairing_secret(pairing_secret));
     if normalized.len() != DEVICE_LINK_PAIRING_SECRET_LEN {
         return Err(IdentityBackupError::WrongPairingCode);
     }
@@ -662,22 +667,24 @@ pub fn open_device_link_v2(
         return Err(IdentityBackupError::LinkExpired);
     }
 
-    let normalized = normalize_pairing_secret(pairing_secret);
+    let normalized = Zeroizing::new(normalize_pairing_secret(pairing_secret));
     if normalized.len() != DEVICE_LINK_PAIRING_SECRET_LEN {
         return Err(IdentityBackupError::WrongPairingCode);
     }
     let key = derive_device_link_key(&normalized, &salt, expires_at_epoch);
     let aad = device_link_aad(&salt, expires_at_epoch);
     let cipher = ChaCha20Poly1305::new((&*key).into());
-    let plaintext = cipher
-        .decrypt(
-            Nonce::from_slice(&combined[..12]),
-            Payload {
-                msg: &combined[12..],
-                aad: &aad,
-            },
-        )
-        .map_err(|_| IdentityBackupError::WrongPairingCode)?;
+    let mut plaintext = Zeroizing::new(
+        cipher
+            .decrypt(
+                Nonce::from_slice(&combined[..12]),
+                Payload {
+                    msg: &combined[12..],
+                    aad: &aad,
+                },
+            )
+            .map_err(|_| IdentityBackupError::WrongPairingCode)?,
+    );
 
     // If the decrypted JSON envelope includes an `expiresAtEpoch` field, enforce exact binding
     // against the URL parameter `e` (matching iOS `DeviceLinkingService.openLinkCode`).
@@ -693,7 +700,7 @@ pub fn open_device_link_v2(
 
     Ok(OpenedDeviceLink {
         expires_at_epoch,
-        envelope_json: plaintext,
+        envelope_json: std::mem::take(&mut *plaintext),
     })
 }
 

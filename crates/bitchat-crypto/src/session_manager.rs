@@ -274,6 +274,9 @@ impl PeerBinding {
 
 struct ManagedSession {
     session: NoiseSession,
+    /// Preserves full 32-byte static-key pinning when a session is created from a 64-hex peer ID
+    /// even if subsequent mesh handshake messages arrive under the 16-hex short ID.
+    binding: PeerBinding,
     is_initiator: bool,
     last_handshake_activity_ms: u64,
     /// Hard deadline of a responder. A repeated Message 1 inherits it instead of extending it, so
@@ -351,6 +354,7 @@ impl ManagedSession {
 
 struct QuarantinedTransport {
     session: NoiseSession,
+    binding: PeerBinding,
     rollback_deadline_ms: u64,
 }
 
@@ -478,7 +482,8 @@ impl NoiseSessionManager {
         is_initiator: bool,
         now_ms: u64,
     ) -> Result<ManagedSession, CryptoError> {
-        let expected_id = Some(PeerBinding::parse(peer_id)?.short_id());
+        let binding = PeerBinding::parse(peer_id)?;
+        let expected_id = Some(binding.short_id());
         let role = if is_initiator {
             NoiseRole::Initiator
         } else {
@@ -486,6 +491,7 @@ impl NoiseSessionManager {
         };
         Ok(ManagedSession {
             session: NoiseSession::new_xx(role, self.local_static.clone(), expected_id, now_ms),
+            binding,
             is_initiator,
             last_handshake_activity_ms: now_ms,
             hard_handshake_deadline_ms: (!is_initiator)
@@ -633,6 +639,7 @@ impl NoiseSessionManager {
             slot.to_owned(),
             ManagedSession {
                 session: q.session,
+                binding: q.binding,
                 is_initiator: false,
                 last_handshake_activity_ms: now_ms,
                 hard_handshake_deadline_ms: None,
@@ -1064,6 +1071,7 @@ impl NoiseSessionManager {
                             slot.clone(),
                             QuarantinedTransport {
                                 session: existing.session,
+                                binding: existing.binding,
                                 rollback_deadline_ms: deadline,
                             },
                         );
@@ -1134,7 +1142,7 @@ impl NoiseSessionManager {
                 .session
                 .remote_static_public_key()
                 .ok_or(CryptoError::HandshakeFailed("missing remote static key"))?;
-            if !binding.matches(&remote_static) {
+            if !binding.matches(&remote_static) || !active.binding.matches(&remote_static) {
                 if !is_replacement_candidate {
                     self.restore_quarantined_transport(&slot, now_ms);
                     self.retry_on_timeout_peers.remove(&slot);
@@ -1226,6 +1234,7 @@ impl NoiseSessionManager {
                     slot.clone(),
                     ManagedSession {
                         session: q.session,
+                        binding: q.binding,
                         is_initiator: false,
                         last_handshake_activity_ms: now_ms,
                         hard_handshake_deadline_ms: None,
@@ -1352,6 +1361,42 @@ impl NoiseSessionManager {
         self.encrypt_on_live_session(&slot, plaintext, now_ms)
     }
 
+    fn try_decrypt_fallback(
+        &mut self,
+        slot: &str,
+        ciphertext: &[u8],
+        now_ms: u64,
+        include_quarantined: bool,
+    ) -> Option<NoiseDecryptionResult> {
+        if include_quarantined {
+            if let Some(q) = self.quarantined_transports.get_mut(slot) {
+                if let Ok(plaintext) = q.session.decrypt(ciphertext, now_ms) {
+                    if let Some(auth) = q.authenticated() {
+                        return Some(NoiseDecryptionResult {
+                            plaintext,
+                            authenticated_session: auth,
+                            used_previous_session: true,
+                        });
+                    }
+                }
+            }
+        }
+        if let Some(prev) = self.previous_sessions.get_mut(slot) {
+            if prev.is_expired(now_ms) {
+                self.previous_sessions.remove(slot);
+            } else if let Ok(plaintext) = prev.session.decrypt(ciphertext, now_ms) {
+                if let Some(auth) = prev.authenticated() {
+                    return Some(NoiseDecryptionResult {
+                        plaintext,
+                        authenticated_session: auth,
+                        used_previous_session: true,
+                    });
+                }
+            }
+        }
+        None
+    }
+
     /// Decrypts `ciphertext` using the live session, receive-only quarantined transport (while an
     /// inbound responder handshakes in iOS quarantine mode), or 30-second previous session.
     pub fn decrypt_with_session(
@@ -1361,21 +1406,15 @@ impl NoiseSessionManager {
         now_ms: u64,
     ) -> Result<NoiseDecryptionResult, CryptoError> {
         let slot = normalize_noise_slot_key(peer_id);
-        let managed = self
-            .sessions
-            .get_mut(&slot)
-            .ok_or(CryptoError::SessionNotFound)?;
+        let Some(managed) = self.sessions.get_mut(&slot) else {
+            if let Some(res) = self.try_decrypt_fallback(&slot, ciphertext, now_ms, true) {
+                return Ok(res);
+            }
+            return Err(CryptoError::SessionNotFound);
+        };
         if !managed.is_established() {
-            if let Some(q) = self.quarantined_transports.get_mut(&slot) {
-                if let Ok(plaintext) = q.session.decrypt(ciphertext, now_ms) {
-                    if let Some(auth) = q.authenticated() {
-                        return Ok(NoiseDecryptionResult {
-                            plaintext,
-                            authenticated_session: auth,
-                            used_previous_session: true,
-                        });
-                    }
-                }
+            if let Some(res) = self.try_decrypt_fallback(&slot, ciphertext, now_ms, true) {
+                return Ok(res);
             }
             return Err(CryptoError::NotEstablished);
         }
@@ -1390,18 +1429,8 @@ impl NoiseSessionManager {
                 })
             }
             Err(primary_err) => {
-                if let Some(prev) = self.previous_sessions.get_mut(&slot) {
-                    if prev.is_expired(now_ms) {
-                        self.previous_sessions.remove(&slot);
-                    } else if let Ok(plaintext) = prev.session.decrypt(ciphertext, now_ms) {
-                        if let Some(auth) = prev.authenticated() {
-                            return Ok(NoiseDecryptionResult {
-                                plaintext,
-                                authenticated_session: auth,
-                                used_previous_session: true,
-                            });
-                        }
-                    }
+                if let Some(res) = self.try_decrypt_fallback(&slot, ciphertext, now_ms, false) {
+                    return Ok(res);
                 }
                 if primary_err == CryptoError::SessionExpired {
                     self.retire_established_session(&slot);
@@ -1481,8 +1510,9 @@ impl EarlyCiphertextBuffer {
             return false;
         }
         self.purge_expired(now_ms);
+        let slot = normalize_noise_slot_key(peer_id);
 
-        let peer_count = self.entries.get(peer_id).map_or(0, Vec::len);
+        let peer_count = self.entries.get(&slot).map_or(0, Vec::len);
         if peer_count >= EARLY_CIPHERTEXT_MAX_PER_PEER
             || self.total_count >= EARLY_CIPHERTEXT_MAX_GLOBAL
             || self.total_bytes.saturating_add(payload.len()) > EARLY_CIPHERTEXT_MAX_BYTES
@@ -1492,7 +1522,7 @@ impl EarlyCiphertextBuffer {
 
         let byte_len = payload.len();
         self.entries
-            .entry(peer_id.to_owned())
+            .entry(slot)
             .or_default()
             .push(DeferredNoiseCiphertext {
                 packet_timestamp_ms,
@@ -1507,7 +1537,8 @@ impl EarlyCiphertextBuffer {
     /// Purges expired entries and drains all buffered early ciphertexts for `peer_id`.
     pub fn drain_for_peer(&mut self, peer_id: &str, now_ms: u64) -> Vec<DeferredNoiseCiphertext> {
         self.purge_expired(now_ms);
-        let Some(items) = self.entries.remove(peer_id) else {
+        let slot = normalize_noise_slot_key(peer_id);
+        let Some(items) = self.entries.remove(&slot) else {
             return Vec::new();
         };
         let bytes: usize = items.iter().map(|i| i.payload.len()).sum();
@@ -1517,7 +1548,8 @@ impl EarlyCiphertextBuffer {
     }
 
     pub fn clear_peer(&mut self, peer_id: &str) {
-        if let Some(items) = self.entries.remove(peer_id) {
+        let slot = normalize_noise_slot_key(peer_id);
+        if let Some(items) = self.entries.remove(&slot) {
             let bytes: usize = items.iter().map(|i| i.payload.len()).sum();
             self.total_count = self.total_count.saturating_sub(items.len());
             self.total_bytes = self.total_bytes.saturating_sub(bytes);

@@ -131,6 +131,24 @@ impl AllowedMimeType {
         }
     }
 
+    /// Safe lowercase file extensions permitted for this validated MIME type.
+    pub const fn allowed_extensions(self) -> &'static [&'static str] {
+        match self {
+            Self::ImageJpeg => &["jpg", "jpeg"],
+            Self::ImagePng => &["png"],
+            Self::ImageGif => &["gif"],
+            Self::ImageWebp => &["webp"],
+            Self::AudioMp4 => &["m4a", "mp4"],
+            Self::AudioM4a => &["m4a"],
+            Self::AudioAac => &["aac", "m4a"],
+            Self::AudioMpeg => &["mp3"],
+            Self::AudioWav => &["wav"],
+            Self::AudioOgg => &["ogg"],
+            Self::ApplicationPdf => &["pdf"],
+            Self::ApplicationOctetStream => &["bin", "txt"],
+        }
+    }
+
     /// Media category (`Audio`, `Image`, or `File`).
     pub const fn category(self) -> MediaCategory {
         match self {
@@ -273,7 +291,7 @@ pub fn sanitize_incoming_filename(raw: Option<&str>, mime: AllowedMimeType) -> S
         .next()
         .unwrap_or("");
 
-    let mut cleaned: String = candidate
+    let cleaned: String = candidate
         .chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
@@ -284,31 +302,44 @@ pub fn sanitize_incoming_filename(raw: Option<&str>, mime: AllowedMimeType) -> S
         })
         .collect();
 
-    // Prevent hidden dotfiles, `.` / `..`, or empty names.
-    while cleaned.starts_with('.') {
-        cleaned.remove(0);
-    }
-    if cleaned.is_empty() || cleaned.bytes().all(|b| b == b'_') {
-        cleaned = default_stem.to_owned();
-    }
-
-    let ext = mime.default_extension();
-    let max_stem = MAX_MEDIA_FILENAME_BYTES.saturating_sub(ext.len() + 1);
-    if !cleaned.contains('.') {
-        if cleaned.len() > max_stem {
-            cleaned.truncate(max_stem);
+    // Prevent hidden dotfiles, `.` / `..`, trailing dots, or empty names in O(N) time.
+    let trimmed = cleaned.trim_matches('.');
+    let allowed = mime.allowed_extensions();
+    let (raw_stem, safe_ext) = match trimmed.rsplit_once('.') {
+        Some((s, e)) => {
+            let ext_lower = e.to_ascii_lowercase();
+            if let Some(&matched) = allowed.iter().find(|&&a| a == ext_lower.as_str()) {
+                (s.trim_matches('.'), matched)
+            } else {
+                // Reject arbitrary attacker-controlled extensions (.html, .svg, .apk, etc.)
+                // by keeping the stem and assigning the validated MIME default extension.
+                (s.trim_matches('.'), mime.default_extension())
+            }
         }
-        cleaned.push('.');
-        cleaned.push_str(ext);
-    } else if cleaned.len() > MAX_MEDIA_FILENAME_BYTES {
-        cleaned.truncate(MAX_MEDIA_FILENAME_BYTES);
+        None => (trimmed, mime.default_extension()),
+    };
+
+    let stem_source = if raw_stem.is_empty() || raw_stem.bytes().all(|b| b == b'_') {
+        default_stem
+    } else {
+        raw_stem
+    };
+
+    let max_stem = MAX_MEDIA_FILENAME_BYTES.saturating_sub(safe_ext.len() + 1);
+    let mut stem = if stem_source.len() > max_stem {
+        stem_source[..max_stem].trim_end_matches('.')
+    } else {
+        stem_source
+    };
+    if stem.is_empty() || stem.bytes().all(|b| b == b'_') {
+        stem = default_stem;
     }
 
-    // Final safety guarantee.
-    if !is_safe_media_filename(&cleaned) {
-        return format!("{default_stem}.{ext}");
+    let result = format!("{stem}.{safe_ext}");
+    if !is_safe_media_filename(&result) {
+        return format!("{default_stem}.{}", mime.default_extension());
     }
-    cleaned
+    result
 }
 
 /// Breaks a Unix timestamp (seconds since `1970-01-01T00:00:00Z`) into UTC calendar components

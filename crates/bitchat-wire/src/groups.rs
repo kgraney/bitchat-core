@@ -255,12 +255,29 @@ impl BitchatGroup {
             return false;
         }
         let mut seen = HashSet::with_capacity(self.members.len());
+        let mut seen_keys = HashSet::with_capacity(self.members.len());
         for m in &self.members {
-            if !is_lowercase_hex_64(&m.fingerprint) || !seen.insert(m.fingerprint.as_str()) {
+            if !is_lowercase_hex_64(&m.fingerprint)
+                || !seen.insert(m.fingerprint.as_str())
+                || !seen_keys.insert(m.signing_key)
+                || m.nickname.len() > GROUP_ROSTER_MAX_NICKNAME_BYTES
+            {
                 return false;
             }
         }
-        self.member(&self.creator_fingerprint).is_some()
+        if !seen.contains(self.creator_fingerprint.as_str()) {
+            return false;
+        }
+        if self.admin_fingerprints.is_empty() || self.admin_fingerprints.len() > GROUP_MAX_MEMBERS {
+            return false;
+        }
+        let mut seen_admins = HashSet::with_capacity(self.admin_fingerprints.len());
+        for admin in &self.admin_fingerprints {
+            if !seen.contains(admin.as_str()) || !seen_admins.insert(admin.as_str()) {
+                return false;
+            }
+        }
+        seen_admins.contains(self.creator_fingerprint.as_str())
     }
 }
 
@@ -301,6 +318,8 @@ pub fn decode_group_roster(data: &[u8]) -> Option<Vec<GroupMember>> {
         return None;
     }
     let mut members = Vec::with_capacity(count);
+    let mut seen_fps = HashSet::with_capacity(count);
+    let mut seen_keys = HashSet::with_capacity(count);
     let mut offset = 1usize;
     for _ in 0..count {
         if data.len() - offset < 65 {
@@ -310,6 +329,12 @@ pub fn decode_group_roster(data: &[u8]) -> Option<Vec<GroupMember>> {
         let mut signing_key = [0u8; 32];
         signing_key.copy_from_slice(&data[offset + 32..offset + 64]);
         let nick_len = data[offset + 64] as usize;
+        if nick_len > GROUP_ROSTER_MAX_NICKNAME_BYTES {
+            return None;
+        }
+        if !seen_fps.insert(fingerprint.clone()) || !seen_keys.insert(signing_key) {
+            return None;
+        }
         offset += 65;
         if data.len() - offset < nick_len {
             return None;
@@ -1046,7 +1071,11 @@ impl GroupStatePayload {
                 ([0u8; 64], false)
             }
         };
-        let mut members = decode_group_roster(values[STATE_FIELD_ROSTER as usize]?)?;
+        let raw_roster = values[STATE_FIELD_ROSTER as usize]?;
+        let mut members = decode_group_roster(raw_roster)?;
+        if encode_group_roster(&members).as_deref() != Some(raw_roster) {
+            return None;
+        }
         if let Some(raw_routing) = values[STATE_FIELD_ROUTING as usize] {
             if has_v3_sig {
                 let routes = decode_group_routing(raw_routing)?;

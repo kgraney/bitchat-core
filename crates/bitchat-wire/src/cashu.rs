@@ -250,14 +250,27 @@ pub fn cashu_bare_token(raw: &str) -> Option<String> {
 }
 
 pub fn cashu_bare_token_with_max_len(raw: &str, max_len: usize) -> Option<String> {
-    let mut token = raw.trim().to_owned();
-    if token.contains('%') {
-        token = percent_decode(&token)?;
+    let trimmed = raw.trim();
+    let has_percent = trimmed.contains('%');
+    let pre_decode_cap = if has_percent {
+        max_len.saturating_mul(3).saturating_add(24)
+    } else {
+        max_len.saturating_add(8)
+    };
+    if trimmed.len() > pre_decode_cap {
+        return None;
     }
+    let decoded;
+    let token: &str = if has_percent {
+        decoded = percent_decode(trimmed)?;
+        decoded.as_str()
+    } else {
+        trimmed
+    };
     // `raw` is arbitrary chat text: byte offsets 6 and 8 may fall inside a multi-byte char.
-    let stripped = strip_ascii_prefix_ignore_case(&token, "cashu://")
-        .or_else(|| strip_ascii_prefix_ignore_case(&token, "cashu:"))
-        .unwrap_or(token.as_str());
+    let stripped = strip_ascii_prefix_ignore_case(token, "cashu://")
+        .or_else(|| strip_ascii_prefix_ignore_case(token, "cashu:"))
+        .unwrap_or(token);
     if stripped.len() < 12 || stripped.len() > max_len {
         return None;
     }
@@ -814,7 +827,7 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
     // A partial or double-counted sum must never be shown as the token's value.
     let mut has_malformed_proof = false;
     let mut mint_host: Option<String> = None;
-    let mut seen_secrets: HashSet<(&str, &str)> = HashSet::new();
+    let mut seen_secrets: HashSet<(String, &str)> = HashSet::new();
 
     for entry in entries {
         if entry.as_object().is_none() {
@@ -827,7 +840,7 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
         let mint = entry
             .get("mint")
             .and_then(JsonVal::as_str)
-            .map_or("", |m| m.trim().trim_end_matches('/'));
+            .map_or_else(String::new, canonical_mint_url);
         if mint_host.is_none() {
             mint_host = sanitize_host(entry.get("mint").and_then(JsonVal::as_str));
         }
@@ -853,7 +866,7 @@ fn decode_v3(payload: &[u8], strict: bool) -> Option<CashuTokenInfo> {
                 }
             };
             if let Some(secret) = proof.get("secret").and_then(JsonVal::as_str) {
-                if !secret.is_empty() && !seen_secrets.insert((mint, secret)) {
+                if !secret.is_empty() && !seen_secrets.insert((mint.clone(), secret)) {
                     if strict {
                         return None;
                     }

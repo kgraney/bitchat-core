@@ -634,6 +634,26 @@ impl FragmentReassembler {
         before - self.streams.len()
     }
 
+    /// Returns `(evictable_stream_count, evictable_bytes)` for streams eligible for eviction
+    /// without mutating the table.
+    fn evictable_capacity(&self, now_ms: u64, protected: Option<FragmentKey>) -> (usize, usize) {
+        let mut count = 0usize;
+        let mut bytes = 0usize;
+        for (k, s) in &self.streams {
+            if Some(*k) == protected {
+                continue;
+            }
+            if !self.evict_on_full
+                && now_ms.saturating_sub(s.last_updated_ms) < FRAGMENT_IDLE_EVICTION_MS
+            {
+                continue;
+            }
+            count += 1;
+            bytes = bytes.saturating_add(s.charged_bytes);
+        }
+        (count, bytes)
+    }
+
     /// Drops the longest-idle stream if it received nothing for `FRAGMENT_IDLE_EVICTION_MS`.
     fn evict_idle_stream(&mut self, now_ms: u64, protected: Option<FragmentKey>) -> bool {
         let idle = self
@@ -820,27 +840,45 @@ impl FragmentReassembler {
                 });
             }
 
-            // Enforce global buffered-byte cap without evicting this stream.
-            if self.evict_on_full {
-                while self.total_buffered_bytes.saturating_add(entry_charge)
-                    > self.max_total_buffered_bytes
-                {
-                    if !self.evict_oldest_stream(Some(key)) {
+            // A completing chunk immediately removes the stream and frees its buffer, so it
+            // must not be blocked by or trigger eviction under the global byte cap.
+            let is_completing = stream.chunks.len() + 1 == stream.total as usize;
+            if !is_completing {
+                let deficit = self
+                    .total_buffered_bytes
+                    .saturating_add(entry_charge)
+                    .saturating_sub(self.max_total_buffered_bytes);
+                if deficit > 0 {
+                    let (_, evictable_bytes) = self.evictable_capacity(now_ms, Some(key));
+                    if evictable_bytes < deficit {
                         return Err(WireError::PayloadTooLarge {
                             actual: self.total_buffered_bytes.saturating_add(entry_charge),
                             limit: self.max_total_buffered_bytes,
                         });
                     }
-                }
-            } else {
-                while self.total_buffered_bytes.saturating_add(entry_charge)
-                    > self.max_total_buffered_bytes
-                {
-                    if !self.evict_idle_stream(now_ms, Some(key)) {
-                        return Err(WireError::PayloadTooLarge {
-                            actual: self.total_buffered_bytes.saturating_add(entry_charge),
-                            limit: self.max_total_buffered_bytes,
-                        });
+                    // Enforce global buffered-byte cap without evicting this stream.
+                    if self.evict_on_full {
+                        while self.total_buffered_bytes.saturating_add(entry_charge)
+                            > self.max_total_buffered_bytes
+                        {
+                            if !self.evict_oldest_stream(Some(key)) {
+                                return Err(WireError::PayloadTooLarge {
+                                    actual: self.total_buffered_bytes.saturating_add(entry_charge),
+                                    limit: self.max_total_buffered_bytes,
+                                });
+                            }
+                        }
+                    } else {
+                        while self.total_buffered_bytes.saturating_add(entry_charge)
+                            > self.max_total_buffered_bytes
+                        {
+                            if !self.evict_idle_stream(now_ms, Some(key)) {
+                                return Err(WireError::PayloadTooLarge {
+                                    actual: self.total_buffered_bytes.saturating_add(entry_charge),
+                                    limit: self.max_total_buffered_bytes,
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -922,6 +960,23 @@ impl FragmentReassembler {
                 actual: entry_charge,
                 limit: self.max_total_buffered_bytes,
             });
+        }
+        let need_slot = self.streams.len() >= self.max_streams;
+        let needed_bytes = self
+            .total_buffered_bytes
+            .saturating_add(entry_charge)
+            .saturating_sub(self.max_total_buffered_bytes);
+        if need_slot || needed_bytes > 0 {
+            let (evictable_count, evictable_bytes) = self.evictable_capacity(now_ms, None);
+            if need_slot && evictable_count == 0 {
+                return Err(WireError::InvalidFragment);
+            }
+            if evictable_bytes < needed_bytes {
+                return Err(WireError::PayloadTooLarge {
+                    actual: self.total_buffered_bytes.saturating_add(entry_charge),
+                    limit: self.max_total_buffered_bytes,
+                });
+            }
         }
         if self.evict_on_full {
             while self.streams.len() >= self.max_streams

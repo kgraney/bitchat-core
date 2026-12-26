@@ -254,12 +254,17 @@ pub fn encode(packet: &BitchatPacket, apply_padding: bool) -> Result<Vec<u8>, Wi
                 && packet.payload.len() <= max_representable
             {
                 let max_ratio = limits::max_deflate_ratio(packet.packet_type);
+                let length_field_bytes = length_field_size(version);
                 if let Some(compressed) = compression::compress(&packet.payload) {
+                    let saves_bytes = compressed
+                        .len()
+                        .checked_add(length_field_bytes)
+                        .is_some_and(|total| total < packet.payload.len());
                     let within_ratio = match compressed.len().checked_mul(max_ratio) {
                         Some(max_allowed) => packet.payload.len() <= max_allowed,
                         None => true,
                     };
-                    if within_ratio {
+                    if saves_bytes && within_ratio {
                         owned_compressed = compressed;
                         original_payload_size = Some(packet.payload.len());
                         wire_payload_bytes = owned_compressed.as_slice();
@@ -314,10 +319,15 @@ pub fn encode(packet: &BitchatPacket, apply_padding: bool) -> Result<Vec<u8>, Wi
     } else {
         0
     };
-    let sig_bytes = packet
-        .signature
-        .as_deref()
-        .map(|s| &s[..s.len().min(SIGNATURE_SIZE)]);
+    let sig_bytes = match packet.signature.as_deref() {
+        Some(s) if s.len() == SIGNATURE_SIZE => Some(s),
+        Some(_) => {
+            return Err(WireError::InvalidPayload(
+                "signature must be exactly 64 bytes",
+            ));
+        }
+        None => None,
+    };
     let sig_len = sig_bytes.map_or(0, |s| s.len());
 
     let unpadded_size =
@@ -508,6 +518,18 @@ fn decode_core(raw: &[u8], limits: &DecodeLimits) -> Result<BitchatPacket, WireE
     } else {
         None
     };
+
+    let sig_len = if has_signature { SIGNATURE_SIZE } else { 0 };
+    let expected_end = offset
+        .checked_add(payload_length)
+        .and_then(|end| end.checked_add(sig_len))
+        .ok_or(WireError::TruncatedFrame)?;
+    if expected_end > valid_len {
+        return Err(WireError::TruncatedFrame);
+    }
+    if expected_end < valid_len {
+        return Err(WireError::TrailingBytes);
+    }
 
     let max_payload_size = limits.max_payload_bytes(packet_type);
     let (payload, wire_payload) = if is_compressed {

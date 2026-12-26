@@ -586,6 +586,9 @@ pub fn sign_group_state(
 /// signature (`0x07`, when present), and v3 signature (`0x0C`, always verified when present and
 /// required whenever routing/co-admin fields are present or `0x07` is absent).
 pub fn verify_group_state(state: &GroupStatePayload, existing: Option<&BitchatGroup>) -> bool {
+    if !state.group.is_well_formed() {
+        return false;
+    }
     let authority = existing.unwrap_or(&state.group);
     if !authority.is_admin(&state.signer_fingerprint) {
         return false;
@@ -594,6 +597,9 @@ pub fn verify_group_state(state: &GroupStatePayload, existing: Option<&BitchatGr
         return false;
     };
     if let Some(prev) = existing {
+        if prev.group_id != state.group.group_id || !prev.has_same_creator(&state.group) {
+            return false;
+        }
         let Some(stored) = prev.member(&state.signer_fingerprint) else {
             return false;
         };
@@ -616,10 +622,15 @@ pub fn verify_group_state(state: &GroupStatePayload, existing: Option<&BitchatGr
         .members
         .iter()
         .any(|m| m.nostr_pubkey_hex.is_some());
+    let has_non_creator_admin = state
+        .group
+        .admin_fingerprints
+        .iter()
+        .any(|a| a != &state.group.creator_fingerprint);
     let requires_v3 = state.ios_legacy_signature.is_none()
         || has_member_routing
         || (existing.is_none()
-            && (state.group.admin_fingerprints.len() > 1
+            && (has_non_creator_admin
                 || state.signer_fingerprint != state.group.creator_fingerprint));
     if state.has_signature_v3() {
         let Some(content) =

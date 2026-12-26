@@ -333,18 +333,21 @@ impl BoardWire {
                 TlvStep::Malformed => return Err(WireError::MalformedTlv),
                 TlvStep::Entry { tag, value } => match tag {
                     TLV_KIND => {
-                        if value.len() != 1 {
+                        if kind.is_some() || value.len() != 1 {
                             return Err(WireError::MalformedTlv);
                         }
                         kind = Some(value[0]);
                     }
                     TLV_POST_ID => {
+                        if post_id.is_some() {
+                            return Err(WireError::MalformedTlv);
+                        }
                         let arr: [u8; BOARD_POST_ID_LEN] =
                             value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         post_id = Some(arr);
                     }
                     TLV_GEOHASH => {
-                        if value.len() > BOARD_GEOHASH_MAX_LEN {
+                        if geohash.is_some() || value.len() > BOARD_GEOHASH_MAX_LEN {
                             return Err(WireError::MalformedTlv);
                         }
                         let s = std::str::from_utf8(value)
@@ -352,7 +355,7 @@ impl BoardWire {
                         geohash = Some(s.to_owned());
                     }
                     TLV_CONTENT => {
-                        if value.len() > BOARD_CONTENT_MAX_BYTES {
+                        if content.is_some() || value.len() > BOARD_CONTENT_MAX_BYTES {
                             return Err(WireError::MalformedTlv);
                         }
                         let s = std::str::from_utf8(value)
@@ -360,12 +363,15 @@ impl BoardWire {
                         content = Some(s.to_owned());
                     }
                     TLV_AUTHOR_SIGNING_KEY => {
+                        if author_signing_key.is_some() {
+                            return Err(WireError::MalformedTlv);
+                        }
                         let arr: [u8; BOARD_SIGNING_KEY_LEN] =
                             value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         author_signing_key = Some(arr);
                     }
                     TLV_AUTHOR_NICKNAME => {
-                        if value.len() > BOARD_NICKNAME_MAX_BYTES {
+                        if author_nickname.is_some() || value.len() > BOARD_NICKNAME_MAX_BYTES {
                             return Err(WireError::MalformedTlv);
                         }
                         let s = std::str::from_utf8(value)
@@ -373,25 +379,37 @@ impl BoardWire {
                         author_nickname = Some(s.to_owned());
                     }
                     TLV_CREATED_AT => {
+                        if created_at_ms.is_some() {
+                            return Err(WireError::MalformedTlv);
+                        }
                         let arr: [u8; 8] = value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         created_at_ms = Some(u64::from_be_bytes(arr));
                     }
                     TLV_EXPIRES_AT => {
+                        if expires_at_ms.is_some() {
+                            return Err(WireError::MalformedTlv);
+                        }
                         let arr: [u8; 8] = value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         expires_at_ms = Some(u64::from_be_bytes(arr));
                     }
                     TLV_FLAGS => {
-                        if value.len() != 1 {
+                        if flags.is_some() || value.len() != 1 {
                             return Err(WireError::MalformedTlv);
                         }
                         flags = Some(value[0]);
                     }
                     TLV_SIGNATURE => {
+                        if signature.is_some() {
+                            return Err(WireError::MalformedTlv);
+                        }
                         let arr: [u8; BOARD_SIGNATURE_LEN] =
                             value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         signature = Some(arr);
                     }
                     TLV_DELETED_AT => {
+                        if deleted_at_ms.is_some() {
+                            return Err(WireError::MalformedTlv);
+                        }
                         let arr: [u8; 8] = value.try_into().map_err(|_| WireError::MalformedTlv)?;
                         deleted_at_ms = Some(u64::from_be_bytes(arr));
                     }
@@ -421,6 +439,9 @@ impl BoardWire {
                 Ok(Self::Post(post))
             }
             Some(KIND_TOMBSTONE) => {
+                if flags.is_some() {
+                    return Err(WireError::MalformedTlv);
+                }
                 let deleted_at_ms = deleted_at_ms.ok_or(WireError::MalformedTlv)?;
                 Ok(Self::Tombstone(BoardTombstonePacket {
                     post_id,
@@ -434,16 +455,35 @@ impl BoardWire {
     }
 }
 
-/// Zero-allocation TLV peek for hot-path relay TTL headroom: returns `true` iff a `BoardWire`
-/// payload carries TLV `0x09` (1 byte) with `BOARD_URGENT_FLAG` set.
+/// Zero-allocation TLV peek for hot-path relay TTL headroom: returns `true` iff a well-formed
+/// `BoardWire` post payload (`TLV_KIND == KIND_POST`) carries a single `TLV_FLAGS` (1 byte) with
+/// `BOARD_URGENT_FLAG` set.
 pub fn board_wire_urgent_flag(data: &[u8]) -> bool {
     let mut reader = TlvReader::new(data, TlvLengthWidth::TwoBytes);
-    while let TlvStep::Entry { tag, value } = reader.next(true) {
-        if tag == TLV_FLAGS && value.len() == 1 {
-            return (value[0] & BOARD_URGENT_FLAG) != 0;
+    let mut kind: Option<u8> = None;
+    let mut flags: Option<u8> = None;
+    loop {
+        match reader.next(true) {
+            TlvStep::End => break,
+            TlvStep::Malformed => return false,
+            TlvStep::Entry { tag, value } => match tag {
+                TLV_KIND => {
+                    if kind.is_some() || value.len() != 1 {
+                        return false;
+                    }
+                    kind = Some(value[0]);
+                }
+                TLV_FLAGS => {
+                    if flags.is_some() || value.len() != 1 {
+                        return false;
+                    }
+                    flags = Some(value[0]);
+                }
+                _ => {}
+            },
         }
     }
-    false
+    kind == Some(KIND_POST) && flags.is_some_and(|f| (f & BOARD_URGENT_FLAG) != 0)
 }
 
 #[cfg(test)]

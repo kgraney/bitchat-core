@@ -422,29 +422,14 @@ impl RemoteMediaDescriptor {
         }
     }
 
-    /// Safe sanitized local filename (strips directory traversal, limits stem to 64 chars,
-    /// allowlists playable/displayable extensions).
+    /// Safe sanitized local filename (strips directory traversal, control chars, and leading dots;
+    /// caps stem so the full UTF-8 filename stays within `MAX_MEDIA_FILENAME_BYTES`; allowlists
+    /// playable/displayable extensions).
     pub fn local_file_name(&self) -> String {
-        let base_name = self
-            .file_name
-            .rsplit('/')
-            .next()
-            .unwrap_or("")
-            .rsplit('\\')
-            .next()
-            .unwrap_or("");
+        let base_name = self.file_name.rsplit(['/', '\\']).next().unwrap_or("");
         let (raw_stem, raw_ext) = match base_name.rsplit_once('.') {
             Some((s, e)) => (s, e),
             None => (base_name, ""),
-        };
-        let truncated_stem: String = raw_stem
-            .chars()
-            .take(REMOTE_MEDIA_MAX_FILE_STEM_CHARS)
-            .collect();
-        let stem = if truncated_stem.trim().is_empty() {
-            "media"
-        } else {
-            truncated_stem.as_str()
         };
         let ext_lower = raw_ext.to_ascii_lowercase();
         let safe_ext = if SAFE_MEDIA_EXTENSIONS.contains(&ext_lower.as_str()) {
@@ -456,7 +441,22 @@ impl RemoteMediaDescriptor {
                 RemoteMediaKind::File => "bin",
             }
         };
-        format!("{stem}.{safe_ext}")
+        let max_stem_bytes = crate::MAX_MEDIA_FILENAME_BYTES.saturating_sub(safe_ext.len() + 1);
+        let filtered: String = raw_stem
+            .chars()
+            .filter(|c| !c.is_control() && *c != '/' && *c != '\\')
+            .collect();
+        let trimmed = filtered.trim().trim_matches('.');
+        let mut stem = String::new();
+        for ch in trimmed.chars().take(REMOTE_MEDIA_MAX_FILE_STEM_CHARS) {
+            if stem.len() + ch.len_utf8() > max_stem_bytes {
+                break;
+            }
+            stem.push(ch);
+        }
+        let stem = stem.trim().trim_matches('.');
+        let final_stem = if stem.is_empty() { "media" } else { stem };
+        format!("{final_stem}.{safe_ext}")
     }
 
     /// Encodes `[bitchat-media:v1:<base64url sorted-key JSON>]` matching iOS & Android golden vectors.

@@ -678,3 +678,85 @@ fn crew_location_omits_169_byte_nostr_binding_for_ble_mtu_while_text_and_locatio
         );
     }
 }
+
+#[test]
+fn group_state_rejects_nickname_suffix_malleability_duplicate_keys_and_creator_downgrade() {
+    use bitchat_crypto::{ed25519_derive_public_key, sign_group_state, verify_group_state};
+    use bitchat_wire::{
+        decode_group_roster, encode_group_roster, BitchatGroup, GroupMember, GroupStatePayload,
+    };
+
+    let seed_a = [0x11u8; 32];
+    let seed_b = [0x22u8; 32];
+    let sk_a = ed25519_derive_public_key(&seed_a).unwrap();
+    let sk_b = ed25519_derive_public_key(&seed_b).unwrap();
+    let fp_a = "11".repeat(32);
+    let fp_b = "22".repeat(32);
+
+    // 1. Roster decoder rejects nick_len > 64 (suffix injection) and duplicate signing_key.
+    let mut bad_roster = vec![1u8];
+    bad_roster.extend_from_slice(&[0x11; 32]);
+    bad_roster.extend_from_slice(&sk_a);
+    bad_roster.push(70);
+    bad_roster.extend_from_slice(&[b'a'; 70]);
+    assert!(decode_group_roster(&bad_roster).is_none());
+
+    let dup_key_members = vec![
+        GroupMember {
+            fingerprint: fp_a.clone(),
+            signing_key: sk_a,
+            nickname: "alice".into(),
+            nostr_pubkey_hex: None,
+        },
+        GroupMember {
+            fingerprint: fp_b.clone(),
+            signing_key: sk_a,
+            nickname: "bob".into(),
+            nostr_pubkey_hex: None,
+        },
+    ];
+    let dup_bytes = encode_group_roster(&dup_key_members).unwrap();
+    assert!(decode_group_roster(&dup_bytes).is_none());
+
+    // 2. Creator rewrite via stripping 0x0C on existing=Some(prev) must be rejected.
+    let prev = BitchatGroup {
+        group_id: [0x55; 16],
+        name: "Trip".into(),
+        epoch: 1,
+        members: vec![
+            GroupMember {
+                fingerprint: fp_a.clone(),
+                signing_key: sk_a,
+                nickname: "alice".into(),
+                nostr_pubkey_hex: None,
+            },
+            GroupMember {
+                fingerprint: fp_b.clone(),
+                signing_key: sk_b,
+                nickname: "bob".into(),
+                nostr_pubkey_hex: None,
+            },
+        ],
+        creator_fingerprint: fp_a.clone(),
+        admin_fingerprints: vec![fp_a.clone(), fp_b.clone()],
+        crew_mode_enabled: false,
+    };
+    let next = BitchatGroup {
+        epoch: 2,
+        ..prev.clone()
+    };
+    let signed_by_b = sign_group_state(next, [0x77; 32], fp_b.clone(), &seed_b).unwrap();
+    assert!(verify_group_state(&signed_by_b, Some(&prev)));
+
+    let mut downgraded = signed_by_b.clone();
+    downgraded.signature = [0u8; 64];
+    downgraded.group.creator_fingerprint = fp_b.clone();
+    assert!(!verify_group_state(&downgraded, Some(&prev)));
+
+    // 3. Omitting creator from admin_fingerprints must be rejected by both decode and verify.
+    let mut dropped_creator = signed_by_b;
+    dropped_creator.group.admin_fingerprints = vec![fp_b];
+    assert!(!dropped_creator.group.is_well_formed());
+    assert!(!verify_group_state(&dropped_creator, Some(&prev)));
+    assert!(GroupStatePayload::decode(&dropped_creator.encode().unwrap()).is_none());
+}
